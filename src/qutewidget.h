@@ -37,7 +37,8 @@ class QPainter;
 
 enum QuteWidgetType { UNKNOWN=0, SPINBOX=1, LINEEDIT, CHECKBOX, SLIDER, KNOB, SCROLLNUMBER,
                       BUTTON, DROPDOWN, CONTROLLER, GRAPH, SCOPE, CONSOLE,
-                      TABLEDISPLAY, LABEL, DISPLAY, WAVEFORM, VUMETER };
+                      TABLEDISPLAY, LABEL, DISPLAY, WAVEFORM, VUMETER,
+                      SPECTROGRAM };
 
 // Special channel names that are driven by the mouse position/buttons.
 // Parsed once when the channel names are applied, so the per-frame refresh

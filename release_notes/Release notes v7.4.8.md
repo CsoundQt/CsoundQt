@@ -76,6 +76,27 @@ The source and binaries can be downloaded from:
 * Fixed the CC controls sending the controller number as both the controller
   and the value; the slider value is now transmitted correctly.
 
+### Spectrogram widget
+
+* New **Spectrogram** widget. Its Channel is a Csound audio channel (for
+  example `chnset asig, "spec"`) that carries samples from Csound to
+  CsoundQt; the FFT runs in CsoundQt on the GUI thread, so the audio thread
+  only fills a ring buffer.
+* Analysis settings: FFT size (512 to 8192), update frequency (1 to 30
+  updates per second), and Hann, Hanning or Kaiser window (with a beta
+  parameter).
+* Display settings: minimum and maximum frequency, a colormap (Viridis,
+  Magma, Inferno, Plasma, Grayscale or Hot) and a min/max amplitude range in
+  dB that is mapped to the colormap. The frequency range follows Nyquist by
+  default.
+* Clicking selects the nearest local peak at that time and frequency,
+  highlights it, and shows its frequency with the note name and cent
+  deviation, like the Graph widget.
+* The mouse wheel zooms the frequency axis; Ctrl+wheel zooms the time axis.
+  Shift+wheel and Ctrl+Shift+wheel pan the frequency and time axes, and
+  dragging pans both. A **Span** readout shows the visible time window.
+  The Graph widget remains available for existing documents.
+
 ### Widget properties and panel defaults
 
 * Widget property dialogs are organised into **Geometry**, **Value**,

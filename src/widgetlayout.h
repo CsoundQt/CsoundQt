@@ -74,6 +74,7 @@ class QuteGraph;
 class WidgetCreateOverlay;
 class QMimeData;
 class QuteScope;
+class QuteSpectrogram;
 class QuteButton;
 class FrameWidget;
 class QuteTable;
@@ -286,6 +287,7 @@ public:
 	QAction *createConsoleAct;
 	QAction *createGraphAct;
 	QAction *createScopeAct;
+    QAction *createSpectrogramAct;
     QAction *createTableDisplayAct;
 	QAction *createWaveformAct;
 	QAction *createVUMeterAct;
@@ -356,6 +358,7 @@ public slots:
 	QString createNewConsole(int x = -1, int y = -1, QString channel = QString());
 	QString createNewGraph(int x = -1, int y = -1, QString channel = QString());
 	QString createNewScope(int x = -1, int y = -1, QString channel = QString());
+    QString createNewSpectrogram(int x = -1, int y = -1, QString channel = QString());
     QString createNewTableDisplay(int x= -1, int y= -1, QString channel = QString());
     QString createNewWaveform(int x = -1, int y = -1, QString channel = QString());
     QString createNewVUMeter(int x = -1, int y = -1, QString channel = QString());
@@ -605,6 +608,7 @@ private:
 	QVector<QuteConsole *> consoleWidgets;
 	QVector<QuteGraph *> graphWidgets;
 	QVector<QuteScope *> scopeWidgets;
+	QVector<QuteSpectrogram *> spectrogramWidgets;
 	QVector<QuteWaveform *> waveformWidgets;
 	int m_activeWidgets; // Keeps a number of widgets that can be currently accessed by value callbacks (e.g. set to 0 during paste). This is done to avoid locking the callbacks, which are called from a realtime thread
 
@@ -657,6 +661,8 @@ private:
 	QString createConsole(int x, int y, int width, int height);
 	QString createGraph(int x, int y, int width, int height);
 	QString createScope(int x, int y, int width, int height, const QString &scopeType, double zoom, int channels);
+    QString createSpectrogram(int x, int y, int width, int height,
+                              const QString &channel = QString());
     QString createTableDisplay(int x, int y, int width, int height);
     QString createWaveform(int x, int y, int width, int height);
     QString createVUMeter(int x, int y, int width, int height);

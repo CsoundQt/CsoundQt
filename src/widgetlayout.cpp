@@ -66,6 +66,7 @@
 #include "quteconsole.h"
 #include "qutegraph.h"
 #include "qutescope.h"
+#include "qutespectrogram.h"
 #include "qutewaveform.h"
 #include "qutevumeter.h"
 #include "framewidget.h"
@@ -849,6 +850,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createScopeAct = new QAction(tr("Scope"),this);
     connect(createScopeAct, SIGNAL(triggered()), this, SLOT(createNewScope()));
 
+    createSpectrogramAct = new QAction(tr("Spectrogram"), this);
+    connect(createSpectrogramAct, SIGNAL(triggered()),
+            this, SLOT(createNewSpectrogram()));
+
     createTableDisplayAct = new QAction(tr("Table Plot"), this);
     connect(createTableDisplayAct, SIGNAL(triggered()), this, SLOT(createNewTableDisplay()));
 
@@ -873,6 +878,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createConsoleAct, u"console"_s},
         {createGraphAct, u"graph"_s},
         {createScopeAct, u"scope"_s},
+        {createSpectrogramAct, u"spectrogram"_s},
         {createTableDisplayAct, u"table-plot"_s},
         {createWaveformAct, u"waveform"_s},
         {createVUMeterAct, u"vu-meter"_s},
@@ -894,6 +900,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createMeterAct->setShortcut(QKeySequence(Qt::Key_C));
     createScopeAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_S));
     createGraphAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
+    createSpectrogramAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
     createTableDisplayAct->setShortcut(QKeySequence(Qt::Key_T));
     createWaveformAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_W));
     createLineEditAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_L));
@@ -1047,6 +1054,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBController"] = QuteWidgetType::CONTROLLER;
     m_widgetNameToType["BSBGraph"] = QuteWidgetType::GRAPH;
     m_widgetNameToType["BSBScope"] = QuteWidgetType::SCOPE;
+    m_widgetNameToType["BSBSpectrogram"] = QuteWidgetType::SPECTROGRAM;
     m_widgetNameToType["BSBConsole"] = QuteWidgetType::CONSOLE;
     m_widgetNameToType["BSBTableDisplay"] = QuteWidgetType::TABLEDISPLAY;
     m_widgetNameToType["BSBWaveform"] = QuteWidgetType::WAVEFORM;
@@ -1793,6 +1801,12 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         scopeWidgets.append(w);
         emit registerScope(w);
     }
+    else if (type == "BSBSpectrogram") {
+        auto *w = new QuteSpectrogram(this);
+        widget = static_cast<QuteWidget *>(w);
+        spectrogramWidgets.append(w);
+        emit requestCsoundUserData(widget);
+    }
     else if (type == "BSBConsole") {
         QuteConsole *w = new QuteConsole(this);
         widget = static_cast<QuteWidget *>(w);
@@ -1862,7 +1876,10 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                  || nodeName == "pressedValue"
                  || nodeName == "exponent"
                  || nodeName == "zoom"
-                 || nodeName == "samplerate") {  // DOUBLE type
+                 || nodeName == "samplerate"
+                 || nodeName == "beta"
+                 || nodeName == "minfreq" || nodeName == "maxfreq"
+                 || nodeName == "minamp" || nodeName == "maxamp") {  // DOUBLE type
             nodeName.prepend("CSQT_");
             widget->setProperty(nodeName.toLocal8Bit(), node.firstChild().nodeValue().toDouble());
         }
@@ -1880,6 +1897,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         }
         else if (nodeName == "width" || nodeName == "height"
                  || nodeName == "fontsize"
+                 || nodeName == "fftsize"
+                 || nodeName == "updatefreq"
                  || nodeName == "precision"
                  || nodeName == "padding"
                  || nodeName == "borderwidth"
@@ -3059,6 +3078,8 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
     if (action == createGraphAct || action == createScopeAct
             || action == createTableDisplayAct)
         return QSize(350, 150);
+    if (action == createSpectrogramAct)
+        return QSize(500, 300);
     if (action == createWaveformAct)
         return QSize(500, 160);
     if (action == createConsoleAct)
@@ -3149,6 +3170,7 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createScrollNumberAct,
         createMeterAct,
         createScopeAct,
+        createSpectrogramAct,
         createGraphAct,
         createTableDisplayAct,
         createWaveformAct,
@@ -3972,6 +3994,20 @@ QString WidgetLayout::createNewScope(int x, int y, QString channel)
     return uuid;
 }
 
+QString WidgetLayout::createNewSpectrogram(int x, int y, QString channel)
+{
+    const int posx = x >= 0 ? x : currentPosition.x();
+    const int posy = y >= 0 ? y : currentPosition.y();
+    deselectAll();
+    const QString uuid = createSpectrogram(posx, posy, 500, 300, channel);
+    widgetChanged();
+    if (getOpenProperties()) {
+        m_widgets.last()->openProperties();
+    }
+    markHistory();
+    return uuid;
+}
+
 void WidgetLayout::clearWidgets()
 {
     clearWidgetLayout();
@@ -4001,6 +4037,7 @@ void WidgetLayout::clearWidgetLayout()
     consoleWidgets.clear();
     graphWidgets.clear();
     scopeWidgets.clear();
+    spectrogramWidgets.clear();
     waveformWidgets.clear();
     if (!m_loadingWidgets) {
         publishChannelSnapshotLocked();
@@ -4593,6 +4630,13 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
         case Qt::Key_G:
             if (plainKey && (event->modifiers() & Qt::ShiftModifier)) {
                 this->createNewGraph(newPos.x(), newPos.y());
+                event->accept();
+                return;
+            }
+            break;
+        case Qt::Key_F:
+            if (plainKey && (event->modifiers() & Qt::ShiftModifier)) {
+                this->createNewSpectrogram(newPos.x(), newPos.y());
                 event->accept();
                 return;
             }
@@ -5744,6 +5788,34 @@ QString WidgetLayout::createScope(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
+QString WidgetLayout::createSpectrogram(int x, int y, int width, int height,
+                                        const QString &channel)
+{
+    auto *widget = new QuteSpectrogram(this);
+    widget->setProperty("CSQT_x", x);
+    widget->setProperty("CSQT_y", y);
+    widget->setProperty("CSQT_width", width);
+    widget->setProperty("CSQT_height", height);
+    widget->setProperty("CSQT_objectName",
+                        channel.isEmpty()
+                        ? u"spectrogram%1"_s.arg(m_widgets.size())
+                        : channel);
+    widget->setProperty("CSQT_fftsize", 2048);
+    widget->setProperty("CSQT_updatefreq", 20);
+    widget->setProperty("CSQT_windowtype", u"hann"_s);
+    widget->setProperty("CSQT_beta", 8.6);
+    widget->setProperty("CSQT_minfreq", 0.0);
+    widget->setProperty("CSQT_maxfreq", 0.0);
+    widget->setProperty("CSQT_colormap", u"viridis"_s);
+    widget->setProperty("CSQT_minamp", -90.0);
+    widget->setProperty("CSQT_maxamp", 0.0);
+    spectrogramWidgets.append(widget);
+    emit requestCsoundUserData(widget);
+    widget->applyInternalProperties();
+    registerWidget(widget);
+    return widget->getUuid();
+}
+
 QString WidgetLayout::createTableDisplay(int x, int y, int width, int height)
 {
     QuteTable *widget = new QuteTable(this);
@@ -6567,6 +6639,10 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
     index = scopeWidgets.indexOf(dynamic_cast<QuteScope *>(widget));
     if (index >= 0)
         scopeWidgets.remove(index);
+    index = spectrogramWidgets.indexOf(
+                dynamic_cast<QuteSpectrogram *>(widget));
+    if (index >= 0)
+        spectrogramWidgets.remove(index);
     index = waveformWidgets.indexOf(dynamic_cast<QuteWaveform *>(widget));
     if (index >= 0)
         waveformWidgets.remove(index);

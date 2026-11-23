@@ -71,12 +71,14 @@ HEADERS = "src/about.h" \
     "src/quteknob.h" \
     "src/qutemeter.h" \
     "src/qutescope.h" \
+    "src/qutespectrogram.h" \
     "src/qutewaveform.h" \
     "src/qutevumeter.h" \
     "src/quteslider.h" \
     "src/qutespinbox.h" \
     "src/qutetext.h" \
     "src/qutewidget.h" \
+    "src/spectrum.h" \
     "src/texteditor.h" \
     "src/themedicons.h" \
     "src/types.h" \
@@ -149,6 +151,8 @@ SOURCES = "src/about.cpp" \
     "src/quteknob.cpp" \
     "src/qutemeter.cpp" \
     "src/qutescope.cpp" \
+    "src/qutespectrogram.cpp" \
+    "src/spectrum.cpp" \
     "src/qutewaveform.cpp" \
     "src/qutevumeter.cpp" \
     "src/quteslider.cpp" \

@@ -1,0 +1,67 @@
+/*
+    Copyright (C) 2026 CsoundQt contributors
+
+    This file is part of CsoundQt.
+
+    CsoundQt is free software; you can redistribute it
+    and/or modify it under the terms of the GNU Lesser General Public
+    License as published by the Free Software Foundation; either
+    version 2.1 of the License, or (at your option) any later version.
+
+    CsoundQt is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+    GNU Lesser General Public License for more details.
+*/
+
+#ifndef SPECTRUM_H
+#define SPECTRUM_H
+
+#include <QString>
+#include <QVector>
+
+#include <complex>
+
+// Small, GUI-thread spectrum analysis helpers used by the Spectrogram widget.
+// Keeping this independent of QuteWidget makes it testable without a Csound
+// runtime.
+namespace Spectrum {
+
+enum class WindowType {
+    Hann,      // periodic Hann (good for FFT analysis)
+    Hanning,   // symmetric Hann
+    Kaiser
+};
+
+// Resolve a window name ("hann", "hanning", "kaiser"). Unknown names fall back
+// to Hann, so a damaged document does not break the widget.
+WindowType windowTypeFromName(const QString &name);
+QString windowTypeName(WindowType type);
+
+// Window of `size` coefficients. For Kaiser, `beta` controls the trade-off
+// between main-lobe width and side-lobe level.
+QVector<double> makeWindow(WindowType type, int size, double beta = 8.6);
+
+// In-place iterative radix-2 FFT. `data.size()` must be a power of two.
+void fftInPlace(QVector<std::complex<double>> &data);
+
+// Analyze one block of samples. Returns fftSize / 2 + 1 magnitudes in dBFS.
+// A full-scale sine after applying the window has its peak at about 0 dB.
+QVector<double> analyze(const QVector<double> &samples,
+                        const QVector<double> &window,
+                        int fftSize);
+
+// Find the local peak nearest to clickFreq. `spectrumDb` is the result of
+// analyze(); `nyquist` is the Nyquist frequency in Hz. The search is limited to
+// `windowHz` around the click. `step` is the number of FFT bins per displayed
+// pixel: when several bins share a pixel column only the loudest bin of that
+// column is a candidate, matching the Graph widget's peak selection.
+//
+// Returns the bin index, or -1 if the spectrum is empty.
+int nearestPeakIndex(const QVector<double> &spectrumDb,
+                     double nyquist, double clickFreq,
+                     double windowHz, int step);
+
+} // namespace Spectrum
+
+#endif // SPECTRUM_H

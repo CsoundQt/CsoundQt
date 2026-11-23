@@ -1230,6 +1230,15 @@ void CsoundEngine::setupChannels()
                 ud->wl->channelNameToWidgets.insert(channel2, {w});
             }        
         }
+
+        if (wtype == QuteWidgetType::SPECTROGRAM) {
+            // A Spectrogram channel is always an audio channel owned by the
+            // orchestra (chnset asig, "name"). Do not pre-create it here: a
+            // control channel would make the later chnset.a call fail with
+            // "channel already exists with incompatible type". The widget's
+            // other properties are still reachable via "<channel>/<property>".
+            continue;
+        }
         
         if (wtype == QuteWidgetType::DISPLAY || wtype == QuteWidgetType::TABLEDISPLAY
                 || wtype == QuteWidgetType::VUMETER) {
