@@ -380,8 +380,11 @@ private:
     int m_viewStart = 0;
     int m_visibleCount = 0;
     QPainterPath m_path;
-    QPainterPath m_fillPath;
-    QPainterPath m_barPath;
+    // Fill and bar geometry kept as rectangles: filling or stroking a dense
+    // antialiased polygon is very slow, while axis-aligned rectangles are
+    // cheap. See QuteTableWidget::buildPath().
+    QVector<QRectF> m_fillRects;
+    QVector<QRectF> m_barRects;
     QPolygonF m_points;
     bool m_panning = false;
     QPoint m_pressPos;

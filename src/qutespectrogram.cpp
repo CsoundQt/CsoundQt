@@ -1,3 +1,4 @@
+
 /*
     Copyright (C) 2026 CsoundQt contributors
 
@@ -29,7 +30,6 @@
 #include <QPainter>
 #include <QResizeEvent>
 #include <QSpinBox>
-#include <QTimer>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -193,11 +193,41 @@ void SpectrogramView::setTuning(double a4)
         m_a4 = 440.0;
 }
 
-void SpectrogramView::setTimeStep(double seconds)
+void SpectrogramView::setUpdatePeriod(double seconds)
 {
-    if (std::isfinite(seconds) && seconds > 0.0)
-        m_timeStep = seconds;
+    if (!std::isfinite(seconds) || seconds <= 0.0)
+        return;
+    if (qFuzzyCompare(seconds, m_updatePeriod))
+        return;
+    m_updatePeriod = seconds;
+    m_pendingColumns = 0.0;
+    updateTimeStep();
+}
+
+void SpectrogramView::setHistorySeconds(double seconds)
+{
+    if (!std::isfinite(seconds))
+        seconds = 10.0;
+    seconds = std::clamp(seconds, 1.0, 60.0);
+    if (qFuzzyCompare(seconds, m_historySeconds))
+        return;
+    m_historySeconds = seconds;
+    m_pendingColumns = 0.0;
+    updateTimeStep();
+    trimHistory();
+    clampTimeView();
+    renderHistory();
     update();
+}
+
+void SpectrogramView::updateTimeStep()
+{
+    // One image column covers history / width seconds, so the whole history
+    // fills the widget width at maximum zoom-out. The image keeps one pixel
+    // per column; the number of columns inserted per FFT update follows from
+    // this step.
+    const double columns = double(std::max(1, width()));
+    m_timeStep = m_historySeconds / columns;
 }
 
 void SpectrogramView::setFrequencyBounds(double minFreq, double maxFreq)
@@ -263,8 +293,25 @@ void SpectrogramView::addSpectrumColumn(const QVector<double> &spectrumDb)
     column.reserve(spectrumDb.size());
     for (double value : spectrumDb)
         column.append(float(value));
-    m_columns.push_back(column);
-    ++m_totalColumns;
+
+    // One FFT update may cover several image columns (short history) or only
+    // a fraction of one (long history). Accumulate the fraction so the time
+    // axis stays correct on average.
+    const int maxColumns = std::max(1, width());
+    if (m_timeStep > 0.0)
+        m_pendingColumns += m_updatePeriod / m_timeStep;
+    if (m_pendingColumns < 0.0)
+        m_pendingColumns = 0.0;
+    // Safety valve: a long stall must not insert a huge burst of columns.
+    m_pendingColumns = std::min(m_pendingColumns, double(maxColumns));
+    const int newColumns = int(std::floor(m_pendingColumns));
+    m_pendingColumns -= newColumns;
+    if (newColumns < 1)
+        return;
+
+    for (int i = 0; i < newColumns; ++i)
+        m_columns.push_back(column);
+    m_totalColumns += quint64(newColumns);
     if (m_followLatest)
         m_viewEnd = double(m_totalColumns);
     trimHistory();
@@ -272,20 +319,21 @@ void SpectrogramView::addSpectrumColumn(const QVector<double> &spectrumDb)
     ensureImage();
     if (m_image.isNull())
         return;
-
     // At one column per pixel the image can simply be shifted. Any other
     // scale or a panned view needs the horizontal mapping to be redone.
     const bool fastScroll =
             m_followLatest && qFuzzyCompare(m_timeScale, 1.0);
     if (fastScroll) {
-        if (m_image.width() > 1) {
-            const int bytes = (m_image.width() - 1) * int(sizeof(QRgb));
+        const int shift = std::min(newColumns, m_image.width());
+        if (m_image.width() > shift) {
+            const int bytes = (m_image.width() - shift) * int(sizeof(QRgb));
             for (int y = 0; y < m_image.height(); ++y) {
                 auto *line = reinterpret_cast<QRgb *>(m_image.scanLine(y));
-                std::memmove(line, line + 1, size_t(bytes));
+                std::memmove(line, line + shift, size_t(bytes));
             }
         }
-        drawColumn(m_image, m_image.width() - 1, column);
+        for (int i = 0; i < shift; ++i)
+            drawColumn(m_image, m_image.width() - shift + i, column);
         update();
     } else {
         // Keep a panned view anchored to its absolute time. If old columns
@@ -299,14 +347,6 @@ void SpectrogramView::setPeakFrequency(double frequency, bool visible)
 {
     m_peakFrequency = frequency;
     m_hasPeak = visible;
-    update();
-}
-
-void SpectrogramView::setTitle(const QString &title)
-{
-    if (m_title == title)
-        return;
-    m_title = title;
     update();
 }
 
@@ -342,19 +382,12 @@ void SpectrogramView::ensureImage()
 
 int SpectrogramView::maxHistoryColumns() const
 {
+    // The history duration is mapped onto the widget width (see
+    // updateTimeStep()), so one screen of columns is the whole history. Memory
+    // therefore depends on the widget width and the FFT size, not on the
+    // configured duration.
     const int screen = std::max(1, width());
-    const int bins = std::max(1, m_bins);
-    // Retaining about four screens of history makes the horizontal zoom-out
-    // useful without growing without bound. The memory budget protects large
-    // FFT sizes, and one screen is always kept even if that exceeds it.
-    constexpr qint64 memoryBudget = 16LL * 1024 * 1024;
-    const qint64 bytesPerColumn =
-            qint64(bins) * qint64(sizeof(float));
-    const int byMemory = int(memoryBudget
-                             / std::max<qint64>(1, bytesPerColumn));
-    const int wanted = std::max(screen, screen * 4);
-    const int columns = std::min(wanted, byMemory);
-    return std::clamp(std::max(columns, screen), screen, 32768);
+    return std::clamp(screen, 1, 32768);
 }
 
 double SpectrogramView::minTimeScale() const
@@ -648,67 +681,11 @@ QColor SpectrogramView::contrastColor() const
     return luminance < 140.0 ? QColor(255, 255, 255) : QColor(0, 0, 0);
 }
 
-QString SpectrogramView::formatFrequency(double hz)
-{
-    if (hz >= 1000.0) {
-        QString number = QString::number(hz / 1000.0, 'f', 1);
-        if (number.endsWith(u".0"_s))
-            number.chop(2);
-        return number + u"k"_s;
-    }
-    return QString::number(hz, 'f', 0) + u" Hz"_s;
-}
-
-QString SpectrogramView::noteLabel(double hz) const
-{
-    if (hz <= 10.0)
-        return u"LOW"_s;
-
-    // Same note spelling and cent deviation as the Graph widget's marker.
-    const double midinote = 12.0 * std::log2(hz / m_a4) + 69.0;
-    static const int pitchClassToLetter[] = {2, 2, 3, 3, 4, 5, 5, 6, 6, 0, 1, 1};
-    static const int pitchClassToAccidental[] = {0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 2, 0};
-    static const char accidentals[] = " #b";
-
-    QString result;
-    int octave = int(midinote / 12.0 - 1.0);
-    int pitchClass = int(midinote) % 12;
-    int cents = int(std::lround((midinote - std::floor(midinote)) * 100.0));
-    int sign = 0;
-    if (cents != 0) {
-        if (cents <= 50) {
-            sign = 1;
-        } else {
-            cents = 100 - cents;
-            sign = -1;
-            ++pitchClass;
-            if (pitchClass == 12) {
-                pitchClass = 0;
-                ++octave;
-            }
-        }
-    }
-    if (octave >= 0)
-        result.append(QChar('0' + octave));
-    else {
-        result.append(u'-');
-        result.append(QChar('0' - octave));
-    }
-    result.append(QChar('A' + pitchClassToLetter[pitchClass]));
-    const int accidental = pitchClassToAccidental[pitchClass];
-    if (accidental > 0)
-        result.append(QChar(accidentals[accidental]));
-    if (sign != 0) {
-        result.append(sign > 0 ? u'+' : u'-');
-        if (cents != 50)
-            result += QString::number(cents);
-    }
-    return result;
-}
-
 void SpectrogramView::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
+    m_pendingColumns = 0.0;
+    updateTimeStep();
     m_timeScale = std::clamp(m_timeScale, minTimeScale(), 8.0);
     trimHistory();
     clampTimeView();
@@ -757,7 +734,7 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
                 painter.setPen(grid);
                 painter.drawLine(0, y, width(), y);
 
-                const QString label = formatFrequency(frequency);
+                const QString label = Spectrum::formatFrequency(frequency);
                 const int textWidth = metrics.horizontalAdvance(label);
                 const QRect textRect(4, y - metrics.height() / 2 - 1,
                                      textWidth + 6, metrics.height() + 2);
@@ -790,24 +767,11 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
         spanBackground.setAlpha(180);
         const int textWidth = metrics.horizontalAdvance(text);
         const QRect textRect(std::max(2, width() - textWidth - 10),
-                             height() - metrics.height() - 6,
-                             textWidth + 8, metrics.height() + 2);
+                             4, textWidth + 8, metrics.height() + 2);
         painter.fillRect(textRect, spanBackground);
         painter.setPen(spanColor);
         painter.drawText(textRect, Qt::AlignCenter, text);
     }
-
-    // Channel name / status.
-    const QColor titleColor = contrastColor();
-    QColor titleBackground = titleColor.lightness() < 128
-            ? QColor(255, 255, 255) : QColor(0, 0, 0);
-    titleBackground.setAlpha(190);
-    const int titleWidth = metrics.horizontalAdvance(m_title) + 12;
-    const QRect titleRect(6, 4, titleWidth, metrics.height() + 4);
-    painter.fillRect(titleRect, titleBackground);
-    painter.setPen(titleColor);
-    painter.drawText(titleRect.adjusted(6, 2, -2, -2),
-                     Qt::AlignLeft | Qt::AlignVCenter, m_title);
 
     // Clicked peak marker.
     if (m_hasPeak) {
@@ -818,8 +782,10 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
             painter.drawLine(0, y, width(), y);
 
             const QString text =
-                    formatFrequency(m_peakFrequency)
-                    + u" ("_s + noteLabel(m_peakFrequency) + u")"_s;
+                    Spectrum::formatFrequency(m_peakFrequency)
+                    + u" ("_s
+                    + Spectrum::noteLabel(m_peakFrequency, m_a4)
+                    + u")"_s;
             const int textWidth = metrics.horizontalAdvance(text);
             const int textHeight = metrics.height();
             int x = width() - textWidth - 12;
@@ -991,6 +957,7 @@ QuteSpectrogram::QuteSpectrogram(QWidget *parent) : QuteWidget(parent)
 
     setProperty("CSQT_fftsize", 2048);
     setProperty("CSQT_updatefreq", 20);
+    setProperty("CSQT_history", 10);
     setProperty("CSQT_windowtype", u"hann"_s);
     setProperty("CSQT_beta", 8.6);
     setProperty("CSQT_minfreq", 0.0);
@@ -1000,11 +967,10 @@ QuteSpectrogram::QuteSpectrogram(QWidget *parent) : QuteWidget(parent)
     setProperty("CSQT_maxamp", 0.0);
     setProperty("CSQT_value", 0.0);
 
-    m_timer = new QTimer(this);
-    m_timer->setTimerType(Qt::PreciseTimer);
-    m_timer->setInterval(50);
-    connect(m_timer, &QTimer::timeout, this, &QuteSpectrogram::updateData);
-    m_timer->start();
+    // Updates are driven by WidgetLayout::updateData(); the elapsed-time
+    // credit limits them to the configured update frequency.
+    m_updateClock.start();
+    m_updateCreditMs = m_period * 1000.0;
 
     connect(m_view, &SpectrogramView::peakClicked,
             this, &QuteSpectrogram::onPeakClicked);
@@ -1012,7 +978,6 @@ QuteSpectrogram::QuteSpectrogram(QWidget *parent) : QuteWidget(parent)
             [this](QuteWidget *) { releaseMonitor(); });
 
     rebuildWindow();
-    updateLabel();
 }
 
 QuteSpectrogram::~QuteSpectrogram() = default;
@@ -1034,6 +999,7 @@ QString QuteSpectrogram::getWidgetXmlText()
     createXmlWriter(writer);
     writer.writeTextElement(u"fftsize"_s, QString::number(m_fftSize));
     writer.writeTextElement(u"updatefreq"_s, QString::number(m_updateFreq));
+    writer.writeTextElement(u"history"_s, QString::number(m_historySeconds));
     writer.writeTextElement(u"windowtype"_s,
                             Spectrum::windowTypeName(m_windowType));
     writer.writeTextElement(u"beta"_s, QString::number(m_beta, 'g', 12));
@@ -1087,7 +1053,6 @@ void QuteSpectrogram::updateMonitor()
     if (!name.isEmpty())
         m_monitor = m_csoundUserData->csEngine->acquireAudioMonitor(name);
     clearSpectrum();
-    updateLabel();
 }
 
 void QuteSpectrogram::releaseMonitor()
@@ -1096,14 +1061,6 @@ void QuteSpectrogram::releaseMonitor()
             && m_csoundUserData->csEngine != nullptr)
         m_csoundUserData->csEngine->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
-}
-
-void QuteSpectrogram::updateLabel()
-{
-    const QString channel = m_channel.trimmed();
-    m_view->setTitle(channel.isEmpty()
-                     ? tr("Spectrogram (no audio channel)")
-                     : tr("Spectrogram: %1").arg(channel));
 }
 
 void QuteSpectrogram::rebuildWindow()
@@ -1121,10 +1078,13 @@ void QuteSpectrogram::clearSpectrum()
 
 void QuteSpectrogram::updateTimerInterval()
 {
-    m_timer->setInterval(std::max(
-                             5, int(std::lround(m_period * 1000.0))));
-    if (m_view != nullptr)
-        m_view->setTimeStep(m_period);
+    if (m_updateClock.isValid())
+        m_updateClock.restart();
+    m_updateCreditMs = 0.0;
+    if (m_view != nullptr) {
+        m_view->setUpdatePeriod(m_period);
+        m_view->setHistorySeconds(m_historySeconds);
+    }
 }
 
 int QuteSpectrogram::clampFftSize(int value)
@@ -1165,6 +1125,13 @@ void QuteSpectrogram::applyInternalProperties()
         updateTimerInterval();
     }
     setProperty("CSQT_updatefreq", m_updateFreq);
+
+    int historySeconds = property("CSQT_history").toInt();
+    if (historySeconds <= 0)
+        historySeconds = 10;
+    historySeconds = std::clamp(historySeconds, 1, 60);
+    m_historySeconds = historySeconds;
+    setProperty("CSQT_history", m_historySeconds);
 
     const Spectrum::WindowType windowType =
             Spectrum::windowTypeFromName(
@@ -1230,6 +1197,7 @@ bool QuteSpectrogram::applyProperty(const QString &name)
 {
     if (name == u"CSQT_fftsize"_s
             || name == u"CSQT_updatefreq"_s
+            || name == u"CSQT_history"_s
             || name == u"CSQT_windowtype"_s
             || name == u"CSQT_beta"_s
             || name == u"CSQT_minfreq"_s
@@ -1309,12 +1277,23 @@ void QuteSpectrogram::syncViewSettings()
         fullMax = nyq;
     }
     m_view->setFrequencyBounds(fullMin, fullMax);
-    updateLabel();
+    m_view->setHistorySeconds(m_historySeconds);
     updateTimerInterval();
 }
 
 void QuteSpectrogram::updateData()
 {
+    const double periodMs = std::max(5.0, m_period * 1000.0);
+    if (!m_updateClock.isValid()) {
+        m_updateClock.start();
+        m_updateCreditMs = periodMs;
+    } else {
+        m_updateCreditMs += double(m_updateClock.restart());
+    }
+    if (m_updateCreditMs + 0.5 < periodMs)
+        return;
+    m_updateCreditMs = std::fmod(m_updateCreditMs, periodMs);
+
     if (!isWidgetEnabled() || !isVisible())
         return;
     if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr)
@@ -1436,21 +1415,31 @@ void QuteSpectrogram::createPropertiesDialog()
     nameLineEdit->setToolTip(channelTip);
 
     int row = 4;
+    const int spinWidth = 90;
+    const int comboWidth = 90;
+    // Labels in the second control column are right-aligned, so the column
+    // width is the visible gap between the two control columns. Hidden labels
+    // (Kaiser Beta) do not contribute, so set a common minimum to keep the
+    // Spectrogram and Spectrograph dialogs aligned.
+    layout->setColumnMinimumWidth(2, 70);
+
     QLabel *label = new QLabel(tr("FFT Size"), dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    
     m_fftSizeCombo = new QComboBox(dialog);
     for (int size : {512, 1024, 2048, 4096, 8192})
         m_fftSizeCombo->addItem(QString::number(size), size);
+    m_fftSizeCombo->setFixedWidth(comboWidth);
     layout->addWidget(m_fftSizeCombo, row, 1,
                       Qt::AlignLeft | Qt::AlignVCenter);
 
-    label = new QLabel(tr("Update Frequency"), dialog);
+    label = new QLabel(tr("Update"), dialog);
     label->setToolTip(tr("Number of FFT updates per second (1 to 30)."));
     layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
     m_updateFreqSpin = new QSpinBox(dialog);
     m_updateFreqSpin->setRange(1, 30);
     m_updateFreqSpin->setSuffix(tr(" Hz"));
-    m_updateFreqSpin->setMinimumWidth(100);
+    m_updateFreqSpin->setFixedWidth(comboWidth);
     m_updateFreqSpin->setToolTip(label->toolTip());
     layout->addWidget(m_updateFreqSpin, row, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
@@ -1462,22 +1451,39 @@ void QuteSpectrogram::createPropertiesDialog()
     m_windowCombo->addItem(tr("Hann"), u"hann"_s);
     m_windowCombo->addItem(tr("Hanning"), u"hanning"_s);
     m_windowCombo->addItem(tr("Kaiser"), u"kaiser"_s);
+    m_windowCombo->setFixedWidth(comboWidth);
     layout->addWidget(m_windowCombo, row, 1,
                       Qt::AlignLeft | Qt::AlignVCenter);
 
-    label = new QLabel(tr("Kaiser Beta"), dialog);
-    layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+    m_betaLabel = new QLabel(tr("Kaiser Beta"), dialog);
+    layout->addWidget(m_betaLabel, row, 2,
+                      Qt::AlignRight | Qt::AlignVCenter);
     m_betaSpin = new QDoubleSpinBox(dialog);
     m_betaSpin->setRange(0.0, 20.0);
     m_betaSpin->setDecimals(2);
     m_betaSpin->setSingleStep(0.1);
+    m_betaSpin->setFixedWidth(spinWidth);
     layout->addWidget(m_betaSpin, row, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
 
+    label = new QLabel(tr("History"), dialog);
+    label->setToolTip(tr("Longest time span the widget can display. The time "
+                         "axis is scaled so the history fills the widget "
+                         "width."));
+    layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    m_historySpin = new QSpinBox(dialog);
+    m_historySpin->setRange(1, 60);
+    m_historySpin->setSuffix(tr(" s"));
+    m_historySpin->setFixedWidth(comboWidth);
+    m_historySpin->setToolTip(label->toolTip());
+    layout->addWidget(m_historySpin, row, 1,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+    ++row;
+
     auto addRangeRow = [this](int rangeRow, const QString &title,
-                              QDoubleSpinBox *minimum,
-                              QDoubleSpinBox *maximum) {
+                              QSpinBox *minimum,
+                              QSpinBox *maximum) {
         auto *rangeLabel = new QLabel(title, dialog);
         layout->addWidget(rangeLabel, rangeRow, 0,
                           Qt::AlignRight | Qt::AlignVCenter);
@@ -1494,41 +1500,39 @@ void QuteSpectrogram::createPropertiesDialog()
                           Qt::AlignLeft | Qt::AlignVCenter);
     };
 
-    m_minFreqSpin = new QDoubleSpinBox(dialog);
-    m_minFreqSpin->setRange(0.0, sampleRate() * 0.5);
-    m_minFreqSpin->setDecimals(1);
-    m_minFreqSpin->setSingleStep(10.0);
+    const int maxFrequency = int(std::lround(sampleRate() * 0.5));
+
+    m_minFreqSpin = new QSpinBox(dialog);
+    m_minFreqSpin->setRange(0, maxFrequency);
+    m_minFreqSpin->setSingleStep(10);
     m_minFreqSpin->setSuffix(tr(" Hz"));
-    m_minFreqSpin->setMinimumWidth(110);
+    m_minFreqSpin->setFixedWidth(spinWidth);
     m_minFreqSpin->setToolTip(tr("Lowest displayed frequency."));
 
-    m_maxFreqSpin = new QDoubleSpinBox(dialog);
-    m_maxFreqSpin->setRange(0.0, sampleRate() * 0.5);
-    m_maxFreqSpin->setDecimals(1);
-    m_maxFreqSpin->setSingleStep(10.0);
+    m_maxFreqSpin = new QSpinBox(dialog);
+    m_maxFreqSpin->setRange(0, maxFrequency);
+    m_maxFreqSpin->setSingleStep(10);
     m_maxFreqSpin->setSuffix(tr(" Hz"));
-    m_maxFreqSpin->setMinimumWidth(110);
+    m_maxFreqSpin->setFixedWidth(spinWidth);
     m_maxFreqSpin->setToolTip(tr("Highest displayed frequency. The Nyquist "
                                  "value follows the Csound sample rate."));
 
     addRangeRow(row, tr("Frequency Range"), m_minFreqSpin, m_maxFreqSpin);
     ++row;
 
-    m_minAmpSpin = new QDoubleSpinBox(dialog);
-    m_minAmpSpin->setRange(-200.0, 0.0);
-    m_minAmpSpin->setDecimals(1);
-    m_minAmpSpin->setSingleStep(3.0);
+    m_minAmpSpin = new QSpinBox(dialog);
+    m_minAmpSpin->setRange(-200, 0);
+    m_minAmpSpin->setSingleStep(3);
     m_minAmpSpin->setSuffix(tr(" dB"));
-    m_minAmpSpin->setMinimumWidth(100);
+    m_minAmpSpin->setFixedWidth(spinWidth);
     m_minAmpSpin->setToolTip(tr("Amplitude mapped to the low end of the "
                                 "colormap, in dB."));
 
-    m_maxAmpSpin = new QDoubleSpinBox(dialog);
-    m_maxAmpSpin->setRange(-200.0, 0.0);
-    m_maxAmpSpin->setDecimals(1);
-    m_maxAmpSpin->setSingleStep(3.0);
+    m_maxAmpSpin = new QSpinBox(dialog);
+    m_maxAmpSpin->setRange(-200, 0);
+    m_maxAmpSpin->setSingleStep(3);
     m_maxAmpSpin->setSuffix(tr(" dB"));
-    m_maxAmpSpin->setMinimumWidth(100);
+    m_maxAmpSpin->setFixedWidth(spinWidth);
     m_maxAmpSpin->setToolTip(tr("Amplitude mapped to the high end of the "
                                 "colormap, in dB."));
 
@@ -1543,30 +1547,35 @@ void QuteSpectrogram::createPropertiesDialog()
         caption[0] = caption.at(0).toUpper();
         m_colormapCombo->addItem(caption, name);
     }
+    m_colormapCombo->setFixedWidth(comboWidth);
     layout->addWidget(m_colormapCombo, row, 1, 1, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
 
     const int fftIndex = m_fftSizeCombo->findData(m_fftSize);
     m_fftSizeCombo->setCurrentIndex(fftIndex >= 0 ? fftIndex : 2);
     m_updateFreqSpin->setValue(m_updateFreq);
+    m_historySpin->setValue(m_historySeconds);
     const int windowIndex = m_windowCombo->findData(
                 Spectrum::windowTypeName(m_windowType));
     m_windowCombo->setCurrentIndex(windowIndex >= 0 ? windowIndex : 0);
     m_betaSpin->setValue(m_beta);
-    m_minFreqSpin->setValue(m_minFreq);
-    m_maxFreqSpin->setValue(m_maxFreq > 0.0
-                            ? m_maxFreq : sampleRate() * 0.5);
-    m_minAmpSpin->setValue(m_minAmp);
-    m_maxAmpSpin->setValue(m_maxAmp);
+    m_minFreqSpin->setValue(int(std::lround(m_minFreq)));
+    m_maxFreqSpin->setValue(int(std::lround(
+                                      m_maxFreq > 0.0 ? m_maxFreq
+                                                      : sampleRate() * 0.5)));
+    m_minAmpSpin->setValue(int(std::lround(m_minAmp)));
+    m_maxAmpSpin->setValue(int(std::lround(m_maxAmp)));
     const int colormapIndex = m_colormapCombo->findData(m_colormap);
     m_colormapCombo->setCurrentIndex(colormapIndex >= 0 ? colormapIndex : 0);
 
     auto updateBetaEnabled = [this]() {
         if (m_betaSpin == nullptr || m_windowCombo == nullptr)
             return;
-        m_betaSpin->setEnabled(
-                    m_windowCombo->currentData().toString()
-                    == u"kaiser"_s);
+        const bool kaiser = m_windowCombo->currentData().toString()
+                == u"kaiser"_s;
+        m_betaSpin->setVisible(kaiser);
+        if (m_betaLabel != nullptr)
+            m_betaLabel->setVisible(kaiser);
     };
     connect(m_windowCombo, &QComboBox::currentIndexChanged,
             dialog, [updateBetaEnabled](int) { updateBetaEnabled(); });
@@ -1578,6 +1587,7 @@ void QuteSpectrogram::applyProperties()
     setProperty("CSQT_fftsize",
                 m_fftSizeCombo->currentData().toInt());
     setProperty("CSQT_updatefreq", m_updateFreqSpin->value());
+    setProperty("CSQT_history", m_historySpin->value());
     setProperty("CSQT_windowtype",
                 m_windowCombo->currentData().toString());
     setProperty("CSQT_beta", m_betaSpin->value());
@@ -1603,6 +1613,10 @@ QHash<QString, QString> QuteSpectrogram::propertyDescriptions() const
                         tr("FFT size: 512, 1024, 2048, 4096 or 8192."));
     descriptions.insert(u"updatefreq"_s,
                         tr("FFT updates per second (1 to 30)."));
+    descriptions.insert(u"history"_s,
+                        tr("Longest displayed time span, in seconds (1 to "
+                           "60). The time axis is scaled so the history fills "
+                           "the widget width."));
     descriptions.insert(u"windowtype"_s,
                         tr("Analysis window: hann, hanning or kaiser."));
     descriptions.insert(u"beta"_s,

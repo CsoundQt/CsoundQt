@@ -21,6 +21,7 @@
 #include "spectrum.h"
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QStringList>
 #include <QVector>
@@ -29,8 +30,8 @@
 
 class QComboBox;
 class QDoubleSpinBox;
+class QLabel;
 class QSpinBox;
-class QTimer;
 
 // The painting and interaction part of the Spectrogram widget. It owns the
 // scrolling time/frequency image and the display frequency range (zoom/pan).
@@ -48,7 +49,13 @@ public:
     // Reference frequency for the note names shown for a clicked peak.
     void setTuning(double a4);
     // Seconds represented by one FFT column, used for the time span label.
-    void setTimeStep(double seconds);
+    // Time between two FFT analyses (seconds). The image column rate is
+    // derived from this and the history duration.
+    void setUpdatePeriod(double seconds);
+    // Longest time span the widget can display: at maximum zoom-out the whole
+    // history fills the widget width. Clamped to [1, 60] seconds.
+    void setHistorySeconds(double seconds);
+    double historySeconds() const { return m_historySeconds; }
     // Names accepted by setColormap().
     static QStringList colormapNames();
     static QString canonicalColormap(const QString &name);
@@ -60,7 +67,6 @@ public:
     void setSpectrumInfo(int bins, double nyquist);
     void addSpectrumColumn(const QVector<double> &spectrumDb);
     void setPeakFrequency(double frequency, bool visible);
-    void setTitle(const QString &title);
     void clear();
 
     double displayMinFreq() const { return m_viewMinFreq; }
@@ -104,12 +110,11 @@ private:
     void zoomTime(double steps, int anchorX);
     double minTimeScale() const;
     int maxHistoryColumns() const;
+    void updateTimeStep();
     double visibleColumnCount() const;
     double visibleTimeSpan() const;
     QColor contrastColor() const;
     QRgb backgroundRgb() const;
-    QString noteLabel(double hz) const;
-    static QString formatFrequency(double hz);
 
     QImage m_image;
     std::deque<QVector<float>> m_columns; // history, newest last
@@ -133,8 +138,10 @@ private:
     double m_minDb = -90.0;
     double m_maxDb = 0.0;
     double m_a4 = 440.0;
-    double m_timeStep = 0.05;
-    QString m_title = QStringLiteral("Spectrogram");
+    double m_timeStep = 0.05; // seconds represented by one image column
+    double m_updatePeriod = 0.05; // seconds between two FFT analyses
+    double m_historySeconds = 10.0; // longest displayed span
+    double m_pendingColumns = 0.0; // fractional columns owed to the image
 
     bool m_hasPeak = false;
     double m_peakFrequency = 0.0;
@@ -177,7 +184,6 @@ private slots:
 private:
     void updateMonitor();
     void releaseMonitor();
-    void updateLabel();
     void rebuildWindow();
     void clearSpectrum();
     void syncViewSettings();
@@ -191,13 +197,15 @@ private:
     static int clampFftSize(int value);
 
     SpectrogramView *m_view = nullptr;
-    QTimer *m_timer = nullptr;
+    QElapsedTimer m_updateClock;
+    double m_updateCreditMs = 0.0;
 
     AudioChannelMonitor *m_monitor = nullptr;
     QString m_activeMonitorName;
 
     int m_fftSize = 2048;
     int m_updateFreq = 20; // updates per second
+    int m_historySeconds = 10; // longest displayed time span
     double m_period = 0.05; // derived from m_updateFreq
     Spectrum::WindowType m_windowType = Spectrum::WindowType::Hann;
     double m_beta = 8.6;
@@ -215,13 +223,15 @@ private:
     // Property dialog controls.
     QComboBox *m_fftSizeCombo = nullptr;
     QSpinBox *m_updateFreqSpin = nullptr;
+    QSpinBox *m_historySpin = nullptr;
     QComboBox *m_windowCombo = nullptr;
     QDoubleSpinBox *m_betaSpin = nullptr;
-    QDoubleSpinBox *m_minFreqSpin = nullptr;
-    QDoubleSpinBox *m_maxFreqSpin = nullptr;
+    QLabel *m_betaLabel = nullptr;
+    QSpinBox *m_minFreqSpin = nullptr;
+    QSpinBox *m_maxFreqSpin = nullptr;
     QComboBox *m_colormapCombo = nullptr;
-    QDoubleSpinBox *m_minAmpSpin = nullptr;
-    QDoubleSpinBox *m_maxAmpSpin = nullptr;
+    QSpinBox *m_minAmpSpin = nullptr;
+    QSpinBox *m_maxAmpSpin = nullptr;
 };
 
 #endif // QUTESPECTROGRAM_H

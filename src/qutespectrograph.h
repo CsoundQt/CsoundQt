@@ -1,0 +1,248 @@
+/*
+    Copyright (C) 2026 CsoundQt contributors
+
+    This file is part of CsoundQt.
+
+    CsoundQt is free software; you can redistribute it
+    and/or modify it under the terms of the GNU Lesser General Public
+    License as published by the Free Software Foundation; either
+    version 2.1 of the License, or (at your option) any later version.
+
+    CsoundQt is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+    GNU Lesser General Public License for more details.
+*/
+
+#ifndef QUTESPECTROGRAPH_H
+#define QUTESPECTROGRAPH_H
+
+#include "qutewidget.h"
+#include "spectrum.h"
+
+#include <QColor>
+#include <QElapsedTimer>
+#include <QPixmap>
+#include <QVector>
+
+class QComboBox;
+class QDoubleSpinBox;
+class QLabel;
+class QLineEdit;
+class QSpinBox;
+class QTimer;
+class SelectColorButton;
+
+// The painting and interaction part of the Spectrograph widget. It draws the
+// current magnitude spectrum and reports the mouse position while the left
+// button is held.
+class SpectrographView : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit SpectrographView(QWidget *parent = nullptr);
+
+    void setColors(const QColor &background, const QColor &foreground);
+    void setGridColor(const QColor &color);
+    void setFrequencyBounds(double minFreq, double maxFreq);
+    void setAmplitudeRange(double minDb, double maxDb);
+    void setTuning(double a4);
+    // The view owns the spectrum buffer (normalized linear magnitudes) so the
+    // analyzer can fill it in place.
+    QVector<double> &spectrumBuffer() { return m_magnitudes; }
+    const QVector<double> &spectrum() const { return m_magnitudes; }
+    void spectrumUpdated(double nyquist);
+    void setPeakFrequency(double frequency, bool visible);
+    void setRenderMode(const QString &mode);
+    QString renderMode() const { return m_renderMode; }
+    static QStringList renderModeNames();
+    static QString canonicalRenderMode(const QString &name);
+    void clear();
+    // Cancels an active press without emitting pointerReleased().
+    void cancelPress();
+
+    // Current (possibly zoomed) view range used by the peak search.
+    double viewMinFreq() const { return m_minFreq; }
+    double viewMaxFreq() const { return m_maxFreq; }
+    int plotWidth() const;
+    bool plotContains(const QPoint &pos) const;
+    double frequencyAtX(int x) const;
+    double dbAtY(int y) const;
+
+signals:
+    // Emitted on press and on each move while the left button is held. When
+    // `valid` is false the pointer is outside the plot area.
+    void pointerMoved(double frequency, bool valid);
+    // Emitted when a press becomes a drag, so the peak selection must be
+    // cleared and the peak channel reset.
+    void pointerCancelled();
+    void pointerReleased();
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
+    void mouseDoubleClickEvent(QMouseEvent *event) override;
+    void wheelEvent(QWheelEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
+    void hideEvent(QHideEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
+    void focusOutEvent(QFocusEvent *event) override;
+
+private:
+    QRect plotRect() const;
+    int frequencyToX(double frequency) const;
+    int dbToY(double db) const;
+
+    void zoomFrequency(double factor, double anchorFreq);
+    void zoomAmplitude(double factor, double anchorDb);
+    void panFrequency(double fraction);
+    void panAmplitude(double fraction);
+    void dragPan(const QPoint &delta);
+    void resetView();
+    void showDelayedPeak();
+    void invalidateBackground();
+    void ensureBackground();
+    void rebuildBackground();
+
+    QVector<double> m_magnitudes;
+    double m_nyquist = 24000.0;
+
+    // Configured full ranges.
+    double m_fullMinFreq = 0.0;
+    double m_fullMaxFreq = 24000.0;
+    double m_fullMinDb = -90.0;
+    double m_fullMaxDb = 0.0;
+
+    // Current zoomed view ranges.
+    double m_minFreq = 0.0;
+    double m_maxFreq = 24000.0;
+    double m_minDb = -90.0;
+    double m_maxDb = 0.0;
+    double m_a4 = 440.0;
+    QString m_renderMode = QStringLiteral("fill");
+
+    QColor m_bgColor = QColor("#101010");
+    QColor m_fgColor = QColor("#40ff40");
+    QColor m_gridColor = QColor("#ffff7f");
+    // Cached background (background, grid, labels and border). Only the curve
+    // and peak marker are repainted on every spectrum update.
+    QPixmap m_background;
+    QSize m_backgroundSize;
+    qreal m_backgroundDpr = 0.0;
+    bool m_backgroundDirty = true;
+    // Width of the amplitude-label margin, recomputed when the background is
+    // rebuilt from the currently displayed dB labels.
+    int m_leftMargin = 30;
+
+    double m_peakFrequency = 0.0;
+    bool m_hasPeak = false;
+    bool m_pressed = false;
+    bool m_panning = false;
+    QPoint m_pressPos;
+    QPoint m_currentPos;
+    double m_pressMinFreq = 0.0;
+    double m_pressMaxFreq = 0.0;
+    double m_pressMinDb = 0.0;
+    double m_pressMaxDb = 0.0;
+    QTimer *m_peakDelayTimer = nullptr;
+    bool m_peakDelayFired = false;
+};
+
+class QuteSpectrograph : public QuteWidget
+{
+    Q_OBJECT
+public:
+    explicit QuteSpectrograph(QWidget *parent);
+    ~QuteSpectrograph() override;
+
+    QString getWidgetXmlText() override;
+    QString getWidgetType() override;
+    QuteWidgetType getWidgetTypeID() override;
+
+    void setCsoundUserData(CsoundUserData *ud) override;
+    void applyInternalProperties() override;
+    bool applyProperty(const QString &name) override;
+    void setWidgetEnabled(bool enabled) override;
+
+    void updateData();
+
+protected:
+    void createPropertiesDialog() override;
+    void applyProperties() override;
+    QHash<QString, QString> propertyDescriptions() const override;
+
+private slots:
+    void onPointerMoved(double frequency, bool valid);
+    void onPointerCancelled();
+    void onPointerReleased();
+
+private:
+    void updateMonitor();
+    void releaseMonitor();
+    void writePeakChannel(double value);
+    void updatePeakFromPointer();
+    int nearestPeakBin(double clickFrequency) const;
+    double peakFrequencyForBin(int bin) const;
+    void rebuildWindow();
+    void clearSpectrum();
+    void syncViewSettings();
+    void updateTimerInterval();
+    double sampleRate() const;
+    double tuningA4() const;
+    double nyquist() const;
+    double effectiveMaxFreq() const;
+    static int clampFftSize(int value);
+
+    SpectrographView *m_view = nullptr;
+    QElapsedTimer m_updateClock;
+    double m_updateCreditMs = 0.0;
+
+    AudioChannelMonitor *m_monitor = nullptr;
+    QString m_activeMonitorName;
+
+    QString m_peakChannel;
+
+    int m_fftSize = 2048;
+    int m_updateFreq = 20;
+    double m_period = 0.05;
+    Spectrum::WindowType m_windowType = Spectrum::WindowType::Hann;
+    double m_beta = 8.6;
+    double m_minFreq = 0.0;
+    double m_maxFreq = 0.0; // <= 0 means automatic (Nyquist)
+    double m_minAmp = -90.0;
+    double m_maxAmp = 0.0;
+    QString m_renderMode = QStringLiteral("fill");
+    QColor m_bgColor = QColor("#101010");
+    QColor m_fgColor = QColor("#40ff40");
+    QColor m_gridColor = QColor("#ffff7f");
+
+    QVector<double> m_window;
+    // Reused analysis buffers: the spectrum itself is owned by the view.
+    QVector<double> m_samples;
+    Spectrum::FftScratch m_fftScratch;
+
+    bool m_mousePressed = false;
+    bool m_pointerValid = false;
+    double m_pointerFrequency = 0.0;
+    bool m_wasRunning = false;
+
+    // Property dialog controls.
+    QComboBox *m_fftSizeCombo = nullptr;
+    QSpinBox *m_updateFreqSpin = nullptr;
+    QComboBox *m_windowCombo = nullptr;
+    QDoubleSpinBox *m_betaSpin = nullptr;
+    QLabel *m_betaLabel = nullptr;
+    QSpinBox *m_minFreqSpin = nullptr;
+    QSpinBox *m_maxFreqSpin = nullptr;
+    QSpinBox *m_minAmpSpin = nullptr;
+    QSpinBox *m_maxAmpSpin = nullptr;
+    QComboBox *m_renderCombo = nullptr;
+    QLineEdit *m_peakChannelEdit = nullptr;
+    SelectColorButton *m_bgColorButton = nullptr;
+    SelectColorButton *m_fgColorButton = nullptr;
+    SelectColorButton *m_gridColorButton = nullptr;
+};
+
+#endif // QUTESPECTROGRAPH_H

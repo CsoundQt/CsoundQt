@@ -22,9 +22,9 @@
 
 #include <complex>
 
-// Small, GUI-thread spectrum analysis helpers used by the Spectrogram widget.
-// Keeping this independent of QuteWidget makes it testable without a Csound
-// runtime.
+// Small, GUI-thread spectrum analysis helpers used by the Spectrogram and
+// Spectrograph widgets. Keeping this independent of QuteWidget makes it
+// testable without a Csound runtime.
 namespace Spectrum {
 
 enum class WindowType {
@@ -51,6 +51,23 @@ QVector<double> analyze(const QVector<double> &samples,
                         const QVector<double> &window,
                         int fftSize);
 
+// Reusable buffers for the real-input FFT.
+struct FftScratch {
+    QVector<float> real;
+    QVector<float> imaginary;
+};
+
+// In-place variant that reuses the caller's output and FFT scratch buffers.
+// This avoids allocating new buffers on every update. When decibels is false,
+// spectrumOut receives normalized linear magnitudes instead of dB. This lets
+// the Spectrograph convert only the points it draws.
+void analyze(const QVector<double> &samples,
+             const QVector<double> &window,
+             int fftSize,
+             QVector<double> &spectrumOut,
+             FftScratch &scratch,
+             bool decibels = true);
+
 // Find the local peak nearest to clickFreq. `spectrumDb` is the result of
 // analyze(); `nyquist` is the Nyquist frequency in Hz. The search is limited to
 // `windowHz` around the click. `step` is the number of FFT bins per displayed
@@ -61,6 +78,19 @@ QVector<double> analyze(const QVector<double> &samples,
 int nearestPeakIndex(const QVector<double> &spectrumDb,
                      double nyquist, double clickFreq,
                      double windowHz, int step);
+
+// Same as nearestPeakIndex(), but for a spectrum stored as linear magnitudes
+// instead of dB. Used by the Spectrograph to avoid converting every bin to dB.
+int nearestPeakIndexLinear(const QVector<double> &magnitudes,
+                           double nyquist, double clickFreq,
+                           double windowHz, int step);
+
+// Format a frequency for an axis label, e.g. "500 Hz", "1.5k", "1k".
+QString formatFrequency(double hz);
+
+// Note name and cent deviation for a frequency, e.g. "4A+3". `a4` is the
+// reference frequency. This matches the Graph widget's marker spelling.
+QString noteLabel(double hz, double a4 = 440.0);
 
 } // namespace Spectrum
 

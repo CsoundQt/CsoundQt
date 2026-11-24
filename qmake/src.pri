@@ -72,6 +72,7 @@ HEADERS = "src/about.h" \
     "src/qutemeter.h" \
     "src/qutescope.h" \
     "src/qutespectrogram.h" \
+    "src/qutespectrograph.h" \
     "src/qutewaveform.h" \
     "src/qutevumeter.h" \
     "src/quteslider.h" \
@@ -152,6 +153,7 @@ SOURCES = "src/about.cpp" \
     "src/qutemeter.cpp" \
     "src/qutescope.cpp" \
     "src/qutespectrogram.cpp" \
+    "src/qutespectrograph.cpp" \
     "src/spectrum.cpp" \
     "src/qutewaveform.cpp" \
     "src/qutevumeter.cpp" \

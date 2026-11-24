@@ -67,6 +67,7 @@
 #include "qutegraph.h"
 #include "qutescope.h"
 #include "qutespectrogram.h"
+#include "qutespectrograph.h"
 #include "qutewaveform.h"
 #include "qutevumeter.h"
 #include "framewidget.h"
@@ -854,6 +855,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     connect(createSpectrogramAct, SIGNAL(triggered()),
             this, SLOT(createNewSpectrogram()));
 
+    createSpectrographAct = new QAction(tr("Spectrograph"), this);
+    connect(createSpectrographAct, SIGNAL(triggered()),
+            this, SLOT(createNewSpectrograph()));
+
     createTableDisplayAct = new QAction(tr("Table Plot"), this);
     connect(createTableDisplayAct, SIGNAL(triggered()), this, SLOT(createNewTableDisplay()));
 
@@ -879,6 +884,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createGraphAct, u"graph"_s},
         {createScopeAct, u"scope"_s},
         {createSpectrogramAct, u"spectrogram"_s},
+        {createSpectrographAct, u"spectrograph"_s},
         {createTableDisplayAct, u"table-plot"_s},
         {createWaveformAct, u"waveform"_s},
         {createVUMeterAct, u"vu-meter"_s},
@@ -901,6 +907,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createScopeAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_S));
     createGraphAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
     createSpectrogramAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
+    createSpectrographAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_R));
     createTableDisplayAct->setShortcut(QKeySequence(Qt::Key_T));
     createWaveformAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_W));
     createLineEditAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_L));
@@ -1055,6 +1062,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBGraph"] = QuteWidgetType::GRAPH;
     m_widgetNameToType["BSBScope"] = QuteWidgetType::SCOPE;
     m_widgetNameToType["BSBSpectrogram"] = QuteWidgetType::SPECTROGRAM;
+    m_widgetNameToType["BSBSpectrograph"] = QuteWidgetType::SPECTROGRAPH;
     m_widgetNameToType["BSBConsole"] = QuteWidgetType::CONSOLE;
     m_widgetNameToType["BSBTableDisplay"] = QuteWidgetType::TABLEDISPLAY;
     m_widgetNameToType["BSBWaveform"] = QuteWidgetType::WAVEFORM;
@@ -1807,6 +1815,12 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         spectrogramWidgets.append(w);
         emit requestCsoundUserData(widget);
     }
+    else if (type == "BSBSpectrograph") {
+        auto *w = new QuteSpectrograph(this);
+        widget = static_cast<QuteWidget *>(w);
+        spectrographWidgets.append(w);
+        emit requestCsoundUserData(widget);
+    }
     else if (type == "BSBConsole") {
         QuteConsole *w = new QuteConsole(this);
         widget = static_cast<QuteWidget *>(w);
@@ -1899,6 +1913,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                  || nodeName == "fontsize"
                  || nodeName == "fftsize"
                  || nodeName == "updatefreq"
+                 || nodeName == "history"
                  || nodeName == "precision"
                  || nodeName == "padding"
                  || nodeName == "borderwidth"
@@ -3080,6 +3095,8 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
         return QSize(350, 150);
     if (action == createSpectrogramAct)
         return QSize(500, 300);
+    if (action == createSpectrographAct)
+        return QSize(500, 220);
     if (action == createWaveformAct)
         return QSize(500, 160);
     if (action == createConsoleAct)
@@ -3171,6 +3188,7 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createMeterAct,
         createScopeAct,
         createSpectrogramAct,
+        createSpectrographAct,
         createGraphAct,
         createTableDisplayAct,
         createWaveformAct,
@@ -4008,6 +4026,20 @@ QString WidgetLayout::createNewSpectrogram(int x, int y, QString channel)
     return uuid;
 }
 
+QString WidgetLayout::createNewSpectrograph(int x, int y, QString channel)
+{
+    const int posx = x >= 0 ? x : currentPosition.x();
+    const int posy = y >= 0 ? y : currentPosition.y();
+    deselectAll();
+    const QString uuid = createSpectrograph(posx, posy, 500, 220, channel);
+    widgetChanged();
+    if (getOpenProperties()) {
+        m_widgets.last()->openProperties();
+    }
+    markHistory();
+    return uuid;
+}
+
 void WidgetLayout::clearWidgets()
 {
     clearWidgetLayout();
@@ -4038,6 +4070,7 @@ void WidgetLayout::clearWidgetLayout()
     graphWidgets.clear();
     scopeWidgets.clear();
     spectrogramWidgets.clear();
+    spectrographWidgets.clear();
     waveformWidgets.clear();
     if (!m_loadingWidgets) {
         publishChannelSnapshotLocked();
@@ -4637,6 +4670,13 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
         case Qt::Key_F:
             if (plainKey && (event->modifiers() & Qt::ShiftModifier)) {
                 this->createNewSpectrogram(newPos.x(), newPos.y());
+                event->accept();
+                return;
+            }
+            break;
+        case Qt::Key_R:
+            if (plainKey && (event->modifiers() & Qt::ShiftModifier)) {
+                this->createNewSpectrograph(newPos.x(), newPos.y());
                 event->accept();
                 return;
             }
@@ -5802,6 +5842,7 @@ QString WidgetLayout::createSpectrogram(int x, int y, int width, int height,
                         : channel);
     widget->setProperty("CSQT_fftsize", 2048);
     widget->setProperty("CSQT_updatefreq", 20);
+    widget->setProperty("CSQT_history", 10);
     widget->setProperty("CSQT_windowtype", u"hann"_s);
     widget->setProperty("CSQT_beta", 8.6);
     widget->setProperty("CSQT_minfreq", 0.0);
@@ -5810,6 +5851,37 @@ QString WidgetLayout::createSpectrogram(int x, int y, int width, int height,
     widget->setProperty("CSQT_minamp", -90.0);
     widget->setProperty("CSQT_maxamp", 0.0);
     spectrogramWidgets.append(widget);
+    emit requestCsoundUserData(widget);
+    widget->applyInternalProperties();
+    registerWidget(widget);
+    return widget->getUuid();
+}
+
+QString WidgetLayout::createSpectrograph(int x, int y, int width, int height,
+                                         const QString &channel)
+{
+    auto *widget = new QuteSpectrograph(this);
+    widget->setProperty("CSQT_x", x);
+    widget->setProperty("CSQT_y", y);
+    widget->setProperty("CSQT_width", width);
+    widget->setProperty("CSQT_height", height);
+    widget->setProperty("CSQT_objectName",
+                        channel.isEmpty()
+                        ? u"spectrograph%1"_s.arg(m_widgets.size())
+                        : channel);
+    widget->setProperty("CSQT_fftsize", 2048);
+    widget->setProperty("CSQT_updatefreq", 20);
+    widget->setProperty("CSQT_windowtype", u"hann"_s);
+    widget->setProperty("CSQT_beta", 8.6);
+    widget->setProperty("CSQT_minfreq", 0.0);
+    widget->setProperty("CSQT_maxfreq", 0.0);
+    widget->setProperty("CSQT_minamp", -90.0);
+    widget->setProperty("CSQT_maxamp", 0.0);
+    widget->setProperty("CSQT_peakchannel", QString());
+    widget->setProperty("CSQT_bgcolor", QColor("#101010"));
+    widget->setProperty("CSQT_foreground", QColor("#40ff40"));
+    widget->setProperty("CSQT_gridcolor", QColor("#ffff7f"));
+    spectrographWidgets.append(widget);
     emit requestCsoundUserData(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
@@ -6643,6 +6715,10 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
                 dynamic_cast<QuteSpectrogram *>(widget));
     if (index >= 0)
         spectrogramWidgets.remove(index);
+    index = spectrographWidgets.indexOf(
+                dynamic_cast<QuteSpectrograph *>(widget));
+    if (index >= 0)
+        spectrographWidgets.remove(index);
     index = waveformWidgets.indexOf(dynamic_cast<QuteWaveform *>(widget));
     if (index >= 0)
         waveformWidgets.remove(index);
@@ -7120,6 +7196,14 @@ void WidgetLayout::updateData()
         for (int i = 0; i < waveformWidgets.size(); i++) {
             if (waveformWidgets[i]->isWidgetEnabled())
                 waveformWidgets[i]->updateData();
+        }
+        for (int i = 0; i < spectrogramWidgets.size(); i++) {
+            if (spectrogramWidgets[i]->isWidgetEnabled())
+                spectrogramWidgets[i]->updateData();
+        }
+        for (int i = 0; i < spectrographWidgets.size(); i++) {
+            if (spectrographWidgets[i]->isWidgetEnabled())
+                spectrographWidgets[i]->updateData();
         }
     }
     layoutMutex.unlock();

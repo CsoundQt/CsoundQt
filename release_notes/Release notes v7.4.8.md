@@ -92,10 +92,54 @@ The source and binaries can be downloaded from:
 * Clicking selects the nearest local peak at that time and frequency,
   highlights it, and shows its frequency with the note name and cent
   deviation, like the Graph widget.
+* **History** sets the longest time span the widget can display (1 to 60
+  seconds, default 10). The time axis is scaled so the whole history fills
+  the widget width: each image column covers `history / width` seconds and
+  an FFT update inserts the corresponding number of columns. Memory depends
+  on the widget width and FFT size, not on the configured duration.
 * The mouse wheel zooms the frequency axis; Ctrl+wheel zooms the time axis.
   Shift+wheel and Ctrl+Shift+wheel pan the frequency and time axes, and
-  dragging pans both. A **Span** readout shows the visible time window.
-  The Graph widget remains available for existing documents.
+  dragging pans both. A **Span** readout in the top right corner shows the
+  visible time window.
+* The widget does not draw its own channel name; use the Channel Name
+  Overlay when a label is wanted. The Graph widget remains available for
+  existing documents.
+
+### Spectrograph widget
+
+* New **Spectrograph** widget. Like the Spectrogram it analyzes a named
+  Csound audio channel in CsoundQt, but displays the current magnitude
+  spectrum instead of a scrolling time/frequency image.
+* Background, foreground and axis/grid colours are selectable. The axis
+  colour applies to the grid lines, the plot border and the axis labels.
+  FFT size, update frequency, window, frequency range, amplitude range and
+  rendering mode (`line`, `fill` or `step`) are configurable.
+* Vertical scrolling pans the amplitude axis; horizontal scrolling pans the
+  frequency axis.
+  Shift+scroll or Alt+scroll zooms the frequency axis, and Ctrl+scroll zooms
+  the amplitude axis. Dragging pans both axes; a press that turns into a
+  drag cancels the peak selection. When the widget has focus, `+`/`-` zoom
+  the frequency axis, Ctrl+`+`/Ctrl+`-` zoom the amplitude axis, and the
+  arrow keys pan while zoomed. Double-clicking resets the view.
+* An optional **Peak Channel** is written by CsoundQt: while the mouse is
+  pressed it receives the frequency of the nearest peak (or `0` when there
+  is no peak); when the mouse is not pressed it is `-1`. The channel is a
+  scalar control channel directed from CsoundQt to Csound.
+* The widget does not draw its own channel name; use the Channel Name
+  Overlay when a label is wanted.
+* The spectrum curve is drawn with a one-pixel pen. Wider pens make Qt
+  stroke the whole polyline into a filled, antialiased polygon, which costs
+  several milliseconds per frame for a dense spectrum; the one-pixel
+  antialiased line rasterizer is roughly 50 times faster.
+* Fill mode draws one bar per pixel column instead of a single antialiased
+  polygon. Qt's antialiased polygon fill is very slow for the spiky shape of
+  a noise spectrum (about 10 ms per frame, more than the whole widget used
+  to cost); the bars take well under a millisecond. The height of each bar
+  follows the curve between samples, so the fill also stays correct when the
+  spectrum points are further apart than a pixel (e.g. after zooming in on
+  the frequency axis).
+* New **Step Filled** render mode: the area under the spectrum is filled and
+  the outline is drawn as a staircase, combining `fill` and `step`.
 
 ### Widget properties and panel defaults
 
@@ -133,6 +177,21 @@ The source and binaries can be downloaded from:
   group. The border colour is disabled when the border width is zero.
 * Newly created VU meters, scopes, graphs, waveforms and table displays now get
   their edit frame at their final position instead of at (0, 0).
+* Table display line widths above one pixel no longer cost about a hundred
+  times more than width one. Qt strokes a wider pen into an antialiased
+  polygon, which is very slow for a dense curve; the curve is now stamped
+  several times with the one-pixel rasterizer instead (about 30 times faster
+  in the worst case). Very wide lines use a coarser stamp spacing and may
+  show slight banding.
+* The table display's **Filled Line** and **Bar** plot types no longer fill
+  an antialiased polygon either. Filled Line uses one rectangle per pixel
+  column between the curve and the baseline, and Bar draws its rectangles
+  directly, so both avoid the slow path for dense tables.
+* The Spectrogram and Spectrograph properties dialogs use integer frequency
+  and amplitude fields of equal width, equal-width dropdowns, a shorter
+  **Update** label, and hide the Kaiser beta field unless the Kaiser window
+  is selected. The Spectrograph's Peak Channel field moved below the colour
+  settings.
 * Right-clicking the docked **Widgets** tab opens the same menu as right-clicking
   the panel background. Widgets created from that menu are placed at the centre
   of the visible panel.
@@ -214,9 +273,16 @@ The source and binaries can be downloaded from:
   result is reported for diagnostics. If the interpreter itself cannot start,
   CsoundQt falls back once to the system `python3` and reports the exact
   errors. It does not scan through Python versions, and a working existing
-  risset environment is kept instead of being recreated.
+  risset environment is kept instead of being recreated. CsoundQt now requires
+  risset 4.1.3 or newer. An existing environment that cannot produce valid
+  `risset info --full` output, or that reports an older risset version (for
+  example because the Python interpreter it was created with was removed), is
+  removed and recreated. The Plugins window labels this state as *Risset
+  could not be started* and offers **Reinstall risset**.
 * The Plugins window now has a **Diagnostics** action that reports Qt TLS, uv,
-  Python and risset status. The same information is included in the risset
+  Python and risset status, including the uv version, whether the risset
+  virtualenv's interpreter and base Python still exist, and the error from the
+  last risset detection. The same information is included in the risset
   self-test reports, making installation problems easier to diagnose.
 * If Qt's TLS backend cannot download the uv installer, for example because
   TLS initialization fails in a packaged Qt build, CsoundQt reports the TLS

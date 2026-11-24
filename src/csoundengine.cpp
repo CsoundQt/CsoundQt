@@ -30,6 +30,8 @@
 
 #include <csound_type_system.h>
 
+#include <algorithm>
+
 #include "csoundengine.h"
 #include "widgetlayout.h"
 #include "console.h"
@@ -643,13 +645,11 @@ void CsoundEngine::fillAudioChannelMonitors(CsoundUserData *ud)
         if (monitor->buffer.availableWriteSpace() < ksmps) {
             continue;
         }
-        // Only read channels that currently exist and are audio type; otherwise
-        // csoundGetAudioChannel() would leave stale data in the scratch buffer.
-        const char *typeName = csoundGetChannelVarTypeName(ud->csound,
-                                                           monitor->nameUtf8.constData());
-        if (typeName == nullptr || (typeName[0] != 'a' && typeName[0] != 'A')) {
-            continue;
-        }
+        // Resolve and copy in one call. Clearing the scratch buffer first means
+        // a missing or non-audio channel yields silence instead of stale data,
+        // so we do not need an extra csoundGetChannelVarTypeName() hash lookup
+        // on every k-cycle.
+        std::fill_n(m_audioMonitorScratch.begin(), ksmps, cs_float(0));
         csoundGetAudioChannel(ud->csound, monitor->nameUtf8.constData(),
                               m_audioMonitorScratch.data());
         monitor->buffer.putManyScaled(m_audioMonitorScratch.constData(), ksmps,
@@ -1231,12 +1231,13 @@ void CsoundEngine::setupChannels()
             }        
         }
 
-        if (wtype == QuteWidgetType::SPECTROGRAM) {
-            // A Spectrogram channel is always an audio channel owned by the
-            // orchestra (chnset asig, "name"). Do not pre-create it here: a
-            // control channel would make the later chnset.a call fail with
-            // "channel already exists with incompatible type". The widget's
-            // other properties are still reachable via "<channel>/<property>".
+        if (wtype == QuteWidgetType::SPECTROGRAM
+                || wtype == QuteWidgetType::SPECTROGRAPH) {
+            // These channels are always audio channels owned by the orchestra
+            // (chnset asig, "name"). Do not pre-create a control channel: it
+            // would make the later chnset.a call fail with "channel already
+            // exists with incompatible type". The widget's other properties
+            // are still reachable via "<channel>/<property>".
             continue;
         }
         

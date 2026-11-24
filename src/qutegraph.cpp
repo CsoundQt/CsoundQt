@@ -52,6 +52,34 @@ QColor colorFromProperty(const QVariant &value)
     return color;
 }
 
+// A pen wider than one pixel makes Qt stroke the whole curve into an
+// antialiased polygon, which is about a hundred times slower than the
+// one-pixel line rasterizer for a dense curve. Table plots emulate a thicker
+// line by drawing the curve several times with small offsets instead. The
+// offsets cover a disc; the step grows with the width so the number of passes
+// stays bounded (very wide lines may show slight banding).
+const QVector<QPointF> &thickLineOffsets(int width)
+{
+    static QHash<int, QVector<QPointF>> cache;
+    const auto existing = cache.constFind(width);
+    if (existing != cache.constEnd())
+        return existing.value();
+
+    QVector<QPointF> offsets;
+    const double radius = (width - 1) / 2.0;
+    const double step = radius > 2.0 ? radius / 2.0 : 1.0;
+    for (double dy = -radius; dy <= radius + 1e-9; dy += step) {
+        for (double dx = -radius; dx <= radius + 1e-9; dx += step) {
+            if (dx * dx + dy * dy > radius * radius + 0.25)
+                continue;
+            offsets.append(QPointF(dx, dy));
+        }
+    }
+    if (offsets.isEmpty())
+        offsets.append(QPointF(0.0, 0.0));
+    return cache.insert(width, offsets).value();
+}
+
 QuteTableWidget::PlotType tablePlotTypeFromString(const QString &type)
 {
     const QString value = type.trimmed().toLower();
@@ -1876,8 +1904,8 @@ void QuteTableWidget::showSnapshot() {
         m_data = nullptr;
         m_tabsize = 0;
         m_path.clear();
-        m_fillPath = QPainterPath();
-        m_barPath = QPainterPath();
+        m_fillRects.clear();
+        m_barRects.clear();
         m_points.clear();
         m_visibleCount = 0;
         update();
@@ -2241,28 +2269,36 @@ void QuteTableWidget::paintEvent(QPaintEvent *event) {
     // labels or outside the widget.
     painter.save();
     painter.setClipRect(plotRect());
-    QPen linePen(m_color, m_lineWidth == 1 ? 0 : m_lineWidth,
-                 Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    // Always use the fast one-pixel pen; see thickLineOffsets().
+    QPen linePen(m_color, 0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    const auto strokeCurve = [this, &linePen](QPainter &p) {
+        p.setPen(linePen);
+        p.setBrush(Qt::NoBrush);
+        if (m_lineWidth <= 1) {
+            p.drawPath(m_path);
+            return;
+        }
+        for (const QPointF &offset : thickLineOffsets(m_lineWidth))
+            p.drawPath(m_path.translated(offset));
+    };
     switch (m_plotType) {
     case Bar:
         painter.setPen(Qt::NoPen);
         painter.setBrush(m_color);
-        painter.drawPath(m_barPath);
+        painter.drawRects(m_barRects.constData(), m_barRects.size());
         break;
     case FilledLine: {
         QColor fillColor = m_color;
         fillColor.setAlpha(m_color.alpha() / 3);
-        painter.fillPath(m_fillPath, fillColor);
-        painter.setPen(linePen);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawPath(m_path);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(fillColor);
+        painter.drawRects(m_fillRects.constData(), m_fillRects.size());
+        strokeCurve(painter);
         break;
     }
     case Line:
     default:
-        painter.setPen(linePen);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawPath(m_path);
+        strokeCurve(painter);
         break;
     }
     if (m_pointRadius > 0 && !m_points.isEmpty()) {
@@ -2433,8 +2469,8 @@ void QuteTableWidget::updatePath() {
 }
 
 void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
-    m_fillPath = QPainterPath();
-    m_barPath = QPainterPath();
+    m_fillRects.clear();
+    m_barRects.clear();
     m_points.clear();
 
     if (data == nullptr || tabsize <= 0) {
@@ -2518,17 +2554,35 @@ void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
     }
     m_path.addPolygon(poly);
 
-    // Filled line: close the sampled curve at the zero line (or at the nearest
-    // plot edge when zero is outside the current range).
+    // Filled line: one rectangle per pixel column between the curve and the
+    // zero line (or the nearest plot edge when zero is outside the range).
+    // A single antialiased polygon is far slower for a dense curve.
     if (poly.size() >= 2) {
         const double baselineValue = qBound(miny, 0.0, maxy);
         const double baselineY = yForValue(baselineValue);
-        m_fillPath.moveTo(poly.constFirst().x(), baselineY);
-        for (const QPointF &point : poly) {
-            m_fillPath.lineTo(point);
+        const int firstX = int(std::floor(poly.constFirst().x()));
+        const int lastX = int(std::ceil(poly.constLast().x()));
+        m_fillRects.reserve(qMax(0, lastX - firstX + 2));
+        qsizetype segment = 0;
+        for (int x = firstX; x <= lastX; ++x) {
+            while (segment + 1 < poly.size()
+                   && poly.at(segment + 1).x() < double(x)) {
+                ++segment;
+            }
+            const QPointF &a = poly.at(segment);
+            double y = a.y();
+            if (segment + 1 < poly.size()) {
+                const QPointF &b = poly.at(segment + 1);
+                const double dx = b.x() - a.x();
+                if (dx > 0.0) {
+                    y = a.y() + (b.y() - a.y())
+                            * (double(x) - a.x()) / dx;
+                }
+            }
+            const double top = qMin(y, baselineY);
+            const double height = qMax(1.0, qAbs(y - baselineY));
+            m_fillRects.append(QRectF(double(x), top, 1.0, height));
         }
-        m_fillPath.lineTo(poly.constLast().x(), baselineY);
-        m_fillPath.closeSubpath();
     }
 
     // Bars: one bar per pixel-safe sample, from the baseline to the value.
@@ -2545,7 +2599,7 @@ void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
         const double y = yForValue(data[i]);
         const double top = qMin(y, baselineY);
         const double height = qMax(1.0, qAbs(y - baselineY));
-        m_barPath.addRect(QRectF(left, top, barWidth, height));
+        m_barRects.append(QRectF(left, top, barWidth, height));
     }
 
     // Point markers are only possible when every visible point has at least
