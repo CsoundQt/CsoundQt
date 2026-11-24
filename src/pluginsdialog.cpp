@@ -100,6 +100,82 @@ QJsonObject parseJsonObject(const QByteArray &data)
     return document.object();
 }
 
+// The installer merges stdout and stderr so that warnings are visible in the
+// log. Find the JSON object in that combined output before validating it.
+bool rissetInfoVersion(const QString &output, QString *version,
+                       QString *error)
+{
+    const int start = output.indexOf('{'_L1);
+    const int end = output.lastIndexOf('}'_L1);
+    if (start < 0 || end <= start) {
+        if (error != nullptr)
+            *error = QCoreApplication::translate(
+                        "PluginsDialog", "no JSON object in the output");
+        return false;
+    }
+
+    const QByteArray json = output.mid(start, end - start + 1).toUtf8();
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
+    if (parseError.error != QJsonParseError::NoError
+            || !document.isObject()) {
+        if (error != nullptr)
+            *error = parseError.errorString();
+        return false;
+    }
+
+    const QString value = document.object().value(u"version"_s).toString();
+    if (value.isEmpty()) {
+        if (error != nullptr)
+            *error = QCoreApplication::translate(
+                        "PluginsDialog", "the JSON has no version field");
+        return false;
+    }
+    if (version != nullptr)
+        *version = value;
+    return true;
+}
+
+// Remove the uv-managed risset tool environment. A previous installation may
+// use a Python that has since disappeared (for example a pyenv interpreter),
+// and uv tool install --force does not always replace a broken environment.
+void removeManagedRissetInstallation()
+{
+    const QFileInfo executable(Risset::localRissetExecutable());
+    if (executable.exists() || executable.isSymLink())
+        QFile::remove(executable.absoluteFilePath());
+
+    QDir toolDir(Risset::pluginToolDir().filePath(u"risset"_s));
+    if (toolDir.exists())
+        toolDir.removeRecursively();
+}
+
+QString venvConfigValue(const QString &key)
+{
+    QFile file(QDir(Risset::pluginToolDir().filePath(u"risset"_s))
+               .filePath(u"pyvenv.cfg"_s));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    const QStringList lines = QString::fromUtf8(file.readAll()).split('\n'_L1);
+    const QString prefix = key + u" = "_s;
+    for (const QString &line : lines) {
+        if (line.startsWith(prefix))
+            return line.mid(prefix.size()).trimmed();
+    }
+    return {};
+}
+
+QString venvPythonPath()
+{
+#ifdef Q_OS_WIN
+    return QDir(Risset::pluginToolDir().filePath(u"risset"_s))
+            .filePath(u"Scripts/python.exe"_s);
+#else
+    return QDir(Risset::pluginToolDir().filePath(u"risset"_s))
+            .filePath(u"bin/python"_s);
+#endif
+}
+
 QString withoutAnsiEscapes(QString text)
 {
     static const QRegularExpression ansi(u"\x1b\\[[0-9;]*[A-Za-z]"_s);
@@ -597,13 +673,35 @@ void PluginsDialog::showRissetInstallUi()
     m_bottomSpacer->show();
     m_statusLabel->show();
     m_detailLabel->show();
-    m_statusLabel->setText(tr("Risset was not found."));
-    m_detailLabel->setText(
-                tr("Risset is the plugin manager CsoundQt uses to discover and "
-                   "install external opcode plugins. It is a Python package. "
-                   "CsoundQt can install it into your user account without "
-                   "administrator rights."));
-    m_detailLabel->show();
+
+    const QDir venvDir(Risset::pluginToolDir().filePath(u"risset"_s));
+    QString detectedPath;
+    if (m_mainWindow != nullptr && m_mainWindow->risset != nullptr)
+        detectedPath = m_mainWindow->risset->executablePath();
+    const bool brokenInstallation =
+            QFileInfo::exists(Risset::localRissetExecutable())
+            || venvDir.exists()
+            || !detectedPath.isEmpty();
+    if (brokenInstallation) {
+        m_statusLabel->setText(tr("Risset could not be started."));
+        m_detailLabel->setText(
+                    tr("An existing risset installation was found, but it "
+                       "cannot be used. CsoundQt requires risset %1 or newer. "
+                       "This often happens when the installation is old or "
+                       "the Python interpreter it was installed with has been "
+                       "removed or changed. CsoundQt can replace it with a "
+                       "fresh installation.")
+                    .arg(Risset::minimumVersionString()));
+        m_installButton->setText(tr("Reinstall risset"));
+    } else {
+        m_statusLabel->setText(tr("Risset was not found."));
+        m_detailLabel->setText(
+                    tr("Risset is the plugin manager CsoundQt uses to discover "
+                       "and install external opcode plugins. It is a Python "
+                       "package. CsoundQt can install it into your user account "
+                       "without administrator rights."));
+        m_installButton->setText(tr("Install risset (plugin manager)"));
+    }
     m_table->hide();
     m_reloadButton->hide();
     m_progress->hide();
@@ -1328,33 +1426,55 @@ QString PluginsDialog::diagnosticsText() const
         << "\n";
     const QString uv = m_uvPath.isEmpty() ? findUv() : m_uvPath;
     out << "uv: " << (uv.isEmpty() ? u"(not found)"_s : uv) << "\n";
+    if (!uv.isEmpty()) {
+        QProcess uvProcess;
+        uvProcess.setProcessEnvironment(pluginEnvironment());
+        uvProcess.start(uv, {u"--version"_s});
+        if (uvProcess.waitForFinished(3000)) {
+            const QString uvVersion = QString::fromLocal8Bit(
+                        uvProcess.readAllStandardOutput()).trimmed();
+            if (!uvVersion.isEmpty())
+                out << "uv version: " << uvVersion << "\n";
+        }
+    }
     const QString rissetPath = Risset::localRissetExecutable();
     out << "risset executable: "
         << (QFileInfo::exists(rissetPath) ? rissetPath
                                            : u"(not installed)"_s)
         << "\n";
 
-    const QString venvConfig =
-            QDir(Risset::pluginToolDir().filePath(u"risset"_s))
-            .filePath(u"pyvenv.cfg"_s);
-    if (QFile::exists(venvConfig)) {
-        QFile file(venvConfig);
-        if (file.open(QIODevice::ReadOnly)) {
-            const QStringList lines = QString::fromUtf8(file.readAll())
-                    .split('\n'_L1, Qt::SkipEmptyParts);
-            for (const QString &line : lines) {
-                if (line.startsWith(u"home = "_s)
-                        || line.startsWith(u"version_info = "_s))
-                    out << "risset venv: " << line.trimmed() << "\n";
+    const QString venvHome = venvConfigValue(u"home"_s);
+    const QString venvVersion = venvConfigValue(u"version_info"_s);
+    if (!venvHome.isEmpty()) {
+        out << "risset venv: home = " << venvHome
+            << (QFileInfo::exists(venvHome)
+                ? u" (exists)"_s : u" (missing)"_s) << "\n";
+    }
+    if (!venvVersion.isEmpty())
+        out << "risset venv: version_info = " << venvVersion << "\n";
+    const QString venvPython = venvPythonPath();
+    out << "risset venv python: " << venvPython
+        << (QFileInfo::exists(venvPython)
+            ? u" (exists)"_s : u" (missing)"_s) << "\n";
+
+    out << "required risset version: "
+        << Risset::minimumVersionString() << "\n";
+    if (m_mainWindow != nullptr) {
+        const bool installed = m_mainWindow->rissetIsInstalled();
+        out << "risset detected: " << (installed ? "yes" : "no") << "\n";
+        if (installed) {
+            out << "risset version: " << m_mainWindow->rissetVersion() << "\n";
+        } else if (m_mainWindow->risset != nullptr) {
+            const QString reportedVersion = m_mainWindow->risset->rissetVersion;
+            if (!reportedVersion.isEmpty())
+                out << "risset reported version: " << reportedVersion << "\n";
+            const QString detectionError =
+                    m_mainWindow->risset->detectionError();
+            if (!detectionError.isEmpty()) {
+                out << "risset detection error:\n"
+                    << detectionError.left(4000) << "\n";
             }
         }
-    }
-
-    if (m_mainWindow != nullptr) {
-        out << "risset detected: "
-            << (m_mainWindow->rissetIsInstalled() ? "yes" : "no") << "\n";
-        if (m_mainWindow->rissetIsInstalled())
-            out << "risset version: " << m_mainWindow->rissetVersion() << "\n";
     }
     out << "\n" << Risset::networkDiagnostics() << "\n";
 
@@ -1662,17 +1782,37 @@ void PluginsDialog::installRissetWithUv(const QString &uvPath)
     if (QFile::exists(Risset::localRissetExecutable())) {
         m_detailLabel->setText(tr("Checking the existing risset installation..."));
         logLine(tr("An existing risset installation was found; checking it."));
-        runProcess(Risset::localRissetExecutable(),
-                   {u"info"_s, u"--full"_s},
-                   pluginEnvironment(),
-                   [this, uvPath](bool success, const QString &error) {
-            if (success) {
-                logLine(tr("The existing risset installation works; keeping it."));
+        runProcessWithOutput(Risset::localRissetExecutable(),
+                             {u"info"_s, u"--full"_s},
+                             pluginEnvironment(),
+                             [this, uvPath](bool success,
+                                            const QString &error,
+                                            const QString &output) {
+            QString version;
+            QString validationError;
+            const bool parsed = success
+                    && rissetInfoVersion(output, &version, &validationError);
+            if (parsed && Risset::isSupportedVersion(version)) {
+                logLine(tr("The existing risset installation works "
+                           "(version %1); keeping it.").arg(version));
                 installationSucceeded();
                 return;
             }
-            logLine(tr("The existing risset installation could not be used: %1")
-                    .arg(error));
+            if (parsed) {
+                logLine(tr("The existing risset installation is version %1, "
+                           "but risset %2 or newer is required; reinstalling.")
+                        .arg(version, Risset::minimumVersionString()));
+            } else if (success) {
+                logLine(tr("The existing risset installation returned "
+                           "unusable data: %1").arg(validationError));
+                const QString trimmed = output.trimmed();
+                if (!trimmed.isEmpty())
+                    logLine(trimmed.left(4000));
+            } else {
+                logLine(tr("The existing risset installation could not be "
+                           "used: %1").arg(error));
+            }
+            removeManagedRissetInstallation();
             probeManagedPython(uvPath);
         });
         return;
@@ -1801,10 +1941,18 @@ void PluginsDialog::installRissetWithPython(
                  pythonPath));
     if (!pythonVersion.isEmpty())
         logLine(tr("Python version: %1").arg(pythonVersion));
+    logLine(tr("Required risset version: %1 or newer.")
+            .arg(Risset::minimumVersionString()));
+
+    // Start from a clean managed environment. A previous installation may
+    // have been created with a Python that is no longer present, and uv tool
+    // install --force does not always replace such an environment.
+    removeManagedRissetInstallation();
 
     QStringList arguments = {u"tool"_s, u"install"_s, u"--force"_s};
     arguments << (managed ? u"--managed-python"_s : u"--no-managed-python"_s);
-    arguments << u"--python"_s << pythonPath << u"risset"_s;
+    arguments << u"--python"_s << pythonPath
+              << u"risset>=%1"_s.arg(Risset::minimumVersionString());
 
     runProcess(uvPath, arguments, pluginEnvironment(),
                [this](bool success, const QString &error) {
@@ -1830,21 +1978,43 @@ void PluginsDialog::installRissetWithPython(
 void PluginsDialog::verifyRisset()
 {
     m_detailLabel->setText(tr("Checking the risset installation..."));
-    runProcess(Risset::localRissetExecutable(),
-               {u"info"_s, u"--full"_s},
-               pluginEnvironment(),
-               [this](bool success, const QString &error) {
+    runProcessWithOutput(Risset::localRissetExecutable(),
+                         {u"info"_s, u"--full"_s},
+                         pluginEnvironment(),
+                         [this](bool success, const QString &error,
+                                const QString &output) {
+        const QString interpreter = m_selectedPython.isEmpty()
+                ? tr("unknown Python")
+                : tr("%1 Python: %2")
+                  .arg(m_usingSystemPython ? tr("system")
+                                           : tr("uv-managed"),
+                       m_selectedPython);
         if (!success) {
-            const QString interpreter = m_selectedPython.isEmpty()
-                    ? tr("unknown Python")
-                    : tr("%1 Python: %2")
-                      .arg(m_usingSystemPython ? tr("system")
-                                               : tr("uv-managed"),
-                           m_selectedPython);
             const QString message =
                     tr("risset was installed but could not be started:\n%1\n\n"
                        "Interpreter: %2")
                     .arg(error, interpreter);
+            m_lastInstallError = message;
+            fail(message);
+            return;
+        }
+
+        QString version;
+        QString validationError;
+        if (!rissetInfoVersion(output, &version, &validationError)) {
+            const QString message =
+                    tr("risset was installed but returned unusable data:\n%1\n\n"
+                       "Interpreter: %2")
+                    .arg(validationError, interpreter);
+            m_lastInstallError = message;
+            fail(message);
+            return;
+        }
+        if (!Risset::isSupportedVersion(version)) {
+            const QString message =
+                    tr("risset %1 was installed, but version %2 or newer is "
+                       "required.\n\nInterpreter: %3")
+                    .arg(version, Risset::minimumVersionString(), interpreter);
             m_lastInstallError = message;
             fail(message);
             return;

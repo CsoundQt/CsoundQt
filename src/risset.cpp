@@ -17,6 +17,7 @@
 #include <QFile>
 #include <QRegularExpression>
 #include <QSet>
+#include <QVersionNumber>
 #include <algorithm>
 #include <iostream>
 #include "types.h"
@@ -115,6 +116,29 @@ QString Risset::localRissetExecutable()
     return pluginBinDir().filePath(u"risset"_s + executableSuffix());
 }
 
+QString Risset::minimumVersionString()
+{
+    return u"4.1.3"_s;
+}
+
+bool Risset::isSupportedVersion(const QString &version)
+{
+    // Accept strings such as "4.1.3", "risset 4.1.3", "4.1.3rc1" and "v4.2".
+    static const QRegularExpression versionExpression(
+                u"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?"_s);
+    const QRegularExpressionMatch match =
+            versionExpression.match(version);
+    if (!match.hasMatch())
+        return false;
+
+    const QVersionNumber parsed =
+            QVersionNumber::fromString(match.captured(0));
+    const QVersionNumber minimum =
+            QVersionNumber::fromString(minimumVersionString());
+    return !parsed.isNull()
+            && QVersionNumber::compare(parsed, minimum) >= 0;
+}
+
 QProcessEnvironment Risset::processEnvironment()
 {
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
@@ -199,8 +223,12 @@ Risset::Risset()
     if (rissetScriptPath.isEmpty() || !QFile::exists(rissetScriptPath)) {
         isInstalled = false;
         loadBundledOpcodeMap();
+        m_detectionError = QString::fromUtf8(
+                    "risset was not found on PATH or at %1")
+                .arg(localRissetExecutable());
         QDEBUG << "Risset script not found in the path or at"
                << localRissetExecutable();
+        QDEBUG << m_detectionError;
         return;
     }
 
@@ -208,25 +236,59 @@ Risset::Risset()
     QProcess proc;
     proc.setProcessEnvironment(processEnvironment());
     proc.start(rissetScriptPath, args);
-    auto finishok = proc.waitForFinished();
+    auto finishok = proc.waitForFinished(15000);
     if (!finishok) {
+        proc.kill();
+        proc.waitForFinished(1000);
         isInstalled = false;
         loadBundledOpcodeMap();
+        m_detectionError = QString::fromUtf8(
+                    "risset did not finish within 15 seconds.\n%1")
+                .arg(proc.errorString());
         QDEBUG << "Risset script not runnable" << rissetScriptPath
                << proc.errorString();
+        QDEBUG << m_detectionError;
         return;
     }
     m_rissetPath = rissetScriptPath;
 
-    auto procOut = proc.readAllStandardOutput();
+    const QByteArray procOut = proc.readAllStandardOutput();
+    const QString procErr = QString::fromLocal8Bit(
+                proc.readAllStandardError()).trimmed();
     m_infoText = QString::fromLocal8Bit(procOut);
-    QJsonDocument m_jsonInfo = QJsonDocument::fromJson(procOut);
-    QJsonObject root = m_jsonInfo.object();          
+    QJsonParseError parseError{};
+    const QJsonDocument jsonInfo = QJsonDocument::fromJson(procOut, &parseError);
+    QJsonObject root = jsonInfo.object();
     rissetVersion = root.value("version").toString();
     if(rissetVersion.isEmpty()) {
         isInstalled = false;
         loadBundledOpcodeMap();
+        m_detectionError.clear();
+        QTextStream error(&m_detectionError);
+        error << "risset did not return valid JSON from \"info --full\".\n";
+        error << "exit code: " << proc.exitCode() << "\n";
+        if (!procErr.isEmpty())
+            error << "stderr:\n" << procErr.left(4000) << "\n";
+        const QString stdoutText = QString::fromLocal8Bit(procOut).trimmed();
+        if (!stdoutText.isEmpty())
+            error << "stdout:\n" << stdoutText.left(4000) << "\n";
+        if (parseError.error != QJsonParseError::NoError) {
+            error << "JSON error: " << parseError.errorString()
+                  << " at offset " << parseError.offset << "\n";
+        }
         QDEBUG << "Risset did not execute correctly: " << proc.errorString();
+        QDEBUG << m_detectionError;
+        return;
+    }
+    if (!isSupportedVersion(rissetVersion)) {
+        isInstalled = false;
+        loadBundledOpcodeMap();
+        m_detectionError = QCoreApplication::translate(
+                    "Risset",
+                    "risset %1 is installed, but CsoundQt requires "
+                    "risset %2 or newer.")
+                .arg(rissetVersion, minimumVersionString());
+        QDEBUG << m_detectionError;
         return;
     }
     isInstalled = true;

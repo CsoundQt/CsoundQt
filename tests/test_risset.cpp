@@ -21,8 +21,10 @@ private slots:
     void pluginPaths();
     void networkDiagnostics();
     void rissetEnvironment();
+    void versionRequirement();
     void missingRissetDoesNotInvokePython();
     void detectsRissetScript();
+    void rejectsOldRisset();
     void prefersManagedRisset();
     void generatesOpcodesXml();
     void bundledOpcodeMap();
@@ -140,6 +142,20 @@ void TestRisset::rissetEnvironment()
     qunsetenv("PYTHONPATH");
 }
 
+void TestRisset::versionRequirement()
+{
+    QVERIFY(!Risset::isSupportedVersion(QString()));
+    QVERIFY(!Risset::isSupportedVersion(u"nonsense"_s));
+    QVERIFY(!Risset::isSupportedVersion(u"3.10.12"_s));
+    QVERIFY(!Risset::isSupportedVersion(u"4.1.2"_s));
+    QVERIFY(!Risset::isSupportedVersion(u"4.1"_s));
+    QVERIFY(Risset::isSupportedVersion(u"4.1.3"_s));
+    QVERIFY(Risset::isSupportedVersion(u"4.1.3rc1"_s));
+    QVERIFY(Risset::isSupportedVersion(u"4.2.0"_s));
+    QVERIFY(Risset::isSupportedVersion(u"risset 4.1.3"_s));
+    QVERIFY(Risset::isSupportedVersion(u"v4.2"_s));
+}
+
 void TestRisset::missingRissetDoesNotInvokePython()
 {
     QTemporaryDir bin;
@@ -180,6 +196,27 @@ void TestRisset::detectsRissetScript()
     Risset risset;
     QVERIFY(risset.isInstalled);
     QCOMPARE(risset.rissetVersion, u"9.9.9"_s);
+}
+
+void TestRisset::rejectsOldRisset()
+{
+    QTemporaryDir bin;
+    QVERIFY(bin.isValid());
+    const QString opcodes = bin.filePath(u"opcodes.xml"_s);
+    QFile opcodesFile(opcodes);
+    QVERIFY(opcodesFile.open(QIODevice::WriteOnly));
+    opcodesFile.write("<opcodes/>");
+    opcodesFile.close();
+
+    QVERIFY(!installFakeExecutable(bin.path(), u"risset"_s,
+                                   u"4.1.2"_s, opcodes).isEmpty());
+    useFakePath(bin.path());
+
+    Risset risset;
+    QVERIFY(!risset.isInstalled);
+    QCOMPARE(risset.rissetVersion, u"4.1.2"_s);
+    QVERIFY(risset.detectionError().contains(
+                Risset::minimumVersionString()));
 }
 
 void TestRisset::prefersManagedRisset()

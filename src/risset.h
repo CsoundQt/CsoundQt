@@ -26,6 +26,10 @@ public:
     static QDir pluginPythonDir();
     static QString localRissetExecutable();
     static QString executableSuffix();
+    // CsoundQt requires this risset version or newer. Older installations are
+    // treated as broken and are replaced by the installer.
+    static QString minimumVersionString();
+    static bool isSupportedVersion(const QString &version);
 
     // Qt's TLS configuration and the external download tools available for the
     // uv installer fallback. Used by the Plugins window and the self-test
@@ -72,6 +76,8 @@ public:
     QString executablePath() const { return m_rissetPath; }
     // Raw JSON printed by "risset info --full".
     QString infoText() const { return m_infoText; }
+    // Human-readable reason why detection failed, for the diagnostics report.
+    QString detectionError() const { return m_detectionError; }
     QDir rissetRoot;
     QString rissetOpcodesXml;
     QDir rissetHtmlDocs;
@@ -88,8 +94,8 @@ public:
 
 private:
     QString m_infoText;
+    QString m_detectionError;
     QString m_rissetPath;
-    QJsonDocument m_jsonInfo;
     bool opcodeIndexDone;
     QList<QProcess*> runningProcesses;
 
