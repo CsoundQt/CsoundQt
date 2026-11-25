@@ -1956,6 +1956,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                  || nodeName == "showTriangle"
                  || nodeName == "bold"
                  || nodeName == "usebackground"
+                 || nodeName == "showoverlay"
+                 || nodeName == "showruler"
                  || nodeName == "instant" ) {  // BOOL type
             QDomNode n = node.firstChild();
             if (nodeName == "randomizable") {
@@ -4002,8 +4004,8 @@ QString WidgetLayout::createNewScope(int x, int y, QString channel)
     } else {
         dialog = false;
     }
-    // -255 selects all channels (see QuteScope channel box)
-    uuid = createScope(posx, posy, 350, 150, "scope", 2.0, -255);
+    // Output channel 1 is the default (see QuteScope channel box)
+    uuid = createScope(posx, posy, 350, 150, "scope", 2.0, 1);
     widgetChanged();
     if (dialog && getOpenProperties()) {
         m_widgets.last()->openProperties();

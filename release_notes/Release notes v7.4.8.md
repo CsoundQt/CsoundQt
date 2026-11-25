@@ -97,9 +97,12 @@ The source and binaries can be downloaded from:
   the widget width: each image column covers `history / width` seconds and
   an FFT update inserts the corresponding number of columns. Memory depends
   on the widget width and FFT size, not on the configured duration.
-* The mouse wheel zooms the frequency axis; Ctrl+wheel zooms the time axis.
-  Shift+wheel and Ctrl+Shift+wheel pan the frequency and time axes, and
-  dragging pans both. A **Span** readout in the top right corner shows the
+* Drag to pan both axes. Scrolling pans the frequency axis, horizontal
+  scrolling (Shift+scroll with a wheel mouse) pans the time axis, Ctrl+scroll
+  zooms the time axis and Ctrl+Shift+scroll zooms the frequency axis.
+  Scrolling up pans the view up (the vertical direction can be inverted in
+  Settings) and horizontal scrolling pans left. Dragging moves the content
+  with the pointer. A **Span** readout in the top right corner shows the
   visible time window.
 * The widget does not draw its own channel name; use the Channel Name
   Overlay when a label is wanted. The Graph widget remains available for
@@ -114,13 +117,16 @@ The source and binaries can be downloaded from:
   colour applies to the grid lines, the plot border and the axis labels.
   FFT size, update frequency, window, frequency range, amplitude range and
   rendering mode (`line`, `fill` or `step`) are configurable.
-* Vertical scrolling pans the amplitude axis; horizontal scrolling pans the
-  frequency axis.
-  Shift+scroll or Alt+scroll zooms the frequency axis, and Ctrl+scroll zooms
-  the amplitude axis. Dragging pans both axes; a press that turns into a
-  drag cancels the peak selection. When the widget has focus, `+`/`-` zoom
-  the frequency axis, Ctrl+`+`/Ctrl+`-` zoom the amplitude axis, and the
-  arrow keys pan while zoomed. Double-clicking resets the view.
+* Drag to pan both axes; a press that turns into a drag cancels the peak
+  selection. Scrolling pans the amplitude axis, horizontal scrolling
+  (Shift+scroll with a wheel mouse) pans the frequency axis, Ctrl+scroll
+  zooms the frequency axis and Ctrl+Shift+scroll zooms the amplitude axis.
+  Scrolling up pans the view up (the vertical direction can be inverted in
+  Settings) and horizontal scrolling pans left. Dragging moves the content
+  with the pointer.
+  When the widget has focus, `+`/`-` zoom the frequency axis,
+  Ctrl+`+`/Ctrl+`-` zoom the amplitude axis, and the arrow keys pan while
+  zoomed. Double-clicking resets the view.
 * An optional **Peak Channel** is written by CsoundQt: while the mouse is
   pressed it receives the frequency of the nearest peak (or `0` when there
   is no peak); when the mouse is not pressed it is `-1`. The channel is a
@@ -140,6 +146,37 @@ The source and binaries can be downloaded from:
   the frequency axis).
 * New **Step Filled** render mode: the area under the spectrum is filled and
   the outline is drawn as a staircase, combining `fill` and `step`.
+
+### Scope widget
+
+* New **Show channel overlay** option (`showoverlay`, on by default) for the
+  "ch: <channel>" label in the top left corner, so the text can be hidden for
+  a cleaner display.
+* New **Foreground** colour for the trace (all three display types) and a
+  separate **Grid** colour for the ruler (axis lines, ticks and labels). The
+  properties dialog groups them with Background, above Trigger.
+* The channel list no longer offers *none*, and new scopes listen to output
+  channel 1 by default. The Channel dropdown is disabled while a named Audio
+  Channel is set and now explains both ways of choosing what to scope.
+* New **Show ruler** option (`showruler`, off by default) for the
+  oscilloscope display. The ruler gets its own margins (left and bottom) and
+  the trace is drawn inside the remaining plot area, so labels never overlap
+  the samples: axis lines along the left and bottom edges with amplitude on
+  the left and time in milliseconds along the bottom, 0 on the right (the
+  newest sample). The tick density follows the
+  available size, like the table display's grid: both extremes are always
+  labelled, intermediate values are added where there is room, and labels
+  that would overlap are dropped. It is disabled for the other display
+  types.
+* The oscilloscope trace is drawn as an open polyline. It used to be a closed
+  polygon, so a line along the zero level was painted in the trace colour and
+  looked like part of the signal. While the ruler is shown, the zero level is
+  now drawn as a grid line in the **Grid** colour instead.
+* The rising-edge trigger now locks the most recent edge to the right edge
+  of the display, matching the right-to-left sample flow. It used to lock the
+  oldest edge it found to the left edge, so the displayed trace lagged the
+  audio.
+* Antialiased drawing is the default for scopes.
 
 ### Widget properties and panel defaults
 
@@ -187,6 +224,14 @@ The source and binaries can be downloaded from:
   an antialiased polygon either. Filled Line uses one rectangle per pixel
   column between the curve and the baseline, and Bar draws its rectangles
   directly, so both avoid the slow path for dense tables.
+* Table plots support the same pan/zoom scheme as the other plot widgets:
+  drag pans both axes, scrolling pans the value axis, horizontal scrolling
+  (Shift+scroll with a wheel mouse) pans the table axis, Ctrl+scroll zooms
+  the table axis and Ctrl+Shift+scroll zooms the value axis. Scrolling up
+  pans the view up (the vertical direction can be inverted in Settings) and
+  horizontal scrolling pans left. Dragging moves the content with the
+  pointer. Both axes have their own view state, which is reset when a
+  different table is shown.
 * The Spectrogram and Spectrograph properties dialogs use integer frequency
   and amplitude fields of equal width, equal-width dropdowns, a shorter
   **Update** label, and hide the Kaiser beta field unless the Kaiser window
@@ -246,6 +291,11 @@ The source and binaries can be downloaded from:
   the misspelled `<CsLincense>`, are no longer highlighted or auto-closed.
 
 ### Settings
+
+* New **Settings → Widgets → Invert vertical scrolling** option (on by
+  default). When on, scrolling up pans the plot widgets up; turn it off to
+  drag the canvas with the wheel instead (scrolling up pans the view down).
+  It applies to the Spectrogram, Spectrograph and table plots.
 
 * The output and input channel spin boxes in *Settings → Audio* have a minimum
   of 1. Values saved as zero by older versions are shown as 1, matching Csound's

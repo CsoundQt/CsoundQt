@@ -23,20 +23,25 @@
 
 #include "qutescope.h"
 #include "selectcolorbutton.h"
+#include <QGraphicsPathItem>
+#include <QPainterPath>
 #include <cmath>
 #include "types.h"  //necessary for the userdata struct
 #include "csoundqt.h"  //necessary for the userdata struct
 
-bool ScopeWidget::s_globalAntialias = false;
+using namespace Qt::StringLiterals;
+
+bool ScopeWidget::s_globalAntialias = true;
 
 // Colour properties are QColor when they come from the file or the dialog, and
 // strings when they are sent from Csound via outvalue.
-static QColor scopeColorFromProperty(const QVariant &value)
+static QColor scopeColorFromProperty(const QVariant &value,
+                                     const QColor &fallback = QColor("#161616"))
 {
     QColor color = value.value<QColor>();
     if (!color.isValid())
         color = QColor(value.toString());
-    return color.isValid() ? color : QColor("#161616");
+    return color.isValid() ? color : fallback;
 }
 
 void ScopeWidget::paintEvent(QPaintEvent *event)
@@ -45,12 +50,305 @@ void ScopeWidget::paintEvent(QPaintEvent *event)
 	        ? s_globalAntialias : (m_antialiasOverride != 0);
 	setRenderHint(QPainter::Antialiasing, antialias);
 	QGraphicsView::paintEvent(event);
+	paintRuler();
 	if (!isEnabled()) {
 		QPainter painter(viewport());
 		QuteWidget::paintDisabledOverlay(painter, viewport()->rect());
 	}
 }
 
+namespace {
+
+// Tick interval of 1, 2 or 5 times a power of ten.
+double niceRulerStep(double raw)
+{
+    if (!(raw > 0.0) || !std::isfinite(raw))
+        return 1.0;
+    const double magnitude = std::pow(10.0, std::floor(std::log10(raw)));
+    const double fraction = raw / magnitude;
+    return (fraction <= 1.0 ? 1.0
+            : fraction <= 2.0 ? 2.0
+            : fraction <= 5.0 ? 5.0 : 10.0) * magnitude;
+}
+
+// Pick a tick step from the 1/2/5 sequence whose pixel spacing is as close
+// as possible to `idealPixels`, but never tighter than `minimumPixels`.
+double chooseRulerStep(double unitsPerPixel, double idealPixels,
+                       double minimumPixels)
+{
+    if (!(unitsPerPixel > 0.0) || !(idealPixels > 0.0))
+        return 1.0;
+    const double ideal = idealPixels * unitsPerPixel;
+    const double magnitude = std::pow(10.0, std::floor(std::log10(ideal)));
+    double best = 0.0;
+    double bestDistance = 0.0;
+    for (double scale : {0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0}) {
+        const double step = magnitude * scale;
+        const double spacing = step / unitsPerPixel;
+        if (spacing < minimumPixels)
+            continue;
+        const double distance = std::abs(spacing - idealPixels);
+        if (best == 0.0 || distance < bestDistance) {
+            best = step;
+            bestDistance = distance;
+        }
+    }
+    return best > 0.0 ? best : magnitude * 10.0;
+}
+
+QString formatRulerValue(double value, double step)
+{
+    if (std::abs(value) < step * 1e-6)
+        return u"0"_s;
+    if (step >= 1.0)
+        return QString::number(value, 'f', 0);
+    const int decimals = std::clamp(
+                int(std::ceil(-std::log10(step))), 1, 3);
+    return QString::number(value, 'f', decimals);
+}
+
+} // namespace
+
+void ScopeWidget::setRuler(bool visible, double msPerUnit,
+                           double amplitudeTop, double amplitudeBottom,
+                           const QColor &color)
+{
+    const QColor rulerColor = color.isValid() ? color
+                                              : QColor(196, 196, 196);
+
+    // Reserve margins for the ruler so it never covers the trace: the widest
+    // amplitude label on the left, one text line at the bottom.
+    int leftInset = 0;
+    int bottomInset = 0;
+    if (visible) {
+        QFont font = this->font();
+        font.setPixelSize(8);
+        const QFontMetrics metrics(font);
+        // The text line sits directly under the two-pixel tick marks.
+        bottomInset = metrics.ascent() + 4;
+        // Size the margin to the labels that will actually be drawn, using the
+        // same steps and formatting as paintRuler(), so no empty strip is
+        // reserved at the left edge.
+        // The widget height is reliable here; the viewport may still have its
+        // pre-layout size when this runs during loading.
+        const int plotHeight = std::max(1, height() - bottomInset);
+        int widest = 0;
+        const double range = amplitudeTop - amplitudeBottom;
+        if (range > 0.0) {
+            const int targetTicks = std::clamp(
+                        int(std::lround(plotHeight / 34.0)), 2, 10);
+            const double step = niceRulerStep(range / targetTicks);
+            widest = std::max(
+                        metrics.horizontalAdvance(
+                            QString::number(amplitudeTop, 'g', 3)),
+                        metrics.horizontalAdvance(
+                            QString::number(amplitudeBottom, 'g', 3)));
+            if (amplitudeBottom < 0.0 && amplitudeTop > 0.0) {
+                widest = std::max(
+                            widest,
+                            metrics.horizontalAdvance(
+                                formatRulerValue(0.0, step)));
+            }
+            for (double value = std::ceil(amplitudeBottom / step - 1e-6) * step;
+                 value <= amplitudeTop + step * 1e-6; value += step) {
+                if (value > amplitudeBottom + step * 1e-6
+                        && value < amplitudeTop - step * 1e-6) {
+                    widest = std::max(
+                                widest,
+                                metrics.horizontalAdvance(
+                                    formatRulerValue(value, step)));
+                }
+            }
+        }
+        // Two pixels to the axis tick plus one at the widget edge.
+        leftInset = widest > 0 ? widest + 3 : 16;
+    }
+
+    if (m_rulerVisible == visible
+            && m_rulerLeftInset == leftInset
+            && m_rulerBottomInset == bottomInset
+            && m_rulerMsPerUnit == msPerUnit
+            && m_rulerAmplitudeTop == amplitudeTop
+            && m_rulerAmplitudeBottom == amplitudeBottom
+            && m_rulerColor == rulerColor) {
+        return;
+    }
+    m_rulerVisible = visible;
+    m_rulerLeftInset = leftInset;
+    m_rulerBottomInset = bottomInset;
+    m_rulerMsPerUnit = msPerUnit;
+    m_rulerAmplitudeTop = amplitudeTop;
+    m_rulerAmplitudeBottom = amplitudeBottom;
+    m_rulerColor = rulerColor;
+    viewport()->update();
+}
+
+void ScopeWidget::paintRuler()
+{
+    if (!m_rulerVisible)
+        return;
+    const QRect viewRect = viewport()->rect();
+    const int plotLeft = viewRect.left() + m_rulerLeftInset;
+    const int plotRight = viewRect.left() + viewRect.width();
+    const int plotWidth = plotRight - plotLeft;
+    const int plotHeight = viewRect.height() - m_rulerBottomInset;
+    if (plotWidth < 20 || plotHeight < 20)
+        return;
+
+    QPainter painter(viewport());
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    QFont font = painter.font();
+    font.setPixelSize(8);
+    painter.setFont(font);
+    const QFontMetrics metrics(font);
+
+    QColor textColor = m_rulerColor;
+    textColor.setAlpha(215);
+    QColor tickColor = m_rulerColor;
+    tickColor.setAlpha(130);
+
+    // Tick labels are skipped when they would sit closer than this, so a
+    // short widget never shows stacked values.
+    const int minimumLabelGap = metrics.height() + 3;
+
+    // Axis lines on the boundary between the plot and the margins, so the
+    // labels are visibly attached to the trace area.
+    QColor axisColor = m_rulerColor;
+    axisColor.setAlpha(170);
+    painter.setPen(axisColor);
+    painter.drawLine(plotLeft - 1, viewRect.top(),
+                     plotLeft - 1, plotHeight);
+    painter.drawLine(plotLeft, plotHeight, plotRight - 1, plotHeight);
+
+    const double top = m_rulerAmplitudeTop;
+    const double bottom = m_rulerAmplitudeBottom;
+
+    // Zero line, in the grid colour, only while the axis is shown (the trace
+    // itself no longer closes along zero).
+    if (bottom < 0.0 && top > 0.0) {
+        const int zeroRow = plotHeight / 2;
+        QColor zeroColor = m_rulerColor;
+        zeroColor.setAlpha(110);
+        painter.setPen(zeroColor);
+        painter.drawLine(plotLeft, zeroRow, plotRight - 1, zeroRow);
+    }
+
+    // Amplitude axis in the left margin. The extremes are always labelled;
+    // nice intermediate steps are added where they do not collide. The number
+    // of ticks follows the available height, like the table display.
+    if (top - bottom > 0.0) {
+        const double range = top - bottom;
+        const int targetTicks = std::clamp(
+                    int(std::lround(plotHeight / 34.0)), 2, 10);
+        const double step = niceRulerStep(range / targetTicks);
+
+        struct Tick {
+            double value;
+            int y;
+            int baseline;
+            bool extreme;
+        };
+        QVector<Tick> ticks;
+        const auto addTick = [&](double value, bool extreme) {
+            for (const Tick &tick : ticks) {
+                if (std::abs(tick.value - value) < step * 1e-6)
+                    return;
+            }
+            // Mirror ScopeData's mapping exactly (integer half height and
+            // truncation), so a tick lines up with the sample it labels.
+            const int y = plotHeight / 2
+                    - int(value / top * (plotHeight / 2));
+            const int baseline = std::clamp(
+                        y + metrics.ascent() / 2 - 1,
+                        metrics.ascent(), plotHeight - metrics.descent());
+            ticks.append(Tick{value, y, baseline, extreme});
+        };
+
+        addTick(top, true);
+        addTick(bottom, true);
+        if (bottom < 0.0 && top > 0.0)
+            addTick(0.0, false);
+        for (double value = std::ceil(bottom / step - 1e-6) * step;
+             value <= top + step * 1e-6; value += step) {
+            if (value > bottom + step * 1e-6 && value < top - step * 1e-6)
+                addTick(value, false);
+        }
+
+        // The extremes always win; intermediate ticks are only added when
+        // they stay clear of an already drawn label.
+        QVector<Tick> drawn;
+        for (const Tick &tick : ticks) {
+            if (tick.extreme)
+                drawn.append(tick);
+        }
+        for (const Tick &tick : ticks) {
+            if (tick.extreme)
+                continue;
+            bool collides = false;
+            for (const Tick &other : drawn) {
+                if (std::abs(other.baseline - tick.baseline)
+                        < minimumLabelGap) {
+                    collides = true;
+                    break;
+                }
+            }
+            if (!collides)
+                drawn.append(tick);
+        }
+        std::sort(drawn.begin(), drawn.end(),
+                  [](const Tick &a, const Tick &b) {
+                      return a.baseline < b.baseline;
+                  });
+
+        for (const Tick &tick : drawn) {
+            painter.setPen(tickColor);
+            // Two-pixel tick marks next to the axis.
+            painter.drawLine(plotLeft - 2, tick.y, plotLeft - 1, tick.y);
+            painter.setPen(textColor);
+            const QString label = tick.extreme
+                    ? QString::number(tick.value, 'g', 3)
+                    : formatRulerValue(tick.value, step);
+            const int width = metrics.horizontalAdvance(label);
+            painter.drawText(plotLeft - 2 - width, tick.baseline, label);
+        }
+    }
+
+    // Time axis in the bottom margin, in milliseconds. The newest samples are
+    // on the right, so 0 sits on the right and time increases to the left.
+    const double totalMs = plotWidth * m_rulerMsPerUnit;
+    if (m_rulerMsPerUnit > 0.0 && totalMs > 0.0) {
+        // Aim for a tick about every 40 px, never closer than 20 px (the
+        // labels are short, but they must stay readable on narrow scopes).
+        const double step = chooseRulerStep(m_rulerMsPerUnit, 40.0, 20.0);
+        // Text starts two pixels below the axis line (where the ticks end).
+        const int baseline = plotHeight + 2 + metrics.ascent();
+        const QString unit = u"ms"_s;
+        const int unitWidth = metrics.horizontalAdvance(unit);
+        painter.setPen(textColor);
+        // Right-aligned with the amplitude labels, in the bottom-left corner,
+        // so it never competes with the time ticks.
+        painter.drawText(plotLeft - 2 - unitWidth, baseline, unit);
+        const int labelLeft = plotLeft + 3;
+        const int labelRight = plotRight - 2;
+        for (double ms = 0.0; ms <= totalMs + step * 1e-6; ms += step) {
+            const double position = ms / m_rulerMsPerUnit;
+            const int tickX = plotRight - int(std::lround(position));
+            if (tickX < plotLeft - 1 || tickX > plotRight)
+                continue;
+            const int x = std::clamp(tickX, plotLeft, plotRight - 1);
+            painter.setPen(tickColor);
+            // Two-pixel tick marks below the time axis.
+            painter.drawLine(x, plotHeight + 1, x, plotHeight + 2);
+            painter.setPen(textColor);
+            const QString label = formatRulerValue(ms, step);
+            const int width = metrics.horizontalAdvance(label);
+            int textX = x - width / 2;
+            textX = std::clamp(textX, labelLeft,
+                               std::max(labelLeft, labelRight - width));
+            painter.drawText(textX, baseline, label);
+        }
+    }
+}
 
 QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
 {
@@ -110,6 +408,14 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_objectName2", QString());
 	setProperty("CSQT_channel2", QString());
 	setProperty("CSQT_bgcolor", QColor("#161616"));
+	setProperty("CSQT_foreground", QColor("#40ff40"));
+	setProperty("CSQT_gridcolor", QColor("#c4c4c4"));
+	// New scopes listen to output channel 1 and show the channel overlay.
+	setProperty("CSQT_value", 1.0);
+	// Antialiased drawing is the default for scopes.
+	setProperty("CSQT_antialias", true);
+	setProperty("CSQT_showoverlay", true);
+	setProperty("CSQT_showruler", false);
 
 	// Release the monitored audio channel when the widget is deleted at
 	// runtime (the engine is still alive here; only teardown skips this).
@@ -178,6 +484,15 @@ QString QuteScope::getWidgetXmlText()
                            property("CSQT_antialias").toBool() ? "true" : "false");
     }
 	writeColorElement(s, "bgcolor", scopeColorFromProperty(property("CSQT_bgcolor")));
+	writeColorElement(s, "foreground",
+	                  scopeColorFromProperty(property("CSQT_foreground")));
+	writeColorElement(s, "gridcolor",
+	                  scopeColorFromProperty(property("CSQT_gridcolor"),
+	                                         QColor("#c4c4c4")));
+	s.writeTextElement("showoverlay",
+	                   property("CSQT_showoverlay").toBool() ? "true" : "false");
+	s.writeTextElement("showruler",
+	                   property("CSQT_showruler").toBool() ? "true" : "false");
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -204,6 +519,7 @@ void QuteScope::setType(QString type)
 		m_dataDisplay = (DataDisplay *)m_poincareData;
 	}
 	m_dataDisplay->show();
+	updateRuler();
 }
 
 void QuteScope::setValue(double value)
@@ -228,6 +544,56 @@ void QuteScope::setBackgroundColor(const QColor &color)
     }
 }
 
+void QuteScope::setForegroundColor(const QColor &color)
+{
+    const QColor fg = color.isValid() ? color : QColor("#40ff40");
+    if (m_scopeData != nullptr)
+        m_scopeData->setColor(fg);
+    if (m_lissajouData != nullptr)
+        m_lissajouData->setColor(fg);
+    if (m_poincareData != nullptr)
+        m_poincareData->setColor(fg);
+}
+
+void QuteScope::setOverlayVisible(bool visible)
+{
+    if (m_label != nullptr)
+        m_label->setVisible(visible);
+}
+
+void QuteScope::updateRuler()
+{
+    auto *view = static_cast<ScopeWidget *>(m_widget);
+    if (view == nullptr)
+        return;
+    CsoundUserData *ud = m_params != nullptr ? m_params->ud : nullptr;
+    const bool oscilloscope = property("CSQT_type").toString() == "scope";
+    const bool show = property("CSQT_showruler").toBool();
+    const double zoomY = zoomy();
+    if (!oscilloscope || !show || ud == nullptr || zoomY <= 0.0) {
+        view->setRuler(false, 0.0, 1.0, -1.0, QColor());
+        m_params->leftInset = 0;
+        m_params->bottomInset = 0;
+        if (m_label != nullptr)
+            m_label->move(10, 0);
+        return;
+    }
+    // One scene unit is one pixel. The oscilloscope shows width*factor samples
+    // across the width, and the trace uses +-height/2 for +-1/zoomY.
+    const int channels = qMax(1, ud->numChnls);
+    const double factor = channels * qMax(1.0, zoomx());
+    const double sampleRate = double(ud->sampleRate);
+    const double msPerPixel = sampleRate > 0.0
+            ? 1000.0 * factor / sampleRate : 0.0;
+    view->setRuler(true, msPerPixel, 1.0 / zoomY, -1.0 / zoomY,
+                   scopeColorFromProperty(property("CSQT_gridcolor"),
+                                          QColor("#c4c4c4")));
+    m_params->leftInset = view->rulerLeftInset();
+    m_params->bottomInset = view->rulerBottomInset();
+    if (m_label != nullptr)
+        m_label->move(m_params->leftInset + 8, 0);
+}
+
 void QuteScope::setUd(CsoundUserData *ud)
 {
 	m_params->ud = ud;
@@ -249,7 +615,7 @@ void QuteScope::updateLabel()
 	else {
 		chan =  QString::number((int) m_value );
 	}
-	m_label->setText(tr("Scope ch:") + chan);
+	m_label->setText(tr("ch: %1").arg(chan));
 }
 
 
@@ -280,6 +646,22 @@ bool QuteScope::applyProperty(const QString &name)
 		setBackgroundColor(scopeColorFromProperty(property("CSQT_bgcolor")));
 		return true;
 	}
+	if (name == "CSQT_foreground") {
+		setForegroundColor(scopeColorFromProperty(property("CSQT_foreground")));
+		return true;
+	}
+	if (name == "CSQT_showoverlay") {
+		setOverlayVisible(property("CSQT_showoverlay").toBool());
+		return true;
+	}
+	if (name == "CSQT_showruler") {
+		updateRuler();
+		return true;
+	}
+	if (name == "CSQT_gridcolor") {
+		updateRuler();
+		return true;
+	}
 	return QuteWidget::applyProperty(name);
 }
 
@@ -291,6 +673,9 @@ void QuteScope::applyInternalProperties()
 	setType(property("CSQT_type").toString());
 	setValue(property("CSQT_value").toDouble());
 	setBackgroundColor(scopeColorFromProperty(property("CSQT_bgcolor")));
+	setForegroundColor(scopeColorFromProperty(property("CSQT_foreground")));
+	setOverlayVisible(property("CSQT_showoverlay").toBool());
+	updateRuler();
     m_params->triggerMode = triggerNameToMode(property("CSQT_triggermode").toString());
 	const QVariant antialias = property("CSQT_antialias");
 	static_cast<ScopeWidget *>(m_widget)->setAntialiasOverride(
@@ -303,8 +688,6 @@ void QuteScope::createPropertiesDialog()
 	dialog->setWindowTitle("Scope");
 
 	int row = 4;
-	//   channelLabel->hide();
-	//   nameLineEdit->hide();
 	QLabel *label = new QLabel(dialog);
 	label->setText("Type");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
@@ -312,7 +695,6 @@ void QuteScope::createPropertiesDialog()
 	typeComboBox->addItem("Oscilloscope", QVariant(QString("scope")));
 	typeComboBox->addItem("Lissajou curve", QVariant(QString("lissajou")));
 	typeComboBox->addItem("Poincare map", QVariant(QString("poincare")));
-	//   typeComboBox->addItem("Spectrogram", QVariant(QString("fft")));
 	layout->addWidget(typeComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	label = new QLabel(dialog);
 	label->setText("Channel");
@@ -326,7 +708,9 @@ void QuteScope::createPropertiesDialog()
     for(int i=1; i <= maxChannels; i++) {
         channelBox->addItem(QString::number(i), QVariant((int) i));
     }
-    channelBox->addItem("none", QVariant((int) 0));
+    channelBox->setToolTip(
+                tr("Output channel to listen to. Set \"Audio Channel\" to a "
+                   "named channel to send audio from csound via \"chnset\""));
 	layout->addWidget(channelBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
 	label = new QLabel(tr("Audio Channel"));
@@ -337,16 +721,23 @@ void QuteScope::createPropertiesDialog()
 	name2LineEdit = new QLineEdit(dialog);
 	name2LineEdit->setToolTip(label->toolTip());
 	name2LineEdit->setFixedWidth(160);
-	layout->addWidget(name2LineEdit, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	layout->addWidget(name2LineEdit, row, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
-	label = new QLabel(dialog);
-	label->setText("Zoom X");
+	// A named audio channel overrides the output channel selection.
+	const auto updateChannelEnabled = [this]() {
+		if (channelBox == nullptr || name2LineEdit == nullptr)
+			return;
+		channelBox->setEnabled(name2LineEdit->text().trimmed().isEmpty());
+	};
+	connect(name2LineEdit, &QLineEdit::textChanged, dialog,
+	        [updateChannelEnabled](const QString &) { updateChannelEnabled(); });
+	updateChannelEnabled();
+	label = new QLabel("Zoom X");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	zoomxBox = new QDoubleSpinBox(dialog);
 	zoomxBox->setRange(1, 20);
 	layout->addWidget(zoomxBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	label = new QLabel(dialog);
-	label->setText("Zoom Y");
+	label = new QLabel("Zoom Y");
 	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 	zoomyBox = new QDoubleSpinBox(dialog);
 	zoomyBox->setRange(1, 20);
@@ -361,13 +752,15 @@ void QuteScope::createPropertiesDialog()
 	zoomxBox->setValue(zoomx());
 	zoomyBox->setValue(zoomy());
 
-    label = new QLabel("Trigger");
+    label = new QLabel("Foreground", dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-    triggerBox = new QComboBox(dialog);
-    triggerBox->addItem("No Trigger", "NoTrigger");
-    triggerBox->addItem("Trigger Up", "TriggerUp");
-    triggerBox->setCurrentIndex(triggerBox->findData(property("CSQT_triggermode").toString()));
-    layout->addWidget(triggerBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    foregroundColorButton = new SelectColorButton(dialog);
+    {
+        QColor fg = scopeColorFromProperty(property("CSQT_foreground"));
+        foregroundColorButton->setColor(fg.isValid() ? fg : QColor("#40ff40"));
+    }
+    layout->addWidget(foregroundColorButton, row, 1,
+                      Qt::AlignLeft|Qt::AlignVCenter);
 
     label = new QLabel("Background", dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
@@ -378,6 +771,29 @@ void QuteScope::createPropertiesDialog()
     }
     layout->addWidget(backgroundColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
+
+    label = new QLabel("Grid", dialog);
+    label->setToolTip(tr("Colour of the ruler: axis lines, ticks and labels."));
+    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+    gridColorButton = new SelectColorButton(dialog);
+    {
+        QColor grid = scopeColorFromProperty(property("CSQT_gridcolor"),
+                                             QColor("#c4c4c4"));
+        gridColorButton->setColor(grid);
+    }
+    gridColorButton->setToolTip(label->toolTip());
+    layout->addWidget(gridColorButton, row, 1,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+    label = new QLabel("Trigger");
+    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+    triggerBox = new QComboBox(dialog);
+    triggerBox->addItem("No Trigger", "NoTrigger");
+    triggerBox->addItem("Trigger Up", "TriggerUp");
+    triggerBox->setCurrentIndex(triggerBox->findData(property("CSQT_triggermode").toString()));
+    layout->addWidget(triggerBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
     antialiasCheckBox = new QCheckBox(tr("Antialias"), dialog);
     antialiasCheckBox->setToolTip(
                 tr("Draw this scope with antialiasing. When the property is unset, "
@@ -386,7 +802,38 @@ void QuteScope::createPropertiesDialog()
     antialiasCheckBox->setChecked(antialias.isValid()
                                   ? antialias.toBool()
                                   : ScopeWidget::globalAntialias());
-    layout->addWidget(antialiasCheckBox, row, 0, 1, 2, Qt::AlignLeft|Qt::AlignVCenter);
+    ++row;
+    layout->addWidget(antialiasCheckBox, row, 1, 1, 2,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+    overlayCheckBox = new QCheckBox(tr("Show channel overlay"), dialog);
+    overlayCheckBox->setToolTip(
+                tr("Show the channel the scope listens to in the top left "
+                   "corner."));
+    overlayCheckBox->setChecked(property("CSQT_showoverlay").toBool());
+    layout->addWidget(overlayCheckBox, row, 1, 1, 2,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+    rulerCheckBox = new QCheckBox(tr("Show ruler"), dialog);
+    rulerCheckBox->setToolTip(
+                tr("Show a time (ms) and amplitude ruler over the "
+                   "oscilloscope."));
+    rulerCheckBox->setChecked(property("CSQT_showruler").toBool());
+    layout->addWidget(rulerCheckBox, row, 1, 1, 2,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+    // The ruler is only drawn for the oscilloscope display.
+    const auto updateRulerEnabled = [this]() {
+        if (rulerCheckBox == nullptr || typeComboBox == nullptr)
+            return;
+        rulerCheckBox->setEnabled(
+                    typeComboBox->currentData().toString() == "scope");
+    };
+    connect(typeComboBox, &QComboBox::currentIndexChanged, dialog,
+            [updateRulerEnabled](int) { updateRulerEnabled(); });
+    updateRulerEnabled();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
@@ -407,6 +854,10 @@ void QuteScope::applyProperties()
     auto triggerModeStr = triggerBox->currentData().toString();
     setProperty("CSQT_triggermode", triggerModeStr);
     setProperty("CSQT_bgcolor", backgroundColorButton->getColor());
+    setProperty("CSQT_foreground", foregroundColorButton->getColor());
+    setProperty("CSQT_gridcolor", gridColorButton->getColor());
+    setProperty("CSQT_showoverlay", overlayCheckBox->isChecked());
+    setProperty("CSQT_showruler", rulerCheckBox->isChecked());
     m_params->triggerMode = triggerNameToMode(triggerModeStr);
     if (antialiasCheckBox != nullptr) {
         const bool checked = antialiasCheckBox->isChecked();
@@ -477,6 +928,7 @@ void QuteScope::updateData()
                               zoomx(),
                               zoomy(),
                               static_cast<ScopeWidget *>(m_widget)->freeze);
+    updateRuler();
 }
 
 ScopeItem::ScopeItem(int width, int height)
@@ -514,12 +966,17 @@ void ScopeItem::setSize(int width, int height)
 ScopeData::ScopeData(ScopeParams *params) : DataDisplay(params)
 {
 	curveData.resize(m_params->width + 2);
-	curve = new QGraphicsPolygonItem(/*&curveData*/);
-    curve->setPen(QPen(Qt::green, 0));
+	curve = new QGraphicsPathItem();
     curve->setPen(QPen(QColor(64, 255, 64), 0));   // "#40FF40"
 
 	curve->hide();
 	m_params->scene->addItem(curve);
+}
+
+void ScopeData::setColor(const QColor &color)
+{
+    if (curve != nullptr)
+        curve->setPen(QPen(color, 0));
 }
 
 void ScopeData::resize()
@@ -554,8 +1011,15 @@ void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
 	QList<cs_float> list = buffer->buffer;
 	buffer->unlock();
 	long listSize = list.size();
+	// The ruler, when shown, owns the left and bottom margins; the trace is
+	// drawn into the remaining plot area so nothing overlaps.
+	const int leftInset = std::max(0, m_params->leftInset);
+	const int plotWidth = std::max(1, width - leftInset);
+	const int plotHeight = std::max(
+	            1, height - std::max(0, m_params->bottomInset));
+	const int yCentre = -height / 2 + plotHeight / 2;
 	double factor = numChnls * zoomx;
-	const long span = (long)(width * factor);
+	const long span = (long)(plotWidth * factor);
 	auto wrapIndex = [listSize](long v) {
 		v %= listSize;
 		if (v < 0) {
@@ -567,53 +1031,53 @@ void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
 	// most recent sample, so starting there would display the oldest data in the
 	// ring (adding a delay of the whole buffer).
 	long offset = wrapIndex(buffer->currentPos - span);
-    long maxFrames = width;
+    long maxFrames = plotWidth;
 
     if(m_params->triggerMode == TriggerMode::TriggerUp) {
-		// Look for the most recent rising edge in the window one span before the
-		// newest samples, so the triggered window still contains a full span of
-		// already-written samples (no wrap-around discontinuity at its end).
-		const long searchStart = wrapIndex(buffer->currentPos - 2 * span);
-		long trigIndex = -1;
-		double lastValue = 1.0;
-		if(channel >= 0) {
-			for(int i=0; i < maxFrames; i++) {
-				int idx = (int)((searchStart + (long)(i*numChnls*zoomx) + channel) % listSize);
-				double value = list[idx];
-				if(value >= 0 && lastValue < 0) {
-					trigIndex = (long)idx - channel;
-					break;
-				}
-				lastValue = value;
-			}
-		}
-		else {
-			for(int i=0; i < maxFrames; i++) {
-				int baseidx = (int)((searchStart + (long)(i*numChnls*zoomx)) % listSize);
-				double value = 0;
-				for(int chan = 0; chan < numChnls; chan++) {
-					double newValue = list[(baseidx+chan) % listSize];
-					if(fabs(newValue) > fabs(value))
-						value = newValue;
-				}
-				if(value >= 0 && lastValue < 0) {
-					trigIndex = baseidx;
-					break;
-				}
-				lastValue = value;
-			}
-
-		}
-		if (trigIndex >= 0) {
-			offset = wrapIndex(trigIndex);
-		}
+        // Newer samples are drawn on the right, so the trigger is placed at
+        // the right edge: find the most recent rising edge and show the span
+        // of samples just before it.
+        const long searchStart = wrapIndex(buffer->currentPos - 2 * span);
+        const int searchFrames = int(2 * maxFrames);
+        long trigIndex = -1;
+        double lastValue = 1.0;
+        if(channel >= 0) {
+            for(int i = 0; i < searchFrames; i++) {
+                const long frame = searchStart + (long)(i * factor);
+                const int idx = (int)((frame + channel) % listSize);
+                const double value = list[idx];
+                if(value >= 0 && lastValue < 0)
+                    trigIndex = frame;  // keep scanning: the newest edge wins
+                lastValue = value;
+            }
+        }
+        else {
+            for(int i = 0; i < searchFrames; i++) {
+                const long frame = searchStart + (long)(i * factor);
+                const int baseidx = (int)(frame % listSize);
+                double value = 0;
+                for(int chan = 0; chan < numChnls; chan++) {
+                    const double newValue = list[(baseidx + chan) % listSize];
+                    if(fabs(newValue) > fabs(value))
+                        value = newValue;
+                }
+                if(value >= 0 && lastValue < 0)
+                    trigIndex = frame;
+                lastValue = value;
+            }
+        }
+        if (trigIndex >= 0) {
+            // Put the rising sample on the rightmost pixel.
+            offset = wrapIndex(trigIndex - span + (long)factor);
+        }
     }
-    int halfheight = height/2;
+    const int halfheight = plotHeight / 2;
     if(channel >= 0) {
         for(int i = 0; i < maxFrames; i++) {
             int idx = (int)((offset+channel+ (int)(i*factor)) % listSize);
             value = (double) list[idx];
-            curveData[i+1] = QPoint(i, -zoomy*value*halfheight);
+            curveData[i+1] = QPoint(leftInset + i,
+                                    yCentre - int(zoomy*value*halfheight));
         }
     } else {
         for(int i = 0; i < maxFrames; i++) {
@@ -624,7 +1088,8 @@ void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
                 if(fabs(newValue) > fabs(value))
                     value = newValue;
             }
-            curveData[i+1] = QPoint(i, -zoomy*value*halfheight);
+            curveData[i+1] = QPoint(leftInset + i,
+                                    yCentre - int(zoomy*value*halfheight));
         }
 
     }
@@ -657,9 +1122,17 @@ void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
     // buffer->currentReadPos += width;
     buffer->currentReadPos = (offset + span) % buffer->size;
 	m_params->widget->setSceneRect(0, -height/2, width, height );
-	curveData.last() = QPoint(width-4, 0);
-	curveData.first() = QPoint(0, 0);
-	curve->setPolygon(curveData);
+	// Open polyline: no closing segment along the zero line, which would look
+	// like part of the trace when the scope has no grid.
+	QPainterPath path;
+	for (int i = 0; i < maxFrames; ++i) {
+		const QPointF point = curveData.at(i + 1);
+		if (i == 0)
+			path.moveTo(point);
+		else
+			path.lineTo(point);
+	}
+	curve->setPath(path);
 #ifdef  USE_WIDGET_MUTEX
 	mutex->unlock();
 #endif
@@ -684,6 +1157,15 @@ LissajouData::LissajouData(ScopeParams *params) : DataDisplay(params)
     curve->setPen(pen);
 	curve->hide();
 	m_params->scene->addItem(curve);
+}
+
+void LissajouData::setColor(const QColor &color)
+{
+    if (curve == nullptr)
+        return;
+    QPen pen(color);
+    pen.setCosmetic(true);
+    curve->setPen(pen);
 }
 
 void LissajouData::resize()
@@ -758,6 +1240,12 @@ PoincareData::PoincareData(ScopeParams *params) : DataDisplay(params)
 	curve->hide();
 	lastValue = 0.0;
 	m_params->scene->addItem(curve);
+}
+
+void PoincareData::setColor(const QColor &color)
+{
+    if (curve != nullptr)
+        curve->setPen(QPen(color, 0));
 }
 
 void PoincareData::resize()

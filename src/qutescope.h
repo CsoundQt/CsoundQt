@@ -70,6 +70,10 @@ public:
 	void setType(QString type);
 	void setValue(double value); //Value for this widget indicates zoom level
 	void setBackgroundColor(const QColor &color);
+	void setForegroundColor(const QColor &color);
+	void setOverlayVisible(bool visible);
+	// Refresh the ruler scale and visibility from the current properties.
+	void updateRuler();
 	//    void setChannel(int channel);
 	void setUd(CsoundUserData *ud);
 
@@ -88,6 +92,10 @@ protected:
     QComboBox *triggerBox;
 	QLineEdit *name2LineEdit = nullptr;   // names a Csound audio channel to monitor
 	QCheckBox *antialiasCheckBox = nullptr;
+	QCheckBox *overlayCheckBox = nullptr;
+	QCheckBox *rulerCheckBox = nullptr;
+	SelectColorButton *gridColorButton = nullptr;
+	SelectColorButton *foregroundColorButton = nullptr;
 	QDoubleSpinBox *zoomxBox;
 	QDoubleSpinBox *zoomyBox;
 	SelectColorButton *backgroundColorButton = nullptr;
@@ -128,6 +136,15 @@ public:
 
 	bool freeze;
 
+	// Head-up ruler for the oscilloscope display (time in ms and amplitude).
+	// QuteScope keeps the scale in sync and only enables it for the
+	// oscilloscope type.
+	void setRuler(bool visible, double msPerUnit,
+	              double amplitudeTop, double amplitudeBottom,
+	              const QColor &color);
+	int rulerLeftInset() const { return m_rulerLeftInset; }
+	int rulerBottomInset() const { return m_rulerBottomInset; }
+
 	// Global fallback from Settings; a per-scope override of -1 follows it.
 	static void setGlobalAntialias(bool enabled) { s_globalAntialias = enabled; }
 	static bool globalAntialias() { return s_globalAntialias; }
@@ -150,8 +167,18 @@ protected:
 	//   signals:
 	//     void popUpMenu(QPoint pos);
 private:
+	void paintRuler();
+
 	static bool s_globalAntialias;
 	int m_antialiasOverride = -1; // -1 = use global, 0 = off, 1 = on
+
+	bool m_rulerVisible = false;
+	int m_rulerLeftInset = 0;
+	int m_rulerBottomInset = 0;
+	double m_rulerMsPerUnit = 0.0;
+	double m_rulerAmplitudeTop = 1.0;
+	double m_rulerAmplitudeBottom = -1.0;
+	QColor m_rulerColor = QColor(196, 196, 196);
 };
 
 
@@ -189,6 +216,10 @@ public:
 	QReadWriteLock *mutex;
 	int width;
 	int height;
+	// Space reserved at the left and bottom of the widget for the ruler, so
+	// the trace never runs under it.
+	int leftInset = 0;
+	int bottomInset = 0;
     TriggerMode triggerMode;
 };
 
@@ -233,6 +264,7 @@ public:
                             double zoomx, double zoomy, bool freeze) = 0;
 	virtual void show() = 0;
 	virtual void hide() = 0;
+	virtual void setColor(const QColor &color) = 0;
 
 protected:
 	ScopeParams *m_params;
@@ -252,11 +284,13 @@ public:
 	                        double zoomx, double zoomy, bool freeze);
 	virtual void show();
 	virtual void hide();
+	virtual void setColor(const QColor &color) override;
 
 
 protected:
 	QPolygonF curveData;
-	QGraphicsPolygonItem *curve;
+	// An open path: a polygon item would close the trace along the zero line.
+	QGraphicsPathItem *curve;
 
 };
 
@@ -274,6 +308,7 @@ public:
 	                        double zoomx, double zoomy, bool freeze);
 	virtual void show();
 	virtual void hide();
+	virtual void setColor(const QColor &color) override;
 
 protected:
 	QPolygonF curveData;
@@ -294,6 +329,7 @@ public:
 	                        double zoomx, double zoomy, bool freeze);
 	virtual void show();
 	virtual void hide();
+	virtual void setColor(const QColor &color) override;
 
 protected:
 	QPolygonF curveData;
