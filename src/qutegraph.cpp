@@ -2005,12 +2005,15 @@ QRectF QuteTableWidget::plotRect() const
 
     const int usableHeight = qMax(1, r.height() - topMargin - bottomMargin);
     const int targetTicks = qBound(2, usableHeight / 34, 10);
-    const double step = niceTickStep(m_maxy - m_miny, targetTicks);
+    double yMin = 0.0;
+    double yMax = 0.0;
+    visibleYRange(&yMin, &yMax);
+    const double step = niceTickStep(yMax - yMin, targetTicks);
 
     // The left margin has to fit the widest tick label.
     const int labelWidth = qMax(
-                gridFontMetrics.horizontalAdvance(formatTickValue(m_maxy, step)),
-                gridFontMetrics.horizontalAdvance(formatTickValue(m_miny, step)));
+                gridFontMetrics.horizontalAdvance(formatTickValue(yMax, step)),
+                gridFontMetrics.horizontalAdvance(formatTickValue(yMin, step)));
     constexpr int labelGap = 5;
     int leftMargin = labelWidth + tickLength + labelGap;
     // Never let the labels eat more than a third of the widget.
@@ -2022,12 +2025,87 @@ QRectF QuteTableWidget::plotRect() const
                   qMax(0, r.height() - topMargin - bottomMargin));
 }
 
+void QuteTableWidget::visibleYRange(double *miny, double *maxy) const
+{
+    const double baseMin = m_miny;
+    const double baseMax = m_maxy;
+    const double baseSpan = baseMax - baseMin;
+    if (!(baseSpan > 0.0)) {
+        *miny = baseMin;
+        *maxy = baseMax;
+        return;
+    }
+    const double span = baseSpan / std::max(1.0, m_yZoom);
+    double center = m_yCenterValid ? m_yCenter : (baseMin + baseMax) * 0.5;
+    // Keep the window inside the data range. At zoom 1 this pins the centre.
+    center = std::clamp(center, baseMin + span * 0.5, baseMax - span * 0.5);
+    *miny = center - span * 0.5;
+    *maxy = center + span * 0.5;
+}
+
+void QuteTableWidget::zoomY(double factor, const QPointF &anchor)
+{
+    const QRectF plot = plotRect();
+    double viewMin = 0.0;
+    double viewMax = 0.0;
+    visibleYRange(&viewMin, &viewMax);
+    const double baseSpan = m_maxy - m_miny;
+    const double oldSpan = viewMax - viewMin;
+    if (!(baseSpan > 0.0) || !(oldSpan > 0.0) || !(factor > 0.0))
+        return;
+
+    double t = 0.5;
+    if (plot.height() > 0.0)
+        t = (anchor.y() - plot.top()) / plot.height();
+    t = std::clamp(t, 0.0, 1.0);
+
+    const double newZoom = std::clamp(m_yZoom * factor, 1.0, 1.0e6);
+    if (qFuzzyCompare(newZoom, m_yZoom))
+        return;
+    // Data value under the pointer before the zoom.
+    const double value = viewMax - t * oldSpan;
+    m_yZoom = newZoom;
+    const double newSpan = baseSpan / m_yZoom;
+    m_yCenter = value - newSpan * 0.5 + t * newSpan;
+    m_yCenterValid = true;
+    rebuildPath();
+}
+
+void QuteTableWidget::panY(double steps)
+{
+    if (steps == 0.0)
+        return;
+    double viewMin = 0.0;
+    double viewMax = 0.0;
+    visibleYRange(&viewMin, &viewMax);
+    const double span = viewMax - viewMin;
+    if (!(span > 0.0))
+        return;
+    // Positive steps (wheel up) move the view up along the value axis.
+    m_yCenter = (viewMin + viewMax) * 0.5 + steps * span * 0.1;
+    m_yCenterValid = true;
+    rebuildPath();
+}
+
+void QuteTableWidget::resetYView()
+{
+    if (m_yZoom == 1.0 && !m_yCenterValid)
+        return;
+    m_yZoom = 1.0;
+    m_yCenterValid = false;
+    m_yCenter = 0.0;
+    rebuildPath();
+}
+
 double QuteTableWidget::valueToY(double value, const QRectF &plot) const
 {
-    const double range = m_maxy - m_miny;
+    double miny = 0.0;
+    double maxy = 0.0;
+    visibleYRange(&miny, &maxy);
+    const double range = maxy - miny;
     if (!(range > 0.0))
         return plot.center().y();
-    return plot.bottom() - (value - m_miny) / range * plot.height();
+    return plot.bottom() - (value - miny) / range * plot.height();
 }
 
 double QuteTableWidget::niceTickStep(double range, int targetTicks)
@@ -2092,14 +2170,17 @@ void QuteTableWidget::paintGrid(QPainter *painter) {
     painter->drawRect(plot);
 
     // ------------------------- y axis -------------------------
+    double yMin = 0.0;
+    double yMax = 0.0;
+    visibleYRange(&yMin, &yMax);
     const int targetTicks = qBound(2, int(plot.height() / 34.0), 10);
-    const double step = niceTickStep(m_maxy - m_miny, targetTicks);
-    const bool zeroVisible = m_miny < 0.0 && m_maxy > 0.0;
+    const double step = niceTickStep(yMax - yMin, targetTicks);
+    const bool zeroVisible = yMin < 0.0 && yMax > 0.0;
     bool zeroIsTick = false;
 
     if (step > 0.0) {
-        const long long first = (long long)std::ceil((m_miny - step * 1e-9) / step);
-        const long long last = (long long)std::floor((m_maxy + step * 1e-9) / step);
+        const long long first = (long long)std::ceil((yMin - step * 1e-9) / step);
+        const long long last = (long long)std::floor((yMax + step * 1e-9) / step);
         if (last >= first && last - first < 1000) {
             for (long long i = first; i <= last; ++i) {
                 const double value = double(i) * step;
@@ -2129,9 +2210,9 @@ void QuteTableWidget::paintGrid(QPainter *painter) {
         const int minorDivisions = 5;
         const double minorStep = step / minorDivisions;
         const long long firstMinor =
-                (long long)std::ceil((m_miny - minorStep * 1e-9) / minorStep);
+                (long long)std::ceil((yMin - minorStep * 1e-9) / minorStep);
         const long long lastMinor =
-                (long long)std::floor((m_maxy + minorStep * 1e-9) / minorStep);
+                (long long)std::floor((yMax + minorStep * 1e-9) / minorStep);
         if (lastMinor >= firstMinor && lastMinor - firstMinor < 5000) {
             painter->setPen(QPen(axisColor, 0));
             for (long long i = firstMinor; i <= lastMinor; ++i) {
@@ -2329,35 +2410,72 @@ void QuteTableWidget::resizeEvent(QResizeEvent *event) {
 
 void QuteTableWidget::wheelEvent(QWheelEvent *event)
 {
-    const int delta = event->angleDelta().y();
-    if (delta == 0 || m_tabsize <= 0) {
+    const int rawY = event->angleDelta().y();
+    const int rawX = event->angleDelta().x();
+    if ((rawY == 0 && rawX == 0) || m_tabsize <= 0) {
         QWidget::wheelEvent(event);
         return;
     }
 
-    if (event->modifiers() & Qt::ShiftModifier) {
-        // Shift+wheel scrolls without changing the zoom.
-        const int visible = visiblePointCount();
-        const int step = qMax(1, visible / 10);
-        const int maxStart = qMax(0, m_tabsize - visible);
-        m_viewStart = qBound(0, m_viewStart - (delta > 0 ? step : -step),
-                             maxStart);
-        rebuildPath();
-    } else {
-        // Plain wheel zooms around the data under the mouse.
-        const QRectF plot = plotRect();
-        if (plot.width() <= 0.0) {
-            return;
+    const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
+
+    if (event->modifiers() & Qt::ControlModifier) {
+        // A touchpad can report both axes at once; the larger motion wins.
+        const bool horizontal = std::abs(rawX) > std::abs(rawY);
+        const double steps = (horizontal ? rawX : rawY) / 120.0;
+        if (horizontal || shift) {
+            // Ctrl+horizontal scroll (or Ctrl+Shift+scroll with a wheel
+            // mouse) zooms the value axis around the pointer.
+            zoomY(std::pow(1.25, steps), event->position());
+        } else {
+            // Ctrl+scroll zooms the table axis around the data under the
+            // pointer.
+            const QRectF plot = plotRect();
+            if (plot.width() <= 0.0) {
+                QWidget::wheelEvent(event);
+                return;
+            }
+            const double relative = qBound(0.0,
+                    (event->position().x() - plot.left()) / plot.width(), 1.0);
+            const int oldVisible = visiblePointCount();
+            const int indexUnderMouse = m_viewStart
+                    + int(relative * oldVisible);
+            m_zoom = qBound(1.0, m_zoom * std::pow(1.25, steps), 1.0e6);
+            const int newVisible = visiblePointCount();
+            m_viewStart = qBound(0,
+                                 indexUnderMouse
+                                 - int(relative * newVisible),
+                                 qMax(0, m_tabsize - newVisible));
+            rebuildPath();
         }
-        const double relative = qBound(0.0,
-                (event->position().x() - plot.left()) / plot.width(), 1.0);
-        const int oldVisible = visiblePointCount();
-        const int indexUnderMouse = m_viewStart + int(relative * oldVisible);
-        const double factor = delta > 0 ? 1.25 : 1.0 / 1.25;
-        m_zoom = qBound(1.0, m_zoom * factor, 1.0e6);
-        const int newVisible = visiblePointCount();
-        m_viewStart = qBound(0, indexUnderMouse - int(relative * newVisible),
-                             qMax(0, m_tabsize - newVisible));
+        event->accept();
+        return;
+    }
+
+    int deltaY = rawY;
+    int deltaX = rawX;
+    // Shift+wheel is the mouse equivalent of a horizontal scroll, so that the
+    // value axis is reachable without a touchpad. Shift+wheel up scrolls
+    // left, like other applications.
+    if (shift && deltaX == 0) {
+        deltaX = -deltaY;
+        deltaY = 0;
+    }
+
+    // Settings/Widgets "Invert vertical scrolling" (on by default): scrolling
+    // up pans the view up. Turned off, the wheel drags the canvas instead.
+    // Horizontal scrolling pans left.
+    const double vertical =
+            QuteWidget::invertVerticalScroll() ? 1.0 : -1.0;
+    if (deltaY != 0)
+        panY(vertical * deltaY / 120.0);
+    if (deltaX != 0) {
+        const int visible = visiblePointCount();
+        const int maxStart = qMax(0, m_tabsize - visible);
+        m_viewStart = qBound(0,
+                             m_viewStart
+                             - int(std::lround(deltaX / 120.0 * visible * 0.1)),
+                             maxStart);
         rebuildPath();
     }
     event->accept();
@@ -2365,12 +2483,15 @@ void QuteTableWidget::wheelEvent(QWheelEvent *event)
 
 void QuteTableWidget::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton
-            && (event->modifiers() & Qt::ControlModifier)
-            && m_tabsize > 0) {
+    if (event->button() == Qt::LeftButton && m_tabsize > 0) {
         m_panning = true;
         m_pressPos = event->pos();
         m_pressViewStart = m_viewStart;
+        double viewMin = 0.0;
+        double viewMax = 0.0;
+        visibleYRange(&viewMin, &viewMax);
+        m_pressYCenter = (viewMin + viewMax) * 0.5;
+        setCursor(Qt::ClosedHandCursor);
         event->accept();
         return;
     }
@@ -2388,6 +2509,18 @@ void QuteTableWidget::mouseMoveEvent(QMouseEvent *event)
             const int maxStart = qMax(0, m_tabsize - visible);
             m_viewStart = qBound(0, m_pressViewStart - int(dx * xscale),
                                  maxStart);
+            if (m_yZoom > 1.0) {
+                // The content follows the hand: dragging down shows higher
+                // values.
+                double viewMin = 0.0;
+                double viewMax = 0.0;
+                visibleYRange(&viewMin, &viewMax);
+                const double span = viewMax - viewMin;
+                const int dy = event->pos().y() - m_pressPos.y();
+                m_yCenter = m_pressYCenter
+                        + double(dy) / plot.height() * span;
+                m_yCenterValid = true;
+            }
             rebuildPath();
         }
         event->accept();
@@ -2400,6 +2533,7 @@ void QuteTableWidget::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::LeftButton && m_panning) {
         m_panning = false;
+        unsetCursor();
         event->accept();
         return;
     }
@@ -2484,9 +2618,6 @@ void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
     m_tabsize = tabsize;
     updateVisibleRange();
 
-    double maxy = m_maxy;
-    double miny = m_miny;
-
     if(m_autorange) {
         double newmaxy = m_maxy;
         double newminy = m_miny;
@@ -2502,14 +2633,20 @@ void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
             else if (y < newminy)
                 newminy = y;
         }
-        maxy = m_maxy = ceil(newmaxy);
-        miny = m_miny = floor(newminy);
+        m_maxy = ceil(newmaxy);
+        m_miny = floor(newminy);
     }
 
-    if (maxy - miny < 1.0e-12) {
-        maxy += 0.5;
-        miny -= 0.5;
+    if (m_maxy - m_miny < 1.0e-12) {
+        m_maxy += 0.5;
+        m_miny -= 0.5;
     }
+
+    // The y zoom and pan select a sub-range of the data range. Everything
+    // below maps through that sub-range.
+    double maxy = 0.0;
+    double miny = 0.0;
+    visibleYRange(&miny, &maxy);
 
     // Keep the curve inside the same area used by the grid and labels.
     const QRectF plot = plotRect();
@@ -2617,6 +2754,10 @@ void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
             }
         }
     }
+
+    // Repaint at once so wheel zooming and dragging feel responsive instead
+    // of waiting for the next data update.
+    update();
 }
 
 void QuteTableWidget::updateData(int tabnum) {
@@ -2636,6 +2777,9 @@ void QuteTableWidget::updateData(int tabnum) {
         }
         m_tabnum = tabnum;
         m_viewStart = 0;
+        m_yZoom = 1.0;
+        m_yCenter = 0.0;
+        m_yCenterValid = false;
         // The new table may define a different sample rate (or none at all).
         m_sampleRateTable = -1;
         m_sampleRateQueryActive = false;
@@ -2731,8 +2875,9 @@ QHash<QString, QString> QuteTable::propertyDescriptions() const
           tr("Radius of the point markers in pixels (0 hides them). Markers "
              "are only drawn when the plot is wider than the visible points") },
         { u"zoom"_s,
-          tr("Horizontal zoom factor. The mouse wheel zooms around the cursor, "
-             "Shift+wheel scrolls, and Ctrl+drag pans") }
+          tr("Horizontal zoom factor. Drag to pan, scroll to pan "
+             "vertically, Shift+scroll to pan horizontally, Ctrl+scroll to "
+             "zoom horizontally and Ctrl+Shift+scroll to zoom vertically") }
     };
 }
 
@@ -2939,9 +3084,10 @@ void QuteTable::createPropertiesDialog() {
     }
 
     label = new QLabel(tr("Zoom X"), dialog);
-    label->setToolTip(tr("Horizontal zoom factor. Use the mouse wheel to zoom "
-                         "around the cursor, Shift+wheel to scroll and "
-                         "Ctrl+drag to pan."));
+    label->setToolTip(tr("Horizontal zoom factor. Drag to pan, scroll to pan "
+                         "vertically, Shift+scroll to pan horizontally, "
+                         "Ctrl+scroll to zoom horizontally and "
+                         "Ctrl+Shift+scroll to zoom vertically."));
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
     zoomSpinBox = new QDoubleSpinBox(dialog);
     zoomSpinBox->setDecimals(2);

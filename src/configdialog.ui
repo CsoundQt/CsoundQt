@@ -3015,6 +3015,19 @@
                   </property>
                  </widget>
                 </item>
+                <item row="15" column="0" colspan="2">
+                 <widget class="QCheckBox" name="invertVerticalScrollCheckBox">
+                  <property name="toolTip">
+                   <string>Vertical wheel direction in the Spectrogram, Spectrograph and table plots. Checked: scrolling up pans the view up. Unchecked: scrolling up pans the view down, like dragging the canvas.</string>
+                  </property>
+                  <property name="text">
+                   <string>Invert vertical scrolling</string>
+                  </property>
+                  <property name="checked">
+                   <bool>true</bool>
+                  </property>
+                 </widget>
+                </item>
                </layout>
               </item>
               <item row="4" column="0">

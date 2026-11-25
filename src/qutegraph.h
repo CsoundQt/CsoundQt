@@ -337,6 +337,15 @@ private:
 
     // Area used for the curve and the grid, inside the tick labels.
     QRectF plotRect() const;
+    // Visible vertical range: the data range (m_miny/m_maxy) scaled by the y
+    // zoom and moved by the y pan. This is what the grid and the curve use.
+    void visibleYRange(double *miny, double *maxy) const;
+    // Zoom the visible vertical range around a pixel position.
+    void zoomY(double factor, const QPointF &anchor);
+    // Scroll the visible vertical range; positive steps (wheel up) move the
+    // view up along the value axis.
+    void panY(double steps);
+    void resetYView();
     // Map a data value to a vertical pixel position in the plot area.
     double valueToY(double value, const QRectF &plot) const;
     // A "nice" tick interval (1, 2 or 5 times a power of ten).
@@ -377,6 +386,9 @@ private:
     int m_lineWidth = 1;
     int m_pointRadius = 0;
     double m_zoom = 1.0;
+    double m_yZoom = 1.0;
+    double m_yCenter = 0.0;      // centre of the visible range, data units
+    bool m_yCenterValid = false;
     int m_viewStart = 0;
     int m_visibleCount = 0;
     QPainterPath m_path;
@@ -389,6 +401,7 @@ private:
     bool m_panning = false;
     QPoint m_pressPos;
     int m_pressViewStart = 0;
+    double m_pressYCenter = 0.0;
     // QPainterPath *m_path;
     QMutex mutex;
     bool m_showGrid;

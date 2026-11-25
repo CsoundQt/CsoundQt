@@ -56,6 +56,9 @@ public:
 	// after an instr/opcode/if/switch line or a "for/while ... do" line.
 	bool autoCloseBlocks;
 	bool antialiasScopes; // default for scope widgets without an override
+	// Plot widgets: scroll up pans the view down (like dragging the canvas)
+	// when true, which is the default.
+	bool invertVerticalScroll;
 	// Line number contrast against the gutter background: 0 = invisible,
 	// 100 = full editor foreground colour.
 	int lineNumberContrast;

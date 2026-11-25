@@ -118,6 +118,11 @@ public:
 	// Paints a translucent grey overlay (used by self-drawn widgets that fill
 	// their whole area) to indicate a disabled state.
 	static void paintDisabledOverlay(QPainter &painter, const QRect &rect);
+	// Wheel direction for the plot widgets (Settings/Widgets). When true
+	// (default), scrolling up pans the view up; when false the wheel drags the
+	// canvas instead (scrolling up pans the view down).
+	static void setInvertVerticalScroll(bool invert);
+	static bool invertVerticalScroll();
 
 	virtual void applyInternalProperties();
 	// Applies a single property to the live widget. Returns true if the property

@@ -47,6 +47,7 @@ Options::Options(ConfigLists *configlists) :
     showLineNumberArea = true;
     autoCloseBlocks = true;
     antialiasScopes = true;
+    invertVerticalScroll = true;
     lineNumberContrast = 50;
     consoleFont = "JetBrains Mono";
     consoleFontPointSize = 8;

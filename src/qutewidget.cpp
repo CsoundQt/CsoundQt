@@ -166,6 +166,21 @@ void QuteWidget::setWidgetEnabled(bool enabled)
 	update();
 }
 
+namespace {
+// Settings/Widgets: scroll up pans the view down in the plot widgets.
+bool s_invertVerticalScroll = true;
+}
+
+void QuteWidget::setInvertVerticalScroll(bool invert)
+{
+	s_invertVerticalScroll = invert;
+}
+
+bool QuteWidget::invertVerticalScroll()
+{
+	return s_invertVerticalScroll;
+}
+
 QColor QuteWidget::disabledColor(const QColor &color)
 {
 	if (!color.isValid())

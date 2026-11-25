@@ -883,61 +883,71 @@ void SpectrogramView::mouseReleaseEvent(QMouseEvent *event)
 
 void SpectrogramView::wheelEvent(QWheelEvent *event)
 {
-    const int deltaY = event->angleDelta().y();
-    const int deltaX = event->angleDelta().x();
-    if (deltaY == 0 && deltaX == 0) {
+    const int rawY = event->angleDelta().y();
+    const int rawX = event->angleDelta().x();
+    if (rawY == 0 && rawX == 0) {
         event->ignore();
         return;
     }
-    const double steps = (deltaY != 0 ? deltaY : deltaX) / 120.0;
-    const Qt::KeyboardModifiers modifiers = event->modifiers();
-    const QPoint position = event->position().toPoint();
 
-    if (modifiers & Qt::ControlModifier) {
-        if (modifiers & Qt::ShiftModifier) {
-            // Ctrl+Shift+wheel pans the time axis.
-            const double visible = visibleColumnCount();
-            if (visible > 0.0) {
-                m_viewEnd += steps * visible * 0.1;
-                clampTimeView();
-                renderHistory();
+    const bool shift = (event->modifiers() & Qt::ShiftModifier) != 0;
+    const QPoint position = event->position().toPoint();
+    const double span = m_viewMaxFreq - m_viewMinFreq;
+
+    if (event->modifiers() & Qt::ControlModifier) {
+        // A touchpad can report both axes at once; the larger motion wins.
+        const bool horizontal = std::abs(rawX) > std::abs(rawY);
+        const double steps = (horizontal ? rawX : rawY) / 120.0;
+        if (horizontal || shift) {
+            // Ctrl+horizontal scroll (or Ctrl+Shift+scroll with a wheel
+            // mouse) zooms the frequency axis around the pointer.
+            if (span > 0.0) {
+                const double cursor = yToFrequency(position.y());
+                const double fullSpan = m_fullMaxFreq - m_fullMinFreq;
+                const double minSpan = std::min(
+                            std::max(1.0, fullSpan / 2000.0), fullSpan);
+                double newSpan = span * std::pow(0.8, steps);
+                newSpan = std::clamp(newSpan, minSpan, fullSpan);
+                const double ratio = newSpan / span;
+                const double newMin = cursor - (cursor - m_viewMinFreq) * ratio;
+                const double newMax = cursor + (m_viewMaxFreq - cursor) * ratio;
+                setViewRange(newMin, newMax);
             }
         } else {
-            // Ctrl+wheel zooms the time axis.
+            // Ctrl+scroll zooms the time axis.
             zoomTime(steps, position.x());
         }
         event->accept();
         return;
     }
 
-    const double span = m_viewMaxFreq - m_viewMinFreq;
-    if (span <= 0.0) {
-        event->ignore();
-        return;
+    int deltaY = rawY;
+    int deltaX = rawX;
+    // Shift+wheel is the mouse equivalent of a horizontal scroll, so that the
+    // frequency axis is reachable without a touchpad. Shift+wheel up scrolls
+    // left, like other applications.
+    if (shift && deltaX == 0) {
+        deltaX = -deltaY;
+        deltaY = 0;
     }
 
-    if (modifiers & Qt::ShiftModifier) {
-        const double shift = steps * span * 0.1;
-        setViewRange(m_viewMinFreq + shift, m_viewMaxFreq + shift);
-    } else if (deltaY == 0 && deltaX != 0) {
-        // A horizontal wheel pans the time axis.
+    // Settings/Widgets "Invert vertical scrolling" (on by default): scrolling
+    // up pans the view up. Turned off, the wheel drags the canvas instead.
+    // Horizontal scrolling pans left.
+    const double vertical =
+            QuteWidget::invertVerticalScroll() ? 1.0 : -1.0;
+    if (deltaY != 0 && span > 0.0) {
+        const double shiftAmount = vertical * deltaY / 120.0 * span * 0.1;
+        setViewRange(m_viewMinFreq + shiftAmount,
+                     m_viewMaxFreq + shiftAmount);
+    }
+    if (deltaX != 0) {
         const double visible = visibleColumnCount();
         if (visible > 0.0) {
-            m_viewEnd += steps * visible * 0.1;
+            m_viewEnd -= deltaX / 120.0 * visible * 0.1;
             clampTimeView();
             renderHistory();
         }
-    } else {
-        const double cursor = yToFrequency(position.y());
-        const double fullSpan = m_fullMaxFreq - m_fullMinFreq;
-        const double minSpan = std::min(
-                    std::max(1.0, fullSpan / 2000.0), fullSpan);
-        double newSpan = span * std::pow(0.8, steps);
-        newSpan = std::clamp(newSpan, minSpan, fullSpan);
-        const double ratio = newSpan / span;
-        const double newMin = cursor - (cursor - m_viewMinFreq) * ratio;
-        const double newMax = cursor + (m_viewMaxFreq - cursor) * ratio;
-        setViewRange(newMin, newMax);
     }
     event->accept();
 }

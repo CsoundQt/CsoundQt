@@ -846,32 +846,56 @@ void SpectrographView::mouseDoubleClickEvent(QMouseEvent *event)
 
 void SpectrographView::wheelEvent(QWheelEvent *event)
 {
-    const int deltaY = event->angleDelta().y();
-    const int deltaX = event->angleDelta().x();
-    if (deltaY == 0 && deltaX == 0) {
+    const int rawY = event->angleDelta().y();
+    const int rawX = event->angleDelta().x();
+    if (rawY == 0 && rawX == 0) {
         event->ignore();
         return;
     }
 
-    const double steps = (deltaY != 0 ? deltaY : deltaX) / 120.0;
-    const double factor = std::pow(1.25, steps);
-    const QPoint position = event->position().toPoint();
     const Qt::KeyboardModifiers modifiers = event->modifiers();
+    const bool shift = modifiers & Qt::ShiftModifier;
+    const QPoint position = event->position().toPoint();
 
     if (modifiers & Qt::ControlModifier) {
-        const double anchor = plotContains(position)
-                ? dbAtY(position.y()) : (m_minDb + m_maxDb) * 0.5;
-        zoomAmplitude(factor, anchor);
-    } else if (modifiers & (Qt::ShiftModifier | Qt::AltModifier)) {
-        const double anchor = plotContains(position)
-                ? frequencyAtX(position.x()) : (m_minFreq + m_maxFreq) * 0.5;
-        zoomFrequency(factor, anchor);
-    } else {
-        if (deltaY != 0)
-            panAmplitude(0.1 * deltaY / 120.0);
-        if (deltaX != 0)
-            panFrequency(-0.1 * deltaX / 120.0);
+        // A touchpad can report both axes at once; the larger motion wins.
+        const bool horizontal = std::abs(rawX) > std::abs(rawY);
+        const double steps = (horizontal ? rawX : rawY) / 120.0;
+        if (horizontal || shift) {
+            // Ctrl+horizontal scroll (or Ctrl+Shift+scroll with a wheel
+            // mouse) zooms the amplitude axis.
+            const double anchor = plotContains(position)
+                    ? dbAtY(position.y()) : (m_minDb + m_maxDb) * 0.5;
+            zoomAmplitude(std::pow(1.25, steps), anchor);
+        } else {
+            // Ctrl+scroll zooms the frequency axis.
+            const double anchor = plotContains(position)
+                    ? frequencyAtX(position.x()) : (m_minFreq + m_maxFreq) * 0.5;
+            zoomFrequency(std::pow(1.25, steps), anchor);
+        }
+        event->accept();
+        return;
     }
+
+    int deltaY = rawY;
+    int deltaX = rawX;
+    // Shift+wheel is the mouse equivalent of a horizontal scroll, so that the
+    // y axis is reachable without a touchpad. Shift+wheel up scrolls left,
+    // like other applications.
+    if (shift && deltaX == 0) {
+        deltaX = -deltaY;
+        deltaY = 0;
+    }
+
+    // Settings/Widgets "Invert vertical scrolling" (on by default): scrolling
+    // up pans the view up. Turned off, the wheel drags the canvas instead.
+    // Horizontal scrolling pans left.
+    const double vertical =
+            QuteWidget::invertVerticalScroll() ? 1.0 : -1.0;
+    if (deltaY != 0)
+        panAmplitude(vertical * 0.1 * deltaY / 120.0);
+    if (deltaX != 0)
+        panFrequency(-0.1 * deltaX / 120.0);
     event->accept();
 }
 

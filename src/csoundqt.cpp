@@ -6084,6 +6084,7 @@ void CsoundQt::applySettings()
         applyManualDirectory(true);
 
     ScopeWidget::setGlobalAntialias(m_options->antialiasScopes);
+    QuteWidget::setInvertVerticalScroll(m_options->invertVerticalScroll);
     for (int i = 0; i < documentPages.size(); i++) {
         setCurrentOptionsForPage(documentPages[i]);
     }
@@ -8827,6 +8828,8 @@ void CsoundQt::readSettings()
     m_options->autocompleteMenuMaxLines = settings.value("autocompleteMenuMaxLines", 20).toInt();
     m_options->autoParameterMode = settings.value("autoParameterMode", true).toBool();
     m_options->antialiasScopes = settings.value("antialiasScopes", true).toBool();
+    m_options->invertVerticalScroll =
+            settings.value("invertVerticalScroll", true).toBool();
     m_options->showWidgetsOnRun = settings.value("showWidgetsOnRun", true).toBool();
     m_options->showWidgetToolbar = settings.value("showWidgetToolbar", true).toBool();
     m_options->showTooltips = settings.value("showTooltips", true).toBool();
@@ -9114,6 +9117,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("autocompleteMenuMaxLines", m_options->autocompleteMenuMaxLines);
     settings.setValue("autoParameterMode", m_options->autoParameterMode);
     settings.setValue("antialiasScopes", m_options->antialiasScopes);
+    settings.setValue("invertVerticalScroll", m_options->invertVerticalScroll);
     settings.setValue("showWidgetsOnRun", m_options->showWidgetsOnRun);
     settings.setValue("showWidgetToolbar", m_options->showWidgetToolbar);
     settings.setValue("graphUpdateRate", m_options->graphUpdateRate);

@@ -456,6 +456,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	autoParameterModeCheckBox->setChecked(m_options->autoParameterMode);
 	midiCcToCurrentPageOnlyCheckBox->setChecked(m_options->midiCcToCurrentPageOnly);
 	antialiasScopesCheckBox->setChecked(m_options->antialiasScopes);
+	invertVerticalScrollCheckBox->setChecked(m_options->invertVerticalScroll);
 	defaultFontComboBox->clear();
 	defaultFontComboBox->addItems(BundledFonts::allFamilies());
 	defaultFontComboBox->setCurrentText(
@@ -1102,6 +1103,7 @@ void ConfigDialog::apply()
 	m_options->autoParameterMode = autoParameterModeCheckBox->isChecked();
 	m_options->midiCcToCurrentPageOnly = midiCcToCurrentPageOnlyCheckBox->isChecked();
 	m_options->antialiasScopes = antialiasScopesCheckBox->isChecked();
+	m_options->invertVerticalScroll = invertVerticalScrollCheckBox->isChecked();
 	m_options->showWidgetsOnRun = showWidgetsOnRunCheckBox->isChecked();
 	m_options->showWidgetToolbar = showWidgetToolbarCheckBox->isChecked();
 	m_options->showTooltips = showTooltipsCheckBox->isChecked();
