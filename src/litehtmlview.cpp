@@ -1189,7 +1189,9 @@ void LiteHtmlView::scrollToAnchor(const QString &name)
         if (!ri)
             return nullptr;
         const char *id = ri->src_el() ? ri->src_el()->get_attr("id") : nullptr;
-        if (id && QString::fromUtf8(id) == n)
+        // Manual pages spell ids in the new all-lowercase style (e.g.
+        // "osclisten") while the queried name keeps its old mixed case.
+        if (id && QString::fromUtf8(id).compare(n, Qt::CaseInsensitive) == 0)
             return ri;
         for (const auto &ch : ri->children())
         {

@@ -1612,6 +1612,10 @@ QString WidgetLayout::getStringForChannel(QString channelName, bool *modified)
                 && widget->getWidgetTypeID() == QuteWidgetType::DROPDOWN) {
             return widget->getStringValue();
         }
+        if (path.compare("getselection", Qt::CaseInsensitive) == 0
+                && widget->getWidgetTypeID() == QuteWidgetType::WAVEFORM) {
+            return static_cast<QuteWaveform *>(widget)->selectionString();
+        }
         const QByteArray key = "CSQT_" + path.toLatin1();
         return widget->property(key.constData()).toString();
     }
@@ -1834,6 +1838,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     else if (type == "BSBWaveform") {
         auto w = new QuteWaveform(this);
         widget = static_cast<QuteWidget *>(w);
+        connect(widget, SIGNAL(queueEventSignal(QString)),
+                this, SLOT(queueEvent(QString)));
         waveformWidgets.append(w);
         emit requestCsoundUserData(widget);
     }
@@ -1869,6 +1875,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                 || nodeName == "cursorcolor"
                 || nodeName == "foreground"
                 || nodeName == "gridcolor"
+                || nodeName == "axiscolor"
+                || nodeName == "selectioncolor"
                 || nodeName == "backgroundColor"
                 || tableBackground) {  // COLOR type
             if (node.attribute("mode") == "background") {
@@ -5119,11 +5127,34 @@ void WidgetLayout::beginSelection(QPoint globalPos)
     startx = pos.x() + xOffset;
     starty = pos.y() + yOffset;
     selectionFrame->setGeometry(startx, starty, 0, 0);
+    m_selectionPendingDeselect = false;
     deselectAll();
+}
+
+void WidgetLayout::beginWidgetSelection(QPoint globalPos)
+{
+    // Shift+press on a widget. Keep the current selection for now: if the
+    // gesture turns out to be a click, the frame adds itself on release; if it
+    // becomes a drag, continueSelection() replaces the selection.
+    if (!m_editMode) {
+        return;
+    }
+    this->setFocus(Qt::MouseFocusReason);
+    selectionFrame->show();
+    selectionFrame->raise();
+    const QPoint pos = mapFromGlobal(globalPos);
+    startx = pos.x() + xOffset;
+    starty = pos.y() + yOffset;
+    selectionFrame->setGeometry(startx, starty, 0, 0);
+    m_selectionPendingDeselect = true;
 }
 
 void WidgetLayout::continueSelection(QPoint globalPos)
 {
+    if (m_selectionPendingDeselect) {
+        m_selectionPendingDeselect = false;
+        deselectAll();
+    }
     const QPoint pos = mapFromGlobal(globalPos);
     const int relx = pos.x();
     const int rely = pos.y();
@@ -5143,6 +5174,7 @@ void WidgetLayout::continueSelection(QPoint globalPos)
 
 void WidgetLayout::endSelection()
 {
+    m_selectionPendingDeselect = false;
     selectionFrame->hide();
     markHistory();
 }
@@ -5908,6 +5940,8 @@ QString WidgetLayout::createTableDisplay(int x, int y, int width, int height)
 QString WidgetLayout::createWaveform(int x, int y, int width, int height)
 {
     auto *widget = new QuteWaveform(this);
+    connect(widget, SIGNAL(queueEventSignal(QString)),
+            this, SLOT(queueEvent(QString)));
     widget->setProperty("CSQT_x", x);
     widget->setProperty("CSQT_y", y);
     widget->setProperty("CSQT_width", width);
@@ -6577,7 +6611,7 @@ void WidgetLayout::createEditFrame(QuteWidget* widget)
     connect(frame, SIGNAL(resizedTopLeft( QPair<int, int> )),
             this, SLOT(widgetResizedTopLeft( QPair<int, int> )));
     connect(frame, SIGNAL(mouseReleased()), this, SLOT(markHistoryGeometry()));
-    connect(frame, SIGNAL(selectionStarted(QPoint)), this, SLOT(beginSelection(QPoint)));
+    connect(frame, SIGNAL(selectionStarted(QPoint)), this, SLOT(beginWidgetSelection(QPoint)));
     connect(frame, SIGNAL(selectionMoved(QPoint)), this, SLOT(continueSelection(QPoint)));
     connect(frame, SIGNAL(selectionFinished()), this, SLOT(endSelection()));
     connect(frame, SIGNAL(selectThrough(QPoint)), this, SLOT(selectThroughWidgets(QPoint)));

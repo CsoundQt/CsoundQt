@@ -24,6 +24,7 @@
 #define QUTEGRAPH_H
 
 #include "qutewidget.h"
+#include "bundledfonts.h"
 #include "csoundengine.h"  //necessary for the CsoundUserData struct
 #include "selectcolorbutton.h"
 #include "curve.h"         // necessary for CurveType
@@ -255,9 +256,14 @@ public:
         , m_miny(-1.0)
         , m_autorange(true)
         , m_showGrid(true)
-        , gridFont(QStringLiteral("JetBrains Mono"), 8)
-        , gridFontMetrics(QFont(QStringLiteral("JetBrains Mono"), 8))
-    {}
+        , gridFont(BundledFonts::rulerFamily())
+        , gridFontMetrics(QFont(BundledFonts::rulerFamily()))
+    {
+        // Dense numeric labels: the bundled Noto Sans at a small fixed pixel
+        // size, like the other ruler-style widgets.
+        gridFont.setPixelSize(BundledFonts::rulerPixelSize());
+        gridFontMetrics = QFontMetrics(gridFont);
+    }
     virtual ~QuteTableWidget() override;
     void setUserData(CsoundUserData *ud) {
         mutex.lock(); m_ud = ud; mutex.unlock(); }
@@ -285,6 +291,17 @@ public:
         if (m_gridColor == color) return;
         m_gridColor = color;
         update();
+    }
+    // Colour of the tick marks and labels. An invalid colour follows the
+    // background (see defaultAxisColor()).
+    void setAxisColor(const QColor &color) {
+        if (m_axisColor == color) return;
+        m_axisColor = color;
+        update();
+    }
+    static QColor defaultAxisColor(const QColor &background) {
+        return background.lightness() > 128 ? QColor(90, 90, 90)
+                                            : QColor(190, 190, 190);
     }
     // Sample rate used to convert the table index to time on the x axis.
     // Zero selects the auto mode: the table's sample rate if it defines one,
@@ -369,6 +386,7 @@ private:
     QColor m_color = QColor(255, 193, 3);
     QColor m_background = QColor(24, 24, 24);
     QColor m_gridColor = QColor(160, 160, 160, 72);
+    QColor m_axisColor;  // invalid = follow the background
     double m_sampleRate = 1.0;
     double m_tableSampleRate = 0.0;
     int m_sampleRateTable = -1;          // table whose sample rate is known
@@ -455,6 +473,7 @@ protected:
     SelectColorButton *colorButton;
     SelectColorButton *backgroundColorButton;
     SelectColorButton *gridColorButton;
+    SelectColorButton *axisColorButton;
     QDoubleSpinBox *sampleRateSpinBox;
     QCheckBox *rangeCheckBox;
     QDoubleSpinBox *rangeSpinBox;

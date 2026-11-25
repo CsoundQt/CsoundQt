@@ -81,6 +81,10 @@ private:
 	bool m_resizeTopLeft;
 	bool m_moving;
 	bool m_selecting;
+	// True once a Shift+drag rubber-band selection actually moved; a bare
+	// Shift+click adds the clicked widget to the selection instead.
+	bool m_selectionDragged = false;
+	QPoint m_selectionPressGlobal;
 	bool m_selected;
 	bool m_showNameOverlay = false;
 	bool m_changed;

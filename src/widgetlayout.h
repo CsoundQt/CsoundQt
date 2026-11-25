@@ -397,6 +397,10 @@ public slots:
 	// Rubber-band selection driven by a widget frame (Shift+drag started on a
 	// widget); positions are global screen coordinates.
 	void beginSelection(QPoint globalPos);
+	// Same as beginSelection() but keeps the current selection until the
+	// rubber band actually moves, so a bare Shift+click on a widget can add it
+	// to the selection.
+	void beginWidgetSelection(QPoint globalPos);
 	void continueSelection(QPoint globalPos);
 	void endSelection();
 	// Selection navigation (edit mode): next/previous in widget order, or the
@@ -564,6 +568,8 @@ private:
 	bool m_modified;
 	bool m_editMode;
 	bool m_drawingEnabled = true;
+	// beginWidgetSelection() defers the deselect until the drag starts.
+	bool m_selectionPendingDeselect = false;
 	//    QString m_clipboard;
     // Whether contained in another widget (scrollbar in widget panel or widget panel)
     bool m_contained;

@@ -25,6 +25,7 @@
 #include "qutewidget.h"
 
 #include <QElapsedTimer>
+#include <QPixmap>
 #include <QPointer>
 #include <QVector>
 #include <atomic>
@@ -47,7 +48,12 @@ public:
 	explicit WaveformView(QWidget *parent = nullptr);
 
 	void setUserData(CsoundUserData *ud) { m_ud = ud; }
-	void setRunning(bool running) { m_running = running; }
+	void setRunning(bool running) {
+		if (m_running == running)
+			return;
+		m_running = running;
+		invalidateBase();
+	}
 
 	void setTableNumber(int tabnum);
 	int tableNumber() const { return m_tabnum; }
@@ -60,14 +66,27 @@ public:
 	void setCursor(int pos);
 	int cursor() const { return m_cursor; }
 
-	void setColor(const QColor &c) { m_color = c; viewport()->update(); }
-	void setBgColor(const QColor &c) { m_bgcolor = c; viewport()->update(); }
+	// Selection range (Shift+drag). Frames, start < end, -1 when empty.
+	void setSelectionColor(const QColor &c) { m_selectionColor = c; viewport()->update(); }
+	void clearSelection();
+	bool hasSelection() const { return m_selStart >= 0 && m_selEnd > m_selStart; }
+	void selectionRange(int *start, int *end) const {
+		*start = m_selStart;
+		*end = m_selEnd;
+	}
+	// "<start>:<end>" in seconds, for the getselection method.
+	QString selectionString() const;
+	// Selection end points in seconds (0/0 when there is no selection).
+	// Returns false when the times cannot be computed (no sample rate).
+	bool selectionTimes(double *start, double *end) const;
+
+	void setColor(const QColor &c) { m_color = c; invalidateBase(); }
+	void setBgColor(const QColor &c) { m_bgcolor = c; invalidateBase(); }
 	void setCursorColor(const QColor &c) { m_cursorColor = c; viewport()->update(); }
-	void setShowBackground(bool show) { m_showBackground = show; viewport()->update(); }
-	void setShowGrid(bool show) { m_showGrid = show; viewport()->update(); }
-	void setShowAxes(bool show) { m_showAxes = show; viewport()->update(); }
-	void setAutoRange(bool on) { m_autoRange = on; viewport()->update(); }
-	void setRange(double range) { m_range = range; viewport()->update(); }
+	void setShowGrid(bool show) { m_showGrid = show; invalidateBase(); }
+	void setShowAxes(bool show) { m_showAxes = show; invalidateBase(); }
+	void setAutoRange(bool on) { m_autoRange = on; invalidateBase(); }
+	void setRange(double range) { m_range = range; invalidateBase(); }
 
 	void setZoom(double zoom);
 	double zoom() const { return m_zoom; }
@@ -89,6 +108,8 @@ public:
 
 signals:
 	void cursorChanged(int pos);
+	// Emitted when a committed selection is set, replaced or cleared.
+	void selectionChanged();
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
@@ -97,6 +118,7 @@ protected:
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void wheelEvent(QWheelEvent *event) override;
+	void keyPressEvent(QKeyEvent *event) override;
 
 private:
 	int frames() const;
@@ -120,6 +142,17 @@ private:
 				  const QVector<double> &miny, const QVector<double> &maxy);
 	void drawWaveform(QPainter &painter, const QRect &waveRect,
 					  const QVector<double> &miny, const QVector<double> &maxy);
+	// Update the committed selection; emits selectionChanged() on a change.
+	void setSelection(int start, int end);
+
+	// The waveform, axes and labels are expensive to draw because they scan
+	// the whole visible table. Keep them in a pixmap and repaint only the
+	// cursor/selection on top; only invalidate this cache when the view or the
+	// data itself changes.
+	void invalidateBase();
+	void ensureBase();
+	void rebuildBase();
+	void drawBase(QPainter &painter);
 
 	CsoundUserData *m_ud = nullptr;
 	bool m_running = false;
@@ -146,15 +179,27 @@ private:
 	QColor m_color = QColor(80, 200, 255);
 	QColor m_bgcolor = QColor(24, 24, 24);
 	QColor m_cursorColor = QColor(255, 150, 0);
-	bool m_showBackground = true;
 	bool m_showGrid = false;
 	bool m_showAxes = true;
 	bool m_autoRange = true;
 	double m_range = 1.0;
 
+	QPixmap m_base;          // cached waveform + axes + labels
+	QSize m_baseSize;
+	qreal m_baseDpr = 0.0;
+	bool m_baseDirty = true;
+
 	bool m_panning = false;    // Ctrl + drag to scroll
 	QPoint m_pressPos;
 	int m_pressViewStart = 0;
+
+	// Shift+drag selection.
+	QColor m_selectionColor = QColor(255, 255, 255, 70);
+	bool m_selecting = false;
+	int m_selectFrame = 0;      // frame where the drag started
+	int m_selectCurrent = 0;    // frame under the pointer during the drag
+	int m_selStart = -1;        // committed selection, frames
+	int m_selEnd = -1;
 };
 
 // The panel widget wrapper. Channel (objectName) sets the table number,
@@ -174,9 +219,18 @@ public:
 	void setValue(double value) override;   // table number
 	void setValue2(double value) override;  // cursor position (frames)
 	void setValue(QString s) override;
+	// "<start>:<end>" of the waveform selection, in seconds.
+	QString selectionString() const;
+	QStringList transitoryProperties() const override;
+	QHash<QString, QString> propertyDescriptions() const override;
 	void refreshWidget() override;
 	void applyInternalProperties() override;
 	bool applyProperty(const QString &name) override;
+
+signals:
+	// Score event, wired to WidgetLayout::queueEvent() like the button
+	// widget's event line.
+	void queueEventSignal(QString eventLine);
 
 public slots:
 	void onStop();
@@ -186,12 +240,15 @@ public slots:
 private:
 	int m_tabnum = 0;
 	bool m_forceRefresh = false;  // negative value requests a redraw
+	// Instrument called whenever the selection changes.
+	void notifySelectionChanged();
 	QPointer<CsoundEngine> m_registeredEngine;  // engine the snapshot callback is registered with
 	QLineEdit *name2LineEdit = nullptr;
+	QLineEdit *selectionChangedInstrLineEdit = nullptr;
 	SelectColorButton *colorButton = nullptr;
 	SelectColorButton *bgColorButton = nullptr;
 	SelectColorButton *cursorColorButton = nullptr;
-	QCheckBox *bgColorCheckBox = nullptr;
+	SelectColorButton *selectionColorButton = nullptr;
 	QCheckBox *showGridCheckBox = nullptr;
 	QCheckBox *showAxesCheckBox = nullptr;
 	QCheckBox *autoRangeCheckBox = nullptr;

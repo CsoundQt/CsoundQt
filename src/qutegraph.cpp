@@ -2157,17 +2157,12 @@ void QuteTableWidget::paintGrid(QPainter *painter) {
     constexpr int minorTickLength = 3;
     constexpr int textGap = 3;
 
-    // On a light background the axis and the labels have to turn dark.
-    const bool lightBackground = m_background.lightness() > 128;
-    const QColor axisColor = lightBackground ? QColor(90, 90, 90)
-                                             : QColor(150, 150, 150);
-    const QColor textColor = lightBackground ? QColor(40, 40, 40)
-                                             : QColor(200, 200, 200);
+    // Colour of the tick marks and labels: explicit, or following the
+    // background when the property is not set.
+    const QColor axisColor = m_axisColor.isValid()
+            ? m_axisColor : defaultAxisColor(m_background);
+    const QColor textColor = axisColor;
     const int fontHeight = gridFontMetrics.height();
-
-    // Frame; all four sides stay inside the widget.
-    painter->setPen(QPen(axisColor, 0));
-    painter->drawRect(plot);
 
     // ------------------------- y axis -------------------------
     double yMin = 0.0;
@@ -2341,6 +2336,12 @@ void QuteTableWidget::paintEvent(QPaintEvent *event) {
     painter.setBrush(m_background);
     painter.drawRect(this->rect());
     painter.setBrush(Qt::NoBrush);
+    // The frame marks the limits of the plot even when the grid is hidden, so
+    // it belongs to the axis and uses the axis colour.
+    const QColor axisColor = m_axisColor.isValid()
+            ? m_axisColor : defaultAxisColor(m_background);
+    painter.setPen(QPen(axisColor, 0));
+    painter.drawRect(plotRect());
     // blockSignals(true);
     mutex.lock();
     if(m_showGrid) {
@@ -2818,6 +2819,9 @@ QuteTable::QuteTable(QWidget *parent) : QuteWidget(parent) {
     setProperty("CSQT_foreground", QColor(255, 193, 3));
     setProperty("CSQT_background", QColor(24, 24, 24));
     setProperty("CSQT_gridcolor", QColor(160, 160, 160, 72));
+    // Keep the property addressable from Csound ("<channel>/axiscolor") while
+    // leaving it empty: an empty value follows the background.
+    setProperty("CSQT_axiscolor", QString());
     setProperty("CSQT_samplerate", 1.0);
     setProperty("CSQT_showGrid", true);
     setProperty("CSQT_linewidth", 1);
@@ -2874,6 +2878,9 @@ QHash<QString, QString> QuteTable::propertyDescriptions() const
         { u"pointradius"_s,
           tr("Radius of the point markers in pixels (0 hides them). Markers "
              "are only drawn when the plot is wider than the visible points") },
+        { u"axiscolor"_s,
+          tr("Colour of the tick marks and labels. Unset follows the "
+             "background.") },
         { u"zoom"_s,
           tr("Horizontal zoom factor. Drag to pan, scroll to pan "
              "vertically, Shift+scroll to pan horizontally, Ctrl+scroll to "
@@ -2894,6 +2901,10 @@ bool QuteTable::applyProperty(const QString &name)
 	}
 	if (name == "CSQT_gridcolor") {
 		w->setGridColor(colorFromProperty(property("CSQT_gridcolor")));
+		return true;
+	}
+	if (name == "CSQT_axiscolor") {
+		w->setAxisColor(colorFromProperty(property("CSQT_axiscolor")));
 		return true;
 	}
 	if (name == "CSQT_samplerate") {
@@ -2948,6 +2959,7 @@ void QuteTable::applyInternalProperties() {
     w->setColor(colorFromProperty(property("CSQT_foreground")));
     w->setBackgroundColor(colorFromProperty(property("CSQT_background")));
     w->setGridColor(colorFromProperty(property("CSQT_gridcolor")));
+    w->setAxisColor(colorFromProperty(property("CSQT_axiscolor")));
     w->setSampleRate(property("CSQT_samplerate").toDouble());
     w->setRange(property("CSQT_range").toDouble());
     w->showGrid(property("CSQT_showGrid").toBool());
@@ -2995,6 +3007,22 @@ void QuteTable::createPropertiesDialog() {
         label->setEnabled(checked);
         gridColorButton->setEnabled(checked);
     });
+
+    ++row;
+    label = new QLabel(tr("Axis color"), dialog);
+    label->setToolTip(tr("Colour of the tick marks and labels."));
+    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+    axisColorButton = new SelectColorButton(dialog);
+    {
+        QColor axis = colorFromProperty(property("CSQT_axiscolor"));
+        if (!axis.isValid())
+            axis = QuteTableWidget::defaultAxisColor(
+                        colorFromProperty(property("CSQT_background")));
+        axisColorButton->setColor(axis);
+    }
+    axisColorButton->setToolTip(label->toolTip());
+    layout->addWidget(axisColorButton, row, 1,
+                      Qt::AlignLeft|Qt::AlignVCenter);
 
     ++row;
     label = new QLabel(tr("Sample rate"), dialog);
@@ -3106,6 +3134,7 @@ void QuteTable::applyProperties() {
     setProperty("CSQT_foreground", colorButton->getColor());
     setProperty("CSQT_background", backgroundColorButton->getColor());
     setProperty("CSQT_gridcolor", gridColorButton->getColor());
+    setProperty("CSQT_axiscolor", axisColorButton->getColor());
     setProperty("CSQT_samplerate", sampleRateSpinBox->value());
     bool fixedrange = rangeCheckBox->isChecked();
     double range = rangeSpinBox->value();
@@ -3156,6 +3185,10 @@ QString QuteTable::getWidgetXmlText() {
     s.writeTextElement("gridcolor",
                        colorFromProperty(property("CSQT_gridcolor"))
                        .name(QColor::HexArgb));
+    // An unset axis colour follows the background, so only store an override.
+    const QColor axisColor = colorFromProperty(property("CSQT_axiscolor"));
+    if (axisColor.isValid())
+        writeColorElement(s, "axiscolor", axisColor);
 
     s.writeTextElement("samplerate",
                        QString::number(property("CSQT_samplerate").toDouble(), 'g', 12));

@@ -458,6 +458,13 @@ Opcode quickReferenceOpcode(OpEntryParser *parser, const QString &word)
         if (opcode.isFlag && opcode.opcodeName == name)
             return opcode;
     }
+    // Opcode names are not case sensitive: an old mixed-case spelling such as
+    // "OSClisten" must find the data stored under the new "osclisten" name.
+    for (const Opcode &opcode : parser->opcodeList) {
+        if (!opcode.isFlag
+                && opcode.opcodeName.compare(name, Qt::CaseInsensitive) == 0)
+            return opcode;
+    }
     return Opcode();
 }
 
@@ -4803,6 +4810,27 @@ void CsoundQt::showEditor(bool show)
 }
 
 
+// Resolve a manual page case-insensitively. Opcodes have an old syntax that
+// mixes upper and lower case ("OSClisten") and a new all-lowercase spelling
+// ("osclisten"); both must find the same single page. Only used when the exact
+// path does not exist.
+static QString resolveHelpFileCaseInsensitive(const QString &path)
+{
+    if (QFile::exists(path))
+        return path;
+    const QFileInfo info(path);
+    const QString wanted = info.fileName();
+    if (wanted.isEmpty())
+        return path;
+    const QDir dir = info.dir();
+    const QStringList entries = dir.entryList(QDir::Files | QDir::Hidden);
+    for (const QString &name : entries) {
+        if (name.compare(wanted, Qt::CaseInsensitive) == 0)
+            return dir.filePath(name);
+    }
+    return path;
+}
+
 /**
  * @brief CsoundQt::helpForEntry open help for given entry
  * @param entry - The entry to find help for (normally an opcode)
@@ -4890,6 +4918,7 @@ void CsoundQt::helpForEntry(QString entry, bool external) {
         else {
             fileName = dir + "/opcodes/" + entry + ".html";
         }
+        fileName = resolveHelpFileCaseInsensitive(fileName);
 
         if (!QFile::exists(fileName)) {
             QDEBUG << "Did not find help file for entry" << entry;

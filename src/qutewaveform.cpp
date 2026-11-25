@@ -34,6 +34,17 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+// Time labels of the selection overlay: seconds with at most three decimals.
+QString selectionTimeLabel(double seconds)
+{
+	QString text = QString::number(seconds, 'f', 3);
+	while (text.endsWith('0'_L1))
+		text.chop(1);
+	if (text.endsWith('.'_L1))
+		text.chop(1);
+	return text;
+}
+
 // Distinct colours used when the table holds more than one interleaved channel.
 const QColor channelColors[] = {
 	QColor(80, 200, 255), QColor(255, 150, 0), QColor(120, 230, 120),
@@ -94,9 +105,11 @@ WaveformView::WaveformView(QWidget *parent)
 	horizontalScrollBar()->setTracking(true);
 	connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, [this](int value) {
 		m_viewStart = value;
-		viewport()->update();
+		invalidateBase();
 	});
 	viewport()->setMouseTracking(true);
+	// Needed for the Escape shortcut that clears the selection.
+	setFocusPolicy(Qt::StrongFocus);
 	m_tableTimer.start();
 }
 
@@ -179,6 +192,10 @@ void WaveformView::setTableNumber(int tabnum)
 	}
 	m_tabnum = tabnum;
 	m_snapshotTabnum.store(tabnum, std::memory_order_relaxed);
+	// A selection belongs to the table it was made on.
+	m_selecting = false;
+	m_selStart = -1;
+	m_selEnd = -1;
 	// A new table replaces the persisted copy from the previous run.
 	m_data = nullptr;
 	m_tabsize = 0;
@@ -197,6 +214,7 @@ void WaveformView::setTableNumber(int tabnum)
 	if (m_cursor >= frames()) {
 		m_cursor = 0;
 	}
+	invalidateBase();
 }
 
 void WaveformView::setChannels(int channels)
@@ -225,7 +243,7 @@ void WaveformView::applyTableSampleRate(int sampleRate)
 		return;
 	}
 	m_tableSampleRate = rate;
-	viewport()->update();
+	invalidateBase();
 }
 
 void WaveformView::applyChannels(int channels)
@@ -239,7 +257,7 @@ void WaveformView::applyChannels(int channels)
 		m_cursor = qMax(0, frames() - 1);
 	}
 	updateScrollBars();
-	viewport()->update();
+	invalidateBase();
 }
 
 void WaveformView::queryTableInfo()
@@ -303,7 +321,7 @@ void WaveformView::setZoom(double zoom)
 {
 	m_zoom = qBound(1.0, zoom, 1.0e6);
 	updateScrollBars();
-	viewport()->update();
+	invalidateBase();
 }
 
 void WaveformView::setViewStart(int start)
@@ -339,7 +357,7 @@ void WaveformView::showSnapshot()
 			m_tabsize = 0;
 			m_forceRedraw = false;
 			updateScrollBars();
-			viewport()->update();
+			invalidateBase();
 		}
 		return;
 	}
@@ -351,14 +369,17 @@ void WaveformView::showSnapshot()
 		}
 		m_forceRedraw = false;
 		updateScrollBars();
-		viewport()->update();
+		invalidateBase();
 	}
 }
 
 void WaveformView::reset()
 {
-	m_running = false;
+	setRunning(false);
 	m_tabnum = 0;
+	m_selecting = false;
+	m_selStart = -1;
+	m_selEnd = -1;
 	m_tableInfoTable = -1;
 	m_tableInfoAttempt = 0;
 	m_tableInfoPending = false;
@@ -374,6 +395,50 @@ int WaveformView::frameAtX(int x) const
 {
 	const int vis = visibleFrames();
 	return m_viewStart + int(double(x - waveLeft()) * vis / double(waveWidth()));
+}
+
+void WaveformView::setSelection(int start, int end)
+{
+	if (m_selStart == start && m_selEnd == end)
+		return;
+	m_selStart = start;
+	m_selEnd = end;
+	viewport()->update();
+	emit selectionChanged();
+}
+
+void WaveformView::clearSelection()
+{
+	if (m_selStart < 0 && m_selEnd < 0 && !m_selecting)
+		return;
+	m_selecting = false;
+	setSelection(-1, -1);
+}
+
+QString WaveformView::selectionString() const
+{
+	const double rate = sampleRate();
+	const auto seconds = [rate](int frame) {
+		return rate > 0.0 ? QString::number(double(frame) / rate, 'f', 6)
+		                  : QString::number(0.0, 'f', 6);
+	};
+	if (!hasSelection())
+		return seconds(0) + u":"_s + seconds(0);
+	return seconds(m_selStart) + u":"_s + seconds(m_selEnd);
+}
+
+bool WaveformView::selectionTimes(double *start, double *end) const
+{
+	*start = 0.0;
+	*end = 0.0;
+	if (!hasSelection())
+		return true;
+	const double rate = sampleRate();
+	if (rate <= 0.0)
+		return false;
+	*start = double(m_selStart) / rate;
+	*end = double(m_selEnd) / rate;
+	return true;
 }
 
 void WaveformView::refresh()
@@ -444,20 +509,21 @@ void WaveformView::refresh()
 	if (dataChanged || m_forceRedraw) {
 		m_forceRedraw = false;
 		updateScrollBars();
-		viewport()->update();
+		invalidateBase();
 	}
 }
 
 void WaveformView::forceRedraw()
 {
 	m_forceRedraw = true;
-	viewport()->update();
+	invalidateBase();
 }
 
 void WaveformView::resizeEvent(QResizeEvent *event)
 {
 	QAbstractScrollArea::resizeEvent(event);
 	updateScrollBars();
+	invalidateBase();
 }
 
 QRect WaveformView::channelRect(const QRect &waveRect, int channel) const
@@ -523,10 +589,8 @@ void WaveformView::drawAxes(QPainter &painter, const QRect &widgetRect, const QR
 	QColor grid = m_color;
 	grid.setAlpha(60);
 	const QColor axis = m_color;
-	QColor textColor = m_bgcolor.lightness() < 128 ? QColor(210, 210, 210) : QColor(50, 50, 50);
-	if (!m_showBackground) {
-		textColor = palette().color(QPalette::WindowText);
-	}
+	const QColor textColor = m_bgcolor.lightness() < 128 ? QColor(210, 210, 210)
+														: QColor(50, 50, 50);
 	auto xOfFrame = [&](double frame) {
 		return waveRect.left() + (frame - m_viewStart) * double(waveRect.width())
 				/ double(visibleFrames());
@@ -658,26 +722,50 @@ void WaveformView::drawWaveform(QPainter &painter, const QRect &waveRect,
 	}
 }
 
-void WaveformView::paintEvent(QPaintEvent *)
+void WaveformView::invalidateBase()
 {
-	QPainter painter(viewport());
-	const QRect r = viewport()->rect();
-	if (r.isEmpty()) {
+	m_baseDirty = true;
+	viewport()->update();
+}
+
+void WaveformView::ensureBase()
+{
+	const qreal dpr = devicePixelRatioF();
+	if (!m_baseDirty && !m_base.isNull() && m_baseSize == viewport()->size()
+			&& m_baseDpr == dpr) {
 		return;
 	}
+	rebuildBase();
+}
 
-	if (m_showBackground) {
-		painter.fillRect(r, m_bgcolor);
-	} else {
-		painter.fillRect(r, palette().color(QPalette::Base));
+void WaveformView::rebuildBase()
+{
+	m_baseDirty = false;
+	m_baseSize = viewport()->size();
+	m_baseDpr = devicePixelRatioF();
+	if (m_baseSize.isEmpty()) {
+		m_base = QPixmap();
+		return;
 	}
+	// Render at the device pixel ratio so text stays sharp on HiDPI screens.
+	const int w = qMax(1, qCeil(m_baseSize.width() * m_baseDpr));
+	const int h = qMax(1, qCeil(m_baseSize.height() * m_baseDpr));
+	m_base = QPixmap(w, h);
+	m_base.setDevicePixelRatio(m_baseDpr);
+	m_base.fill(m_bgcolor);
 
-	const QColor background = m_showBackground ? m_bgcolor : palette().color(QPalette::Base);
-	const QColor statusColor = background.lightness() < 128 ? QColor(220, 220, 220)
-														   : QColor(40, 40, 40);
+	QPainter painter(&m_base);
+	drawBase(painter);
+}
+
+void WaveformView::drawBase(QPainter &painter)
+{
+	const QRect r(QPoint(0, 0), m_baseSize);
 	if (m_data == nullptr || m_tabsize <= 0) {
 		// A persisted snapshot is kept after stop, so only show a message when
 		// there is nothing at all to draw.
+		const QColor statusColor = m_bgcolor.lightness() < 128
+				? QColor(220, 220, 220) : QColor(40, 40, 40);
 		painter.setPen(statusColor);
 		painter.drawText(r, Qt::AlignCenter,
 						 m_running ? tr("Table not set") : tr("Stopped"));
@@ -712,10 +800,106 @@ void WaveformView::paintEvent(QPaintEvent *)
 							 Qt::AlignLeft | Qt::AlignTop, QString::number(c + 1));
 		}
 	}
+}
 
-	// Cursor (in frames), spanning all channels.
+void WaveformView::paintEvent(QPaintEvent *)
+{
+	QPainter painter(viewport());
+	const QRect r = viewport()->rect();
+	if (r.isEmpty()) {
+		return;
+	}
+
+	// The waveform, grid, axes and labels are cached: a cursor or selection
+	// update only blits this pixmap and draws the overlay on top.
+	ensureBase();
+	if (m_base.isNull()) {
+		return;
+	}
+	painter.drawPixmap(0, 0, m_base);
+
+	if (m_data == nullptr || m_tabsize <= 0) {
+		if (!isEnabled()) {
+			QuteWidget::paintDisabledOverlay(painter, r);
+		}
+		return;
+	}
+
+	const int bottomMargin = m_showAxes ? 20 : 0;
+	const QRect waveRect(waveLeft(), 4, waveWidth(),
+						 qMax(1, r.height() - 4 - bottomMargin));
+	if (waveRect.width() < 4 || waveRect.height() < 4) {
+		return;
+	}
+
 	const int vis = visibleFrames();
 	const double xscale = double(waveRect.width()) / double(vis);
+
+	// Selection range (Shift+drag), drawn over the waveform: a translucent
+	// rectangle with opaque 1 px edges.
+	int selStart = -1;
+	int selEnd = -1;
+	if (m_selecting) {
+		selStart = qMin(m_selectFrame, m_selectCurrent);
+		selEnd = qMax(m_selectFrame, m_selectCurrent);
+	} else if (hasSelection()) {
+		selStart = m_selStart;
+		selEnd = m_selEnd;
+	}
+	if (selEnd > selStart) {
+		const int x1 = waveRect.left()
+				+ qRound(double(selStart - m_viewStart) * xscale);
+		const int x2 = waveRect.left()
+				+ qRound(double(selEnd - m_viewStart) * xscale);
+		const int left = qMax(x1, waveRect.left());
+		const int right = qMin(x2, waveRect.right() + 1);
+		if (right > left) {
+			painter.save();
+			painter.setRenderHint(QPainter::Antialiasing, false);
+			painter.setClipRect(waveRect);
+			painter.fillRect(QRect(left, waveRect.top(),
+			                       right - left, waveRect.height()),
+			                 m_selectionColor);
+			QColor edge = m_selectionColor;
+			edge.setAlpha(255);
+			painter.setPen(QPen(edge, 0));
+			if (x1 >= waveRect.left() && x1 <= waveRect.right() + 1)
+				painter.drawLine(x1, waveRect.top(), x1, waveRect.bottom());
+			if (x2 >= waveRect.left() && x2 <= waveRect.right() + 1)
+				painter.drawLine(x2, waveRect.top(), x2, waveRect.bottom());
+
+			// Start/end/duration labels, each only when it fits in the
+			// overlay.
+			const double rate = sampleRate();
+			if (rate > 0.0) {
+				const QFontMetrics fm(painter.font());
+				const int pad = 3;
+				const QRect inner = QRect(left, waveRect.top(), right - left,
+										  waveRect.height())
+						.adjusted(pad, pad, -pad, -pad);
+				const QString startText = selectionTimeLabel(double(selStart) / rate);
+				const QString endText = selectionTimeLabel(double(selEnd) / rate);
+				const QString durationText = selectionTimeLabel(
+							double(selEnd - selStart) / rate);
+				painter.setPen(edge);
+				const bool fitsHeight = inner.height() >= fm.height();
+				if (fitsHeight
+						&& fm.horizontalAdvance(startText) <= inner.width())
+					painter.drawText(inner, Qt::AlignLeft | Qt::AlignTop,
+									 startText);
+				if (fitsHeight
+						&& fm.horizontalAdvance(endText) <= inner.width())
+					painter.drawText(inner, Qt::AlignRight | Qt::AlignBottom,
+									 endText);
+				if (fm.horizontalAdvance(durationText) <= inner.width()
+						&& inner.height() >= 3 * fm.height())
+					painter.drawText(inner, Qt::AlignCenter, durationText);
+			}
+			painter.restore();
+		}
+	}
+
+	// Cursor (in frames), spanning all channels.
 	const double cx = waveRect.left() + double(m_cursor - m_viewStart) * xscale;
 	if (cx >= waveRect.left() && cx <= waveRect.right()) {
 		painter.setPen(QPen(m_cursorColor, 0));
@@ -731,7 +915,17 @@ void WaveformView::paintEvent(QPaintEvent *)
 void WaveformView::mousePressEvent(QMouseEvent *event)
 {
 	if (event->button() == Qt::LeftButton) {
-		if (event->modifiers() & Qt::ControlModifier) {
+		setFocus(Qt::MouseFocusReason);
+		if (event->modifiers() & Qt::ShiftModifier) {
+			// Shift + drag marks a selection; a plain Shift+click clears it.
+			const int maxFrame = qMax(0, frames() - 1);
+			m_selecting = true;
+			m_selectFrame = qBound(0, frameAtX(event->pos().x()), maxFrame);
+			m_selectCurrent = m_selectFrame;
+			m_selStart = -1;
+			m_selEnd = -1;
+			viewport()->update();
+		} else if (event->modifiers() & Qt::ControlModifier) {
 			// Ctrl + drag scrolls the view.
 			m_panning = true;
 			m_pressPos = event->pos();
@@ -749,6 +943,13 @@ void WaveformView::mousePressEvent(QMouseEvent *event)
 
 void WaveformView::mouseMoveEvent(QMouseEvent *event)
 {
+	if (m_selecting && (event->buttons() & Qt::LeftButton)) {
+		const int maxFrame = qMax(0, frames() - 1);
+		m_selectCurrent = qBound(0, frameAtX(event->pos().x()), maxFrame);
+		viewport()->update();
+		event->accept();
+		return;
+	}
 	if (m_panning && (event->buttons() & Qt::LeftButton)) {
 		const int dx = event->pos().x() - m_pressPos.x();
 		const double xscale = double(visibleFrames()) / double(waveWidth());
@@ -761,12 +962,34 @@ void WaveformView::mouseMoveEvent(QMouseEvent *event)
 
 void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 {
+	if (event->button() == Qt::LeftButton && m_selecting) {
+		m_selecting = false;
+		const int start = qMin(m_selectFrame, m_selectCurrent);
+		const int end = qMax(m_selectFrame, m_selectCurrent);
+		// A Shift+click without dragging clears the selection.
+		if (end > start)
+			setSelection(start, end);
+		else
+			setSelection(-1, -1);
+		event->accept();
+		return;
+	}
 	if (event->button() == Qt::LeftButton && m_panning) {
 		m_panning = false;
 		event->accept();
 		return;
 	}
 	QAbstractScrollArea::mouseReleaseEvent(event);
+}
+
+void WaveformView::keyPressEvent(QKeyEvent *event)
+{
+	if (event->key() == Qt::Key_Escape && (hasSelection() || m_selecting)) {
+		clearSelection();
+		event->accept();
+		return;
+	}
+	QAbstractScrollArea::keyPressEvent(event);
 }
 
 void WaveformView::wheelEvent(QWheelEvent *event)
@@ -791,8 +1014,18 @@ void WaveformView::wheelEvent(QWheelEvent *event)
 	const int newStart = frameUnderMouse - int(double(x - waveLeft()) * vis / double(waveWidth()));
 	m_viewStart = newStart;
 	updateScrollBars();
-	viewport()->update();
+	invalidateBase();
 	event->accept();
+}
+
+// Colour properties are QColor from the file/dialog and strings when they are
+// sent from Csound; keep the alpha channel.
+static QColor waveformColorFromProperty(const QVariant &value)
+{
+	QColor color = value.value<QColor>();
+	if (!color.isValid())
+		color = QColor(value.toString());
+	return color;
 }
 
 // ---------------------------------------------------------------------------
@@ -805,14 +1038,17 @@ QuteWaveform::QuteWaveform(QWidget *parent) : QuteWidget(parent)
 	m_widget = view;
 	m_widget->setContextMenuPolicy(Qt::NoContextMenu);
 	connect(view, &WaveformView::cursorChanged, this, &QuteWaveform::cursorMoved);
+	connect(view, &WaveformView::selectionChanged,
+			this, &QuteWaveform::notifySelectionChanged);
 
 	m_value = 0.0;   // table number
 	m_value2 = 0.0;  // cursor position (frames)
 
 	setProperty("CSQT_color", QColor(80, 200, 255));
 	setProperty("CSQT_bgcolor", QColor(24, 24, 24));
-	setProperty("CSQT_bgcolormode", true);
 	setProperty("CSQT_cursorcolor", QColor(255, 150, 0));
+	setProperty("CSQT_selectioncolor", QColor(255, 255, 255, 70));
+	setProperty("CSQT_selectionchangedinstr", QString());
 	setProperty("CSQT_showGrid", false);
 	setProperty("CSQT_showAxes", true);
 	setProperty("CSQT_autoRange", true);
@@ -914,6 +1150,64 @@ void QuteWaveform::onStop()
 	view->reset();
 }
 
+void QuteWaveform::notifySelectionChanged()
+{
+	const QString instrument = property("CSQT_selectionchangedinstr")
+			.toString().trimmed();
+	if (instrument.isEmpty() || m_csoundUserData == nullptr
+			|| m_csoundUserData->csEngine == nullptr
+			|| !m_csoundUserData->csEngine->isRunning())
+		return;
+	auto *view = static_cast<WaveformView *>(m_widget);
+	if (view == nullptr || view->tableNumber() <= 0)
+		return;
+	double start = 0.0;
+	double end = 0.0;
+	if (!view->selectionTimes(&start, &end))
+		return;
+
+	// Instrument numbers go through as they are; names must be quoted in a
+	// score event. An already quoted name is kept.
+	QString target = instrument;
+	if (!target.startsWith('"'_L1) && !target.startsWith('\''_L1)) {
+		bool numeric = false;
+		target.toDouble(&numeric);
+		if (!numeric)
+			target = u'"' + target + u'"';
+	}
+	const QString event = u"i %1 0 0 %2 %3 %4"_s
+			.arg(target)
+			.arg(view->tableNumber())
+			.arg(start, 0, 'f', 6)
+			.arg(end, 0, 'f', 6);
+	// Same path as the button widget's event line: WidgetLayout forwards this
+	// to the document, which queues it with the Csound engine.
+	emit queueEventSignal(event);
+}
+
+QHash<QString, QString> QuteWaveform::propertyDescriptions() const
+{
+	return {
+		{ u"selectionchangedinstr"_s,
+		  tr("Instrument called when the selection changes (name or number). "
+		     "It receives p4 = table number, p5 = start and p6 = end in "
+		     "seconds.") }
+	};
+}
+
+QString QuteWaveform::selectionString() const
+{
+	auto *view = static_cast<WaveformView *>(m_widget);
+	return view != nullptr ? view->selectionString() : u"0:0"_s;
+}
+
+QStringList QuteWaveform::transitoryProperties() const
+{
+	// Read-only method: chnget "<channel>/getselection" returns "<start>:<end>"
+	// in seconds.
+	return {u"getselection"_s};
+}
+
 void QuteWaveform::refreshWidget()
 {
 	auto *view = static_cast<WaveformView *>(m_widget);
@@ -974,12 +1268,17 @@ bool QuteWaveform::applyProperty(const QString &name)
 		view->setBgColor(property(key.constData()).value<QColor>());
 		return true;
 	}
-	if (name == "CSQT_bgcolormode") {
-		view->setShowBackground(property(key.constData()).toBool());
-		return true;
-	}
 	if (name == "CSQT_cursorcolor") {
 		view->setCursorColor(property(key.constData()).value<QColor>());
+		return true;
+	}
+	if (name == "CSQT_selectioncolor") {
+		view->setSelectionColor(
+					waveformColorFromProperty(property(key.constData())));
+		return true;
+	}
+	if (name == "CSQT_selectionchangedinstr") {
+		// Read when the selection changes; nothing to refresh now.
 		return true;
 	}
 	if (name == "CSQT_showGrid") {
@@ -1035,8 +1334,9 @@ void QuteWaveform::applyInternalProperties()
 
 	view->setColor(property("CSQT_color").value<QColor>());
 	view->setBgColor(property("CSQT_bgcolor").value<QColor>());
-	view->setShowBackground(property("CSQT_bgcolormode").toBool());
 	view->setCursorColor(property("CSQT_cursorcolor").value<QColor>());
+	view->setSelectionColor(
+				waveformColorFromProperty(property("CSQT_selectioncolor")));
 	view->setShowGrid(property("CSQT_showGrid").toBool());
 	view->setShowAxes(property("CSQT_showAxes").toBool());
 	view->setAutoRange(property("CSQT_autoRange").toBool());
@@ -1059,8 +1359,17 @@ QString QuteWaveform::getWidgetXmlText()
 	s.writeTextElement("cursor", QString::number(m_value2, 'f', 0));
 	writeColorElement(s, "color", property("CSQT_color").value<QColor>());
 	writeColorElement(s, "bgcolor", property("CSQT_bgcolor").value<QColor>());
-	s.writeTextElement("bgcolormode", property("CSQT_bgcolormode").toBool() ? "true" : "false");
 	writeColorElement(s, "cursorcolor", property("CSQT_cursorcolor").value<QColor>());
+	// Keep the alpha channel of the translucent selection overlay.
+	{
+		QColor selection = waveformColorFromProperty(
+					property("CSQT_selectioncolor"));
+		if (!selection.isValid())
+			selection = QColor(255, 255, 255, 70);
+		s.writeTextElement("selectioncolor", selection.name(QColor::HexArgb));
+	}
+	s.writeTextElement("selectionchangedinstr",
+					   property("CSQT_selectionchangedinstr").toString());
 	s.writeTextElement("showGrid", property("CSQT_showGrid").toBool() ? "true" : "false");
 	s.writeTextElement("showAxes", property("CSQT_showAxes").toBool() ? "true" : "false");
 	s.writeTextElement("autoRange", property("CSQT_autoRange").toBool() ? "true" : "false");
@@ -1130,29 +1439,54 @@ void QuteWaveform::createPropertiesDialog()
 	layout->addWidget(channelsSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
-	label = new QLabel("Waveform color", dialog);
+	label = new QLabel("Selection Changed Instrument", dialog);
+	label->setToolTip(tr("Instrument called whenever the selection changes. "
+	                     "It receives p4 = table number, p5 = selection start "
+	                     "and p6 = selection end, both in seconds (0/0 when the "
+	                     "selection is cleared)."));
+	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+	selectionChangedInstrLineEdit = new QLineEdit(dialog);
+	selectionChangedInstrLineEdit->setText(
+				property("CSQT_selectionchangedinstr").toString());
+	selectionChangedInstrLineEdit->setFixedWidth(160);
+	selectionChangedInstrLineEdit->setToolTip(label->toolTip());
+	layout->addWidget(selectionChangedInstrLineEdit, row, 1, 1, 3,
+	                  Qt::AlignLeft | Qt::AlignVCenter);
+	++row;
+
+	// Colours in two columns: the waveform and its background on the first
+	// row, the cursor and the selection on the second.
+	label = new QLabel("Waveform", dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 	colorButton = new SelectColorButton(dialog);
 	colorButton->setColor(property("CSQT_color").value<QColor>());
 	layout->addWidget(colorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+
+	label = new QLabel("Background", dialog);
+	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+	bgColorButton = new SelectColorButton(dialog);
+	bgColorButton->setColor(property("CSQT_bgcolor").value<QColor>());
+	layout->addWidget(bgColorButton, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
-	label = new QLabel("Cursor color", dialog);
+	label = new QLabel("Cursor", dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 	cursorColorButton = new SelectColorButton(dialog);
 	cursorColorButton->setColor(property("CSQT_cursorcolor").value<QColor>());
 	layout->addWidget(cursorColorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
-	++row;
 
-	label = new QLabel("Background color", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
-	bgColorButton = new SelectColorButton(dialog);
-	bgColorButton->setColor(property("CSQT_bgcolor").value<QColor>());
-	layout->addWidget(bgColorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
-
-	bgColorCheckBox = new QCheckBox("Use background color", dialog);
-	bgColorCheckBox->setChecked(property("CSQT_bgcolormode").toBool());
-	layout->addWidget(bgColorCheckBox, row, 2, Qt::AlignLeft | Qt::AlignVCenter);
+	label = new QLabel("Selection", dialog);
+	label->setToolTip(tr("Fill colour of a Shift+drag selection. Its alpha is "
+	                     "used for the fill; the left and right edges are "
+	                     "drawn opaque."));
+	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+	selectionColorButton = new SelectColorButton(dialog);
+	selectionColorButton->setAlphaEnabled(true);
+	selectionColorButton->setColor(waveformColorFromProperty(
+	                                   property("CSQT_selectioncolor")));
+	selectionColorButton->setToolTip(label->toolTip());
+	layout->addWidget(selectionColorButton, row, 3,
+	                  Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
 	showGridCheckBox = new QCheckBox("Show grid", dialog);
@@ -1189,8 +1523,10 @@ void QuteWaveform::applyProperties()
 	setProperty("CSQT_channels", channelsSpinBox->value());
 	setProperty("CSQT_color", colorButton->getColor());
 	setProperty("CSQT_cursorcolor", cursorColorButton->getColor());
+	setProperty("CSQT_selectioncolor", selectionColorButton->getColor());
+	setProperty("CSQT_selectionchangedinstr",
+	            selectionChangedInstrLineEdit->text().trimmed());
 	setProperty("CSQT_bgcolor", bgColorButton->getColor());
-	setProperty("CSQT_bgcolormode", bgColorCheckBox->isChecked());
 	setProperty("CSQT_showGrid", showGridCheckBox->isChecked());
 	setProperty("CSQT_showAxes", showAxesCheckBox->isChecked());
 	setProperty("CSQT_autoRange", autoRangeCheckBox->isChecked());

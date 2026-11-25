@@ -23,6 +23,7 @@
 #include "framewidget.h"
 #include "qutewidget.h"
 
+#include <QApplication>
 #include <QColor>
 #include <QFontMetrics>
 #include <QPainter>
@@ -283,10 +284,12 @@ void FrameWidget::paintEvent(QPaintEvent *event)
     // resolves and applies the sheet for every widget.
     QPainter painter(this);
     const QColor frameColor = m_selected ? s_frameColorSelected : s_frameColorUnselected;
-    if (!m_selected && m_locked) {
+    if (m_locked) {
+        // Locked widgets keep a patterned frame so the state stays visible
+        // when they are selected: dotted when idle, dashed for the selection.
         QPen pen(frameColor);
         pen.setWidth(2);
-        pen.setStyle(Qt::DotLine);
+        pen.setStyle(m_selected ? Qt::DashLine : Qt::DotLine);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
         painter.drawRect(rect().adjusted(1, 1, -1, -1));
@@ -343,9 +346,12 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 			&& (event->modifiers() & Qt::ShiftModifier)) {
 		// Shift+click starts a rubber-band selection that is driven by the
 		// parent layout. The frame keeps the mouse grab (accepts the event) so
-		// it receives the move events and forwards them.
+		// it receives the move events and forwards them. A press that is
+		// released without dragging adds this widget to the selection instead.
 		m_selecting = true;
-		emit selectionStarted(event->globalPosition().toPoint());
+		m_selectionDragged = false;
+		m_selectionPressGlobal = event->globalPosition().toPoint();
+		emit selectionStarted(m_selectionPressGlobal);
 		event->accept();
 		return;
 	}
@@ -391,7 +397,14 @@ void FrameWidget::mouseReleaseEvent ( QMouseEvent * event )
 {
 	if (m_selecting && (event->button() & Qt::LeftButton)) {
 		m_selecting = false;
+		const bool addToSelection = !m_selectionDragged
+		        && (event->modifiers() & Qt::ShiftModifier);
 		emit selectionFinished();
+		if (addToSelection) {
+			// Shift+click without dragging: add this widget to the selection,
+			// keeping the widgets that were already selected.
+			this->select();
+		}
 		event->accept();
 		return;
 	}
@@ -418,8 +431,16 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
         m_moving = false;
     }
     if (m_selecting) {
-        if (leftDown)
-            emit selectionMoved(event->globalPosition().toPoint());
+        if (leftDown) {
+            if (!m_selectionDragged) {
+                const QPoint delta = event->globalPosition().toPoint()
+                        - m_selectionPressGlobal;
+                if (delta.manhattanLength() > QApplication::startDragDistance())
+                    m_selectionDragged = true;
+            }
+            if (m_selectionDragged)
+                emit selectionMoved(event->globalPosition().toPoint());
+        }
         return;
     }
     if (!leftDown || (!m_resize && !m_moving)) {

@@ -224,6 +224,34 @@ The source and binaries can be downloaded from:
   an antialiased polygon either. Filled Line uses one rectangle per pixel
   column between the curve and the baseline, and Bar draws its rectangles
   directly, so both avoid the slow path for dense tables.
+* Table plots have a configurable **Axis color** for the tick marks, labels
+  and the plot frame (unset follows the background); the **Grid color** is
+  used only for the internal lines. The frame is now drawn even when the grid
+  is hidden, so the limits of the plot are always visible. Their grid labels
+  use the bundled Noto Sans at 8 px, like the other ruler-style widgets.
+* Waveform cursor updates no longer rescan and redraw the whole table. The
+  waveform, grid, axes and labels are cached in a pixmap and a moving cursor
+  only repaints that cache plus the cursor line, which removes the high CPU
+  load during playback.
+* Waveforms gain a **Shift+drag selection**: the range is shown as a
+  translucent overlay with opaque 1 px left and right edges, using the new
+  **Selection color** (its alpha controls the fill). The overlay labels the
+  start time, the duration and the end time (up to three decimals, each drawn
+  only when it fits). The selection stays after the drag and is cleared with
+  Escape while the waveform has focus.
+  `chnget "<channel>/getselection"` returns `"<start>:<end>"` in seconds.
+* Waveforms have a **Selection Changed Instrument** field
+  (`selectionchangedinstr`). When set, the named or numbered instrument is
+  called on every committed selection change with `p3 = 0`, `p4 = table
+  number`, `p5 = start` and `p6 = end` in seconds (0/0 when the selection is
+  cleared). The score event goes through the same queue as a button's event
+  line.
+* The waveform properties dialog arranges its colours in two columns
+  (**Waveform**/**Background**, **Cursor**/**Selection**) and always uses the
+  configured background colour; the "Use background color" option is gone.
+* Opcode Entry help lookups are now case-insensitive, so the new all-lowercase
+  opcode names find pages still stored under their old mixed-case spelling
+  (e.g. `osclisten` opens `OSClisten.html`) and vice versa.
 * Table plots support the same pan/zoom scheme as the other plot widgets:
   drag pans both axes, scrolling pans the value axis, horizontal scrolling
   (Shift+scroll with a wheel mouse) pans the table axis, Ctrl+scroll zooms

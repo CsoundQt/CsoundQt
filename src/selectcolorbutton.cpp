@@ -91,7 +91,11 @@ void SelectColorButton::paintColor(QColor color) {
 }
 
 void SelectColorButton::selectColor() {
-    const QColor newColor = QColorDialog::getColor(color, parentWidget());
+    const QColorDialog::ColorDialogOptions options = m_alphaEnabled
+            ? QColorDialog::ColorDialogOptions(QColorDialog::ShowAlphaChannel)
+            : QColorDialog::ColorDialogOptions();
+    const QColor newColor = QColorDialog::getColor(color, parentWidget(),
+                                                   QString(), options);
     // getColor() returns an invalid color when the dialog is cancelled or
     // dismissed with Escape; keep the previous color in that case.
     if (newColor.isValid())
