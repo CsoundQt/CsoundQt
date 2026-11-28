@@ -3,6 +3,7 @@
 -nm128 ;no sound and reduced messages
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 sr = 44100
 ksmps = 4410 ;10 k-cycles per second
 

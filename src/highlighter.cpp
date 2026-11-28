@@ -288,6 +288,16 @@ void Highlighter::finishTheme()
     errorFormat.setForeground(deprecatedFormat.foreground().color());
     errorFormat.setFontStrikeOut(true);
 
+    // Settings-overridden header values are shown in gray.
+    const QColor fg = defaultFormat.foreground().color();
+    const QColor bg = defaultFormat.background().color();
+    QColor gray = fg.isValid() && bg.isValid()
+            ? QColor((fg.red() + bg.red()) / 2,
+                     (fg.green() + bg.green()) / 2,
+                     (fg.blue() + bg.blue()) / 2)
+            : QColor(128, 128, 128);
+    overriddenFormat.setForeground(gray);
+
     importantCommentFormat.setFontWeight(QFont::Bold);
 
     // ioFormat.setFontItalic(true);
@@ -350,6 +360,7 @@ void Highlighter::resetFormats()
     operatorFormat = QTextCharFormat();
     scoreLetterFormat = QTextCharFormat();
     errorFormat = QTextCharFormat();
+    overriddenFormat = QTextCharFormat();
     labelFormat = QTextCharFormat();
     csoundOptionFormat = QTextCharFormat();
     defaultFormat = QTextCharFormat();
@@ -1080,6 +1091,25 @@ void Highlighter::highlightBlock(const QString &text)
         }
     }
 
+    if (csoundCode && m_theme != "none") {
+        static const QRegularExpression srRx(
+                    uR"(^\s*sr\s*=)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression ksmpsRx(
+                    uR"(^\s*ksmps\s*=)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression krRx(
+                    uR"(^\s*kr\s*=)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
+        if (krRx.match(text).hasMatch()) {
+            // kr is a built-in control-rate variable; assigning to it is an error.
+            setFormat(0, text.length(), errorFormat);
+        } else if ((m_srOverridden && srRx.match(text).hasMatch())
+                   || (m_ksmpsOverridden && ksmpsRx.match(text).hasMatch())) {
+            setFormat(0, text.length(), overriddenFormat);
+        }
+    }
+
     if (csoundCode)
         setCurrentBlockState(lex.endState);
 
@@ -1807,6 +1837,15 @@ int Highlighter::findOpcode(QString opcodeName, int start, int end)
     else if(opcodeName > m_opcodeList[pos])
 		return findOpcode(opcodeName, pos + 1, end);
 	return -1;
+}
+
+void Highlighter::setOverriddenHeaderLines(bool sr, bool ksmps)
+{
+    if (m_srOverridden == sr && m_ksmpsOverridden == ksmps)
+        return;
+    m_srOverridden = sr;
+    m_ksmpsOverridden = ksmps;
+    rehighlight();
 }
 
 void Highlighter::setUDOs(const QStringList &udos)

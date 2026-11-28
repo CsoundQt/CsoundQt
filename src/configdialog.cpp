@@ -457,12 +457,23 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	midiCcToCurrentPageOnlyCheckBox->setChecked(m_options->midiCcToCurrentPageOnly);
 	antialiasScopesCheckBox->setChecked(m_options->antialiasScopes);
 	invertVerticalScrollCheckBox->setChecked(m_options->invertVerticalScroll);
+	focusEnabledCheckBox->setChecked(m_options->widgetFocusEnabled);
+	focusSizeSpinBox->setValue(m_options->widgetFocusSize);
+	focusLineWidthSpinBox->setValue(m_options->widgetFocusLineWidth);
+	focusOffsetSpinBox->setValue(m_options->widgetFocusOffset);
+	focusOpacitySpinBox->setValue(m_options->widgetFocusOpacity);
+	focusUseForegroundCheckBox->setChecked(!m_options->widgetFocusColor.isValid());
+	focusColorButton->setEnabled(m_options->widgetFocusEnabled
+	                             && m_options->widgetFocusColor.isValid());
+	QPixmap focusPixmap(64, 64);
+	focusPixmap.fill(m_options->widgetFocusColor.isValid()
+	                 ? m_options->widgetFocusColor : QColor(Qt::black));
+	focusColorButton->setIcon(focusPixmap);
 	defaultFontComboBox->clear();
 	defaultFontComboBox->addItems(BundledFonts::allFamilies());
 	defaultFontComboBox->setCurrentText(
 	            BundledFonts::resolveFamily(m_options->defaultWidgetFont));
 	showWidgetsOnRunCheckBox->setChecked(m_options->showWidgetsOnRun);
-	showWidgetToolbarCheckBox->setChecked(m_options->showWidgetToolbar);
 	showTooltipsCheckBox->setChecked(m_options->showTooltips);
 	showWidgetNameOverlayCheckBox->setChecked(m_options->showWidgetNameOverlay);
 	flatStyleNewWidgetsCheckBox->setChecked(m_options->flatStyleNewWidgets);
@@ -493,7 +504,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	HwBufferSizeLineEdit->setText(QString::number(m_options->HwBufferSize));
 	HwBufferSizeCheckBox->setChecked(m_options->HwBufferSizeActive);
 	HwBufferSizeLineEdit->setEnabled(m_options->HwBufferSizeActive);
-	fallbackDbfsCheckBox->setChecked(m_options->fallbackDbfs);
     // DitherCheckBox->setChecked(m_options->dither);
     // newParserCheckBox->setChecked(m_options->newParser);
 	multicoreCheckBox->setChecked(m_options->multicore);
@@ -707,6 +717,34 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	connect(consoleBgColorPushButton, SIGNAL(released()), this, SLOT(selectBgColor()));
     // connect(editorBgColorButton, SIGNAL(released()), this, SLOT(selectEditorBgColor()));
 	connect(frameColorUnselectedButton, SIGNAL(released()), this, SLOT(selectWidgetFrameColorUnselected()));
+	connect(focusColorButton, &QPushButton::released, this, [this]() {
+		QColor color = QColorDialog::getColor(m_options->widgetFocusColor,
+		                                      this, tr("Focus indicator colour"));
+		if (color.isValid()) {
+			m_options->widgetFocusColor = color;
+			QPixmap pixmap(64, 64);
+			pixmap.fill(color);
+			focusColorButton->setIcon(pixmap);
+		}
+	});
+	connect(focusEnabledCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
+		for (QObject *child : focusIndicatorGroupBox->children()) {
+			QWidget *widget = qobject_cast<QWidget *>(child);
+			if (widget != nullptr && widget != focusEnabledCheckBox)
+				widget->setEnabled(enabled);
+		}
+		focusColorButton->setEnabled(enabled && !focusUseForegroundCheckBox->isChecked());
+	});
+	connect(focusUseForegroundCheckBox, &QCheckBox::toggled, this,
+	        [this](bool checked) {
+	            focusColorButton->setEnabled(focusEnabledCheckBox->isChecked() && !checked);
+	            if (!checked && !m_options->widgetFocusColor.isValid()) {
+	                m_options->widgetFocusColor = QColor(u"#f57c00"_s);
+	                QPixmap pixmap(64, 64);
+	                pixmap.fill(m_options->widgetFocusColor);
+	                focusColorButton->setIcon(pixmap);
+	            }
+	        });
 	connect(frameColorSelectedButton, SIGNAL(released()), this, SLOT(selectWidgetFrameColorSelected()));
 
 	connect(templatesButton, &QPushButton::clicked, this, &ConfigDialog::editTemplates);
@@ -1104,8 +1142,14 @@ void ConfigDialog::apply()
 	m_options->midiCcToCurrentPageOnly = midiCcToCurrentPageOnlyCheckBox->isChecked();
 	m_options->antialiasScopes = antialiasScopesCheckBox->isChecked();
 	m_options->invertVerticalScroll = invertVerticalScrollCheckBox->isChecked();
+	m_options->widgetFocusEnabled = focusEnabledCheckBox->isChecked();
+	m_options->widgetFocusSize = focusSizeSpinBox->value();
+	m_options->widgetFocusLineWidth = focusLineWidthSpinBox->value();
+	m_options->widgetFocusOffset = focusOffsetSpinBox->value();
+	m_options->widgetFocusOpacity = focusOpacitySpinBox->value();
+	m_options->widgetFocusColor = focusUseForegroundCheckBox->isChecked()
+	        ? QColor() : m_options->widgetFocusColor;
 	m_options->showWidgetsOnRun = showWidgetsOnRunCheckBox->isChecked();
-	m_options->showWidgetToolbar = showWidgetToolbarCheckBox->isChecked();
 	m_options->showTooltips = showTooltipsCheckBox->isChecked();
 	m_options->showWidgetNameOverlay = showWidgetNameOverlayCheckBox->isChecked();
 	m_options->defaultWidgetFont = defaultFontComboBox->currentText();
@@ -1141,7 +1185,6 @@ void ConfigDialog::apply()
 	m_options->bufferSizeActive = BufferSizeCheckBox->isChecked();
 	m_options->HwBufferSize = HwBufferSizeLineEdit->text().toInt();
 	m_options->HwBufferSizeActive = HwBufferSizeCheckBox->isChecked();
-	m_options->fallbackDbfs = fallbackDbfsCheckBox->isChecked();
     // m_options->dither = DitherCheckBox->isChecked();
     m_options->realtimeFlag = realtimeCheckBox->isChecked(); // this was empty after = ?
     // m_options->newParser = newParserCheckBox->isChecked() ? 1 : 0;

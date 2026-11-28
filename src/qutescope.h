@@ -29,8 +29,6 @@
 class ScopeParams;
 class DataDisplay;
 class ScopeData;
-class LissajouData;
-class PoincareData;
 class SelectColorButton;
 
 
@@ -87,7 +85,7 @@ protected:
 	//    int m_channel;
 	//    int m_zoom;
 	QLabel * m_label;
-	QComboBox *typeComboBox;
+	QComboBox *sourceComboBox = nullptr;
 	QComboBox *channelBox;
     QComboBox *triggerBox;
 	QLineEdit *name2LineEdit = nullptr;   // names a Csound audio channel to monitor
@@ -104,8 +102,6 @@ protected:
 	ScopeParams *m_params;
 	DataDisplay *m_dataDisplay;
 	ScopeData *m_scopeData;
-	LissajouData *m_lissajouData;
-	PoincareData *m_poincareData;
 
 	virtual void resizeEvent(QResizeEvent * event);
 	virtual void applyProperties();
@@ -295,47 +291,6 @@ protected:
 };
 
 
-//
-// Display class for Lissajou curves or two dimensional map
-//
-class LissajouData : public DataDisplay
-{
-public:
-	LissajouData(ScopeParams *params);
-	virtual ~LissajouData() {}
-	virtual void resize();
-	virtual void updateData(RingBuffer *buffer, int numChnls, int channel,
-	                        double zoomx, double zoomy, bool freeze);
-	virtual void show();
-	virtual void hide();
-	virtual void setColor(const QColor &color) override;
-
-protected:
-	QPolygonF curveData;
-	ScopeItem *curve;
-};
-
-
-//
-// Display class for Poincare map
-//
-class PoincareData : public DataDisplay
-{
-public:
-	PoincareData(ScopeParams *params);
-	virtual ~PoincareData() {}
-	virtual void resize();
-	virtual void updateData(RingBuffer *buffer, int numChnls, int channel,
-	                        double zoomx, double zoomy, bool freeze);
-	virtual void show();
-	virtual void hide();
-	virtual void setColor(const QColor &color) override;
-
-protected:
-	QPolygonF curveData;
-	ScopeItem *curve;
-	double lastValue;  // holds the last ordinate value to become abcsissa value of the next pass
-};
 
 #endif
 

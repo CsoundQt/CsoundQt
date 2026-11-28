@@ -3,6 +3,7 @@
 -o dac
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 instr 1
 gkLine line 0, p3, 1
 endin

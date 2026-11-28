@@ -33,6 +33,8 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 
+class QuteWidget;
+
 #include "types.h"
 #include "configlists.h"
 
@@ -283,6 +285,8 @@ private slots:
 	void duplicateLine();
 	void moveLineUp();
 	void moveLineDown();
+	void scrollDown();
+	void scrollUp();
 	void showWordOccurrences();
 	void goBack();
 	void selectCurrentSection();
@@ -290,6 +294,7 @@ private slots:
 	void evaluateString(QString evalCode);
 	void setWidgetEditMode(bool);  // This is not necessary as the action is passed and connected in the widget layout
 	void onFocusChanged(QWidget *old, QWidget *now);
+	QuteWidget *widgetForKeyPress(QKeyEvent *event);
 	void duplicate();
 	void toggleLockedWidgets();
 	void exportPdf();
@@ -561,6 +566,8 @@ private:
 public: CsoundHtmlView *csoundHtmlView;
 #endif
     void applyThemeToPage(DocumentPage *p);
+    // Turn the editor theme choice into the theme id used by the highlighter.
+    void resolveHighlightingTheme();
 
     // Offline-render progress. The document keeps producing values while the
     // widget display is frozen, so this only drives the status bar.
@@ -649,6 +656,7 @@ private:
 	QAction *duplicateAct;
 	QAction *toggleLockedWidgetAct;
 	QAction *toggleWidgetNameOverlayAct = nullptr;
+	QAction *toggleWidgetToolbarAct = nullptr;
 	QAction *newWidgetAct = nullptr;
 	QAction *evaluateAct;
 	QAction *selectInstrOpcodeAct;
@@ -719,6 +727,8 @@ private:
 	QAction *duplicateLineAct;
 	QAction *moveLineUpAct;
 	QAction *moveLineDownAct;
+	QAction *scrollDownAct;
+	QAction *scrollUpAct;
     QAction *gotoLineAct;
     QAction *goBackAct = nullptr;
     QAction *goToSourceAct = nullptr;

@@ -1,6 +1,4 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
 ksmps  = 64
@@ -14,8 +12,8 @@ nchnls = 2
 instr 1
   kfreq = chnget("freq")
   kamp  = chnget("amp")
-  kx    = oscil(0.4*kamp, kfreq*2, 1)
-  ky    = oscil(0.4*kamp, kfreq*2, 1, 0.25)
+  kx    = oscil(0.4*kamp, kfreq*2)
+  ky    = oscil(0.4*kamp, kfreq*2, -1, 0.25)
 
   ; update the gui
   if metro(30) == 1 then
@@ -24,12 +22,11 @@ instr 1
   endif
 endin
 
+schedule(1, 0, -1)
+
 </CsInstruments>
-<CsScore>
-f 1 0 1024 10 1
-i 1 0 3600
-</CsScore>
 </CsoundSynthesizer>
+
 
 
 
@@ -62,6 +59,7 @@ i 1 0 3600
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#cfdae1</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>340</x>
@@ -188,19 +186,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.84465921</xValue>
+  <xValue>0.68160695</xValue>
   <yValue>0.71052632</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#5cb490</borderColor>
+  <borderWidth>1</borderWidth>
   <color>#78eabb</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#295040</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -329,18 +325,16 @@ i 1 0 3600
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
   <xValue>0.37500000</xValue>
-  <yValue>0.40156824</yValue>
+  <yValue>0.67333984</yValue>
   <type>llif</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#6e879e</borderColor>
+  <borderWidth>1</borderWidth>
   <color>#a2c7ea</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>llifhor</objectName>
@@ -360,19 +354,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.64591191</xValue>
+  <xValue>0.27151805</xValue>
   <yValue>0.39823009</yValue>
   <type>llif</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#61778c</borderColor>
+  <borderWidth>1</borderWidth>
   <color>#38eae4</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -505,14 +497,12 @@ i 1 0 3600
   <type>line</type>
   <pointsize>2</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#ff5500</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -613,19 +603,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>-1.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>-0.36239583</xValue>
-  <yValue>-0.09819504</yValue>
+  <xValue>0.25385417</xValue>
+  <yValue>0.56990841</yValue>
   <type>crosshair</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#aa55ff</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -726,19 +714,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>-1.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.28750000</xValue>
-  <yValue>0.06411830</yValue>
+  <xValue>0.41042019</xValue>
+  <yValue>0.17209821</yValue>
   <type>point</type>
   <pointsize>4</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#ffffff</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -839,19 +825,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.28750000</xValue>
-  <yValue>0.06411830</yValue>
+  <xValue>0.41042019</xValue>
+  <yValue>0.17209821</yValue>
   <type>point</type>
   <pointsize>8</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#ff5500</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>crossx</objectName>
@@ -871,19 +855,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>-0.36239583</xValue>
-  <yValue>-0.09819504</yValue>
+  <xValue>0.25385417</xValue>
+  <yValue>0.56990841</yValue>
   <type>crosshair</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#6cf0f0</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>y</objectName>
@@ -903,19 +885,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.16273208</xValue>
-  <yValue>0.47303995</yValue>
+  <xValue>0.60200517</xValue>
+  <yValue>0.58371348</yValue>
   <type>point</type>
   <pointsize>10</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#00ea00</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1016,19 +996,17 @@ i 1 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.21497396</xValue>
-  <yValue>0.84585937</yValue>
+  <xValue>0.57588542</xValue>
+  <yValue>0.32989583</yValue>
   <type>crosshair</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#ea5241</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1049,18 +1027,16 @@ i 1 0 3600
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
   <xValue>0.52941176</xValue>
-  <yValue>0.56519991</yValue>
+  <yValue>0.71513097</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#6c8a59</borderColor>
+  <borderWidth>1</borderWidth>
   <color>#b5ea98</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>crossx</objectName>
@@ -1075,12 +1051,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>-0.362</label>
+  <label>0.254</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1102,12 +1079,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>-0.098</label>
+  <label>0.570</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1129,12 +1107,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.287</label>
+  <label>0.410</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1156,12 +1135,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.064</label>
+  <label>0.172</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1189,6 +1169,7 @@ i 1 0 3600
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1210,12 +1191,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.402</label>
+  <label>0.673</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1237,12 +1219,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.646</label>
+  <label>0.272</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1264,12 +1247,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.565</label>
+  <label>0.715</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
@@ -1291,12 +1275,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.845</label>
+  <label>0.682</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>

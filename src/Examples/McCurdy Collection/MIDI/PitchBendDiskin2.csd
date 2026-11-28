@@ -13,6 +13,7 @@
 --env:SSDIR+=../../SourceMaterials
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 sr     = 44100  ; Sample rate
 ksmps  = 16     ; Number of audio samples in each control cycle
 nchnls = 2      ; Number of channels (2=stereo)

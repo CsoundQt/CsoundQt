@@ -27,6 +27,8 @@
 #include "tooltiphelper.h"
 
 #include <QHeaderView>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QPainter>
 #include <QTreeWidget>
 
@@ -38,6 +40,53 @@ using namespace Qt::StringLiterals;
 // size separately so Apply Style can optionally include it. Values and
 // selection state are never copied.
 static QHash<int, QVariantMap> widgetStyleClipboard;
+
+// A single letter, number, function key or Shift+letter, shown as text and
+// captured by pressing the key. Everything else is rejected.
+class ShortcutLineEdit : public QLineEdit
+{
+public:
+    explicit ShortcutLineEdit(QWidget *parent = nullptr) : QLineEdit(parent)
+    {
+        setObjectName(u"keyboardShortcutLineEdit"_s);
+        setPlaceholderText(u"Press a key..."_s);
+        setClearButtonEnabled(true);
+    }
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        if (event->key() == Qt::Key_Escape || event->key() == Qt::Key_Backspace
+                || event->key() == Qt::Key_Delete) {
+            clear();
+            return;
+        }
+        const QString text = QuteWidget::normalizeWidgetShortcut(
+                    QKeySequence(event->keyCombination()).toString(QKeySequence::PortableText));
+        if (!text.isEmpty())
+            setText(text);
+    }
+};
+
+QString QuteWidget::normalizeWidgetShortcut(const QString &text)
+{
+    const QKeySequence sequence(text);
+    if (sequence.count() != 1)
+        return QString();
+    const QKeyCombination combo = sequence[0];
+    const int key = combo.key();
+    const bool letter = key >= Qt::Key_A && key <= Qt::Key_Z;
+    const bool number = key >= Qt::Key_0 && key <= Qt::Key_9;
+    const bool functionKey = key >= Qt::Key_F1 && key <= Qt::Key_F35;
+    if (!(letter || number || functionKey))
+        return QString();
+    const Qt::KeyboardModifiers modifiers = combo.keyboardModifiers();
+    if (modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier)
+        return QString();
+    if (modifiers == Qt::ShiftModifier && functionKey)
+        return QString();
+    return sequence.toString(QKeySequence::PortableText);
+}
 
 static bool isStyleValueProperty(const QString &name)
 {
@@ -956,6 +1005,21 @@ void QuteWidget::canFocus(bool can)
 	}
 }
 
+QWidget *QuteWidget::focusableControl() const
+{
+	if (m_widget != nullptr && m_widget->focusPolicy() != Qt::NoFocus)
+		return m_widget;
+	if (focusPolicy() != Qt::NoFocus)
+		return const_cast<QuteWidget *>(this);
+	return nullptr;
+}
+
+void QuteWidget::setWidgetFocus()
+{
+	if (QWidget *control = focusableControl())
+		control->setFocus(Qt::MouseFocusReason);
+}
+
 void QuteWidget::updateDialogWindow(int cc, int channel) // to update values from midi Learn window to widget properties' dialog
 {
 
@@ -1195,7 +1259,12 @@ static void tidyPropertyDialog(QDialog *dialog)
 			spinBox->setFixedWidth(100);
 	}
 	for (QComboBox *comboBox : dialog->findChildren<QComboBox *>()) {
-		comboBox->setMinimumWidth(qMax(90, comboBox->minimumWidth()));
+		// A widget dialog may cap a combo deliberately (e.g. the compact
+		// Checkbox Style menu). Never raise the minimum over that cap: a
+		// minimum larger than the maximum wins and makes the combo wider
+		// than the dialog asked for.
+		const int minimumWidth = qMax(90, comboBox->minimumWidth());
+		comboBox->setMinimumWidth(qMin(minimumWidth, comboBox->maximumWidth()));
 	}
 }
 
@@ -1246,8 +1315,9 @@ void QuteWidget::createPropertiesDialog()
 //             << dynamicPropertyNames ();
 	// Rows 2 and 4-14 are reserved for the property rows that widget
 	// subclasses add to this layout. The common rows start below that area.
-	const int firstFooterRow = 15;
+	const int firstFooterRow = m_footerRow;
 	int row = 0;
+	keyboardShortcutLineEdit = nullptr;
 	dialog = new QDialog(this);
     dialog->resize(480, 360);
 	//  dialog->setModal(true);
@@ -1261,6 +1331,13 @@ void QuteWidget::createPropertiesDialog()
     QLabel *label;
 
     const bool squareSize = hasSquareSize();
+    const auto setTip = [](QWidget *labelWidget, QWidget *control,
+                           const QString &text) {
+        if (labelWidget != nullptr)
+            labelWidget->setToolTip(text);
+        if (control != nullptr)
+            control->setToolTip(text);
+    };
     geometryGroup = new QGroupBox(tr("Geometry"), dialog);
     auto *geometryLayout = new QGridLayout(geometryGroup);
     geometryLayout->setHorizontalSpacing(6);
@@ -1272,6 +1349,7 @@ void QuteWidget::createPropertiesDialog()
     xSpinBox->unsetLocale();
 	xSpinBox->setMaximum(9999);
 	geometryLayout->addWidget(xSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    setTip(label, xSpinBox, tr("Horizontal position of the widget in pixels."));
 
     geometryLayout->setColumnMinimumWidth(2, 12);
 
@@ -1282,6 +1360,7 @@ void QuteWidget::createPropertiesDialog()
     ySpinBox->unsetLocale();
 	ySpinBox->setMaximum(9999);
 	geometryLayout->addWidget(ySpinBox, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
+    setTip(label, ySpinBox, tr("Vertical position of the widget in pixels."));
 
     label = new QLabel(squareSize ? tr("Size") : tr("Width"), geometryGroup);
     geometryLayout->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
@@ -1289,9 +1368,10 @@ void QuteWidget::createPropertiesDialog()
     wSpinBox = new QSpinBox(geometryGroup);
     wSpinBox->unsetLocale();
 	wSpinBox->setMaximum(9999);
-	if (squareSize)
-		wSpinBox->setToolTip(tr("Width and height of the widget (it is always square)"));
 	geometryLayout->addWidget(wSpinBox, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	setTip(label, wSpinBox, squareSize
+	       ? tr("Width and height of the widget (it is always square)")
+	       : tr("Width of the widget in pixels."));
 
 	if (!squareSize) {
 		label = new QLabel(tr("Height"), geometryGroup);
@@ -1301,6 +1381,7 @@ void QuteWidget::createPropertiesDialog()
 		hSpinBox->unsetLocale();
 		hSpinBox->setMaximum(9999);
 		geometryLayout->addWidget(hSpinBox, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
+		setTip(label, hSpinBox, tr("Height of the widget in pixels."));
 	} else {
 		hSpinBox = nullptr;
 	}
@@ -1321,8 +1402,10 @@ void QuteWidget::createPropertiesDialog()
     nameLineEdit = new QLineEdit(widgetGroup);
 	nameLineEdit->setFocus(Qt::OtherFocusReason);
 	nameLineEdit->selectAll();
-	nameLineEdit->setFixedWidth(160);
+	nameLineEdit->setMaximumWidth(120);
     identityLayout->addWidget(nameLineEdit, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    setTip(channelLabel, nameLineEdit,
+           tr("Channel used to address this widget from Csound."));
 
     identityLayout->setColumnMinimumWidth(2, 12);
 
@@ -1332,17 +1415,39 @@ void QuteWidget::createPropertiesDialog()
 
     widgetNameLineEdit = new QLineEdit(widgetGroup);
     widgetNameLineEdit->setToolTip(tr("Optional unique name to address this widget (must be unique within the file)"));
-    widgetNameLineEdit->setFixedWidth(160);
+    widgetNameLineEdit->setMaximumWidth(120);
     identityLayout->addWidget(widgetNameLineEdit, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
+    widgetNameLabel->setToolTip(widgetNameLineEdit->toolTip());
 
     label = new QLabel(tr("Description"), widgetGroup);
     identityLayout->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
     descriptionLabel = label;
 
-    descriptionLineEdit = new QLineEdit(widgetGroup);
-    descriptionLineEdit->setMinimumWidth(240);
-    descriptionLineEdit->setMaximumWidth(400);
+    descriptionLineEdit = new QTextEdit(widgetGroup);
+    descriptionLineEdit->setFixedHeight(descriptionLineEdit->fontMetrics().lineSpacing() * 2
+                                        + 2 * descriptionLineEdit->frameWidth() + 8);
     identityLayout->addWidget(descriptionLineEdit, 1, 1, 1, 4, Qt::AlignVCenter);
+    setTip(descriptionLabel, descriptionLineEdit,
+           tr("Optional description shown as a tooltip for this widget."));
+
+    int enabledRow = 2;
+    const QuteWidgetType type = getWidgetTypeID();
+    if (type == BUTTON || type == CHECKBOX) {
+        label = new QLabel(tr("Shortcut"), widgetGroup);
+        identityLayout->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+
+        keyboardShortcutLineEdit = new ShortcutLineEdit(widgetGroup);
+        keyboardShortcutLineEdit->setMinimumWidth(120);
+        keyboardShortcutLineEdit->setText(
+                    normalizeWidgetShortcut(property("CSQT_keyboardShortcut").toString()));
+        identityLayout->addWidget(keyboardShortcutLineEdit, 2, 1, 1, 4,
+                                  Qt::AlignLeft|Qt::AlignVCenter);
+        setTip(label, keyboardShortcutLineEdit,
+               tr("Press a letter, number, function key or Shift+letter to "
+                  "press the button / toggle the checkbox during performance. "
+                  "Escape or Backspace clears it."));
+        enabledRow = 3;
+    }
 
     enabledCheckBox = new QCheckBox(tr("Enabled"), widgetGroup);
     enabledCheckBox->setToolTip(tr("When unchecked the widget is disabled: it ignores "
@@ -1350,9 +1455,9 @@ void QuteWidget::createPropertiesDialog()
                                    "drawn greyed out. It can also be toggled from Csound "
                                    "with outvalue \"<channel>/enabled\", <0 or 1>."));
     enabledCheckBox->setChecked(property("CSQT_enabled").toBool());
-    identityLayout->addWidget(enabledCheckBox, 2, 1, 1, 4,
+    identityLayout->addWidget(enabledCheckBox, enabledRow, 1, 1, 4,
                               Qt::AlignLeft|Qt::AlignVCenter);
-    identityLayout->setColumnStretch(4, 1);
+    identityLayout->setColumnStretch(5, 1);
 
     layout->addWidget(widgetGroup, row, 0, 1, -1);
     ++row;
@@ -1427,7 +1532,7 @@ void QuteWidget::createPropertiesDialog()
 		hSpinBox->setValue(this->height());
 	nameLineEdit->setText(getChannelName());
     widgetNameLineEdit->setText(getWidgetName());
-    descriptionLineEdit->setText(getDescription());
+    descriptionLineEdit->setPlainText(getDescription());
 	if (acceptsMidi()) {
         midiccSpinBox->setValue(this->m_midicc);
         midichanSpinBox->setValue(this->m_midichan);
@@ -1458,6 +1563,10 @@ void QuteWidget::applyProperties()
 		setProperty("CSQT_widgetName", widgetName);
 	}
 	setProperty("CSQT_objectName", nameLineEdit->text());
+	if (keyboardShortcutLineEdit != nullptr) {
+		setProperty("CSQT_keyboardShortcut",
+		            normalizeWidgetShortcut(keyboardShortcutLineEdit->text()));
+	}
 	setProperty("CSQT_enabled", enabledCheckBox->isChecked());
 	setProperty("CSQT_x", xSpinBox->value());
 	setProperty("CSQT_y",ySpinBox->value());
@@ -1468,7 +1577,7 @@ void QuteWidget::applyProperties()
 		setProperty("CSQT_midicc", midiccSpinBox->value());
 		setProperty("CSQT_midichan", midichanSpinBox->value());
 	}
-    setProperty("CSQT_description", descriptionLineEdit->text());
+    setProperty("CSQT_description", descriptionLineEdit->toPlainText());
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif

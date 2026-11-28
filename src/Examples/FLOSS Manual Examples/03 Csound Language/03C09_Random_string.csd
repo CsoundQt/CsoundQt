@@ -3,6 +3,7 @@
 -nm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
   instr 1
 icount    =         0

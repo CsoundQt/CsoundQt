@@ -687,19 +687,15 @@ void PluginsDialog::showRissetInstallUi()
         m_detailLabel->setText(
                     tr("An existing risset installation was found, but it "
                        "cannot be used. CsoundQt requires risset %1 or newer. "
-                       "This often happens when the installation is old or "
-                       "the Python interpreter it was installed with has been "
-                       "removed or changed. CsoundQt can replace it with a "
-                       "fresh installation.")
+                       "This might happens if the installation is old or "
+                       "is misconfigured. Click on Reinstall to fix it.")
                     .arg(Risset::minimumVersionString()));
         m_installButton->setText(tr("Reinstall risset"));
     } else {
         m_statusLabel->setText(tr("Risset was not found."));
         m_detailLabel->setText(
-                    tr("Risset is the plugin manager CsoundQt uses to discover "
-                       "and install external opcode plugins. It is a Python "
-                       "package. CsoundQt can install it into your user account "
-                       "without administrator rights."));
+                    tr("Risset is the plugin manager used to install "
+                       "external plugins."));
         m_installButton->setText(tr("Install risset (plugin manager)"));
     }
     m_table->hide();
@@ -1558,10 +1554,8 @@ void PluginsDialog::installRisset()
 
     const auto answer = QMessageBox::question(
                 this, tr("Install risset"),
-                tr("CsoundQt will download the uv Python runner and install "
-                   "risset into:\n\n%1\n\n"
-                   "This needs an internet connection and does not require "
-                   "administrator rights. Continue?")
+                tr("We will install risset into:\n\n%1\n\n"
+                   "This does not require admin rights. Continue?")
                 .arg(Risset::pluginRootDir().absolutePath()),
                 QMessageBox::Yes | QMessageBox::Cancel,
                 QMessageBox::Yes);

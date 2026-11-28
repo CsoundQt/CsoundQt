@@ -1,5 +1,6 @@
 <CsoundSynthesizer>
 <CsInstruments>
+0dbfs = 32768
 
 giGlobal   =          1/2
 

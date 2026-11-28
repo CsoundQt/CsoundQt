@@ -42,9 +42,15 @@ public:
 	QStringList generateCmdLineFlagsList();
 	int generateCmdLine(char **argv);
 
-	// True if the csd sets 0dbfs itself: either an assignment in the orchestra
-	// header ("0dbfs = ...") or "--0dbfs=..." in the <CsOptions> tag.
-	static bool textSetsDbfs(const QString &basicText, const QString &optionsText);
+	// True if the csd explicitly sets 0dbfs to 32768, either in the orchestra
+	// header or as "--0dbfs=32768" in <CsOptions>. Only that value is honoured;
+	// every other document gets --0dbfs=1.
+	static bool textSetsDbfs32768(const QString &basicText, const QString &optionsText);
+
+	// True when realtime performance passes --sample-rate / --ksmps, overriding
+	// the values in the orchestra header.
+	bool overridesSampleRate() const;
+	bool overridesKsmps() const;
 
 	void setJackNameSize(int size);
 
@@ -65,13 +71,9 @@ public:
 	bool bufferSizeActive;
 	int HwBufferSize;
 	bool HwBufferSizeActive;
-	// Fallback 0dBFS: when true, pass --0dbfs=1 unless the csd sets 0dbfs
-	// itself (see csdSetsDbfs).
-	bool fallbackDbfs;
-	// Per-run value set by the caller: the csd sets 0dbfs itself, either with
-	// an orchestra header assignment ("0dbfs = ...") or with "--0dbfs=..." in
-	// the <CsOptions> tag. Not persisted.
-	bool csdSetsDbfs;
+	// Per-run value set by the caller: the csd explicitly sets 0dbfs = 32768.
+	// Not persisted.
+	bool csdSetsDbfs32768;
 	bool dither;
     bool sampleAccurateFlag;
     bool realtimeFlag;

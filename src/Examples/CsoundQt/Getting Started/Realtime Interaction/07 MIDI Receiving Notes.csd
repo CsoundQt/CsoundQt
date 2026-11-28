@@ -15,6 +15,7 @@ The opcode 'massign' can be used, to make new connections between MIDI-Ch. and C
  --midi-key-cps=4 --midi-velocity-amp=5
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 64
 massign 0, 1  ; assign all midi-channels to instr 1
 

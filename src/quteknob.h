@@ -52,7 +52,7 @@ public:
     , m_border(0)
     , m_flat(true)
     , m_degrees(300)
-    , m_intDisplay(true)
+    , m_valueFormat(AutoFormat)
     {}
     virtual ~QVdial() override;
     void setScaleFactor(double factor) { m_scale_factor = factor; }
@@ -101,7 +101,12 @@ public:
     bool useBackground() const { return m_usebackground; }
 
     void setFlatStyle(bool enable) { m_flat = enable; update(); }
-    void setIntegerMode(bool enable) { m_intDisplay = enable; update(); }
+    enum ValueFormat { AutoFormat, IntegerFormat, General3Format, General4Format, General5Format };
+    void setValueFormat(ValueFormat format) { m_valueFormat = format; update(); }
+    ValueFormat valueFormat() const { return m_valueFormat; }
+    void setIntegerMode(bool enable) {
+        setValueFormat(enable ? IntegerFormat : AutoFormat);
+    }
     void setBorder(int width, QColor color) {
         m_border = width;
         m_bordercolor = color;
@@ -173,7 +178,7 @@ private:
     int    m_border;
     bool   m_flat;
     int    m_degrees;
-    bool   m_intDisplay;
+    ValueFormat m_valueFormat;
     
    void drawKnob(QPainter &painter, int border,
                   QColor fg, QColor bg, QColor borderColor);
@@ -239,9 +244,10 @@ private:
     SelectColorButton *knobTextColorButton;
     SelectColorButton *backgroundColorButton;
     QCheckBox      *useBackgroundCheckBox;
-    QCheckBox      *intModeCheckBox;
+    QComboBox      *formatComboBox = nullptr;
     QSpinBox  *borderWidthSpinBox;
     SelectColorButton *borderColorButton;
+    QLabel *borderColorLabel = nullptr;
 
 };
 

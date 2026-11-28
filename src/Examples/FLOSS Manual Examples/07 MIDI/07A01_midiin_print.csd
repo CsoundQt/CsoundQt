@@ -4,6 +4,7 @@
 ; activates all midi devices, suppress note printings
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ; no audio so 'sr' or 'nchnls' aren't relevant
 ksmps = 32
 

@@ -84,6 +84,7 @@ public:
 	virtual bool acceptsMidi() {return true;}
 
 	virtual void refreshWidget();
+	void activateShortcut() override;
 	virtual void applyInternalProperties();
 	virtual bool applyProperty(const QString &name);
 
@@ -107,6 +108,7 @@ private:
 	QCheckBox *flatStyleCheckBox = nullptr;
 	SelectColorButton *backgroundColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
+	QLabel *borderColorLabel = nullptr;
 	SelectColorButton *foregroundColorButton = nullptr;
 	QSpinBox *borderWidthSpinBox = nullptr;
 	QSpinBox *borderRadiusSpinBox = nullptr;

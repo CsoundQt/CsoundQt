@@ -1,33 +1,25 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
 A4 = 442
 
 
-instr 1  ; always on
+instr 1
   kmidi = chnget("midi")
   ka    = chnget("a")
   kb    = chnget("b")
-
   if changed(kmidi, ka, kb) == 1 then
     khertz = mtof(kmidi)
-    chnset(sprintfk( "%.1f Hz.", khertz), "hertz")
+    chnset(khertz, "hertz")
     chnset(sprintfk( "is %.3f", ka*kb), "c")
   endif
-
 endin
 
+schedule(1, 0, -1)
+
 </CsInstruments>
-<CsScore>
-i 1 0 3600
-</CsScore>
 </CsoundSynthesizer>
+
 
 
 
@@ -44,9 +36,10 @@ i 1 0 3600
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#8a959c</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>21</x>
+  <x>50</x>
   <y>7</y>
   <width>228</width>
   <height>62</height>
@@ -75,7 +68,7 @@ i 1 0 3600
   <objectName/>
   <x>10</x>
   <y>70</y>
-  <width>250</width>
+  <width>320</width>
   <height>108</height>
   <uuid>{1972f251-3570-4dc4-8a87-50de9868eebe}</uuid>
   <widgetName/>
@@ -87,9 +80,9 @@ i 1 0 3600
   <label>Scroll Number Widgets are just like display widgets but their values can be changed by dragging with the mouse. The number of decimal places used and the size of the step for each mouse pixel is set by the resolution in the properties.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>12</padding>
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="background">#bfccea</bgcolor>
@@ -100,7 +93,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>10</x>
+  <x>46</x>
   <y>247</y>
   <width>250</width>
   <height>43</height>
@@ -127,7 +120,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>a</objectName>
-  <x>16</x>
+  <x>52</x>
   <y>254</y>
   <width>55</width>
   <height>26</height>
@@ -143,7 +136,7 @@ i 1 0 3600
   <fontsize>12</fontsize>
   <color>#1e1e1e</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
-  <value>3.28400000</value>
+  <value>3.38200000</value>
   <resolution>0.00100000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -151,12 +144,13 @@ i 1 0 3600
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
+  <padding>4</padding>
   <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>b</objectName>
-  <x>111</x>
+  <x>147</x>
   <y>254</y>
   <width>55</width>
   <height>26</height>
@@ -172,7 +166,7 @@ i 1 0 3600
   <fontsize>12</fontsize>
   <color>#1e1e1e</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
-  <value>18.40000000</value>
+  <value>11.10000000</value>
   <resolution>0.10000000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -180,12 +174,13 @@ i 1 0 3600
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
+  <padding>4</padding>
   <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>71</x>
+  <x>107</x>
   <y>254</y>
   <width>44</width>
   <height>26</height>
@@ -212,7 +207,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>c</objectName>
-  <x>166</x>
+  <x>202</x>
   <y>254</y>
   <width>90</width>
   <height>26</height>
@@ -223,12 +218,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>is 60.426</label>
+  <label>is 37.540</label>
   <alignment>left</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#000000</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -239,7 +235,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>10</x>
+  <x>46</x>
   <y>185</y>
   <width>250</width>
   <height>54</height>
@@ -266,7 +262,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>midi</objectName>
-  <x>19</x>
+  <x>55</x>
   <y>193</y>
   <width>87</width>
   <height>25</height>
@@ -277,25 +273,30 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <alignment>center</alignment>
-  <font>Liberation Serif</font>
+  <alignment>left</alignment>
+  <font>Source Serif 4</font>
   <fontsize>16</fontsize>
   <color>#ffffff</color>
   <bgcolor mode="background">#363f45</bgcolor>
-  <value>88.00000000</value>
+  <value>37.00000000</value>
   <resolution>1.00000000</resolution>
-  <minimum>-999999999999.00000000</minimum>
-  <maximum>999999999999.00000000</maximum>
+  <minimum>1.00000000</minimum>
+  <maximum>127.00000000</maximum>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
+  <padding>4</padding>
+  <showTriangle>true</showTriangle>
+  <prefixBaseline>0</prefixBaseline>
+  <prefixVSize>80</prefixVSize>
+  <prefixHSize>68</prefixHSize>
   <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>16</x>
+  <x>52</x>
   <y>218</y>
   <width>110</width>
   <height>24</height>
@@ -322,8 +323,8 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>108</x>
-  <y>194</y>
+  <x>144</x>
+  <y>195</y>
   <width>38</width>
   <height>23</height>
   <uuid>{658fc00b-9195-42be-9887-1a49b2734e83}</uuid>
@@ -333,7 +334,7 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>has</label>
+  <label>=</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
@@ -349,7 +350,7 @@ i 1 0 3600
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>hertz</objectName>
-  <x>151</x>
+  <x>187</x>
   <y>193</y>
   <width>97</width>
   <height>25</height>
@@ -360,12 +361,13 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>1324.5 Hz.</label>
-  <alignment>left</alignment>
+  <label>69.6 Hz</label>
+  <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <precision>1</precision>
+  <format>%.1f Hz</format>
   <padding>3</padding>
   <color>#000000</color>
   <bgcolor mode="background">#ced6a9</bgcolor>

@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2026 CsoundQt contributors
 
@@ -22,6 +23,9 @@
 #include "qutewaveform.h"
 #include "selectcolorbutton.h"
 #include "types.h"
+#include "widgetlayout.h"
+
+#include <QCompleter>
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -34,6 +38,10 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+// Value stored in CSQT_selectionchangeddur for the "1 cycle" choice. The
+// actual duration (ksmps / sr) is resolved when the event is sent.
+constexpr double selectionDurationCycle = -2.0;
+
 // Time labels of the selection overlay: seconds with at most three decimals.
 QString selectionTimeLabel(double seconds)
 {
@@ -43,6 +51,14 @@ QString selectionTimeLabel(double seconds)
 	if (text.endsWith('.'_L1))
 		text.chop(1);
 	return text;
+}
+
+// Font used for the axes and the selection labels.
+QFont axisFont(const QFont &base)
+{
+	QFont f = base;
+	f.setPointSizeF(qMax(7.0, f.pointSizeF() - 2.0));
+	return f;
 }
 
 // Distinct colours used when the table holds more than one interleaved channel.
@@ -138,7 +154,7 @@ int WaveformView::dataIndex(int frame, int channel) const
 
 int WaveformView::waveLeft() const
 {
-	return m_showAxes ? 52 : 0;
+	return m_showAxes ? m_waveLeft : 0;
 }
 
 int WaveformView::waveWidth() const
@@ -324,6 +340,20 @@ void WaveformView::setZoom(double zoom)
 	invalidateBase();
 }
 
+void WaveformView::zoomAtCursor(double zoom)
+{
+	const int before = visibleFrames();
+	// Keep the cursor at the same position within the visible range. If it is
+	// currently outside the view, anchor to the nearer edge instead of jumping.
+	const int anchor = qBound(m_viewStart, m_cursor, m_viewStart + before - 1);
+	const double fraction = double(anchor - m_viewStart) / double(before);
+
+	m_zoom = qBound(1.0, zoom, 1.0e6);
+	m_viewStart = anchor - qRound(fraction * double(visibleFrames()));
+	updateScrollBars();
+	invalidateBase();
+}
+
 void WaveformView::setViewStart(int start)
 {
 	horizontalScrollBar()->setValue(start);
@@ -439,6 +469,23 @@ bool WaveformView::selectionTimes(double *start, double *end) const
 	*start = double(m_selStart) / rate;
 	*end = double(m_selEnd) / rate;
 	return true;
+}
+
+void WaveformView::setSelectionTimes(double start, double end)
+{
+	const double rate = sampleRate();
+	if (rate <= 0.0 || frames() <= 0)
+		return;
+	const int first = qMin(qRound(start * rate), qRound(end * rate));
+	const int last = qMax(qRound(start * rate), qRound(end * rate));
+	const int maxFrame = frames() - 1;
+	const int begin = qBound(0, first, maxFrame);
+	const int finish = qBound(0, last, maxFrame);
+	if (finish <= begin) {
+		clearSelection();
+		return;
+	}
+	setSelection(begin, finish);
 }
 
 void WaveformView::refresh()
@@ -578,13 +625,29 @@ void WaveformView::computeAmplitudes(QVector<double> &miny, QVector<double> &max
 	}
 }
 
+int WaveformView::amplitudeLabelWidth(const QVector<double> &miny,
+									  const QVector<double> &maxy) const
+{
+	const QFontMetrics fm(axisFont(font()));
+	int width = 0;
+	for (int c = 0; c < m_channels; ++c) {
+		const double amp = maxy[c] - miny[c];
+		if (amp < 1.0e-12)
+			continue;
+		const double astep = niceStep(amp, 4);
+		for (double a = std::ceil(miny[c] / astep) * astep;
+			 a <= maxy[c] + 1e-9; a += astep) {
+			width = qMax(width, fm.horizontalAdvance(QString::number(a, 'g', 3)));
+		}
+	}
+	return width;
+}
+
 void WaveformView::drawAxes(QPainter &painter, const QRect &widgetRect, const QRect &waveRect,
 							const QVector<double> &miny, const QVector<double> &maxy)
 {
 	const QFont originalFont = painter.font();
-	QFont f = originalFont;
-	f.setPointSizeF(qMax(7.0, f.pointSizeF() - 2.0));
-	painter.setFont(f);
+	painter.setFont(axisFont(originalFont));
 
 	QColor grid = m_color;
 	grid.setAlpha(60);
@@ -772,6 +835,14 @@ void WaveformView::drawBase(QPainter &painter)
 		return;
 	}
 
+	QVector<double> miny;
+	QVector<double> maxy;
+	computeAmplitudes(miny, maxy);
+
+	// Fit the left margin to the amplitude labels instead of wasting a fixed
+	// 52 px on them.
+	m_waveLeft = m_showAxes ? amplitudeLabelWidth(miny, maxy) + 8 : 0;
+
 	const int bottomMargin = m_showAxes ? 20 : 0;
 	const QRect waveRect(waveLeft(), 4, waveWidth(),
 						 qMax(1, r.height() - 4 - bottomMargin));
@@ -779,10 +850,6 @@ void WaveformView::drawBase(QPainter &painter)
 		return;
 	}
 	painter.setRenderHint(QPainter::Antialiasing, true);
-
-	QVector<double> miny;
-	QVector<double> maxy;
-	computeAmplitudes(miny, maxy);
 
 	if (m_showAxes) {
 		drawAxes(painter, r, waveRect, miny, maxy);
@@ -872,6 +939,7 @@ void WaveformView::paintEvent(QPaintEvent *)
 			// overlay.
 			const double rate = sampleRate();
 			if (rate > 0.0) {
+				painter.setFont(axisFont(painter.font()));
 				const QFontMetrics fm(painter.font());
 				const int pad = 3;
 				const QRect inner = QRect(left, waveRect.top(), right - left,
@@ -984,10 +1052,26 @@ void WaveformView::mouseReleaseEvent(QMouseEvent *event)
 
 void WaveformView::keyPressEvent(QKeyEvent *event)
 {
-	if (event->key() == Qt::Key_Escape && (hasSelection() || m_selecting)) {
-		clearSelection();
+	switch (event->key()) {
+	case Qt::Key_Plus:
+	case Qt::Key_Equal:
+		zoomAtCursor(m_zoom * 1.25);
 		event->accept();
 		return;
+	case Qt::Key_Minus:
+	case Qt::Key_Underscore:
+		zoomAtCursor(m_zoom / 1.25);
+		event->accept();
+		return;
+	case Qt::Key_Escape:
+		if (hasSelection() || m_selecting) {
+			clearSelection();
+			event->accept();
+			return;
+		}
+		break;
+	default:
+		break;
 	}
 	QAbstractScrollArea::keyPressEvent(event);
 }
@@ -1048,7 +1132,10 @@ QuteWaveform::QuteWaveform(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_bgcolor", QColor(24, 24, 24));
 	setProperty("CSQT_cursorcolor", QColor(255, 150, 0));
 	setProperty("CSQT_selectioncolor", QColor(255, 255, 255, 70));
+	// Transitory method: "selection" reads/writes the range as "<start>:<end>".
+	setProperty("CSQT_selection", QString());
 	setProperty("CSQT_selectionchangedinstr", QString());
+	setProperty("CSQT_selectionchangeddur", selectionDurationCycle);
 	setProperty("CSQT_showGrid", false);
 	setProperty("CSQT_showAxes", true);
 	setProperty("CSQT_autoRange", true);
@@ -1150,6 +1237,27 @@ void QuteWaveform::onStop()
 	view->reset();
 }
 
+void QuteWaveform::updateSelectionInstrumentValidity()
+{
+    if (selectionChangedInstrLineEdit == nullptr)
+        return;
+    const QString text = selectionChangedInstrLineEdit->text().trimmed();
+    auto *layout = qobject_cast<WidgetLayout *>(parent());
+    // An empty field is fine; without a layout we cannot validate.
+    const bool invalid = !text.isEmpty() && layout != nullptr
+            && !layout->hasInstrument(text);
+    selectionChangedInstrLineEdit->setStyleSheet(invalid
+            ? u"QLineEdit { border: 1px solid #d9534f; "
+              "background-color: rgba(217, 83, 79, 40); }"_s
+            : QString());
+    const QString baseTip = selectionChangedInstrLineEdit
+            ->property("baseTip").toString();
+    selectionChangedInstrLineEdit->setToolTip(invalid
+            ? baseTip + u"\n\n"_s
+              + tr("Unknown instrument. It will still be used as entered.")
+            : baseTip);
+}
+
 void QuteWaveform::notifySelectionChanged()
 {
 	const QString instrument = property("CSQT_selectionchangedinstr")
@@ -1175,8 +1283,17 @@ void QuteWaveform::notifySelectionChanged()
 		if (!numeric)
 			target = u'"' + target + u'"';
 	}
-	const QString event = u"i %1 0 0 %2 %3 %4"_s
+	double duration = property("CSQT_selectionchangeddur").toDouble();
+	if (duration == selectionDurationCycle) {
+		// "1 cycle": resolve ksmps/sr for the running engine now.
+		const double sr = csoundGetSr(m_csoundUserData->csound);
+		duration = sr > 0.0
+				? double(csoundGetKsmps(m_csoundUserData->csound)) / sr
+				: 0.0;
+	}
+	const QString event = u"i %1 0 %2 %3 %4 %5"_s
 			.arg(target)
+			.arg(duration, 0, 'f', 6)
 			.arg(view->tableNumber())
 			.arg(start, 0, 'f', 6)
 			.arg(end, 0, 'f', 6);
@@ -1191,7 +1308,13 @@ QHash<QString, QString> QuteWaveform::propertyDescriptions() const
 		{ u"selectionchangedinstr"_s,
 		  tr("Instrument called when the selection changes (name or number). "
 		     "It receives p4 = table number, p5 = start and p6 = end in "
-		     "seconds.") }
+		     "seconds.") },
+		{ u"selectionchangeddur"_s,
+		  tr("Duration of the selection change event: -1 = indefinite, "
+		     "0 = one init pass, -2 = one control cycle (ksmps/sr).") },
+		{ u"selection"_s,
+		  tr("Read/write the selection as \"<start>:<end>\" in seconds. "
+		     "An empty string clears it.") }
 	};
 }
 
@@ -1201,11 +1324,19 @@ QString QuteWaveform::selectionString() const
 	return view != nullptr ? view->selectionString() : u"0:0"_s;
 }
 
+QString QuteWaveform::selectionValue() const
+{
+	auto *view = static_cast<WaveformView *>(m_widget);
+	return view != nullptr && view->hasSelection()
+			? view->selectionString() : QString();
+}
+
 QStringList QuteWaveform::transitoryProperties() const
 {
-	// Read-only method: chnget "<channel>/getselection" returns "<start>:<end>"
-	// in seconds.
-	return {u"getselection"_s};
+	// Selection access: "getselection" is read-only and returns
+	// "<start>:<end>" in seconds; "selection" is read/write and returns an
+	// empty string when no selection is set.
+	return {u"getselection"_s, u"selection"_s};
 }
 
 void QuteWaveform::refreshWidget()
@@ -1277,8 +1408,30 @@ bool QuteWaveform::applyProperty(const QString &name)
 					waveformColorFromProperty(property(key.constData())));
 		return true;
 	}
-	if (name == "CSQT_selectionchangedinstr") {
+	if (name == "CSQT_selectionchangedinstr"
+			|| name == "CSQT_selectionchangeddur") {
 		// Read when the selection changes; nothing to refresh now.
+		return true;
+	}
+	if (name == "CSQT_selection") {
+		const QString value = property(key.constData()).toString().trimmed();
+		if (value.isEmpty()) {
+			view->clearSelection();
+			return true;
+		}
+		const QStringList parts = value.split(':');
+		bool okStart = false;
+		bool okEnd = false;
+		const double start = parts.size() > 0 ? parts.at(0).trimmed().toDouble(&okStart) : 0.0;
+		const double end = parts.size() > 1 ? parts.at(1).trimmed().toDouble(&okEnd) : 0.0;
+		if (parts.size() == 2 && okStart && okEnd
+				&& qIsFinite(start) && qIsFinite(end)) {
+			view->setSelectionTimes(start, end);
+		} else {
+			emit logMessage(tr("Waveform: invalid selection \"%1\". "
+			                   "Expected \"<start>:<end>\" in seconds.\n")
+			                .arg(value), (int) MessageRole::Error);
+		}
 		return true;
 	}
 	if (name == "CSQT_showGrid") {
@@ -1370,6 +1523,9 @@ QString QuteWaveform::getWidgetXmlText()
 	}
 	s.writeTextElement("selectionchangedinstr",
 					   property("CSQT_selectionchangedinstr").toString());
+	s.writeTextElement("selectionchangeddur",
+					   QString::number(property("CSQT_selectionchangeddur").toDouble(),
+									   'f', 6));
 	s.writeTextElement("showGrid", property("CSQT_showGrid").toBool() ? "true" : "false");
 	s.writeTextElement("showAxes", property("CSQT_showAxes").toBool() ? "true" : "false");
 	s.writeTextElement("autoRange", property("CSQT_autoRange").toBool() ? "true" : "false");
@@ -1389,32 +1545,102 @@ void QuteWaveform::createPropertiesDialog()
 
 	int row = 4;
 	channelLabel->setText(tr("Table Channel"));
+	channelLabel->setToolTip(
+				tr("Channel that selects the table to display. Send the table "
+				   "number to this channel."));
+	nameLineEdit->setToolTip(channelLabel->toolTip());
 
 	QLabel *label = nullptr;
+	const auto setTip = [](QWidget *labelWidget, QWidget *control,
+	                       const QString &text) {
+		if (labelWidget != nullptr)
+			labelWidget->setToolTip(text);
+		if (control != nullptr)
+			control->setToolTip(text);
+	};
 	// Put the cursor channel in the shared Widget group, between the table
 	// channel and the description.
 	if (widgetGroup != nullptr) {
-		auto *groupLayout = qobject_cast<QGridLayout *>(widgetGroup->layout());
-		if (groupLayout != nullptr) {
-			groupLayout->removeWidget(descriptionLabel);
-			groupLayout->removeWidget(descriptionLineEdit);
-			groupLayout->removeWidget(enabledCheckBox);
+		auto *grid = qobject_cast<QGridLayout *>(widgetGroup->layout());
+		if (grid != nullptr) {
+			grid->removeWidget(descriptionLabel);
+			grid->removeWidget(descriptionLineEdit);
+			grid->removeWidget(enabledCheckBox);
 
 			label = new QLabel(tr("Cursor Channel"), widgetGroup);
-			groupLayout->addWidget(label, 1, 0, Qt::AlignRight | Qt::AlignVCenter);
+			grid->addWidget(label, 1, 0, Qt::AlignRight | Qt::AlignVCenter);
 
 			name2LineEdit = new QLineEdit(widgetGroup);
 			name2LineEdit->setText(getChannel2Name());
 			name2LineEdit->setFixedWidth(160);
-			groupLayout->addWidget(name2LineEdit, 1, 1, 1, 4,
-			                       Qt::AlignLeft | Qt::AlignVCenter);
+			grid->addWidget(name2LineEdit, 1, 1, 1, 4,
+                            Qt::AlignLeft | Qt::AlignVCenter);
+			setTip(label, name2LineEdit,
+			       tr("Channel that reads and sets the cursor position, in "
+			          "frames. Clicking the waveform moves the cursor."));
 
-			groupLayout->addWidget(descriptionLabel, 2, 0,
-			                       Qt::AlignRight | Qt::AlignVCenter);
-			groupLayout->addWidget(descriptionLineEdit, 2, 1, 1, 4,
-			                       Qt::AlignVCenter);
-			groupLayout->addWidget(enabledCheckBox, 3, 1, 1, 4,
-			                       Qt::AlignLeft | Qt::AlignVCenter);
+            label = new QLabel(tr("Selection Changed Instr"), widgetGroup);
+            label->setToolTip(tr("Instrument called whenever the selection changes. "
+	                             "It receives p4 = table number, p5 = selection start "
+	                             "and p6 = selection end, both in seconds (0/0 when the "
+	                             "selection is cleared)."));
+
+            grid->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+
+            auto *selectionRow = new QWidget(widgetGroup);
+            auto *selectionLayout = new QHBoxLayout(selectionRow);
+            selectionLayout->setContentsMargins(0, 0, 0, 0);
+            selectionLayout->setSpacing(6);
+
+            selectionChangedInstrLineEdit = new QLineEdit(selectionRow);
+            selectionChangedInstrLineEdit->setText(property("CSQT_selectionchangedinstr").toString());
+            selectionChangedInstrLineEdit->setFixedWidth(160);
+            selectionChangedInstrLineEdit->setToolTip(label->toolTip());
+            selectionChangedInstrLineEdit->setProperty("baseTip", label->toolTip());
+            if (auto *layout = qobject_cast<WidgetLayout *>(parent())) {
+                auto *completer = new QCompleter(
+                            layout->instrumentIdentifiers(),
+                            selectionChangedInstrLineEdit);
+                completer->setCaseSensitivity(Qt::CaseInsensitive);
+                completer->setFilterMode(Qt::MatchContains);
+                selectionChangedInstrLineEdit->setCompleter(completer);
+            }
+            connect(selectionChangedInstrLineEdit, &QLineEdit::textChanged,
+                    this, [this] { updateSelectionInstrumentValidity(); });
+            selectionLayout->addWidget(selectionChangedInstrLineEdit);
+            updateSelectionInstrumentValidity();
+
+            selectionChangedDurComboBox = new QComboBox(selectionRow);
+            selectionChangedDurComboBox->addItem(tr("-1 (infinite)"), -1.0);
+            selectionChangedDurComboBox->addItem(tr("0 (init only)"), 0.0);
+            selectionChangedDurComboBox->addItem(tr("1 cycle"), selectionDurationCycle);
+            const double currentDuration =
+                        property("CSQT_selectionchangeddur").toDouble();
+            int durationIndex =
+                        selectionChangedDurComboBox->findData(currentDuration);
+            if (durationIndex < 0) {
+                // Keep a duration set from Csound or an older document.
+                selectionChangedDurComboBox->addItem(
+                            tr("%1 s").arg(currentDuration), currentDuration);
+                durationIndex = selectionChangedDurComboBox->count() - 1;
+            }
+            selectionChangedDurComboBox->setCurrentIndex(durationIndex);
+            selectionChangedDurComboBox->setToolTip(
+                        tr("Duration of the selection change event.\n"
+                           "-1 = indefinite, 0 = one init pass,\n"
+                           "1 cycle = ksmps / sr."));
+            selectionLayout->addWidget(selectionChangedDurComboBox);
+            selectionLayout->addStretch(1);
+
+            grid->addWidget(selectionRow, 2, 1, 1, 4,
+                            Qt::AlignLeft | Qt::AlignVCenter);
+
+			grid->addWidget(descriptionLabel, 3, 0,
+			                Qt::AlignRight | Qt::AlignVCenter);
+			grid->addWidget(descriptionLineEdit, 3, 1, 1, 4,
+			                Qt::AlignVCenter);
+			grid->addWidget(enabledCheckBox, 4, 1, 1, 4,
+			                Qt::AlignLeft | Qt::AlignVCenter);
 		}
 	}
 
@@ -1425,6 +1651,8 @@ void QuteWaveform::createPropertiesDialog()
 	tableSpinBox->setRange(0, 1000000);
 	tableSpinBox->setValue(int(m_value));
 	layout->addWidget(tableSpinBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, tableSpinBox,
+	       tr("Number of the function table to display."));
 
 	label = new QLabel("Channels", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
@@ -1437,22 +1665,23 @@ void QuteWaveform::createPropertiesDialog()
 								   "the count with ftchnls()."));
 	channelsSpinBox->setValue(qMax(0, property("CSQT_channels").toInt()));
 	layout->addWidget(channelsSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, channelsSpinBox, channelsSpinBox->toolTip());
 	++row;
 
-	label = new QLabel("Selection Changed Instrument", dialog);
-	label->setToolTip(tr("Instrument called whenever the selection changes. "
-	                     "It receives p4 = table number, p5 = selection start "
-	                     "and p6 = selection end, both in seconds (0/0 when the "
-	                     "selection is cleared)."));
-	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
-	selectionChangedInstrLineEdit = new QLineEdit(dialog);
-	selectionChangedInstrLineEdit->setText(
-				property("CSQT_selectionchangedinstr").toString());
-	selectionChangedInstrLineEdit->setFixedWidth(160);
-	selectionChangedInstrLineEdit->setToolTip(label->toolTip());
-	layout->addWidget(selectionChangedInstrLineEdit, row, 1, 1, 3,
-	                  Qt::AlignLeft | Qt::AlignVCenter);
-	++row;
+	// label = new QLabel("Selection Changed Instr", dialog);
+	// label->setToolTip(tr("Instrument called whenever the selection changes. "
+	//                      "It receives p4 = table number, p5 = selection start "
+	//                      "and p6 = selection end, both in seconds (0/0 when the "
+	//                      "selection is cleared)."));
+	// layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+	// selectionChangedInstrLineEdit = new QLineEdit(dialog);
+	// selectionChangedInstrLineEdit->setText(
+	// 			property("CSQT_selectionchangedinstr").toString());
+	// selectionChangedInstrLineEdit->setFixedWidth(160);
+	// selectionChangedInstrLineEdit->setToolTip(label->toolTip());
+	// layout->addWidget(selectionChangedInstrLineEdit, row, 1, 1, 3,
+	//                   Qt::AlignLeft | Qt::AlignVCenter);
+	// ++row;
 
 	// Colours in two columns: the waveform and its background on the first
 	// row, the cursor and the selection on the second.
@@ -1461,12 +1690,14 @@ void QuteWaveform::createPropertiesDialog()
 	colorButton = new SelectColorButton(dialog);
 	colorButton->setColor(property("CSQT_color").value<QColor>());
 	layout->addWidget(colorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, colorButton, tr("Colour of the waveform trace."));
 
 	label = new QLabel("Background", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 	bgColorButton = new SelectColorButton(dialog);
 	bgColorButton->setColor(property("CSQT_bgcolor").value<QColor>());
 	layout->addWidget(bgColorButton, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, bgColorButton, tr("Background colour of the waveform."));
 	++row;
 
 	label = new QLabel("Cursor", dialog);
@@ -1474,6 +1705,7 @@ void QuteWaveform::createPropertiesDialog()
 	cursorColorButton = new SelectColorButton(dialog);
 	cursorColorButton->setColor(property("CSQT_cursorcolor").value<QColor>());
 	layout->addWidget(cursorColorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, cursorColorButton, tr("Colour of the cursor line."));
 
 	label = new QLabel("Selection", dialog);
 	label->setToolTip(tr("Fill colour of a Shift+drag selection. Its alpha is "
@@ -1484,31 +1716,38 @@ void QuteWaveform::createPropertiesDialog()
 	selectionColorButton->setAlphaEnabled(true);
 	selectionColorButton->setColor(waveformColorFromProperty(
 	                                   property("CSQT_selectioncolor")));
-	selectionColorButton->setToolTip(label->toolTip());
 	layout->addWidget(selectionColorButton, row, 3,
 	                  Qt::AlignLeft | Qt::AlignVCenter);
+	setTip(label, selectionColorButton, label->toolTip());
 	++row;
 
 	showGridCheckBox = new QCheckBox("Show grid", dialog);
 	showGridCheckBox->setChecked(property("CSQT_showGrid").toBool());
+	showGridCheckBox->setToolTip(tr("Draw horizontal and vertical grid lines."));
 	layout->addWidget(showGridCheckBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
 
 	showAxesCheckBox = new QCheckBox("Show axes", dialog);
 	showAxesCheckBox->setChecked(property("CSQT_showAxes").toBool());
+	showAxesCheckBox->setToolTip(
+	            tr("Show the time and amplitude axes and labels."));
 	layout->addWidget(showAxesCheckBox, row, 2, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
-	autoRangeCheckBox = new QCheckBox("Auto amplitude range", dialog);
+	autoRangeCheckBox = new QCheckBox("Autoscale", dialog);
 	autoRangeCheckBox->setChecked(property("CSQT_autoRange").toBool());
+	autoRangeCheckBox->setToolTip(
+	            tr("Adjust the amplitude range to the visible samples."));
 	layout->addWidget(autoRangeCheckBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
 
 	rangeSpinBox = new QDoubleSpinBox(dialog);
 	rangeSpinBox->unsetLocale();
-	rangeSpinBox->setRange(0.000001, 1000000.0);
-	rangeSpinBox->setDecimals(6);
+	rangeSpinBox->setRange(0.00001, 100.0);
+	rangeSpinBox->setDecimals(5);
 	rangeSpinBox->setValue(property("CSQT_range").toDouble() > 0.0
 						   ? property("CSQT_range").toDouble() : 1.0);
 	rangeSpinBox->setEnabled(!autoRangeCheckBox->isChecked());
+	rangeSpinBox->setToolTip(
+	            tr("Fixed amplitude range, used when Autoscale is off."));
 	layout->addWidget(rangeSpinBox, row, 2, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 	connect(autoRangeCheckBox, &QCheckBox::toggled, rangeSpinBox, [this](bool on) {
@@ -1526,6 +1765,8 @@ void QuteWaveform::applyProperties()
 	setProperty("CSQT_selectioncolor", selectionColorButton->getColor());
 	setProperty("CSQT_selectionchangedinstr",
 	            selectionChangedInstrLineEdit->text().trimmed());
+	setProperty("CSQT_selectionchangeddur",
+	            selectionChangedDurComboBox->currentData().toDouble());
 	setProperty("CSQT_bgcolor", bgColorButton->getColor());
 	setProperty("CSQT_showGrid", showGridCheckBox->isChecked());
 	setProperty("CSQT_showAxes", showAxesCheckBox->isChecked());

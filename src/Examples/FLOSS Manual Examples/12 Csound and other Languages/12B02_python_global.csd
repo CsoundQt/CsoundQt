@@ -3,6 +3,7 @@
 -ndm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 pyinit
 

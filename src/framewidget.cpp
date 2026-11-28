@@ -276,6 +276,38 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
     painter.restore();
 }
 
+void FrameWidget::paintShortcutOverlay(QPainter &painter)
+{
+	if (m_widget == nullptr)
+		return;
+	const QString shortcut = m_widget->property("CSQT_keyboardShortcut").toString();
+	if (shortcut.isEmpty())
+		return;
+
+	QFont font = painter.font();
+	font.setPointSizeF(7.0);
+	font.setBold(true);
+	const QFontMetrics metrics(font);
+	const QString text = metrics.elidedText(shortcut, Qt::ElideRight,
+	                                       qMax(0, width() - 4));
+	if (text.isEmpty())
+		return;
+	const int lineHeight = qMax(1, metrics.height());
+	const int boxWidth = qMin(width(), metrics.horizontalAdvance(text) + 4);
+	const QRect box(0, qMax(0, height() - lineHeight - 2), boxWidth,
+	                lineHeight + 2);
+
+	painter.save();
+	painter.setPen(Qt::NoPen);
+	painter.setBrush(QColor(0, 0, 0, 175));
+	painter.drawRect(box);
+	painter.setFont(font);
+	painter.setPen(QColor(255, 255, 255, 240));
+	painter.drawText(box.adjusted(2, 0, -2, 0),
+	                 Qt::AlignLeft | Qt::AlignVCenter, text);
+	painter.restore();
+}
+
 void FrameWidget::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -308,8 +340,10 @@ void FrameWidget::paintEvent(QPaintEvent *event)
                          frameColor);
     }
 
-    if (m_showNameOverlay)
+    if (m_showNameOverlay) {
         paintNameOverlay(painter);
+        paintShortcutOverlay(painter);
+    }
 
     if (m_selected) {
         const int size = resizeHandleSize(this);

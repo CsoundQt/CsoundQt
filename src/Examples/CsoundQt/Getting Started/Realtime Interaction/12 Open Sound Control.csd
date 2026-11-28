@@ -19,6 +19,7 @@ Macros are used, to define the send and receive ports, so you can change them at
 <CsOptions>
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 64
 
 #define IPADDRESS # "localhost" #

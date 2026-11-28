@@ -57,9 +57,9 @@
       <property name="geometry">
        <rect>
         <x>0</x>
-        <y>0</y>
+        <y>-101</y>
         <width>720</width>
-        <height>651</height>
+        <height>739</height>
        </rect>
       </property>
       <layout class="QGridLayout" name="gridLayout_18">
@@ -90,7 +90,7 @@
           <string/>
          </property>
          <property name="currentIndex">
-          <number>7</number>
+          <number>5</number>
          </property>
          <widget class="QWidget" name="tab_audio">
           <attribute name="title">
@@ -1000,16 +1000,6 @@
                 </property>
                </widget>
               </item>
-              <item row="4" column="0" colspan="3">
-               <widget class="QCheckBox" name="fallbackDbfsCheckBox">
-                <property name="toolTip">
-                 <string>&lt;div style='max-width:400px;'&gt;Pass --0dbfs=1 to Csound when the csd does not set 0dbfs itself (neither as an orchestra header assignment nor as --0dbfs in the CsOptions tag). This is equivalent to having --0dbfs=1 in a .csound7rc file. Uncheck to let Csound's own default take over&lt;/div&gt;</string>
-                </property>
-                <property name="text">
-                 <string>Fallback 0dBFS = 1.0</string>
-                </property>
-               </widget>
-              </item>
               <item row="2" column="0">
                <widget class="QCheckBox" name="BufferSizeCheckBox">
                 <property name="toolTip">
@@ -1514,11 +1504,11 @@
                <property name="layoutDirection">
                 <enum>Qt::LayoutDirection::LeftToRight</enum>
                </property>
-               <property name="checked">
-                <bool>true</bool>
-               </property>
                <property name="text">
                 <string>Allow simultaneous play</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
                </property>
               </widget>
              </item>
@@ -2740,13 +2730,39 @@
            </item>
            <item row="0" column="0">
             <widget class="QGroupBox" name="groupBox_7">
+             <property name="enabled">
+              <bool>true</bool>
+             </property>
              <property name="title">
               <string>Widgets</string>
              </property>
              <layout class="QGridLayout" name="gridLayout_7">
+              <item row="3" column="0">
+               <spacer name="horizontalSpacer_2">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Vertical</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
               <item row="0" column="0">
                <layout class="QGridLayout" name="gridLayout_16">
-                <item row="12" column="1">
+                <item row="9" column="0" colspan="2">
+                 <widget class="QCheckBox" name="flatStyleNewWidgetsCheckBox">
+                  <property name="toolTip">
+                   <string>Create new buttons, sliders, checkboxes and knobs with the flat style enabled</string>
+                  </property>
+                  <property name="text">
+                   <string>Use flat style for new widgets</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="14" column="1">
                  <widget class="QPushButton" name="frameColorSelectedButton">
                   <property name="maximumSize">
                    <size>
@@ -2762,7 +2778,50 @@
                   </property>
                  </widget>
                 </item>
-                <item row="11" column="1" colspan="2">
+                <item row="15" column="0">
+                 <widget class="QLabel" name="defaultFontLabel">
+                  <property name="text">
+                   <string>Default Font</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="18" column="1">
+                 <widget class="QSpinBox" name="graphUpdateRateSpinBox">
+                  <property name="minimumSize">
+                   <size>
+                    <width>60</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>Update rate for graphs and scopes</string>
+                  </property>
+                  <property name="minimum">
+                   <number>8</number>
+                  </property>
+                  <property name="maximum">
+                   <number>60</number>
+                  </property>
+                  <property name="value">
+                   <number>30</number>
+                  </property>
+                 </widget>
+                </item>
+                <item row="18" column="0">
+                 <widget class="QLabel" name="label_13">
+                  <property name="text">
+                   <string>Update Rate</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="14" column="0">
+                 <widget class="QLabel" name="label_frameColorSelected">
+                  <property name="text">
+                   <string>Frame colour</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="13" column="1" colspan="2">
                  <widget class="QComboBox" name="channelReferenceHighlightModeComboBox">
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2810,38 +2869,7 @@
                   </item>
                  </widget>
                 </item>
-                <item row="3" column="0">
-                 <widget class="QCheckBox" name="midiCcToCurrentPageOnlyCheckBox">
-                  <property name="text">
-                   <string>MIDI CC to current page only</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="9" column="0" colspan="2">
-                 <widget class="QCheckBox" name="flatStyleNewWidgetsCheckBox">
-                  <property name="toolTip">
-                   <string>Create new buttons, sliders, checkboxes and knobs with the flat style enabled</string>
-                  </property>
-                  <property name="text">
-                   <string>Use flat style for new widgets</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="13" column="1" colspan="2">
-                 <widget class="QComboBox" name="defaultFontComboBox">
-                  <property name="toolTip">
-                   <string>Font family used when creating new widgets that have a font.</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="11" column="0">
-                 <widget class="QLabel" name="channelReferenceHighlightLabel">
-                  <property name="text">
-                   <string>Highlight channel in editor</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="10" column="1" colspan="2">
+                <item row="12" column="1" colspan="2">
                  <widget class="QComboBox" name="channelHighlightModeComboBox">
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
@@ -2883,6 +2911,22 @@
                   </item>
                  </widget>
                 </item>
+                <item row="14" column="2">
+                 <widget class="QPushButton" name="frameColorUnselectedButton">
+                  <property name="maximumSize">
+                   <size>
+                    <width>100</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>Border colour of widgets while editing, when not selected. Includes opacity.</string>
+                  </property>
+                  <property name="text">
+                   <string>Unselected</string>
+                  </property>
+                 </widget>
+                </item>
                 <item row="6" column="0" colspan="2">
                  <widget class="QCheckBox" name="editModeWhilePlayingCheckBox">
                   <property name="toolTip">
@@ -2890,6 +2934,35 @@
                   </property>
                   <property name="text">
                    <string>Enable Edit Mode while playing</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="12" column="0">
+                 <widget class="QLabel" name="channelHighlightLabel">
+                  <property name="minimumSize">
+                   <size>
+                    <width>0</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>300</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>Mark matching widgets</string>
+                  </property>
+                  <property name="margin">
+                   <number>0</number>
+                  </property>
+                 </widget>
+                </item>
+                <item row="13" column="0">
+                 <widget class="QLabel" name="channelReferenceHighlightLabel">
+                  <property name="text">
+                   <string>Mark channel usages</string>
                   </property>
                  </widget>
                 </item>
@@ -2906,28 +2979,6 @@
                   </property>
                  </spacer>
                 </item>
-                <item row="10" column="0">
-                 <widget class="QLabel" name="channelHighlightLabel">
-                  <property name="minimumSize">
-                   <size>
-                    <width>0</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>300</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="text">
-                   <string>Highlight widgets for channel</string>
-                  </property>
-                  <property name="margin">
-                   <number>0</number>
-                  </property>
-                 </widget>
-                </item>
                 <item row="7" column="0" colspan="2">
                  <widget class="QCheckBox" name="openPropertiesCheckBox">
                   <property name="toolTip">
@@ -2935,37 +2986,6 @@
                   </property>
                   <property name="text">
                    <string>Open Properties when creating widget</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="13" column="0">
-                 <widget class="QLabel" name="defaultFontLabel">
-                  <property name="text">
-                   <string>Default Font</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="8" column="0" colspan="2">
-                 <widget class="QCheckBox" name="showTooltipsCheckBox">
-                  <property name="text">
-                   <string>Show Tooltips for widgets</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="12" column="0">
-                 <widget class="QLabel" name="label_frameColorSelected">
-                  <property name="text">
-                   <string>Frame colour</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="4" column="0">
-                 <widget class="QCheckBox" name="showWidgetsOnRunCheckBox">
-                  <property name="toolTip">
-                   <string>Make the widget panel visible when a csd is played</string>
-                  </property>
-                  <property name="text">
-                   <string>Show Widgets on Play</string>
                   </property>
                  </widget>
                 </item>
@@ -2979,33 +2999,31 @@
                   </property>
                  </widget>
                 </item>
-                <item row="12" column="2">
-                 <widget class="QPushButton" name="frameColorUnselectedButton">
-                  <property name="maximumSize">
-                   <size>
-                    <width>100</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Border colour of widgets while editing, when not selected. Includes opacity.</string>
-                  </property>
+                <item row="8" column="0" colspan="2">
+                 <widget class="QCheckBox" name="showTooltipsCheckBox">
                   <property name="text">
-                   <string>Unselected</string>
+                   <string>Show Tooltips for widgets</string>
                   </property>
                  </widget>
                 </item>
-                <item row="5" column="0">
-                 <widget class="QCheckBox" name="showWidgetToolbarCheckBox">
+                <item row="18" column="2" colspan="2">
+                 <widget class="QCheckBox" name="antialiasScopesCheckBox">
                   <property name="toolTip">
-                   <string>Show the widget-type toolbar at the right edge of the widget panel while editing</string>
+                   <string>Enable antialiased drawing for scopes by default. Individual scopes can override this in their properties.</string>
                   </property>
                   <property name="text">
-                   <string>Show Widget Toolbar</string>
+                   <string>Antialias scopes</string>
                   </property>
                  </widget>
                 </item>
-                <item row="14" column="0" colspan="2">
+                <item row="15" column="1" colspan="2">
+                 <widget class="QComboBox" name="defaultFontComboBox">
+                  <property name="toolTip">
+                   <string>Font family used when creating new widgets that have a font.</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="11" column="0" colspan="2">
                  <widget class="QCheckBox" name="showWidgetNameOverlayCheckBox">
                   <property name="toolTip">
                    <string>Show each widget's name and channel on top of the widget while editing the panel.</string>
@@ -3015,7 +3033,14 @@
                   </property>
                  </widget>
                 </item>
-                <item row="15" column="0" colspan="2">
+                <item row="3" column="0" colspan="2">
+                 <widget class="QCheckBox" name="midiCcToCurrentPageOnlyCheckBox">
+                  <property name="text">
+                   <string>MIDI CC to current page only</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="10" column="0" colspan="2">
                  <widget class="QCheckBox" name="invertVerticalScrollCheckBox">
                   <property name="toolTip">
                    <string>Vertical wheel direction in the Spectrogram, Spectrograph and table plots. Checked: scrolling up pans the view up. Unchecked: scrolling up pans the view down, like dragging the canvas.</string>
@@ -3028,77 +3053,224 @@
                   </property>
                  </widget>
                 </item>
+                <item row="4" column="0" colspan="2">
+                 <widget class="QCheckBox" name="showWidgetsOnRunCheckBox">
+                  <property name="toolTip">
+                   <string>Make the widget panel visible when a csd is played</string>
+                  </property>
+                  <property name="text">
+                   <string>Show Widgets on Play</string>
+                  </property>
+                 </widget>
+                </item>
                </layout>
               </item>
-              <item row="4" column="0">
-               <widget class="QGroupBox" name="horizontalGroupBox">
-                <property name="title">
-                 <string>Graphs / Scopes</string>
-                </property>
-                <layout class="QHBoxLayout" name="updaterate">
-                 <item>
-                  <widget class="QLabel" name="label_13">
-                   <property name="text">
-                    <string>Update Rate</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QSpinBox" name="graphUpdateRateSpinBox">
-                   <property name="minimumSize">
-                    <size>
-                     <width>60</width>
-                     <height>0</height>
-                    </size>
-                   </property>
-                   <property name="toolTip">
-                    <string>Update rate for graphs and scopes</string>
-                   </property>
-                   <property name="minimum">
-                    <number>8</number>
-                   </property>
-                   <property name="maximum">
-                    <number>60</number>
-                   </property>
-                   <property name="value">
-                    <number>30</number>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <widget class="QCheckBox" name="antialiasScopesCheckBox">
-                   <property name="toolTip">
-                    <string>Enable antialiased drawing for scopes by default. Individual scopes can override this in their properties.</string>
-                   </property>
-                   <property name="text">
-                    <string>Antialias scopes</string>
-                   </property>
-                  </widget>
-                 </item>
-                 <item>
-                  <spacer name="horizontalSpacer_9">
-                   <property name="orientation">
-                    <enum>Qt::Orientation::Horizontal</enum>
-                   </property>
-                   <property name="sizeHint" stdset="0">
-                    <size>
-                     <width>20</width>
-                     <height>20</height>
-                    </size>
-                   </property>
-                  </spacer>
-                 </item>
-                </layout>
-               </widget>
-              </item>
-              <item row="3" column="0">
-               <spacer name="horizontalSpacer_2">
+             </layout>
+            </widget>
+           </item>
+           <item row="2" column="0">
+            <widget class="QGroupBox" name="focusIndicatorGroupBox">
+             <property name="title">
+              <string>Focus Indicator</string>
+             </property>
+             <layout class="QGridLayout" name="gridLayout_23">
+              <item row="6" column="6">
+               <spacer name="horizontalSpacer_17">
                 <property name="orientation">
-                 <enum>Qt::Orientation::Vertical</enum>
+                 <enum>Qt::Orientation::Horizontal</enum>
                 </property>
                 <property name="sizeHint" stdset="0">
                  <size>
                   <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="6" column="0">
+               <widget class="QLabel" name="focusOffsetLabel">
+                <property name="toolTip">
+                 <string>Distance in pixels from the widget's rectangle to the brackets.</string>
+                </property>
+                <property name="text">
+                 <string>Offset</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item row="6" column="1">
+               <widget class="QSpinBox" name="focusOffsetSpinBox">
+                <property name="toolTip">
+                 <string>Distance in pixels from the widget's rectangle to the brackets.</string>
+                </property>
+                <property name="suffix">
+                 <string> px</string>
+                </property>
+                <property name="minimum">
+                 <number>0</number>
+                </property>
+                <property name="maximum">
+                 <number>20</number>
+                </property>
+                <property name="value">
+                 <number>0</number>
+                </property>
+               </widget>
+              </item>
+              <item row="4" column="1">
+               <widget class="QSpinBox" name="focusSizeSpinBox">
+                <property name="toolTip">
+                 <string>Length of each corner bracket arm, in pixels.</string>
+                </property>
+                <property name="suffix">
+                 <string> px</string>
+                </property>
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <number>40</number>
+                </property>
+                <property name="value">
+                 <number>8</number>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="0" colspan="2">
+               <widget class="QCheckBox" name="focusUseForegroundCheckBox">
+                <property name="toolTip">
+                 <string>Use the focused widget's foreground colour. Uncheck to pick a fixed colour.</string>
+                </property>
+                <property name="text">
+                 <string>Use foreground colour</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="4" column="0">
+               <widget class="QLabel" name="focusSizeLabel">
+                <property name="toolTip">
+                 <string>Length of each corner bracket arm, in pixels.</string>
+                </property>
+                <property name="text">
+                 <string>Size</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="0" colspan="2">
+               <widget class="QCheckBox" name="focusEnabledCheckBox">
+                <property name="toolTip">
+                 <string>Draw corner brackets on the focused widget during performance.</string>
+                </property>
+                <property name="text">
+                 <string>Enable focus indicator</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item row="4" column="4">
+               <widget class="QSpinBox" name="focusLineWidthSpinBox">
+                <property name="toolTip">
+                 <string>Width of the bracket lines in pixels.</string>
+                </property>
+                <property name="suffix">
+                 <string> px</string>
+                </property>
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <number>20</number>
+                </property>
+                <property name="value">
+                 <number>1</number>
+                </property>
+               </widget>
+              </item>
+              <item row="4" column="3">
+               <widget class="QLabel" name="focusLineWidthLabel">
+                <property name="toolTip">
+                 <string>Width of the bracket lines in pixels.</string>
+                </property>
+                <property name="text">
+                 <string>Line width</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item row="1" column="4">
+               <widget class="QPushButton" name="focusColorButton">
+                <property name="maximumSize">
+                 <size>
+                  <width>100</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="toolTip">
+                 <string>Colour of the focus brackets when &quot;Use foreground colour&quot; is off.</string>
+                </property>
+                <property name="text">
+                 <string>Colour</string>
+                </property>
+               </widget>
+              </item>
+              <item row="6" column="3">
+               <widget class="QLabel" name="focusOpacityLabel">
+                <property name="toolTip">
+                 <string>Opacity of the focus brackets, from 0 (invisible) to 1.</string>
+                </property>
+                <property name="text">
+                 <string>Opacity</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item row="6" column="4">
+               <widget class="QDoubleSpinBox" name="focusOpacitySpinBox">
+                <property name="toolTip">
+                 <string>Opacity of the focus brackets, from 0 (invisible) to 1.</string>
+                </property>
+                <property name="decimals">
+                 <number>2</number>
+                </property>
+                <property name="minimum">
+                 <double>0.000000000000000</double>
+                </property>
+                <property name="maximum">
+                 <double>1.000000000000000</double>
+                </property>
+                <property name="singleStep">
+                 <double>0.100000000000000</double>
+                </property>
+                <property name="value">
+                 <double>1.000000000000000</double>
+                </property>
+               </widget>
+              </item>
+              <item row="4" column="2">
+               <spacer name="horizontalSpacer_9">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Policy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>10</width>
                   <height>20</height>
                  </size>
                 </property>

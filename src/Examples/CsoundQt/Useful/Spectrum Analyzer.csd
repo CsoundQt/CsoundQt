@@ -1,11 +1,7 @@
 <CsoundSynthesizer>
 <CsInstruments>
 
-ksmps = 64
-0dbfs  = 1
 A4 = 442
-
-chn_k "peak", 1  ; Channel to get peak information from graph
 
 gi_fftSizes[] = [2048, 4096, 8192, 16384]
 gk_fftSize    = init(4096)
@@ -118,6 +114,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
 
 </CsScore>
 </CsoundSynthesizer>
+
 
 
 
@@ -477,6 +474,8 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#f57c00</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#000000</borderColor>
   <showvalue>true</showvalue>
@@ -533,6 +532,8 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#f57c00</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>

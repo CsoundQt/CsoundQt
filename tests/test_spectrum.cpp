@@ -165,8 +165,8 @@ void TestSpectrum::formatsFrequencies()
     QCOMPARE(Spectrum::formatFrequency(500.0), u"500 Hz"_s);
     QCOMPARE(Spectrum::formatFrequency(12.5), u"12.5 Hz"_s);
     QCOMPARE(Spectrum::formatFrequency(0.5), u"0.5 Hz"_s);
-    QCOMPARE(Spectrum::formatFrequency(1000.0), u"1k"_s);
-    QCOMPARE(Spectrum::formatFrequency(1500.0), u"1.5k"_s);
+    QCOMPARE(Spectrum::formatFrequency(1000.0), u"1000 Hz"_s);
+    QCOMPARE(Spectrum::formatFrequency(1500.0), u"1500 Hz"_s);
     QCOMPARE(Spectrum::formatFrequency(10000.0), u"10k"_s);
     QCOMPARE(Spectrum::formatFrequency(12345.0), u"12.3k"_s);
 }

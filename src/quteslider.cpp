@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -460,6 +461,13 @@ double QuteSliderControl::currentPosition() const
 void QuteSliderControl::setPosition(double position)
 {
 	position = std::clamp(position, 0.0, 1.0);
+	// A slider with a step is a switch with discrete rest states: the pointer
+	// may move freely, but the written (and therefore displayed) position
+	// only changes when the next step is reached.
+	if (m_step > 0.0) {
+		const double snapped = snappedValue(mapping().toValue(position));
+		position = mapping().toPosition(snapped);
+	}
 	const double span = maximum() - minimum();
 	if (span <= 0.0) {
 		return;
@@ -593,12 +601,33 @@ void QuteSliderControl::paintEvent(QPaintEvent *event)
 			} else {
 				const double axisLength = isVertical() ? ruler.scale.height()
 				                                       : ruler.scale.width();
-				const double step = majorTickStep(axisLength);
-				const int subdivisions = minorSubdivisions(axisLength, step);
-				WidgetRuler::draw(
-						painter, ruler, m_rulerMode, m_rulerColor, mapping(),
-						[this, step](double value) { return formatValue(value, step); },
-						QVector<double>(), {}, {}, step, subdivisions);
+				if (m_step > 0.0) {
+					// Only place ticks on values the slider can actually take.
+					// Steps are anchored at the minimum, so use a multiple of
+					// the user step for the major interval.
+					const double niceStep = majorTickStep(axisLength);
+					const int multiple = qMax(1, qRound(niceStep / m_step));
+					const double step = multiple * m_step;
+					QVector<double> ticks;
+					const double epsilon = step * 1e-9;
+					for (int i = 0; i < 5000; ++i) {
+						const double value = m_minimum + i * step;
+						if (value > m_maximum + epsilon)
+							break;
+						ticks << value;
+					}
+					WidgetRuler::draw(
+							painter, ruler, m_rulerMode, m_rulerColor, mapping(),
+							[this, step](double value) { return formatValue(value, step); },
+							ticks, {}, {}, 0.0, 0);
+				} else {
+					const double step = majorTickStep(axisLength);
+					const int subdivisions = minorSubdivisions(axisLength, step);
+					WidgetRuler::draw(
+							painter, ruler, m_rulerMode, m_rulerColor, mapping(),
+							[this, step](double value) { return formatValue(value, step); },
+							QVector<double>(), {}, {}, step, subdivisions);
+				}
 			}
 		}
 	}
@@ -705,6 +734,31 @@ void QuteSliderControl::mouseDoubleClickEvent(QMouseEvent *event)
 	event->accept();
 }
 
+void QuteSliderControl::keyPressEvent(QKeyEvent *event)
+{
+	const bool vertical = orientation() == Qt::Vertical;
+	const bool up = event->key() == Qt::Key_Up;
+	const bool down = event->key() == Qt::Key_Down;
+	const bool left = event->key() == Qt::Key_Left;
+	const bool right = event->key() == Qt::Key_Right;
+	const bool arrow = up || down || left || right;
+	const bool relevant = vertical ? (up || down) : (left || right);
+	if (arrow && !relevant) {
+		// Only the axis the slider moves on responds to arrow keys.
+		event->ignore();
+		return;
+	}
+	if (m_step > 0.0 && relevant) {
+		// One arrow press moves exactly one step, not one pixel.
+		const double current = snappedValue(mapping().toValue(currentPosition()));
+		const double target = snappedValue(current + ((up || right) ? m_step : -m_step));
+		setPosition(mapping().toPosition(target));
+		event->accept();
+		return;
+	}
+	QSlider::keyPressEvent(event);
+}
+
 // ---------------------------------------------------------------------------
 //  QuteSlider
 // ---------------------------------------------------------------------------
@@ -715,7 +769,8 @@ QuteSlider::QuteSlider(QWidget *parent) : QuteWidget(parent)
 
 	m_widget->setContextMenuPolicy(Qt::NoContextMenu);
 	m_widget->setMouseTracking(true); // Necessary to pass mouse tracking to widget panel for _MouseX channels
-	canFocus(false);
+	// Arrow-key shortcuts work while the slider itself has focus.
+	m_widget->setFocusPolicy(Qt::StrongFocus);
 	if (width() > height())    {
 		control()->setOrientation(Qt::Horizontal);
 	} else {
@@ -734,6 +789,7 @@ QuteSlider::QuteSlider(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_randomizable", false);
 	setProperty("CSQT_randomizableGroup", 0);
 	setProperty("CSQT_exponent", 1.0);
+	setProperty("CSQT_step", 0.0);
 
 	// Flat style. Disabled by default, so existing sliders keep the native
 	// look. The defaults are the same ones used for newly created sliders and
@@ -768,7 +824,7 @@ void QuteSlider::setMidiValue(int value)
 	// that position to the real value.
 	double newval = w->mapping().toValue(value / 127.0);
 	setValue(newval);
-	QPair<QString, double> channelValue(m_channel, newval);
+	QPair<QString, double> channelValue(m_channel, w->snappedValue(newval));
 	emit newValue(channelValue);
 }
 
@@ -778,7 +834,7 @@ void QuteSlider::refreshWidget()
 	widgetLock.lockForRead();
 #endif
 	auto w = control();
-	const double position = w->mapping().toPosition(m_value);
+	const double position = w->mapping().toPosition(w->snappedValue(m_value));
 	const int val = qRound(position * w->maximum());
 	m_valueChanged = false;
 #ifdef  USE_WIDGET_MUTEX
@@ -811,6 +867,11 @@ bool QuteSlider::applyProperty(const QString &name)
 	}
 	if (name == "CSQT_exponent") {
 		w->setExponent(property("CSQT_exponent").toDouble());
+		m_valueChanged = true;
+		return true;
+	}
+	if (name == "CSQT_step") {
+		w->setStep(property("CSQT_step").toDouble());
 		m_valueChanged = true;
 		return true;
 	}
@@ -910,6 +971,7 @@ void QuteSlider::applyInternalProperties()
 	auto w = control();
 	w->setDisplayRange(m_min, m_max);
 	w->setExponent(property("CSQT_exponent").toDouble());
+	w->setStep(property("CSQT_step").toDouble());
 	w->setFlatStyle(property("CSQT_flatStyle").toBool());
 	w->setBackgroundColor(colorFromVariant(property("CSQT_bgcolor")));
 	w->setForegroundColor(colorFromVariant(property("CSQT_foreground")));
@@ -1003,6 +1065,7 @@ QString QuteSlider::getWidgetXmlText()
 	s.writeTextElement("minimum", QString::number(property("CSQT_minimum").toDouble(), 'f', 8));
 	s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble(), 'f', 8));
 	s.writeTextElement("exponent", QString::number(property("CSQT_exponent").toDouble(), 'f', 8));
+	s.writeTextElement("step", QString::number(property("CSQT_step").toDouble(), 'f', 8));
 	s.writeTextElement("value", QString::number(m_value, 'f', 8));
 	s.writeTextElement("mode", property("CSQT_mode").toString());
 
@@ -1067,6 +1130,7 @@ QHash<QString, QString> QuteSlider::propertyDescriptions() const
 		{u"fillMode"_s, u"Slider mode: \"thumb\" or \"fill\""_s},
 		{u"backgroundMode"_s, u"Background click mode: \"nudge\" or \"jump\""_s},
 		{u"exponent"_s, u"Skew of the value curve (1 = linear)"_s},
+		{u"step"_s, u"Round the displayed and transmitted value to this step, anchored at the minimum (0 = no snapping)"_s},
 		{u"rulermode"_s, u"Value ruler: hide, full or compact"_s},
 		{u"rulerscale"_s, u"Ruler scale: linear or db (VU-meter style)"_s},
 		{u"rulercolor"_s, u"Ruler tick and label colour"_s}
@@ -1087,13 +1151,13 @@ void QuteSlider::createPropertiesDialog()
 	minSpinBox = new QDoubleSpinBox(valueGroup);
 	minSpinBox->setDecimals(4);
 	minSpinBox->setRange(-99999.0, 99999.0);
-	minSpinBox->setMaximumWidth(100);
+	minSpinBox->setFixedWidth(100);
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 
 	maxSpinBox = new QDoubleSpinBox(valueGroup);
 	maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-99999.0, 99999.0);
-	maxSpinBox->setMaximumWidth(100);
+	maxSpinBox->setFixedWidth(100);
 	maxSpinBox->setValue(property("CSQT_maximum").toDouble());
 
 	auto *rangeRow = new QHBoxLayout;
@@ -1112,12 +1176,27 @@ void QuteSlider::createPropertiesDialog()
 	exponentSpinBox->setDecimals(3);
 	exponentSpinBox->setRange(0.001, 100.0);
 	exponentSpinBox->setSingleStep(0.1);
+	exponentSpinBox->setFixedWidth(100);
 	exponentSpinBox->setValue(property("CSQT_exponent").toDouble());
 	exponentSpinBox->setToolTip(tr("Skew of the value curve: 1 is linear, "
 	                               "values > 1 give finer control near the "
 	                               "minimum, values < 1 finer control near the "
 	                               "maximum."));
 	valueLayout->addWidget(exponentSpinBox, 1, 1,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+	valueLayout->addWidget(new QLabel(tr("Step"), valueGroup), 2, 0,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+	stepSpinBox = new QDoubleSpinBox(valueGroup);
+	stepSpinBox->setDecimals(5);
+	stepSpinBox->setRange(0.0, 99999.0);
+	stepSpinBox->setSingleStep(0.01);
+	stepSpinBox->setFixedWidth(100);
+	stepSpinBox->setValue(property("CSQT_step").toDouble());
+	stepSpinBox->setToolTip(tr("Round the displayed and transmitted value to "
+	                           "this step, measured from the minimum. "
+	                           "0 = no snapping."));
+	valueLayout->addWidget(stepSpinBox, 2, 1,
 	                       Qt::AlignLeft|Qt::AlignVCenter);
 
 	layout->addWidget(valueGroup, row, 0, 1, -1);
@@ -1150,103 +1229,6 @@ void QuteSlider::createPropertiesDialog()
 	QColor fillColor = colorFromVariant(property("CSQT_fillcolor"));
 	m_fillColorSet = fillColor.isValid();
 
-	label = new QLabel(tr("Background"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	backgroundColorButton = new SelectColorButton(dialog);
-	backgroundColorButton->setColor(backgroundColor);
-	layout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << backgroundColorButton;
-
-	label = new QLabel(tr("Foreground"), dialog);
-	label->setToolTip(tr("Colour of the thumb."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	foregroundColorButton = new SelectColorButton(dialog);
-	foregroundColorButton->setColor(foregroundColor);
-	layout->addWidget(foregroundColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << foregroundColorButton;
-	++row;
-
-	label = new QLabel(tr("Fill"), dialog);
-	label->setToolTip(tr("Colour of the filled part. Defaults to the foreground colour."));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	fillColorButton = new SelectColorButton(dialog);
-	fillColorButton->setColor(m_fillColorSet ? fillColor : foregroundColor);
-	layout->addWidget(fillColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << fillColorButton;
-
-	label = new QLabel(tr("Border"), dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderColorButton = new SelectColorButton(dialog);
-	borderColorButton->setColor(borderColor);
-	layout->addWidget(borderColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << borderColorButton;
-	++row;
-
-	label = new QLabel(tr("Border width"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderWidthSpinBox = new QSpinBox(dialog);
-	borderWidthSpinBox->unsetLocale();
-	borderWidthSpinBox->setRange(0, 64);
-	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
-	borderWidthSpinBox->setFixedWidth(60);
-	layout->addWidget(borderWidthSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << borderWidthSpinBox;
-
-	label = new QLabel(tr("Border radius"), dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderRadiusSpinBox = new QSpinBox(dialog);
-	borderRadiusSpinBox->unsetLocale();
-	borderRadiusSpinBox->setRange(0, 1000);
-	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
-	borderRadiusSpinBox->setFixedWidth(60);
-	layout->addWidget(borderRadiusSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << borderRadiusSpinBox;
-	++row;
-
-	label = new QLabel(tr("Thumb width"), dialog);
-	label->setToolTip(tr("Length of the thumb along the slider track."));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	thumbWidthSpinBox = new QSpinBox(dialog);
-	thumbWidthSpinBox->unsetLocale();
-	thumbWidthSpinBox->setRange(0, 1000); // 0 hides the thumb in fill mode
-	thumbWidthSpinBox->setValue(property("CSQT_thumbWidth").toInt());
-	thumbWidthSpinBox->setFixedWidth(60);
-	layout->addWidget(thumbWidthSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << thumbWidthSpinBox;
-
-	label = new QLabel(tr("Thumb padding"), dialog);
-	label->setToolTip(tr("Gap in pixels between the thumb and the slider edges."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	thumbPaddingSpinBox = new QSpinBox(dialog);
-	thumbPaddingSpinBox->unsetLocale();
-	thumbPaddingSpinBox->setRange(0, 1000);
-	thumbPaddingSpinBox->setValue(property("CSQT_thumbPadding").toInt());
-	thumbPaddingSpinBox->setFixedWidth(60);
-	layout->addWidget(thumbPaddingSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << thumbPaddingSpinBox;
-	++row;
-
-	label = new QLabel(tr("Thumb roundness"), dialog);
-	label->setToolTip(tr("Corner radius of the thumb in pixels."));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	thumbRadiusSpinBox = new QSpinBox(dialog);
-	thumbRadiusSpinBox->unsetLocale();
-	thumbRadiusSpinBox->setRange(0, 1000);
-	thumbRadiusSpinBox->setValue(property("CSQT_thumbRadius").toInt());
-	thumbRadiusSpinBox->setFixedWidth(60);
-	layout->addWidget(thumbRadiusSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << thumbRadiusSpinBox;
-	++row;
-
 	label = new QLabel(tr("Mode"), dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
@@ -1260,19 +1242,7 @@ void QuteSlider::createPropertiesDialog()
 	layout->addWidget(fillModeComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << fillModeComboBox;
 
-	// A zero thumb width is only useful in fill mode, where it hides the thumb.
-	auto updateThumbWidthRange = [this]() {
-		const bool fill = fillModeComboBox->currentData().toString() != "thumb"_L1;
-		thumbWidthSpinBox->setMinimum(fill ? 0 : 1);
-		if (!fill && thumbWidthSpinBox->value() == 0) {
-			thumbWidthSpinBox->setValue(1);
-		}
-	};
-	connect(fillModeComboBox, &QComboBox::currentIndexChanged,
-	        this, updateThumbWidthRange);
-	updateThumbWidthRange();
-
-	label = new QLabel(tr("Background click"), dialog);
+	label = new QLabel(tr("Click"), dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
 	backgroundModeComboBox = new QComboBox(dialog);
@@ -1287,6 +1257,118 @@ void QuteSlider::createPropertiesDialog()
 	m_flatControls << backgroundModeComboBox;
 	++row;
 
+	label = new QLabel(tr("Background"), dialog);
+	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	backgroundColorButton = new SelectColorButton(dialog);
+	backgroundColorButton->setColor(backgroundColor);
+	layout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	m_flatControls << backgroundColorButton;
+
+	label = new QLabel(tr("Fill"), dialog);
+	label->setToolTip(tr("Colour of the filled part. Defaults to the foreground colour."));
+	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	fillColorButton = new SelectColorButton(dialog);
+	fillColorButton->setColor(m_fillColorSet ? fillColor : foregroundColor);
+	layout->addWidget(fillColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	m_flatControls << fillColorButton;
+	++row;
+
+	// Thumb and border share one compact table: Color, Width, Radius, Pad.
+	auto *thumbGrid = new QGridLayout;
+	thumbGrid->setHorizontalSpacing(10);
+	thumbGrid->setVerticalSpacing(6);
+	thumbGrid->setColumnMinimumWidth(0, 74);
+
+	QLabel *thumbColorHeader = new QLabel(tr("Color"), dialog);
+	thumbColorHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	thumbGrid->addWidget(thumbColorHeader, 0, 1, Qt::AlignHCenter);
+	QLabel *thumbWidthHeader = new QLabel(tr("Width"), dialog);
+	thumbWidthHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	thumbWidthHeader->setToolTip(tr("Length along the slider track."));
+	thumbGrid->addWidget(thumbWidthHeader, 0, 2, Qt::AlignHCenter);
+	QLabel *thumbRadiusHeader = new QLabel(tr("Radius"), dialog);
+	thumbRadiusHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	thumbRadiusHeader->setToolTip(tr("Corner radius in pixels."));
+	thumbGrid->addWidget(thumbRadiusHeader, 0, 3, Qt::AlignHCenter);
+	QLabel *padHeader = new QLabel(tr("Pad"), dialog);
+	padHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	padHeader->setToolTip(tr("Gap in pixels between the thumb and the slider edges."));
+	thumbGrid->addWidget(padHeader, 0, 4, Qt::AlignHCenter);
+
+	label = new QLabel(tr("Thumb"), dialog);
+	thumbGrid->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	foregroundColorButton = new SelectColorButton(dialog);
+	foregroundColorButton->setFixedWidth(52);
+	foregroundColorButton->setColor(foregroundColor);
+	foregroundColorButton->setToolTip(tr("Colour of the thumb."));
+	thumbGrid->addWidget(foregroundColorButton, 1, 1, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << foregroundColorButton;
+	thumbWidthSpinBox = new QSpinBox(dialog);
+	thumbWidthSpinBox->unsetLocale();
+	thumbWidthSpinBox->setRange(0, 1000); // 0 hides the thumb in fill mode
+	thumbWidthSpinBox->setValue(property("CSQT_thumbWidth").toInt());
+	thumbWidthSpinBox->setFixedWidth(60);
+	thumbGrid->addWidget(thumbWidthSpinBox, 1, 2, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << thumbWidthSpinBox;
+	thumbRadiusSpinBox = new QSpinBox(dialog);
+	thumbRadiusSpinBox->unsetLocale();
+	thumbRadiusSpinBox->setRange(0, 1000);
+	thumbRadiusSpinBox->setValue(property("CSQT_thumbRadius").toInt());
+	thumbRadiusSpinBox->setFixedWidth(60);
+	thumbGrid->addWidget(thumbRadiusSpinBox, 1, 3, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << thumbRadiusSpinBox;
+	thumbPaddingSpinBox = new QSpinBox(dialog);
+	thumbPaddingSpinBox->unsetLocale();
+	thumbPaddingSpinBox->setRange(0, 1000);
+	thumbPaddingSpinBox->setValue(property("CSQT_thumbPadding").toInt());
+	thumbPaddingSpinBox->setFixedWidth(60);
+	thumbGrid->addWidget(thumbPaddingSpinBox, 1, 4, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << thumbPaddingSpinBox;
+
+	label = new QLabel(tr("Border"), dialog);
+	thumbGrid->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	borderColorLabel = label;
+	borderColorButton = new SelectColorButton(dialog);
+	borderColorButton->setFixedWidth(52);
+	borderColorButton->setColor(borderColor);
+	borderColorButton->setToolTip(tr("Colour of the border. A border is shown only when the width is greater than 0."));
+	thumbGrid->addWidget(borderColorButton, 2, 1, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << borderColorButton;
+	borderWidthSpinBox = new QSpinBox(dialog);
+	borderWidthSpinBox->unsetLocale();
+	borderWidthSpinBox->setRange(0, 64);
+	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
+	borderWidthSpinBox->setFixedWidth(60);
+	thumbGrid->addWidget(borderWidthSpinBox, 2, 2, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << borderWidthSpinBox;
+	borderRadiusSpinBox = new QSpinBox(dialog);
+	borderRadiusSpinBox->unsetLocale();
+	borderRadiusSpinBox->setRange(0, 1000);
+	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
+	borderRadiusSpinBox->setFixedWidth(60);
+	thumbGrid->addWidget(borderRadiusSpinBox, 2, 3, Qt::AlignHCenter|Qt::AlignVCenter);
+	m_flatControls << borderRadiusSpinBox;
+
+	layout->addLayout(thumbGrid, row, 0, 1, -1, Qt::AlignLeft|Qt::AlignTop);
+	++row;
+
+
+	// A zero thumb width is only useful in fill mode, where it hides the thumb.
+	auto updateThumbWidthRange = [this]() {
+		const bool fill = fillModeComboBox->currentData().toString() != "thumb"_L1;
+		thumbWidthSpinBox->setMinimum(fill ? 0 : 1);
+		if (!fill && thumbWidthSpinBox->value() == 0) {
+			thumbWidthSpinBox->setValue(1);
+		}
+	};
+	connect(fillModeComboBox, &QComboBox::currentIndexChanged,
+	        this, updateThumbWidthRange);
+	updateThumbWidthRange();
+
 	label = new QLabel(tr("Ruler"), dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
@@ -1298,21 +1380,13 @@ void QuteSlider::createPropertiesDialog()
 		const int index = rulerComboBox->findData(property("CSQT_rulermode").toString());
 		rulerComboBox->setCurrentIndex(index >= 0 ? index : 0);
 	}
-	layout->addWidget(rulerComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << rulerComboBox;
 
-	label = new QLabel(tr("Ruler colour"), dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
 	rulerColorButton = new SelectColorButton(dialog);
 	rulerColorButton->setColor(colorFromVariant(property("CSQT_rulercolor")));
-	layout->addWidget(rulerColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	rulerColorButton->setToolTip(tr("Colour of the ruler ticks and labels."));
 	m_flatControls << rulerColorButton;
-	++row;
 
-	label = new QLabel(tr("Ruler mode"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
 	rulerScaleComboBox = new QComboBox(dialog);
 	rulerScaleComboBox->addItem(tr("Linear"), u"linear"_s);
 	rulerScaleComboBox->addItem(tr("dB"), u"db"_s);
@@ -1321,8 +1395,16 @@ void QuteSlider::createPropertiesDialog()
 				property("CSQT_rulerscale").toString());
 		rulerScaleComboBox->setCurrentIndex(index >= 0 ? index : 0);
 	}
-	layout->addWidget(rulerScaleComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << rulerScaleComboBox;
+
+	auto *rulerRow = new QHBoxLayout;
+	rulerRow->setContentsMargins(0, 0, 0, 0);
+	rulerRow->setSpacing(16);
+	rulerRow->addWidget(rulerComboBox);
+	rulerRow->addWidget(rulerColorButton);
+	rulerRow->addWidget(rulerScaleComboBox);
+	rulerRow->addStretch();
+	layout->addLayout(rulerRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
 
 	auto refreshFlatControls = [this]() {
@@ -1333,6 +1415,48 @@ void QuteSlider::createPropertiesDialog()
 	};
 	connect(flatStyleCheckBox, &QCheckBox::toggled, this, refreshFlatControls);
 	refreshFlatControls();
+	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+	borderColorLabel->setToolTip(borderTip);
+	borderColorButton->setToolTip(borderTip);
+	auto updateBorderColorState = [this](int width) {
+		const bool flat = flatStyleCheckBox == nullptr
+		        || flatStyleCheckBox->isChecked();
+		const bool enabled = flat && width > 0;
+		borderColorButton->setEnabled(enabled);
+		borderColorLabel->setEnabled(enabled);
+	};
+	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	        this, updateBorderColorState);
+	if (flatStyleCheckBox != nullptr) {
+		connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+		        [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
+	}
+	updateBorderColorState(borderWidthSpinBox->value());
+
+	// Fill colour only applies in Fill mode.
+	auto updateFillColorState = [this]() {
+		const bool flat = flatStyleCheckBox->isChecked();
+		const bool fillMode = fillModeComboBox->currentData().toString() == "fill"_L1;
+		fillColorButton->setEnabled(flat && fillMode);
+	};
+	connect(fillModeComboBox, &QComboBox::currentIndexChanged,
+	        this, updateFillColorState);
+	connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+	        [updateFillColorState](bool) { updateFillColorState(); });
+	updateFillColorState();
+
+	// The ruler colour and scale only matter when the ruler is visible.
+	auto updateRulerControls = [this]() {
+		const bool flat = flatStyleCheckBox->isChecked();
+		const bool visible = rulerComboBox->currentData().toString() != "hide"_L1;
+		rulerColorButton->setEnabled(flat && visible);
+		rulerScaleComboBox->setEnabled(flat && visible);
+	};
+	connect(rulerComboBox, &QComboBox::currentIndexChanged,
+	        this, updateRulerControls);
+	connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+	        [updateRulerControls](bool) { updateRulerControls(); });
+	updateRulerControls();
 
 	// While the fill colour is unset it follows the foreground.
 	connect(foregroundColorButton, &SelectColorButton::clicked, this, [this]() {
@@ -1353,6 +1477,7 @@ void QuteSlider::applyProperties()
 	setProperty("CSQT_maximum", maxSpinBox->value());
 	setProperty("CSQT_minimum", minSpinBox->value());
 	setProperty("CSQT_exponent", exponentSpinBox->value());
+	setProperty("CSQT_step", stepSpinBox->value());
 
 	setProperty("CSQT_flatStyle", flatStyleCheckBox->isChecked());
 
@@ -1416,8 +1541,20 @@ void QuteSlider::sliderChanged(int value)
 	const double normalized = span > 0.0
 			? (value - w->minimum()) / span : 0.0;
 	const double scaledValue = w->mapping().toValue(normalized);
+	// Native sliders and keyboard handling write pixel positions directly.
+	// Put the control back on a rest state before Qt paints, so intermediate
+	// positions are never shown. The exact value remains internal.
+	const double snapped = w->snappedValue(scaledValue);
+	if (snapped != scaledValue) {
+		const int snappedInt = qRound(w->mapping().toPosition(snapped) * w->maximum());
+		if (snappedInt != value) {
+			w->blockSignals(true);
+			w->setValue(snappedInt);
+			w->blockSignals(false);
+		}
+	}
 	setInternalValue(scaledValue);
-	QPair<QString, double> channelValue(m_channel, m_value);
+	QPair<QString, double> channelValue(m_channel, snapped);
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif

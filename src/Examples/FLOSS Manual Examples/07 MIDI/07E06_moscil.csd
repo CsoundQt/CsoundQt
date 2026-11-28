@@ -4,6 +4,7 @@
 -Q999
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ; Example by Iain McCurdy
 
 ksmps = 32 ;no audio so sr and nchnls omitted

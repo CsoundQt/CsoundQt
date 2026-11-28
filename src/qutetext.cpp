@@ -34,6 +34,14 @@
 #define USEFONTPIXELSIZE
 using namespace Qt::StringLiterals;
 
+// Qt stylesheet colour with opacity, for the label/display background.
+static QString colorWithAlpha(const QColor &color)
+{
+	return u"rgba(%1,%2,%3,%4%)"_s.arg(color.red())
+	        .arg(color.green()).arg(color.blue())
+	        .arg(qRound(color.alphaF() * 100.0));
+}
+
 // Parse a printf-style format used by a Display widget. Exactly one numeric
 // conversion is allowed; %% pairs are literal percent signs. The conversion
 // character is returned so the value can be passed to asprintf with the
@@ -211,10 +219,10 @@ private:
 		if (usedLength <= 0.0 || thickness <= 0.0)
 			return;
 
-		const bool alignTop = m_verticalAlignment.testFlag(Qt::AlignTop);
+		const bool alignTop    = m_verticalAlignment.testFlag(Qt::AlignTop);
 		const bool alignBottom = m_verticalAlignment.testFlag(Qt::AlignBottom);
-		const bool alignLeft = m_verticalAlignment.testFlag(Qt::AlignLeft);
-		const bool alignRight = m_verticalAlignment.testFlag(Qt::AlignRight);
+		const bool alignLeft   = m_verticalAlignment.testFlag(Qt::AlignLeft);
+		const bool alignRight  = m_verticalAlignment.testFlag(Qt::AlignRight);
 
 		qreal alongOffset = 0.0;
 		if (alignBottom && !alignTop)
@@ -315,9 +323,9 @@ QuteText::~QuteText()
 {
 }
 
-QuteWidgetType QuteText::getWidgetTypeID() { 
+QuteWidgetType QuteText::getWidgetTypeID() {
     return m_typeid;
-} 
+}
 
 
 void QuteText::setValue(double value)
@@ -392,7 +400,7 @@ void QuteText::setType(QString type)
         qWarning() << "Unknown text widget: " << type;
         m_typeid = QuteWidgetType::UNKNOWN;
     }
-        
+
 }
 
 void QuteText::setAlignment(QString alignment)
@@ -472,7 +480,7 @@ Qt::TextFormat QuteText::labelTextFormat() const
 void QuteText::updateLabelText()
 {
     QLabel *label = static_cast<QLabel *>(m_widget);
-    auto *textLabel = (m_type == "label" || m_type == "display")
+    auto *textLabel = (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY)
             ? static_cast<QuteTextLabel *>(m_widget) : nullptr;
     const Qt::TextFormat format = labelTextFormat();
     const bool vertical = textLabel != nullptr && textIsVertical();
@@ -508,7 +516,7 @@ bool QuteText::textIsVertical() const
 
 void QuteText::updateTextOrientation()
 {
-    if (m_type != "label" && m_type != "display")
+    if (m_typeid != QuteWidgetType::LABEL && m_typeid != QuteWidgetType::DISPLAY)
         return;
 
     auto *textLabel = static_cast<QuteTextLabel *>(m_widget);
@@ -664,8 +672,9 @@ void QuteText::applyInternalProperties()
     */
 
     QString bgstr = property("CSQT_bgcolormode").toBool() ?
-        (QString("; background-color:")+property("CSQT_bgcolor").value<QColor>().name()) :
-        QString("");
+        (u"; background-color:"_s
+         + colorWithAlpha(property("CSQT_bgcolor").value<QColor>())) :
+        QString();
 
     // Padding only applies to the QLabel-based widgets.
     QString paddingStr;
@@ -707,7 +716,7 @@ void QuteText::applyInternalProperties()
 
 QString QuteText::getWidgetType()
 {
-	QString type = (m_type=="label" ? "BSBLabel" : "BSBDisplay");
+	QString type = (m_typeid == QuteWidgetType::LABEL ? "BSBLabel" : "BSBDisplay");
 	return type;
 }
 
@@ -718,7 +727,7 @@ QString QuteText::getQml()
     widgetLock.lockForWrite();
 #endif
 
-    if (m_type == "label" || m_type == "display") {
+    if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY) {
 
         // check if it has background and border
         bool hasBackground = property("CSQT_bgcolormode").toBool();
@@ -730,7 +739,10 @@ QString QuteText::getQml()
         qml += QString("\t\ty: %1  * scaleItem.scale\n").arg(y());
         qml += QString("\t\twidth: %1 * scaleItem.scale\n").arg(width());
         qml += QString("\t\theight: %1 * scaleItem.scale\n").arg(height());
-        QString bgColor = hasBackground ? property("CSQT_bgcolor").value<QColor>().name() : "transparent";
+        QColor bg = property("CSQT_bgcolor").value<QColor>();
+        QString bgColor = hasBackground
+                ? (bg.alpha() < 255 ? bg.name(QColor::HexArgb) : bg.name())
+                : u"transparent"_s;
         qml += QString("\t\tcolor: \"%1\"\n").arg(bgColor);
         if (hasBorder) {
             qml += QString("\t\tborder.width: %1\n").arg(QString::number(property("CSQT_borderwidth").toInt()));
@@ -749,7 +761,7 @@ QString QuteText::getQml()
         qml += QString("\t\t\tanchors.centerIn: parent\n");
         const QString orientation = property("CSQT_textorientation").toString()
                 .trimmed().toLower();
-        const bool vertical = (m_type == "label" || m_type == "display")
+        const bool vertical = (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY)
                 && (orientation == "vertical" || orientation == "vertical-up"
                     || orientation == "vertical-down");
         if (vertical) {
@@ -800,22 +812,22 @@ QString QuteText::getWidgetXmlText()
 
 	s.writeTextElement("font", property("CSQT_font").toString());
 	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
-	if (m_type == "label" || m_type == "display") {
+	if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY) {
 		const QString orientation = property("CSQT_textorientation").toString()
 				.trimmed().toLower();
 		if (!orientation.isEmpty() && orientation != "horizontal")
 			s.writeTextElement("textorientation", orientation);
 	}
-	if (m_type != "label") // labels have no numeric precision
+	if (m_typeid != QuteWidgetType::LABEL) // labels have no numeric precision
 		s.writeTextElement("precision", QString::number(property("CSQT_precision").toInt()));
 	if (m_typeid == QuteWidgetType::DISPLAY)
 		s.writeTextElement("format", property("CSQT_format").toString());
 	// Displays can opt into a bold face. Omit the element when false so
 	// existing files stay unchanged.
-	if (m_type == "display" && property("CSQT_bold").toBool())
+	if (m_typeid == QuteWidgetType::DISPLAY && property("CSQT_bold").toBool())
 		s.writeTextElement("bold", "true");
 	s.writeTextElement("padding", QString::number(property("CSQT_padding").toInt()));
-	if (m_type == "label") {
+	if (m_typeid == QuteWidgetType::LABEL) {
 		// "plain" is the default, so only an explicit Markdown label needs the
 		// extra element. This keeps existing files unchanged on save.
 		const QString textFormat = property("CSQT_textformat").toString()
@@ -828,8 +840,11 @@ QString QuteText::getWidgetXmlText()
 	QColor color = property("CSQT_color").value<QColor>();
 	writeColorElement(s, "color", color);
 	color = property("CSQT_bgcolor").value<QColor>();
-	writeColorElement(s, "bgcolor", color,
-	                  property("CSQT_bgcolormode").toBool()? "background":"nobackground");
+	s.writeStartElement("bgcolor");
+	s.writeAttribute("mode", property("CSQT_bgcolormode").toBool()
+	                 ? u"background"_s : u"nobackground"_s);
+	s.writeCharacters(color.alpha() < 255 ? color.name(QColor::HexArgb) : color.name());
+	s.writeEndElement();
 
 	// Only persist an explicit border color; an absent one means "text color".
 	writeBorderColorElement(s, property("CSQT_bordercolor"));
@@ -846,7 +861,15 @@ QString QuteText::getWidgetXmlText()
 void QuteText::createPropertiesDialog()
 {
 	QuteWidget::createPropertiesDialog();
-	if (m_type == "label") {
+	// The base dialog keeps its last column stretchable so the controls stay
+	// left-aligned. Here whole-row items (the text editor and the property
+	// group boxes) span that column, and QGridLayout then reports a much
+	// larger minimum width than the controls need: the label dialog grew to
+	// 612 px, while its content fits the designed 480 px. Dropping the stretch
+	// keeps the cell contents together.
+	if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY)
+		layout->setColumnStretch(5, 0);
+	if (m_typeid == QuteWidgetType::LABEL) {
 		dialog->setWindowTitle("Label");
 		channelLabel->hide();
 		nameLineEdit->hide();
@@ -864,15 +887,16 @@ void QuteText::createPropertiesDialog()
 			}
 		}
 	}
-	else if (m_type == "display") {
+	else if (m_typeid == QuteWidgetType::DISPLAY) {
 		dialog->setWindowTitle("Display");
 	}
 
     labelPtrs.clear();
     // Each property group is one row; new properties are appended in order.
     int row = 5;
+    precisionSpinBox = nullptr;
 
-    if (m_type == "display") {
+    if (m_typeid == QuteWidgetType::DISPLAY) {
         QLabel *formatLabel = new QLabel(tr("Format"), dialog);
         layout->addWidget(formatLabel, 4, 0, Qt::AlignRight|Qt::AlignVCenter);
         labelPtrs["format"] = formatLabel;
@@ -883,38 +907,47 @@ void QuteText::createPropertiesDialog()
                        "to use the Precision setting. Use %% for a literal "
                        "percent sign."));
         formatLineEdit->setText(property("CSQT_format").toString());
-        layout->addWidget(formatLineEdit, 4, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
+        formatLineEdit->setMinimumWidth(160);
+        QLabel *precisionLabel = new QLabel(tr("Precision"), dialog);
+        labelPtrs["precision"] = precisionLabel;
+        precisionSpinBox = new QSpinBox(dialog);
+        precisionSpinBox->unsetLocale();
+        precisionSpinBox->setValue(property("CSQT_precision").toInt());
+        auto *formatRow = new QHBoxLayout;
+        formatRow->setContentsMargins(0, 0, 0, 0);
+        formatRow->setSpacing(6);
+        formatRow->addWidget(formatLineEdit);
+        formatRow->addSpacing(12);
+        formatRow->addWidget(precisionLabel);
+        formatRow->addWidget(precisionSpinBox);
+        formatRow->addStretch();
+        layout->addLayout(formatRow, 4, 1, 1, 5, Qt::AlignLeft|Qt::AlignVCenter);
     }
 
 	QLabel *label = new QLabel(dialog);
-	label->setText(tr("Text:"));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignTop);
-    labelPtrs["text"] = label;
-
 	text = new QTextEdit(dialog);
 	text->setAcceptRichText(false);
 	text->setText(property("CSQT_label").toString());
     text->setMinimumWidth(320);
-    // text->setMinimumHeight(240);
     text->setMaximumWidth(8192);
-    layout->addWidget(text, row, 1, 1, -1);
+    layout->addWidget(text, row, 0, 1, -1);
 
-    if (m_type == "display") {
+    if (m_typeid == QuteWidgetType::DISPLAY) {
         // A display shows incoming values, so it has no editable label text.
-        label->hide();
         text->hide();
     }
-    
+
     // ---------------------------------
     ++row;
 
-    if (m_type == "label") {
-        label = new QLabel(dialog);
-        label->setText(tr("Text Format"));
+    // Label only: Text Format (Plain / Markdown)
+    if (m_typeid == QuteWidgetType::LABEL) {
+        label = new QLabel(tr("Text Format"), dialog);
         layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
         labelPtrs["textFormat"] = label;
 
         textFormatComboBox = new QComboBox(dialog);
+        textFormatComboBox->setMinimumWidth(110);
         textFormatComboBox->addItem(tr("Plain", "Text format"));
         textFormatComboBox->addItem(tr("Markdown", "Text format"));
         textFormatComboBox->setToolTip(
@@ -938,9 +971,39 @@ void QuteText::createPropertiesDialog()
         connect(textFormatComboBox, &QComboBox::currentIndexChanged,
                 this, updateTextFormatUi);
         updateTextFormatUi(textFormatComboBox->currentIndex());
-        ++row;
+        row++;
     }
 
+    // --------------------------------------------------------------
+
+    if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY) {
+        label = new QLabel(tr("Orientation"), dialog);
+        layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+        labelPtrs["textOrientation"] = label;
+
+        textOrientationComboBox = new QComboBox(dialog);
+        textOrientationComboBox->setMinimumWidth(110);
+        textOrientationComboBox->addItem(
+                    tr("Horizontal", "Text orientation"), "horizontal");
+        textOrientationComboBox->addItem(
+                    tr("Vertical up", "Text orientation"),
+                    "vertical-up");
+        textOrientationComboBox->addItem(
+                    tr("Vertical down", "Text orientation"),
+                    "vertical-down");
+        textOrientationComboBox->setToolTip(
+                    tr("Rotate the text inside the fixed widget rectangle."));
+        const QString orientation = property("CSQT_textorientation").toString().trimmed().toLower();
+        int orientationIndex = textOrientationComboBox->findData(orientation);
+        if (orientationIndex < 0)
+            orientationIndex = 0;
+        textOrientationComboBox->setCurrentIndex(orientationIndex);
+        layout->addWidget(textOrientationComboBox, row, 1, 1, 4,
+                          Qt::AlignLeft|Qt::AlignVCenter);
+        row++;
+    }
+
+    // --------- Font row ---------------
     label = new QLabel(dialog);
 	label->setText(tr("Font"));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
@@ -992,68 +1055,48 @@ void QuteText::createPropertiesDialog()
     fontRow->setSpacing(6);
     fontRow->addWidget(font);
     fontRow->addWidget(fontSize);
-    
-    if (m_type == "display") {
+
+    if (m_typeid == QuteWidgetType::DISPLAY) {
         boldCheckBox = new QCheckBox(tr("Bold"), dialog);
         boldCheckBox->setToolTip(tr("Draw the display text with a bold face."));
         boldCheckBox->setChecked(property("CSQT_bold").toBool());
         fontRow->addWidget(boldCheckBox);
-        // layout->addWidget(boldCheckBox, row, 4, Qt::AlignLeft|Qt::AlignVCenter);
     }
-    
+
     fontRow->addStretch();
     layout->addLayout(fontRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
-    if (m_type == "label" || m_type == "display") {
-        ++row;
-        label = new QLabel(tr("Orientation"), dialog);
-        layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-        labelPtrs["textOrientation"] = label;
-
-        textOrientationComboBox = new QComboBox(dialog);
-        textOrientationComboBox->addItem(
-                    tr("Horizontal", "Text orientation"), "horizontal");
-        textOrientationComboBox->addItem(
-                    tr("Vertical, bottom to top", "Text orientation"),
-                    "vertical-up");
-        textOrientationComboBox->addItem(
-                    tr("Vertical, top to bottom", "Text orientation"),
-                    "vertical-down");
-        textOrientationComboBox->setToolTip(
-                    tr("Rotate the text inside the fixed widget rectangle."));
-        const QString orientation = property("CSQT_textorientation").toString().trimmed().toLower();
-        int orientationIndex = textOrientationComboBox->findData(orientation);
-        if (orientationIndex < 0)
-            orientationIndex = 0;
-        textOrientationComboBox->setCurrentIndex(orientationIndex);
-        layout->addWidget(textOrientationComboBox, row, 1, 1, 4,
-                          Qt::AlignLeft|Qt::AlignVCenter);
-    }
-
     // ---------------------
-    ++row; 
+    ++row;
 
     label = new QLabel(dialog);
-	label->setText(tr("Text Color"));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+    label->setText(tr("Text"));
+    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
     labelPtrs["textColor"] = label;
 
     textColor = new SelectColorButton(dialog);
-    layout->addWidget(textColor, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-    // connect(textColor, SIGNAL(released()), this, SLOT(selectTextColor()));
-
     bg = new QCheckBox("Background", dialog);
-    layout->addWidget(bg, row, 2, Qt::AlignRight|Qt::AlignVCenter);
     bgColor = new SelectColorButton(dialog);
-    layout->addWidget(bgColor, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-    
+    bgColor->setAlphaEnabled(true);
+    bgColor->setToolTip(tr("Background colour. Its alpha sets the opacity."));
+
+    auto *foregroundRow = new QHBoxLayout;
+    foregroundRow->setContentsMargins(0, 0, 0, 0);
+    foregroundRow->setSpacing(6);
+    foregroundRow->addWidget(textColor);
+    foregroundRow->addSpacing(16);
+    foregroundRow->addWidget(bg);
+    foregroundRow->addWidget(bgColor);
+    foregroundRow->addStretch();
+    layout->addLayout(foregroundRow, row, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
+
     // -------------------------------------------
     ++row;
 
-    // Precision only makes sense for numeric displays; labels are just text.
-    precisionSpinBox = nullptr;
-    if (m_type != "label") {
-        label = new QLabel("Precision", dialog);
+    // Precision only makes sense for numeric widgets; displays already have
+    // it next to their Format field.
+    if (m_typeid != QuteWidgetType::LABEL && m_typeid != QuteWidgetType::DISPLAY) {
+        label = new QLabel(tr("Precision"), dialog);
         layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
         labelPtrs["precision"] = label;
         precisionSpinBox = new QSpinBox(dialog);
@@ -1100,18 +1143,18 @@ void QuteText::createPropertiesDialog()
         refreshPrecision();
     }
 
-    // Labels have no precision field, so let the border colour use the full row.
-    const bool isLabel = (m_type == "label");
-    label = new QLabel(tr("Border Color"), dialog);
-    label->setToolTip(tr("Color of the border. Defaults to the text color when not set."));
-    layout->addWidget(label, row, isLabel ? 0 : 2, Qt::AlignRight|Qt::AlignVCenter);
+    // Precision and border each occupy their own row.
+    ++row;
+
+    label = new QLabel(tr("Border"), dialog);
+    label->setToolTip(tr("Colour of the border. Defaults to the foreground when not set."));
+    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
     labelPtrs["borderColor"] = label;
     borderColor = new SelectColorButton(dialog);
     {
         QColor storedBorder = property("CSQT_bordercolor").value<QColor>();
         m_borderColorSet = storedBorder.isValid();
     }
-    layout->addWidget(borderColor, row, isLabel ? 1 : 3, Qt::AlignLeft|Qt::AlignVCenter);
     // While the border color is unset it follows the text color.
     connect(textColor, &SelectColorButton::clicked, this, [this]() {
         if (!m_borderColorSet) {
@@ -1121,57 +1164,76 @@ void QuteText::createPropertiesDialog()
     connect(borderColor, &SelectColorButton::clicked, this, [this]() {
         m_borderColorSet = true;
     });
-    
-    // ---------------------------------
-    ++row;
 
-    label = new QLabel(dialog);
-	label->setText(tr("Border Radius"));
-    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-    labelPtrs["borderRadius"] = label;
-
-    borderRadius = new QSpinBox(dialog);
-    borderRadius->unsetLocale();
-    layout->addWidget(borderRadius, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-
-    label = new QLabel(dialog);
-	label->setText(tr("Border Width"));
-    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-    labelPtrs["borderWidth"] = label;
-
+    QLabel *borderWidthLabel = new QLabel(tr("Width"), dialog);
+    labelPtrs["borderWidth"] = borderWidthLabel;
     borderWidth = new QSpinBox(dialog);
     borderWidth->unsetLocale();
     borderWidth->setMinimum(0);
-    borderWidth->setToolTip(tr("Set the width to 0 disable the border"));
-    layout->addWidget(borderWidth, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-    
-    // ---------------------------------
+    borderWidth->setMaximumWidth(52);
+    borderWidth->setToolTip(tr("Border width in pixels. Set to 0 to hide the border."));
+    QLabel *borderRadiusLabel = new QLabel(tr("Radius"), dialog);
+    labelPtrs["borderRadius"] = borderRadiusLabel;
+    borderRadius = new QSpinBox(dialog);
+    borderRadius->unsetLocale();
+    borderRadius->setMaximumWidth(52);
+    auto *borderRow = new QHBoxLayout;
+    borderRow->setContentsMargins(0, 0, 0, 0);
+    borderRow->setSpacing(6);
+    borderRow->addWidget(borderColor);
+    borderRow->addSpacing(10);
+    borderRow->addWidget(borderWidthLabel);
+    borderRow->addWidget(borderWidth);
+    borderRow->addSpacing(10);
+    borderRow->addWidget(borderRadiusLabel);
+    borderRow->addWidget(borderRadius);
+    borderRow->addStretch();
+    layout->addLayout(borderRow, row, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
+    {
+        QLabel *borderLabel = labelPtrs.value("borderColor");
+        const QString borderTip = tr("Colour of the border. A border is shown "
+                                     "only when the width is greater than 0.");
+        if (borderLabel != nullptr)
+            borderLabel->setToolTip(borderTip);
+        borderColor->setToolTip(borderTip);
+        auto updateBorderColorState = [this, borderLabel](int width) {
+            borderColor->setEnabled(width > 0);
+            if (borderLabel != nullptr)
+                borderLabel->setEnabled(width > 0);
+        };
+        connect(borderWidth, QOverload<int>::of(&QSpinBox::valueChanged),
+                this, updateBorderColorState);
+        updateBorderColorState(borderWidth->value());
+    }
+
     label = new QLabel(dialog);
-    label->setText(tr("Horiz. Align"));
+    label->setText(tr("Align"));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-    labelPtrs["horizAlign"] = label;
+    labelPtrs["alignment"] = label;
 
     alignment = new QComboBox(dialog);
 	alignment->addItem(tr("Left", "Alignment"));
 	alignment->addItem(tr("Center", "Alignment"));
 	alignment->addItem(tr("Right", "Alignment"));
 	alignment->setMinimumWidth(100);
-    layout->addWidget(alignment, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-    
-    label = new QLabel(dialog);
-    label->setText(tr("Vert. Align"));
-    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-    labelPtrs["vertAlign"] = label;
 
     vertAlignmentComboBox = new QComboBox(dialog);
     vertAlignmentComboBox->addItem(tr("Top", "Alignment"));
     vertAlignmentComboBox->addItem(tr("Center", "Alignment"));
     vertAlignmentComboBox->addItem(tr("Bottom", "Alignment"));
     vertAlignmentComboBox->setMinimumWidth(100);
-    layout->addWidget(vertAlignmentComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-    
+
+    auto *alignRow = new QHBoxLayout;
+    alignRow->setContentsMargins(0, 0, 0, 0);
+    alignRow->setSpacing(6);
+    alignRow->addWidget(alignment);
+    alignRow->addSpacing(6);
+    alignRow->addWidget(vertAlignmentComboBox);
+    alignRow->addStretch();
+    layout->addLayout(alignRow, row, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
+
     // ---------------------------------
     ++row;
 
@@ -1191,12 +1253,20 @@ void QuteText::createPropertiesDialog()
         ++row;
     }
 
-    if (m_type == "label") {
+    if (m_typeid == QuteWidgetType::LABEL) {
         lockedCheckBox = new QCheckBox(tr("Locked"), dialog);
         lockedCheckBox->setToolTip(tr("Lock the label in place so it cannot be dragged."));
         lockedCheckBox->setChecked(property("CSQT_locked").toBool());
-        layout->addWidget(lockedCheckBox, row, 1, 1, 2, Qt::AlignLeft|Qt::AlignVCenter);
-        ++row;
+        if (auto *geometryGrid = qobject_cast<QGridLayout *>(geometryGroup->layout())) {
+            geometryGrid->addWidget(lockedCheckBox, 0, 5,
+                                    Qt::AlignLeft|Qt::AlignVCenter);
+            geometryGrid->setColumnStretch(5, 0);
+            geometryGrid->setColumnStretch(6, 1);
+        } else {
+            layout->addWidget(lockedCheckBox, row, 1, 1, 2,
+                              Qt::AlignLeft|Qt::AlignVCenter);
+            ++row;
+        }
     }
 
     // connect(bgColor, SIGNAL(released()), this, SLOT(selectBgColor()));
@@ -1204,6 +1274,12 @@ void QuteText::createPropertiesDialog()
     // painted: captioned buttons use an icon swatch, uncaptioned ones fill the
     // whole button.
     configureColorButtons();
+    {
+        const int colorWidth = bgColor->sizeHint().width();
+        textColor->setFixedWidth(colorWidth);
+        bgColor->setFixedWidth(colorWidth);
+        borderColor->setFixedWidth(colorWidth);
+    }
     textColor->setColor(property("CSQT_color").value<QColor>());
     bgColor->setColor(property("CSQT_bgcolor").value<QColor>());
     {
@@ -1214,7 +1290,7 @@ void QuteText::createPropertiesDialog()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
-    
+
     bg->setChecked(property("CSQT_bgcolormode").toBool());
     font->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
 	fontSize->setValue(property("CSQT_fontsize").toInt());
@@ -1243,17 +1319,10 @@ void QuteText::createPropertiesDialog()
     else
         vertAlignmentComboBox->setCurrentIndex(0);
 
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
 }
 
 void QuteText::applyProperties()
 {
-//	qDebug() << "QuteText::applyProperties()";
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForWrite();
-#endif
 	setProperty("CSQT_label", text->toPlainText());
     if (textFormatComboBox != nullptr) {
         setProperty("CSQT_textformat",
@@ -1326,41 +1395,9 @@ void QuteText::applyProperties()
         setProperty("CSQT_locked", lockedCheckBox->isChecked());
     }
 
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
 	QuteWidget::applyProperties();  //Must be last to make sure the widgetChanged signal is last
 }
 
-/*
-void QuteText::selectTextColor()
-{
-	QColor color = QColorDialog::getColor(m_widget->palette().color(QPalette::WindowText), this);
-	if (color.isValid()) {
-		//    setTextColor(color);
-		//    setProperty("CSQT_color", color);
-		textColor->setPalette(QPalette(color));
-		QPixmap pixmap(64,64);
-		pixmap.fill(color);
-		textColor->setIcon(pixmap);
-	}
-}
-*/
-
-/*
-void QuteText::selectBgColor()
-{
-	QColor color = QColorDialog::getColor(m_widget->palette().color(QPalette::Window), this);
-	if (color.isValid()) {
-		//    setBgColor(color);
-		//    setProperty("CSQT_bgcolor", color);
-		bgColor->setPalette(QPalette(color));
-		QPixmap pixmap(64,64);
-		pixmap.fill(color);
-		bgColor->setIcon(pixmap);
-	}
-}
-*/
 
 /* -----------------------------------------------------------------*/
 /*               QuteLineEdit class                                 */
@@ -1370,6 +1407,7 @@ QuteLineEdit::QuteLineEdit(QWidget* parent) : QuteText(parent)
 {
 	delete m_widget; //delete widget created by parent constructor
 	m_widget = new QLineEdit(this);
+	static_cast<QLineEdit *>(m_widget)->setPlaceholderText(u"Type here"_s);
 	m_widget->setContextMenuPolicy(Qt::NoContextMenu);
 	connect(static_cast<QLineEdit*>(m_widget), SIGNAL(textEdited(QString)),
 			this, SLOT(textEdited(QString)));
@@ -1609,6 +1647,17 @@ void QuteLineEdit::createPropertiesDialog()
 	widgetLock.unlock();
 #endif
 
+	// Two lines are enough for a single-line edit value.
+	text->setFixedHeight(text->fontMetrics().lineSpacing() * 2
+	                     + 2 * text->frameWidth() + 8);
+
+	// A line edit has no numeric value; precision does not apply.
+	if (precisionSpinBox != nullptr) {
+		precisionSpinBox->hide();
+		if (QLabel *precisionLabel = labelPtrs.value("precision"))
+			precisionLabel->hide();
+	}
+
 	instantCheckBox = new QCheckBox(tr("Instant"), dialog);
 	instantCheckBox->setToolTip(tr("Report every keystroke to the channel. When "
 								   "unchecked, the text is reported only when Enter "
@@ -1685,7 +1734,8 @@ bool QuteLineEdit::eventFilter(QObject *obj, QEvent *event)
 /*               QuteScrollNumber class                             */
 /* -----------------------------------------------------------------*/
 
-QuteScrollNumber::QuteScrollNumber(QWidget* parent) : QuteText(parent)
+QuteScrollNumber::
+QuteScrollNumber(QWidget* parent) : QuteText(parent)
 {
 	delete m_widget; //delete widget created by parent constructor
 	m_widget = new ScrollNumberWidget(this);
@@ -1693,6 +1743,8 @@ QuteScrollNumber::QuteScrollNumber(QWidget* parent) : QuteText(parent)
     // The padding property (from the label widget) provides the text inset;
     // no extra QLabel margin, otherwise padding would be applied twice.
     w->setMargin(0);
+    // Scroll numbers take keyboard focus during performance.
+    w->setFocusPolicy(Qt::StrongFocus);
 
 	//  connect(static_cast<ScrollNumberWidget*>(m_widget), SIGNAL(popUpMenu(QPoint)), this, SLOT(popUpMenu(QPoint)));
     connect(w, SIGNAL(addValue(double)),
@@ -1929,9 +1981,7 @@ void QuteScrollNumber::refreshWidget()
 
 void QuteScrollNumber::configureColorButtons()
 {
-	textColor->setText(tr("Text"));
-	bgColor->setText(tr("Fill"));
-	borderColor->setText(tr("Border"));
+	// The Appearance group uses separate labels for the colour buttons.
 }
 
 void QuteScrollNumber::createPropertiesDialog()
@@ -2027,50 +2077,76 @@ void QuteScrollNumber::createPropertiesDialog()
 	addField(valueLayout, 1, 0, tr("Resolution"), resolutionSpinBox);
 	prepareGroupLayout(valueLayout);
 
-	// The colour buttons carry their own captions, so no separate labels are
-	// needed. The scroll number always has a background, so the background
-	// checkbox is dropped and only its colour swatch remains.
+	// The scroll number always has a background, so the background checkbox is
+	// dropped; the colour swatches use separate labels in the Appearance group.
 	bg->setChecked(true);
 	bg->hide();
-	// The colour buttons read as a row, so give them one common width.
-	const int colorButtonWidth = qMax(textColor->sizeHint().width(),
-	                                  qMax(bgColor->sizeHint().width(),
-	                                       borderColor->sizeHint().width()));
-	textColor->setFixedWidth(colorButtonWidth);
-	bgColor->setFixedWidth(colorButtonWidth);
-	borderColor->setFixedWidth(colorButtonWidth);
+
+	textColor->setFixedWidth(60);
+	bgColor->setFixedWidth(60);
+	borderColor->setFixedWidth(60);
+	borderWidth->setMaximumWidth(52);
+	borderRadius->setMaximumWidth(52);
+
+	if (paddingSpinBox == nullptr) {
+		paddingSpinBox = new QSpinBox(dialog);
+		paddingSpinBox->unsetLocale();
+		paddingSpinBox->setRange(0, 999);
+		paddingSpinBox->setValue(property("CSQT_padding").toInt());
+	}
 
 	auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
 	auto *appearanceLayout = new QGridLayout(appearanceGroup);
+	appearanceLayout->setHorizontalSpacing(6);
+	appearanceLayout->setVerticalSpacing(6);
+	appearanceLayout->setColumnMinimumWidth(3, 74);
 
-	auto *colorLabel = new QLabel(tr("Colors"), appearanceGroup);
-	appearanceLayout->addWidget(colorLabel, 0, 0,
+	appearanceLayout->addWidget(new QLabel(tr("Font"), appearanceGroup), 0, 0,
 	                            Qt::AlignRight|Qt::AlignVCenter);
-
-	auto *colorRow = new QWidget(appearanceGroup);
-	auto *colorLayout = new QHBoxLayout(colorRow);
-	colorLayout->setContentsMargins(0, 0, 0, 0);
-	colorLayout->setSpacing(12);
-	colorLayout->addWidget(textColor);
-	colorLayout->addWidget(bgColor);
-	colorLayout->addWidget(borderColor);
-	colorLayout->addStretch();
-	appearanceLayout->addWidget(colorRow, 0, 1, 1, 5);
-
-	auto *fontLabel = new QLabel(tr("Font"), appearanceGroup);
-	appearanceLayout->addWidget(fontLabel, 1, 0,
-	                            Qt::AlignRight|Qt::AlignVCenter);
-	appearanceLayout->addWidget(font, 1, 1, 1, 3,
+	auto *fontRow = new QHBoxLayout;
+	fontRow->setContentsMargins(0, 0, 0, 0);
+	fontRow->setSpacing(6);
+	fontRow->addWidget(font);
+	fontRow->addWidget(fontSize);
+	fontRow->addStretch();
+	appearanceLayout->addLayout(fontRow, 0, 1, 1, 3,
 	                            Qt::AlignLeft|Qt::AlignVCenter);
 	fontSize->setToolTip(tr("Font size in pixels"));
-	appearanceLayout->addWidget(fontSize, 1, 4,
+
+	appearanceLayout->addWidget(new QLabel(tr("Text"), appearanceGroup), 1, 0,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(textColor, 1, 1,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(new QLabel(tr("Fill"), appearanceGroup), 1, 2,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(bgColor, 1, 3,
 	                            Qt::AlignLeft|Qt::AlignVCenter);
 
-	addField(appearanceLayout, 2, 0, tr("Border Width"), borderWidth);
-	addField(appearanceLayout, 2, 3, tr("Border Radius"), borderRadius);
-	addField(appearanceLayout, 3, 0, tr("Padding"), paddingSpinBox);
-	addField(appearanceLayout, 3, 3, tr("Alignment"), alignment);
-	prepareGroupLayout(appearanceLayout);
+	appearanceLayout->addWidget(new QLabel(tr("Border"), appearanceGroup), 2, 0,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(borderColor, 2, 1,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(new QLabel(tr("Width"), appearanceGroup), 2, 2,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(borderWidth, 2, 3,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(new QLabel(tr("Radius"), appearanceGroup), 2, 4,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+    appearanceLayout->addWidget(borderRadius, 2, 5,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+
+	appearanceLayout->addItem(new QSpacerItem(4, 4, QSizePolicy::Expanding), 2, 6);
+
+	appearanceLayout->addWidget(new QLabel(tr("Padding"), appearanceGroup), 3, 0,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(paddingSpinBox, 3, 1,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(new QLabel(tr("Align"), appearanceGroup), 3, 2,
+	                            Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(alignment, 3, 3, 1, 3,
+	                            Qt::AlignLeft|Qt::AlignVCenter);
+
+	layout->addWidget(appearanceGroup, 4, 0, 1, -1);
 
 	// Prefix settings are grouped together; the shape controls are only
 	// enabled while the prefix is shown.
@@ -2241,34 +2317,6 @@ void QuteScrollNumber::applyInternalProperties()
 	static_cast<ScrollNumberWidget*>(m_widget)->setAlignment(align);
 	setTextColor(property("CSQT_color").value<QColor>());
 	applyTriangleStyle();
-    /*
-	QString borderStyle = (property("CSQT_bordermode").toString() == "border" ? "solid": "none");
-
-
-	int new_fontSize = 0;
-	int totalHeight = 0;
-	double fontSize = property("CSQT_fontsize").toDouble();
-
-	while (totalHeight < fontSize + 1) {
-		new_fontSize++;
-		QFont font(property("CSQT_font").toString(), new_fontSize);
-		QFontMetricsF fm(font);
-		totalHeight = fm.ascent() + fm.descent();
-	}
-
-	m_widget->setStyleSheet("QLabel { font-family:\"" + property("CSQT_font").toString()
-							+ "\"; font-size: " + QString::number(new_fontSize)  + "pt"
-							+ (property("CSQT_bgcolormode").toBool() ?
-								   QString("; background-color:") + property("CSQT_bgcolor").value<QColor>().name() : QString("; "))
-							+ "; color:" + property("CSQT_color").value<QColor>().name()
-							+ "; border-color:" + property("CSQT_color").value<QColor>().name()
-							+ "; border-radius:" + QString::number(property("CSQT_borderradius").toInt()) + "px"
-							+ "; border-width:" + QString::number(property("CSQT_borderwidth").toInt()) + "px"
-							+ "; border-style: " + borderStyle
-							+ "; }");
-	//  qDebug() << property("CSQT_bgcolormode").toBool();
-	//  qDebug() << "QuteScrollNumber::applyInternalProperties() sylesheet" <<  m_widget->styleSheet();
-    */
 	m_valueChanged = true;
 }
 

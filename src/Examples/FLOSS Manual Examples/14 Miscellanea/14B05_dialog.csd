@@ -3,6 +3,7 @@
 -n
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 32
 
 pyinit

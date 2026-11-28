@@ -3,6 +3,7 @@
 -nm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 instr 1 ;prints the values of table 1 or 2
  prints "%nFunction Table %d:\n", p4
  indx init 0

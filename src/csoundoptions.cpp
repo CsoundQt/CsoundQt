@@ -45,8 +45,7 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	bufferSizeActive = false;
 	HwBufferSize = 2048;
 	HwBufferSizeActive = false;
-	fallbackDbfs = true;
-	csdSetsDbfs = false;
+	csdSetsDbfs32768 = false;
 	dither = false;
 	newParser = false;
 	multicore = false;
@@ -115,9 +114,9 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
         opts << "-b" + QString::number(bufferSize);
 	if (HwBufferSizeActive)
         opts << "-B" + QString::number(HwBufferSize);
-    // Fallback 0dBFS: only pass --0dbfs=1 when the csd does not set 0dbfs
-    // itself (orchestra header assignment or --0dbfs in <CsOptions>).
-    if (fallbackDbfs && !csdSetsDbfs)
+    // Default to 0dbfs = 1. Only a csd that explicitly asks for 32768 is
+    // honoured; all other documents get --0dbfs=1.
+	if (!csdSetsDbfs32768)
         opts << "--0dbfs=1";
 	if (additionalFlagsActive && !additionalFlags.trimmed().isEmpty()) {
         QStringList addFlags = additionalFlags.split(wihteSpaceRegex,Qt::SkipEmptyParts);
@@ -251,25 +250,51 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
     return opts;
 }
 
-bool CsoundOptions::textSetsDbfs(const QString &basicText, const QString &optionsText)
+bool CsoundOptions::textSetsDbfs32768(const QString &basicText, const QString &optionsText)
 {
-    // Orchestra header assignment, e.g. "0dbfs = 1", "0dbfs=1.0" or
-    // "0dbfs = 32768". Comments start with ; or //, so they do not match.
+    // Orchestra header assignment, e.g. "0dbfs=32768" or "0dbfs = 32768".
     static const QRegularExpression headerRx(
-                uR"(^\s*0dbfs\s*=)"_s,
+                uR"(^\s*0dbfs\s*=\s*32768\b)"_s,
                 QRegularExpression::MultilineOption);
     if (headerRx.match(basicText).hasMatch())
         return true;
-    // --0dbfs=<value> in the <CsOptions> tag. Ignore commented-out lines so a
-    // disabled flag is not mistaken for an actual setting.
+    // "--0dbfs=32768" in the <CsOptions> tag. Ignore commented-out lines.
+    static const QRegularExpression flagRx(
+                uR"(--0dbfs\s*=\s*32768\b)"_s);
     for (const QString &line : optionsText.split('\n')) {
         const QString trimmed = line.trimmed();
         if (trimmed.startsWith(';'))
             continue;
-        if (trimmed.contains("--0dbfs"))
+        if (flagRx.match(line).hasMatch())
             return true;
     }
     return false;
+}
+
+bool CsoundOptions::overridesSampleRate() const
+{
+    if (samplerate > 0)
+        return true;
+    if (m_configlists != nullptr
+            && m_configlists->isFixedSamplerateBackend(rtAudioModule)) {
+        if (ConfigLists::isPerDeviceSamplerateBackend(rtAudioModule)) {
+            if (!rtOutputDevice.isEmpty())
+                return m_configlists->deviceSamplerate(
+                            rtAudioModule, rtOutputDevice, true) > 0;
+        } else {
+            return m_configlists->backendSamplerate(rtAudioModule) > 0;
+        }
+    }
+    return false;
+}
+
+bool CsoundOptions::overridesKsmps() const
+{
+    if (m_configlists == nullptr)
+        return false;
+    return ConfigLists::isFixedKsmpsModule(rtAudioModule)
+            || (ConfigLists::isSelectableKsmpsModule(rtAudioModule)
+                && !ksmpsUseOrchestra);
 }
 
 int CsoundOptions::generateCmdLine(char **argv)

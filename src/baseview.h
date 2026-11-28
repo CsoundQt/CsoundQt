@@ -54,6 +54,10 @@ public:
 	virtual void setFont(QFont font);
 	void setFontPointSize(float size);
 	void setTabSize(int tabSize);
+    // Gray out sr / ksmps lines overridden by the audio settings.
+    void setOverriddenHeaderLines(bool sr, bool ksmps) {
+        m_highlighter.setOverriddenHeaderLines(sr, ksmps);
+    }
 	void setTabUseSpaces(bool useSpaces);
 	void setTabSpaces(int spaces);
 	void setLineWrapMode(QTextEdit::LineWrapMode mode);

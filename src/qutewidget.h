@@ -142,6 +142,15 @@ public:
 	                              const QColor &color, const QString &mode);
 	void markChanged();
 	void canFocus(bool can);
+	// Give focus to the control that accepts keyboard input for this widget.
+	void setWidgetFocus();
+	// The control that receives focus for this widget, or nullptr if none.
+	QWidget *focusableControl() const;
+	// Normalise a widget keyboard shortcut to one letter, number, function key
+	// or Shift+letter. Returns an empty string for anything else.
+	static QString normalizeWidgetShortcut(const QString &text);
+	// Perform the widget's action for its keyboard shortcut (if it has one).
+	virtual void activateShortcut() {}
 	void updateDialogWindow(int cc, int channel);
     virtual void setCsoundUserData(CsoundUserData *ud) { m_csoundUserData = ud; }
     static bool isDarkTheme() {
@@ -183,8 +192,9 @@ protected:
 	QLabel *channelLabel;
 	QLineEdit *nameLineEdit;
     QLineEdit *widgetNameLineEdit;
-    QLineEdit *descriptionLineEdit;
+    QTextEdit *descriptionLineEdit;
     QLabel *descriptionLabel = nullptr;
+    QLineEdit *keyboardShortcutLineEdit = nullptr;
 
 	QSpinBox *midiccSpinBox;
 	QSpinBox *midichanSpinBox;
@@ -197,6 +207,7 @@ protected:
 	QWidget *m_widget;
 	QDialog *dialog;
 	QGridLayout *layout;  // For preference dialog
+	int m_footerRow = 15; // Row where the shared Widget/MIDI footer starts
 	double m_value, m_value2;
 	double m_defaultValue = 0.0;
 	QString m_stringValue;

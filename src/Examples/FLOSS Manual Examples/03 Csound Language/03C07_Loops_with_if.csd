@@ -3,6 +3,7 @@
 -odac
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
   instr 1 ;i-time loop: counts from 1 until 10 has been reached
 icount    =         1

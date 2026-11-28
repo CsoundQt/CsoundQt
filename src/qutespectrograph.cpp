@@ -62,6 +62,28 @@ double niceStep(double rawStep)
             : normalized <= 5.0 ? 5.0 : 10.0) * magnitude;
 }
 
+// WCAG relative luminance of an opaque colour.
+double relativeLuminance(const QColor &color)
+{
+    const auto linear = [](int value) {
+        const double channel = value / 255.0;
+        return channel <= 0.04045
+                ? channel / 12.92
+                : std::pow((channel + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * linear(color.red())
+            + 0.7152 * linear(color.green())
+            + 0.0722 * linear(color.blue());
+}
+
+double contrastRatio(const QColor &a, const QColor &b)
+{
+    const double luminanceA = relativeLuminance(a);
+    const double luminanceB = relativeLuminance(b);
+    return (std::max(luminanceA, luminanceB) + 0.05)
+            / (std::min(luminanceA, luminanceB) + 0.05);
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -79,7 +101,7 @@ SpectrographView::SpectrographView(QWidget *parent) : QWidget(parent)
 
     m_peakDelayTimer = new QTimer(this);
     m_peakDelayTimer->setSingleShot(true);
-    m_peakDelayTimer->setInterval(200);
+    m_peakDelayTimer->setInterval(100);
     connect(m_peakDelayTimer, &QTimer::timeout,
             this, &SpectrographView::showDelayedPeak);
 }
@@ -105,6 +127,42 @@ void SpectrographView::setGridColor(const QColor &color)
     invalidateBackground();
 }
 
+QColor SpectrographView::peakColor() const
+{
+    // The peak marker has to stand out from the spectrum curve, so it keeps
+    // the foreground hue but is desaturated. Its lightness only has to move
+    // when the result would be hard to read on the background or too close to
+    // the curve colour.
+    float hue = 0.0f;
+    float saturation = 0.0f;
+    float lightness = 0.0f;
+    float alpha = 1.0f;
+    m_fgColor.getHslF(&hue, &saturation, &lightness, &alpha);
+    Q_UNUSED(lightness);
+    Q_UNUSED(alpha);
+    if (hue < 0.0f)
+        hue = 0.0f;
+    saturation = qMin(saturation * 0.45f, 0.5f);
+
+    QColor marker = QColor::fromHslF(hue, saturation,
+                                     m_fgColor.lightnessF(), 1.0);
+    const bool darkBackground = relativeLuminance(m_bgColor) < 0.18;
+    if (contrastRatio(marker, m_bgColor) < 3.0) {
+        marker = QColor::fromHslF(hue, saturation,
+                                  darkBackground ? 0.82 : 0.22, 1.0);
+    }
+    // A grey or very pale foreground can desaturate to almost its own colour.
+    // Move the marker's lightness towards the middle so the dashed line and
+    // the label stay recognisable as a separate annotation.
+    if (std::abs(marker.lightnessF() - m_fgColor.lightnessF()) < 0.1f
+            && std::abs(marker.saturationF() - m_fgColor.saturationF()) < 0.12f) {
+        const float shifted = m_fgColor.lightnessF() > 0.5f
+                ? m_fgColor.lightnessF() - 0.25f
+                : m_fgColor.lightnessF() + 0.25f;
+        marker = QColor::fromHslF(hue, saturation, shifted, 1.0);
+    }
+    return marker;
+}
 void SpectrographView::setFrequencyBounds(double minFreq, double maxFreq)
 {
     minFreq = std::max(0.0, minFreq);
@@ -729,7 +787,8 @@ void SpectrographView::paintEvent(QPaintEvent *event)
     if (m_hasPeak) {
         const int x = frequencyToX(m_peakFrequency);
         if (x >= plot.left() && x <= plot.right()) {
-            painter.setPen(QPen(m_fgColor, 1, Qt::DashLine));
+            const QColor peak = peakColor();
+            painter.setPen(QPen(peak, 1, Qt::DashLine));
             painter.drawLine(x, plot.top(), x, plot.bottom());
 
             const QString text =
@@ -747,7 +806,7 @@ void SpectrographView::paintEvent(QPaintEvent *event)
             QColor background = m_bgColor;
             background.setAlpha(210);
             painter.fillRect(textRect, background);
-            painter.setPen(m_fgColor);
+            painter.setPen(peak);
             painter.drawText(textRect, Qt::AlignCenter, text);
         }
     }
@@ -993,7 +1052,6 @@ QuteSpectrograph::QuteSpectrograph(QWidget *parent) : QuteWidget(parent)
     m_widget = m_view;
     m_view->show();
     m_view->setContextMenuPolicy(Qt::NoContextMenu);
-    canFocus(false);
     // The view itself takes keyboard focus for zoom/pan shortcuts; the widget
     // container stays focusless.
     m_view->setFocusPolicy(Qt::StrongFocus);

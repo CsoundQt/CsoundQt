@@ -167,6 +167,8 @@ public:
 	{ return m_formats[construct]; }
 
     void setUDOs(const QStringList &udos);
+    // Gray out sr / ksmps lines whose value is overridden by the audio settings.
+    void setOverriddenHeaderLines(bool sr, bool ksmps);
     // One instrument/opcode block of local variables, as collected by CodeScan.
     struct VariableScope
     {
@@ -238,10 +240,13 @@ private:
     QTextCharFormat operatorFormat;
     QTextCharFormat scoreLetterFormat;
     QTextCharFormat errorFormat;
+    QTextCharFormat overriddenFormat; // header value overridden by settings
 
 	QTextCharFormat labelFormat;
     QTextCharFormat csoundOptionFormat;
     QTextCharFormat defaultFormat;
+    bool m_srOverridden = false;
+    bool m_ksmpsOverridden = false;
 
     QStringList htmlKeywords, javascriptKeywords; //Csound
 

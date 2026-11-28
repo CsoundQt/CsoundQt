@@ -25,6 +25,7 @@ Program Flow Control (ControlPgmctl - Shift+F1)
 ;-n -m0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 ksmps = 64
 

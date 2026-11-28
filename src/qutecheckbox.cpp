@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -176,7 +177,8 @@ QuteCheckBox::QuteCheckBox(QWidget *parent) : QuteWidget(parent)
     // Necessary to pass mouse tracking to widget panel for _MouseX channels
     m_widget->setMouseTracking(true);
 	m_widget->setContextMenuPolicy(Qt::NoContextMenu);
-	canFocus(false);
+	// Checkboxes take keyboard focus during performance.
+	m_widget->setFocusPolicy(Qt::StrongFocus);
 
 	setProperty("CSQT_selected", false);
     setProperty("CSQT_label", "");
@@ -196,6 +198,7 @@ QuteCheckBox::QuteCheckBox(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_padding", 3);
 	setProperty("CSQT_checkstyle", "x");
 	setProperty("CSQT_circle", false);
+	setProperty("CSQT_keyboardShortcut", QString());
 
 	m_currentValue = 0;
 
@@ -210,6 +213,15 @@ QuteCheckBox::~QuteCheckBox()
 
 QuteWidgetType QuteCheckBox::getWidgetTypeID() { return QuteWidgetType::CHECKBOX; }
 
+
+void QuteCheckBox::activateShortcut()
+{
+	if (!isWidgetEnabled())
+		return;
+	auto *check = qobject_cast<QAbstractButton *>(m_widget);
+	if (check != nullptr)
+		check->click();
+}
 
 void QuteCheckBox::setValue(double value)
 {
@@ -317,6 +329,8 @@ QString QuteCheckBox::getWidgetXmlText()
 	s.writeTextElement("padding", QString::number(property("CSQT_padding").toInt()));
 	s.writeTextElement("checkstyle", property("CSQT_checkstyle").toString());
 	s.writeTextElement("circle", property("CSQT_circle").toBool() ? "true" : "false");
+	s.writeTextElement("keyboardShortcut",
+	                   property("CSQT_keyboardShortcut").toString());
 	s.writeEndElement();
 
 #ifdef  USE_WIDGET_MUTEX
@@ -490,13 +504,14 @@ void QuteCheckBox::createPropertiesDialog()
 	int row = 4;
 
 	QLabel * label = new QLabel(dialog);
-	label->setText("Pressed Value");
+	label->setText("Value");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
     valueBox = new QDoubleSpinBox(dialog);
-	valueBox->setDecimals(6);
+	valueBox->setDecimals(5);
 	valueBox->setRange(-9999999.0, 9999999.0);
-	layout->addWidget(valueBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	valueBox->setMaximumWidth(100);
+	layout->addWidget(valueBox, row, 1, 1, 2, Qt::AlignVCenter);
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
@@ -514,6 +529,23 @@ void QuteCheckBox::createPropertiesDialog()
 									 "appearance instead of the native style."));
 	flatStyleCheckBox->setChecked(property("CSQT_flatStyle").toBool());
 	layout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
+	label = new QLabel("Style", dialog);
+	label->setToolTip(tr("How the checked state is drawn: \"x\" is a diagonal cross, "
+						 "\"full\" fills the square with the foreground colour."));
+	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	checkStyleComboBox = new QComboBox(dialog);
+	checkStyleComboBox->addItem("x");
+	checkStyleComboBox->addItem("full");
+	checkStyleComboBox->setMaximumWidth(80);
+	if (checkStyleComboBox->findText(property("CSQT_checkstyle").toString()) < 0) {
+		checkStyleComboBox->setCurrentIndex(0);
+	} else {
+		checkStyleComboBox->setCurrentText(property("CSQT_checkstyle").toString());
+	}
+	layout->addWidget(checkStyleComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	m_flatControls << checkStyleComboBox;
 	++row;
 
 	QColor flatBg = colorFromProperty(property("CSQT_color"));
@@ -529,23 +561,6 @@ void QuteCheckBox::createPropertiesDialog()
 		flatFg = m_widget->palette().color(QPalette::ButtonText);
 	}
 
-	label = new QLabel("Background", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	backgroundColorButton = new SelectColorButton(dialog);
-	backgroundColorButton->setColor(flatBg);
-	layout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << backgroundColorButton;
-
-	label = new QLabel("Border", dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderColorButton = new SelectColorButton(dialog);
-	borderColorButton->setColor(flatBorder);
-	layout->addWidget(borderColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << borderColorButton;
-	++row;
-
 	label = new QLabel("Foreground", dialog);
 	label->setToolTip(tr("Colour of the check mark and of the label text."));
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
@@ -554,6 +569,26 @@ void QuteCheckBox::createPropertiesDialog()
 	foregroundColorButton->setColor(flatFg);
 	layout->addWidget(foregroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << foregroundColorButton;
+
+	label = new QLabel("Background", dialog);
+	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	backgroundColorButton = new SelectColorButton(dialog);
+	backgroundColorButton->setColor(flatBg);
+	layout->addWidget(backgroundColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	layout->addItem(new QSpacerItem(4, 4, QSizePolicy::Expanding), row, 4);
+
+	m_flatControls << backgroundColorButton;
+	++row;
+
+	label = new QLabel("Border", dialog);
+	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	m_flatControls << label;
+	borderColorLabel = label;
+	borderColorButton = new SelectColorButton(dialog);
+	borderColorButton->setColor(flatBorder);
+	layout->addWidget(borderColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	m_flatControls << borderColorButton;
 
 	label = new QLabel("Width", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
@@ -572,26 +607,17 @@ void QuteCheckBox::createPropertiesDialog()
 	m_flatControls << label;
 	borderRadiusSpinBox = new QSpinBox(dialog);
 	borderRadiusSpinBox->unsetLocale();
-	borderRadiusSpinBox->setRange(0, 1000);
+	borderRadiusSpinBox->setRange(0, 999);
 	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
 	layout->addWidget(borderRadiusSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderRadiusSpinBox;
 
-	label = new QLabel("Check style", dialog);
-	label->setToolTip(tr("How the checked state is drawn: \"x\" is a diagonal cross, "
-						 "\"full\" fills the square with the foreground colour."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	checkStyleComboBox = new QComboBox(dialog);
-	checkStyleComboBox->addItem("x");
-	checkStyleComboBox->addItem("full");
-	if (checkStyleComboBox->findText(property("CSQT_checkstyle").toString()) < 0) {
-		checkStyleComboBox->setCurrentIndex(0);
-	} else {
-		checkStyleComboBox->setCurrentText(property("CSQT_checkstyle").toString());
-	}
-	layout->addWidget(checkStyleComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << checkStyleComboBox;
+	circleCheckBox = new QCheckBox(tr("Circle"), dialog);
+	circleCheckBox->setToolTip(tr("Draw the checkbox as a circle. The Radius "
+								  "setting then has no effect."));
+	circleCheckBox->setChecked(property("CSQT_circle").toBool());
+	layout->addWidget(circleCheckBox, row, 2, 1, 2, Qt::AlignLeft|Qt::AlignVCenter);
+	m_flatControls << circleCheckBox;
 	++row;
 
 	label = new QLabel("Padding", dialog);
@@ -600,21 +626,11 @@ void QuteCheckBox::createPropertiesDialog()
 	m_flatControls << label;
 	paddingSpinBox = new QSpinBox(dialog);
 	paddingSpinBox->unsetLocale();
-	paddingSpinBox->setRange(0, 1000);
+	paddingSpinBox->setRange(0, 999);
 	paddingSpinBox->setValue(property("CSQT_padding").toInt());
 	layout->addWidget(paddingSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << paddingSpinBox;
 	++row;
-
-	circleCheckBox = new QCheckBox(tr("Circle"), dialog);
-	circleCheckBox->setToolTip(tr("Draw the checkbox as a circle. The Radius "
-								  "setting then has no effect."));
-	circleCheckBox->setChecked(property("CSQT_circle").toBool());
-	layout->addWidget(circleCheckBox, row, 1,
-					  Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << circleCheckBox;
-	++row;
-
 
 	auto refreshFlatControls = [this]() {
 		const bool flat = flatStyleCheckBox->isChecked();
@@ -628,4 +644,21 @@ void QuteCheckBox::createPropertiesDialog()
 	connect(flatStyleCheckBox, &QCheckBox::toggled, this, refreshFlatControls);
 	connect(circleCheckBox, &QCheckBox::toggled, this, refreshFlatControls);
 	refreshFlatControls();
+	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+	borderColorLabel->setToolTip(borderTip);
+	borderColorButton->setToolTip(borderTip);
+	auto updateBorderColorState = [this](int width) {
+		const bool flat = flatStyleCheckBox == nullptr
+		        || flatStyleCheckBox->isChecked();
+		const bool enabled = flat && width > 0;
+		borderColorButton->setEnabled(enabled);
+		borderColorLabel->setEnabled(enabled);
+	};
+	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	        this, updateBorderColorState);
+	if (flatStyleCheckBox != nullptr) {
+		connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+		        [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
+	}
+	updateBorderColorState(borderWidthSpinBox->value());
 }

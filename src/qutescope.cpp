@@ -22,8 +22,10 @@
 */
 
 #include "qutescope.h"
+#include "notification.h"
 #include "selectcolorbutton.h"
 #include <QGraphicsPathItem>
+#include <QTimer>
 #include <QPainterPath>
 #include <cmath>
 #include "types.h"  //necessary for the userdata struct
@@ -362,7 +364,8 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
     // Necessary to pass mouse tracking to widget panel for _MouseX channels
     m_widget->setMouseTracking(true);
 	//  m_widget->setWindowFlags(Qt::WindowStaysOnTopHint);
-	canFocus(false);
+	// Scopes take keyboard focus during performance.
+	m_widget->setFocusPolicy(Qt::StrongFocus);
 	static_cast<ScopeWidget *>(m_widget)->setScene(m_scene);
 	static_cast<ScopeWidget *>(m_widget)->setResizeAnchor(QGraphicsView::AnchorViewCenter);
     // static_cast<ScopeWidget *>(m_widget)->setRenderHints(QPainter::Antialiasing);
@@ -372,6 +375,7 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
 	m_label->setPalette(palette);
     auto font = m_label->font();
     font.setPixelSize(11);
+
     m_label->setFont(font);
 	m_label->setText("Scope");
     m_label->move(10, 0);
@@ -386,14 +390,13 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
     m_params->triggerMode = TriggerMode::NoTrigger;
 
     m_scopeData    = new ScopeData(m_params);
-	m_lissajouData = new LissajouData(m_params);
-	m_poincareData = new PoincareData(m_params);
 
     m_dataDisplay = (DataDisplay *)m_scopeData;
 	m_dataDisplay->show();
 
 	// Default properties
 	setProperty("CSQT_type", "scope");
+	setProperty("CSQT_source", "output");
 	setZoomx(1.0);
 	setZoomy(1.0);
 	setProperty("CSQT_dispx", 1.0);
@@ -433,13 +436,11 @@ QuteScope::~QuteScope()
 	// Note: the monitor is not released here. During document teardown the
 	// engine is destroyed before its widgets, so touching m_params->ud would be
 	// a use-after-free; the engine frees all monitors in its own destructor.
-	delete m_poincareData;
-	delete m_lissajouData;
 	delete m_scopeData;
 	delete m_params;
 }
 
-QuteWidgetType QuteScope::getWidgetTypeID() { return QuteWidgetType::SCOPE; } 
+QuteWidgetType QuteScope::getWidgetTypeID() { return QuteWidgetType::SCOPE; }
 
 
 TriggerMode triggerNameToMode(QString s) {
@@ -473,6 +474,7 @@ QString QuteScope::getWidgetXmlText()
 	s.writeTextElement("objectName2", m_channel2);
 	s.writeTextElement("value", QString::number(m_value, 'f', 8));
 	s.writeTextElement("type", property("CSQT_type").toString());
+	s.writeTextElement("source", property("CSQT_source").toString());
 	s.writeTextElement("zoomx", QString::number(zoomx(), 'f', 8));
 	s.writeTextElement("zoomy", QString::number(zoomy(), 'f', 8));
 	s.writeTextElement("dispx", QString::number(property("CSQT_dispx").toDouble(), 'f', 8));
@@ -507,17 +509,10 @@ QString QuteScope::getWidgetType()
 
 void QuteScope::setType(QString type)
 {
+	Q_UNUSED(type);
 	updateLabel();
 	m_dataDisplay->hide();
-	if (type == "scope") {
-		m_dataDisplay = (DataDisplay *)m_scopeData;
-	}
-	else if (type == "lissajou") {
-		m_dataDisplay = (DataDisplay *)m_lissajouData;
-	}
-	else if (type == "poincare") {
-		m_dataDisplay = (DataDisplay *)m_poincareData;
-	}
+	m_dataDisplay = (DataDisplay *)m_scopeData;
 	m_dataDisplay->show();
 	updateRuler();
 }
@@ -549,10 +544,6 @@ void QuteScope::setForegroundColor(const QColor &color)
     const QColor fg = color.isValid() ? color : QColor("#40ff40");
     if (m_scopeData != nullptr)
         m_scopeData->setColor(fg);
-    if (m_lissajouData != nullptr)
-        m_lissajouData->setColor(fg);
-    if (m_poincareData != nullptr)
-        m_poincareData->setColor(fg);
 }
 
 void QuteScope::setOverlayVisible(bool visible)
@@ -626,6 +617,13 @@ bool QuteScope::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_type") {
+		const QString requested = property("CSQT_type").toString().trimmed().toLower();
+		if (requested == "lissajou" || requested == "poincare") {
+			setProperty("CSQT_type", "scope");
+			Notification::showTransient(
+			            this, tr("Lissajou and Poincaré scope modes are no longer "
+			                     "available. Using the oscilloscope instead."));
+		}
 		setType(property("CSQT_type").toString());
 		return true;
 	}
@@ -634,6 +632,7 @@ bool QuteScope::applyProperty(const QString &name)
 		const QString name2 = property(key.constData()).toString();
 		setProperty("CSQT_objectName2", name2);
 		setProperty("CSQT_channel2", name2);
+		setProperty("CSQT_source", name2.trimmed().isEmpty() ? u"output"_s : u"named"_s);
 		m_channel2 = name2;
 		return true;
 	}
@@ -670,6 +669,19 @@ void QuteScope::applyInternalProperties()
 	QuteWidget::applyInternalProperties();
 	// Keep the "channel2" alias in sync with the canonical objectName2.
 	setProperty("CSQT_channel2", m_channel2);
+	QString source = property("CSQT_source").toString().trimmed().toLower();
+	if (!m_channel2.trimmed().isEmpty())
+		source = u"named"_s;
+	else if (source != "named" && source != "output")
+		source = u"output"_s;
+	setProperty("CSQT_source", source);
+	const QString requestedType = property("CSQT_type").toString().trimmed().toLower();
+	if (requestedType == "lissajou" || requestedType == "poincare") {
+		setProperty("CSQT_type", "scope");
+		Notification::showTransient(
+		            this, tr("Lissajou and Poincaré scope modes are no longer "
+		                     "available. Using the oscilloscope instead."));
+	}
 	setType(property("CSQT_type").toString());
 	setValue(property("CSQT_value").toDouble());
 	setBackgroundColor(scopeColorFromProperty(property("CSQT_bgcolor")));
@@ -688,50 +700,49 @@ void QuteScope::createPropertiesDialog()
 	dialog->setWindowTitle("Scope");
 
 	int row = 4;
-	QLabel *label = new QLabel(dialog);
-	label->setText("Type");
+	QLabel *label = new QLabel(tr("Source"), dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	typeComboBox = new QComboBox(dialog);
-	typeComboBox->addItem("Oscilloscope", QVariant(QString("scope")));
-	typeComboBox->addItem("Lissajou curve", QVariant(QString("lissajou")));
-	typeComboBox->addItem("Poincare map", QVariant(QString("poincare")));
-	layout->addWidget(typeComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	label = new QLabel(dialog);
-	label->setText("Channel");
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	sourceComboBox = new QComboBox(dialog);
+	sourceComboBox->addItem(tr("Output Channel"), u"output"_s);
+	sourceComboBox->addItem(tr("Named Channel"), u"named"_s);
+	sourceComboBox->setToolTip(tr("Choose whether to scope an audio output "
+	                              "channel or a named Csound audio channel."));
 	channelBox = new QComboBox(dialog);
-	channelBox->addItem("all", QVariant((int) -255));
-    int maxChannels = 16;
-    if(m_params->ud != nullptr && m_params->ud->csEngine->isRunning()) {
-        maxChannels = m_params->ud->numChnls;
-    }
-    for(int i=1; i <= maxChannels; i++) {
-        channelBox->addItem(QString::number(i), QVariant((int) i));
-    }
-    channelBox->setToolTip(
-                tr("Output channel to listen to. Set \"Audio Channel\" to a "
-                   "named channel to send audio from csound via \"chnset\""));
-	layout->addWidget(channelBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	++row;
-	label = new QLabel(tr("Audio Channel"));
-	label->setToolTip(tr("Name of a Csound audio channel (created with e.g. "
-	                     "chnset asignal, \"name\") to monitor instead of the "
-	                     "audio output. Leave empty to scope the output."));
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	channelBox->addItem(tr("All"), QVariant((int) -255));
+	for (int i = 1; i <= 16; ++i)
+		channelBox->addItem(QString::number(i), QVariant((int) i));
+	channelBox->setToolTip(tr("Output channel to listen to."));
+
 	name2LineEdit = new QLineEdit(dialog);
-	name2LineEdit->setToolTip(label->toolTip());
 	name2LineEdit->setFixedWidth(160);
-	layout->addWidget(name2LineEdit, row, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
-	++row;
-	// A named audio channel overrides the output channel selection.
-	const auto updateChannelEnabled = [this]() {
-		if (channelBox == nullptr || name2LineEdit == nullptr)
-			return;
-		channelBox->setEnabled(name2LineEdit->text().trimmed().isEmpty());
+	name2LineEdit->setPlaceholderText(tr("Named audio channel"));
+	name2LineEdit->setToolTip(tr("Name of a Csound audio channel (created with e.g. "
+	                             "chnset asignal, \"name\") to monitor instead of the "
+	                             "audio output."));
+
+	auto *sourceField = new QWidget(dialog);
+	auto *sourceFieldLayout = new QHBoxLayout(sourceField);
+	sourceFieldLayout->setContentsMargins(0, 0, 0, 0);
+	sourceFieldLayout->setSpacing(0);
+	sourceFieldLayout->addWidget(channelBox);
+	sourceFieldLayout->addWidget(name2LineEdit);
+	auto *sourceRow = new QHBoxLayout;
+	sourceRow->setContentsMargins(0, 0, 0, 0);
+	sourceRow->setSpacing(6);
+	sourceRow->addWidget(sourceComboBox);
+	sourceRow->addWidget(sourceField);
+	sourceRow->addStretch();
+	layout->addLayout(sourceRow, row, 1, 1, 4,
+	                  Qt::AlignLeft|Qt::AlignVCenter);
+
+	const auto updateSourceFields = [this]() {
+		const bool named = sourceComboBox->currentData().toString() == "named"_L1;
+		channelBox->setVisible(!named);
+		name2LineEdit->setVisible(named);
 	};
-	connect(name2LineEdit, &QLineEdit::textChanged, dialog,
-	        [updateChannelEnabled](const QString &) { updateChannelEnabled(); });
-	updateChannelEnabled();
+	connect(sourceComboBox, &QComboBox::currentIndexChanged, dialog,
+	        [updateSourceFields](int) { updateSourceFields(); });
+	++row;
 	label = new QLabel("Zoom X");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	zoomxBox = new QDoubleSpinBox(dialog);
@@ -746,9 +757,19 @@ void QuteScope::createPropertiesDialog()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
-	typeComboBox->setCurrentIndex(typeComboBox->findData(QVariant(property("CSQT_type").toString())));
-	channelBox->setCurrentIndex(channelBox->findData(QVariant((int) m_value)));
+	QString source = property("CSQT_source").toString().trimmed().toLower();
+	if (!getChannel2Name().trimmed().isEmpty())
+		source = "named";
+	else if (source != "named" && source != "output")
+		source = "output";
+	const int sourceIndex = sourceComboBox->findData(source);
+	sourceComboBox->setCurrentIndex(sourceIndex >= 0 ? sourceIndex : 0);
+	int channelIndex = channelBox->findData(QVariant((int) m_value));
+	if (channelIndex < 0)
+		channelIndex = 0;
+	channelBox->setCurrentIndex(channelIndex);
 	name2LineEdit->setText(getChannel2Name());
+	updateSourceFields();
 	zoomxBox->setValue(zoomx());
 	zoomyBox->setValue(zoomy());
 
@@ -824,19 +845,15 @@ void QuteScope::createPropertiesDialog()
     layout->addWidget(rulerCheckBox, row, 1, 1, 2,
                       Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
-    // The ruler is only drawn for the oscilloscope display.
-    const auto updateRulerEnabled = [this]() {
-        if (rulerCheckBox == nullptr || typeComboBox == nullptr)
-            return;
-        rulerCheckBox->setEnabled(
-                    typeComboBox->currentData().toString() == "scope");
-    };
-    connect(typeComboBox, &QComboBox::currentIndexChanged, dialog,
-            [updateRulerEnabled](int) { updateRulerEnabled(); });
-    updateRulerEnabled();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
+	// Keep a stable width: switching Source changes which field is visible,
+	// and Qt would otherwise grow the dialog for the other field. The layout
+	// reports its final minimum only once the dialog has been shown.
+	QTimer::singleShot(0, this, [this]() {
+		dialog->setFixedWidth(dialog->minimumSizeHint().width());
+	});
 }
 
 void QuteScope::applyProperties()
@@ -844,11 +861,13 @@ void QuteScope::applyProperties()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
-	setProperty("CSQT_type", typeComboBox->itemData(typeComboBox->currentIndex()).toString());
 	setZoomx(zoomxBox->value());
 	setZoomy(zoomyBox->value());
 	setProperty("CSQT_value", channelBox->itemData(channelBox->currentIndex()).toInt());
-	const QString monitorChannel = name2LineEdit != nullptr ? name2LineEdit->text().trimmed() : QString();
+	const bool named = sourceComboBox->currentData().toString() == "named"_L1;
+	const QString monitorChannel = named && name2LineEdit != nullptr
+	        ? name2LineEdit->text().trimmed() : QString();
+	setProperty("CSQT_source", named ? u"named"_s : u"output"_s);
 	setProperty("CSQT_objectName2", monitorChannel);
 	setProperty("CSQT_channel2", monitorChannel);
     auto triggerModeStr = triggerBox->currentData().toString();
@@ -881,8 +900,6 @@ void QuteScope::resizeEvent(QResizeEvent * event)
 	m_params->setWidth(this->width());
 	m_params->setHeight(this->height());
 	m_scopeData->resize();
-	m_lissajouData->resize();
-	m_poincareData->resize();
 	//   QGraphicsScene *m_scene = static_cast<ScopeWidget *>(m_widget)->scene();
 	//   m_scene->setSceneRect(-m_ud->zerodBFS, m_ud->zerodBFS, width() - 5, m_ud->zerodBFS *2);
 	//   static_cast<ScopeWidget *>(m_widget)->setSceneRect(-m_ud->zerodBFS , m_ud->zerodBFS, width() - 5, m_ud->zerodBFS *2);
@@ -1147,164 +1164,3 @@ void ScopeData::hide()
 {
 	curve->hide();
 }
-
-LissajouData::LissajouData(ScopeParams *params) : DataDisplay(params)
-{
-	curveData.resize(m_params->width);
-	curve = new ScopeItem(m_params->width, m_params->height);
-    auto pen = QPen(Qt::green);
-    pen.setCosmetic(true);
-    curve->setPen(pen);
-	curve->hide();
-	m_params->scene->addItem(curve);
-}
-
-void LissajouData::setColor(const QColor &color)
-{
-    if (curve == nullptr)
-        return;
-    QPen pen(color);
-    pen.setCosmetic(true);
-    curve->setPen(pen);
-}
-
-void LissajouData::resize()
-{
-	// We take 8 times the display width points for each pass
-	// to have a smooth animation
-	curveData.resize(m_params->width * 8);
-	curve->setSize(m_params->width, m_params->height);
-}
-
-void LissajouData::updateData(RingBuffer *buffer, int numChnls, int channel,
-                              double zoomx, double zoomy, bool freeze)
-{
-	// The decimation factor (zoom) is not used here
-	CsoundUserData *ud = m_params->ud;
-	int width = m_params->width;
-	int height = m_params->height;
-    if (ud == nullptr || !ud->csEngine->isRunning())
-		return;
-	if (freeze)
-		return;
-	double x, y;
-	// We take two consecutives channels, the first one for abscissas and
-	// the second one for ordinates
-    if (channel == 0 || channel >= numChnls || numChnls < 2) {
-        return;
-	}
-	channel = (channel < 0 ? 0 : channel - 1);
-#ifdef  USE_WIDGET_MUTEX
-	QReadWriteLock *mutex = m_params->mutex;
-	mutex->lockForWrite();
-#endif
-	buffer->lock();
-	QList<cs_float> list = buffer->buffer;
-	buffer->unlock();
-	long listSize = list.size();
-	// Anchor at the newest samples (see ScopeData::updateData).
-	long offset = buffer->currentPos - (long)((long)curveData.size() * numChnls);
-	offset %= listSize;
-	if (offset < 0) {
-		offset += listSize;
-	}
-	for (int i = 0; i < curveData.size(); i++) {
-		int bufferIndex = (int)((i*numChnls) + offset + channel) % listSize;
-		x = (double)list[bufferIndex];
-        bufferIndex = (bufferIndex + 1) % listSize;
-        y = (double) -list[bufferIndex];
-		curveData[i] = QPoint(x*width*zoomx/4, y*height*zoomy/4);
-	}
-	m_params->widget->setSceneRect(-width/2, -height/2, width, height );
-	curve->setPolygon(curveData);
-#ifdef  USE_WIDGET_MUTEX
-	mutex->unlock();
-#endif
-}
-
-void LissajouData::show()
-{
-	curve->show();
-}
-
-void LissajouData::hide()
-{
-	curve->hide();
-}
-
-PoincareData::PoincareData(ScopeParams *params) : DataDisplay(params)
-{
-	curveData.resize(m_params->width);
-	curve = new ScopeItem(m_params->width, m_params->height);
-    curve->setPen(QPen(Qt::green, 0));
-	curve->hide();
-	lastValue = 0.0;
-	m_params->scene->addItem(curve);
-}
-
-void PoincareData::setColor(const QColor &color)
-{
-    if (curve != nullptr)
-        curve->setPen(QPen(color, 0));
-}
-
-void PoincareData::resize()
-{
-	// We take 8 times the display width points for each pass
-	// to have a smooth animation
-	curveData.resize(m_params->width * 8);
-	curve->setSize(m_params->width, m_params->height);
-}
-
-void PoincareData::updateData(RingBuffer *buffer, int numChnls, int channel,
-                              double zoomx, double zoomy, bool freeze)
-{
-	CsoundUserData *ud = m_params->ud;
-	int width = m_params->width;
-	int height = m_params->height;
-    if (ud == 0 || !ud->csEngine->isRunning() )
-		return;
-	if (freeze)
-		return;
-	double value;
-    if (channel == 0 || channel > numChnls) {
-        return;
-	}
-	channel = (channel < 0 ? 0 :  channel - 1);
-#ifdef  USE_WIDGET_MUTEX
-	QReadWriteLock *mutex = m_params->mutex;
-	mutex->lockForWrite();
-#endif
-	buffer->lock();
-	QList<cs_float> list = buffer->buffer;
-	buffer->unlock();
-	long listSize = list.size();
-	// Anchor at the newest samples (see ScopeData::updateData).
-	long offset = buffer->currentPos - (long)((long)curveData.size() * zoomx * numChnls);
-	offset %= listSize;
-	if (offset < 0) {
-		offset += listSize;
-	}
-	for (int i = 0; i < curveData.size(); i++) {
-		int bufferIndex = (int)((i*zoomx*numChnls) + offset + channel) % listSize;
-		value = (double)list[bufferIndex];
-		curveData[i] = QPoint(lastValue*width*zoomx/2, -value*height*zoomy/2);
-		lastValue = value;
-	}
-	m_params->widget->setSceneRect(-width/2, -height/2, width, height );
-	curve->setPolygon(curveData);
-#ifdef  USE_WIDGET_MUTEX
-	mutex->unlock();
-#endif
-}
-
-void PoincareData::show()
-{
-	curve->show();
-}
-
-void PoincareData::hide()
-{
-	curve->hide();
-}
-

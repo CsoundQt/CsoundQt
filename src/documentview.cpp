@@ -274,6 +274,34 @@ static QTextDocument::FindFlags smartCaseFlags(const QString &query)
 // backslash (\") does not count; a double backslash (\\) does not escape.
 // Position of the unmatched double quote in the text before the cursor, or
 // -1. Escaped quotes do not count.
+// True when the cursor is inside a Csound comment (/* ... */, // or ;).
+// The lexer state is carried across lines so a multi-line /* ... */ block is
+// recognised as well; the highlighter stores the end state of each block.
+static bool isInsideComment(const QTextBlock &block, int positionInBlock)
+{
+    if (!block.isValid())
+        return false;
+    int state = 0;
+    if (block.previous().isValid()) {
+        state = block.previous().userState();
+        if (state < 0)
+            state = 0;
+    }
+    const QString text = block.text();
+    const CsoundLex::Line info = CsoundLex::scan(text, state);
+    for (const QPair<int, int> &range : info.comments) {
+        if (positionInBlock < range.first)
+            continue;
+        if (positionInBlock < range.second)
+            return true;
+        // The cursor at the end of a line is still inside a comment that runs
+        // to the end of that line (//, ;, or a continuation of /* ... */).
+        if (positionInBlock == range.second && range.second == text.length())
+            return true;
+    }
+    return false;
+}
+
 static int openDoubleQuoteIndex(const QString &text)
 {
     int open = -1;
@@ -548,6 +576,10 @@ DocumentView::DocumentView(QWidget * parent, OpEntryParser *opcodeTree) :
 	m_bracketMatcher.setDocument(m_highlighter.document());
 
 	m_autoComplete = true;
+
+
+
+
 
 	m_hoverWidget = new HoverWidget(m_mainEditor);
 	m_hoverText= new QLabel("Hello", m_hoverWidget);
@@ -1950,6 +1982,12 @@ void DocumentView::autoCompleteAtCursor(bool force) {
 
     QString textBeforeCursor = line.left(cursorPosInLine);
 
+    // Never complete inside a comment, including a multi-line /* ... */ block.
+    if (isInsideComment(block, cursorPosInLine)) {
+        destroySyntaxMenu();
+        return;
+    }
+
     // Some constructs have a fixed candidate set (schedule, chnget, chnset).
     // They are allowed to complete inside an open string as well.
     CompletionContext context = completionContext(textBeforeCursor);
@@ -2678,6 +2716,13 @@ void DocumentView::escapePressed()
 		qDebug()<<"closeExtraPanels now omitted -  let know, if it should be brought back.";
 		//emit closeExtraPanels();
 	}
+
+	// With no panel, popup or mode to dismiss, Escape just drops the selection.
+	if (m_mainEditor->textCursor().hasSelection()) {
+		QTextCursor cursor = m_mainEditor->textCursor();
+		cursor.clearSelection();
+		m_mainEditor->setTextCursor(cursor);
+	}
 }
 
 void DocumentView::finishParameterMode()
@@ -2695,6 +2740,30 @@ void DocumentView::exitParameterMode()
 	m_mainEditor->setParameterMode(false);
 	hideHoverText();
 //	parameterButton->setVisible(false);
+}
+
+// Number of leading whitespace characters on a line.
+static int lineIndentation(const QString &line)
+{
+    int i = 0;
+    while (i < line.size() && line.at(i).isSpace())
+        ++i;
+    return i;
+}
+
+// Split the affected text into commentable lines. A trailing line break is
+// kept as a break, not turned into an extra (empty) commented line.
+static QStringList commentableLines(const QString &text, bool *trailingBreak)
+{
+    QString normalized = text;
+    normalized.replace(QChar(QChar::ParagraphSeparator), u"\n"_s);
+    QStringList lines = normalized.split('\n'_L1);
+    const bool trailing = normalized.endsWith('\n'_L1) && lines.last().isEmpty();
+    if (trailing)
+        lines.removeLast();
+    if (trailingBreak != nullptr)
+        *trailingBreak = trailing;
+    return lines;
 }
 
 // Return the line with comments and strings blanked out, so block keywords are
@@ -2790,11 +2859,15 @@ static bool hasMatchingXmlEnd(QTextDocument *document,
 // True when the block opened by `keyword` already has a matching closing tag
 // after `startBlock`. Matching uses a nesting count so a closer belonging to an
 // inner block does not hide the one for this opener.
+// True when the block opened on `openerBlock` already has a matching closing
+// tag later in the document. The nesting count starts from the block before
+// the opener, so an endif belonging to an enclosing if is not mistaken for one
+// closing this block.
 static bool hasMatchingBlockEnd(QTextDocument *document,
-                                const QTextBlock &startBlock,
+                                const QTextBlock &openerBlock,
                                 const QString &keyword)
 {
-	if (document == nullptr || !startBlock.isValid())
+	if (document == nullptr || !openerBlock.isValid())
 		return false;
 
 	QString endTag;
@@ -2824,18 +2897,37 @@ static bool hasMatchingBlockEnd(QTextDocument *document,
 	}
 
 	const QRegularExpression closerRx(
-				uR"(^\s*%1\b)"_s.arg(QRegularExpression::escape(endTag)),
-				QRegularExpression::CaseInsensitiveOption);
+			uR"(^\s*%1\b)"_s.arg(QRegularExpression::escape(endTag)),
+			QRegularExpression::CaseInsensitiveOption);
+	const int openerIndent = lineIndentation(openerBlock.text());
 
-	int depth = 1;
-	int state = startBlock.userState();
-	if (state < 0)
-		state = 0;
-	for (QTextBlock block = startBlock; block.isValid(); block = block.next()) {
+	// Depth of the blocks enclosing the opener.
+	int state = 0;
+	int depth = 0;
+	for (QTextBlock block = document->begin();
+	     block.isValid() && block != openerBlock; block = block.next()) {
 		const QString code = codeOnlyLine(block.text(), state, &state);
 		if (closerRx.match(code).hasMatch()) {
-			--depth;
-			if (depth == 0)
+			if (depth > 0)
+				--depth;
+		} else if (openerRx.match(code).hasMatch()) {
+			++depth;
+		}
+	}
+	const int enclosingDepth = depth;
+
+	// Walk forward from the opener itself (it opens one level).
+	for (QTextBlock block = openerBlock; block.isValid(); block = block.next()) {
+		const QString code = codeOnlyLine(block.text(), state, &state);
+		if (closerRx.match(code).hasMatch()) {
+			// A less indented closer belongs to an enclosing block, so this
+			// opener is still open.
+			if (enclosingDepth > 0
+			        && lineIndentation(block.text()) < openerIndent)
+				return false;
+			if (depth > 0)
+				--depth;
+			if (depth == enclosingDepth)
 				return true;
 		} else if (openerRx.match(code).hasMatch()) {
 			++depth;
@@ -2857,6 +2949,7 @@ void DocumentView::indentNewLine()
 	linecursor.movePosition(QTextCursor::PreviousBlock);
 	linecursor.select(QTextCursor::LineUnderCursor);
 	const QString line = linecursor.selectedText();
+	const QTextBlock openerBlock = linecursor.block();
 
 	// Keep the opener's indentation, as before.
 	static const QRegularExpression leadingRx(uR"(^\s*)"_s);
@@ -2930,8 +3023,7 @@ void DocumentView::indentNewLine()
 	// Do not add a second closing tag when one already exists later in this
 	// block. This catches the common case of typing a newline after an existing
 	// block opener whose body and end tag are already written.
-	if (hasMatchingBlockEnd(m_mainEditor->document(),
-	                        m_mainEditor->textCursor().block(), keyword)) {
+	if (hasMatchingBlockEnd(m_mainEditor->document(), openerBlock, keyword)) {
 		m_mainEditor->insertPlainText(step);
 		return;
 	}
@@ -3536,34 +3628,50 @@ void DocumentView::comment()
 	if (isReadOnly())
 		return;
 	internalChange = true;
-	QString commentChar = "";
+	QString commentChar;
 	if (m_mode == EDIT_CSOUND_MODE || m_mode == EDIT_ORC_MODE
 			|| m_mode == EDIT_SCO_MODE || m_mode == EDIT_INC_MODE) {
-		commentChar = ";";
+		commentChar = u";"_s;
 	}
+	if (commentChar.isEmpty())
+		return;
+
 	QTextCursor cursor = m_mainEditor->textCursor();
 	if (cursor.position() > cursor.anchor()) {
-		int temp = cursor.anchor();
+		const int temp = cursor.anchor();
 		cursor.setPosition(cursor.position());
 		cursor.setPosition(temp, QTextCursor::KeepAnchor);
 	}
-	if (!cursor.atBlockStart()) {
+	if (!cursor.atBlockStart())
 		cursor.movePosition(QTextCursor::StartOfLine, QTextCursor::KeepAnchor);
+
+	const int start = cursor.selectionStart();
+	bool trailingBreak = false;
+	QStringList lines = commentableLines(cursor.selectedText(), &trailingBreak);
+
+	bool allCommented = true;
+	for (const QString &line : lines) {
+		const int indent = lineIndentation(line);
+		if (indent >= line.size() || line.at(indent) != commentChar.at(0)) {
+			allCommented = false;
+			break;
+		}
 	}
-	int start = cursor.selectionStart();
-	QString text = cursor.selectedText();
-	if (text.startsWith(commentChar)) {
+	if (allCommented) {
 		uncomment();
 		return;
 	}
-	text.prepend(commentChar);
-	text.replace(QChar(QChar::ParagraphSeparator), QString("\n" + commentChar));
-	if (text.endsWith("\n" + commentChar) ) {
-		text.chop(1);
-	}
-	cursor.insertText(text);
+
+	for (QString &line : lines)
+		line.insert(lineIndentation(line), commentChar);
+	QString result = lines.join(u"\n"_s);
+	if (trailingBreak)
+		result += '\n'_L1;
+
+	cursor.insertText(result);
 	cursor.setPosition(start);
-	cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, text.size());
+	cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor,
+	                    result.size());
 	m_mainEditor->setTextCursor(cursor);
 }
 
@@ -3572,31 +3680,40 @@ void DocumentView::uncomment()
 	if (isReadOnly())
 		return;
 	internalChange = true;
-	QString commentChar = "";
+	QString commentChar;
 	if (m_mode == EDIT_CSOUND_MODE || m_mode == EDIT_ORC_MODE
 			|| m_mode == EDIT_SCO_MODE || m_mode == EDIT_INC_MODE) {
-		commentChar = ";";
+		commentChar = u";"_s;
 	}
+	if (commentChar.isEmpty())
+		return;
+
 	QTextCursor cursor = m_mainEditor->textCursor();
 	if (cursor.position() > cursor.anchor()) {
-		int temp = cursor.anchor();
+		const int temp = cursor.anchor();
 		cursor.setPosition(cursor.position());
 		cursor.setPosition(temp, QTextCursor::KeepAnchor);
 	}
-	QString text = cursor.selectedText();
-	if (!cursor.atBlockStart() && !text.startsWith(commentChar)) {
+	if (!cursor.atBlockStart() && !cursor.selectedText().startsWith(commentChar))
 		cursor.movePosition(QTextCursor::StartOfLine, QTextCursor::KeepAnchor);
-		text = cursor.selectedText();
+
+	const int start = cursor.selectionStart();
+	bool trailingBreak = false;
+	QStringList lines = commentableLines(cursor.selectedText(), &trailingBreak);
+
+	for (QString &line : lines) {
+		const int indent = lineIndentation(line);
+		if (indent < line.size() && line.mid(indent, commentChar.size()) == commentChar)
+			line.remove(indent, commentChar.size());
 	}
-	if (text.startsWith(commentChar)) {
-		text.remove(0,1);
-	}
-	int start = cursor.selectionStart();
-	text.replace(QChar(QChar::ParagraphSeparator), QString("\n"));
-	text.replace(QString("\n" + commentChar), QString("\n")); //TODO make more robust
-	cursor.insertText(text);
+	QString result = lines.join(u"\n"_s);
+	if (trailingBreak)
+		result += '\n'_L1;
+
+	cursor.insertText(result);
 	cursor.setPosition(start);
-	cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor, text.size());
+	cursor.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor,
+	                    result.size());
 	m_mainEditor->setTextCursor(cursor);
 }
 
@@ -3897,6 +4014,15 @@ void DocumentView::addEditorActions(const QList<QAction *> &actions)
 void DocumentView::moveLineDown()
 {
     moveLine(1);
+}
+
+void DocumentView::scrollLines(int lines)
+{
+    QScrollBar *bar = m_mainEditor->verticalScrollBar();
+    if (bar == nullptr)
+        return;
+    const int step = qMax(m_mainEditor->fontMetrics().lineSpacing(), 1);
+    bar->setValue(bar->value() + lines * step);
 }
 
 void DocumentView::moveLine(int offset)

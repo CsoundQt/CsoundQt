@@ -33,11 +33,10 @@ instr AudioTest
   ksignal = chnget("signaltype")
   kfftSizeIndex = chnget("fftsize")
   kfftSize = giFFTSizes[kfftSizeIndex]
-  if kfftSize != gkSpectrumFFTSize then
-    gkSpectrumFFTSize = kfftSize
-    reinit resetFFT
+  if changed(kfftSize) == 1 then
+    outvalue "spec/fftsize", kfftSize
   endif
-
+  
   kdb = chnget("leveldb")
   kamp = ampdb(kdb)
   
@@ -68,7 +67,8 @@ instr AudioTest
 
   asig *= interp(lag(kamp, 0.1))
   ; output to graph
-  display asig, ksmps/sr*2
+  ; display asig, ksmps/sr*2
+  chnset asig, "scope"
 
   aout1 = asig*interp(lag(kon1, iswitchlag))
   koutamp1 maxk aout1, ktrig, 1
@@ -187,10 +187,8 @@ skipDisplay:
   endif
   ; without denorming the cpu usage shoots to 100% in some cases
   denorm aSpectrumOut
-
-resetFFT:
-  prints "fft size: %d \n", i(gkSpectrumFFTSize)
-  dispfft aSpectrumOut, 1/30, i(gkSpectrumFFTSize), 1
+  
+  chnset aSpectrumOut, "spec"
 
 endin
 
@@ -337,6 +335,21 @@ e
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -347,6 +360,7 @@ e
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#414141</bgcolor>
+ <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>329</x>
@@ -514,38 +528,6 @@ e
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>18</x>
-  <y>308</y>
-  <width>25</width>
-  <height>25</height>
-  <uuid>{a4ab00b5-62ab-45b1-9b1f-2978742d4057}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>notein</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff4c11</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#191919</bgcolor>
- </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>signaltype</objectName>
   <x>547</x>
@@ -581,7 +563,7 @@ e
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>3</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -859,12 +841,10 @@ e
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
   <xValue>0.23529400</xValue>
-  <yValue>-5.22925718</yValue>
+  <yValue>-inf</yValue>
   <type>fill</type>
   <pointsize>3</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#3c332e</borderColor>
   <borderWidth>0</borderWidth>
@@ -927,8 +907,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -991,8 +969,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1055,8 +1031,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1119,8 +1093,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1183,8 +1155,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1247,8 +1217,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1311,8 +1279,6 @@ e
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#00ff00</borderColor>
   <borderWidth>0</borderWidth>
@@ -1346,69 +1312,6 @@ e
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName>graph-index</objectName>
-  <x>547</x>
-  <y>274</y>
-  <width>142</width>
-  <height>98</height>
-  <uuid>{c1ed5763-b6f3-49fa-a32b-01e54082a604}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>false</showTableInfo>
-  <showScrollbars>false</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>17</x>
-  <y>352</y>
-  <width>25</width>
-  <height>25</height>
-  <uuid>{4226d3d7-ef78-4a0f-8d15-8cd322f71634}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>ccin</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#009ae7</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#191919</bgcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1481,13 +1384,15 @@ e
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.42000000</exponent>
-  <value>-21.47242188</value>
+  <value>-22.60087643</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
   <color>#f5943f</color>
   <textcolor>#f57c00</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#9c4e00</borderColor>
   <showvalue>true</showvalue>
@@ -1603,37 +1508,6 @@ e
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName>spectrum-index</objectName>
-  <x>4</x>
-  <y>387</y>
-  <width>698</width>
-  <height>200</height>
-  <uuid>{a99a03fb-0336-41b5-99f4-bc12ec8036c3}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>false</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>spmenu</objectName>
@@ -1751,7 +1625,7 @@ e
   <fontsize>10</fontsize>
   <color>#f57c00</color>
   <bgcolor mode="background">#272727</bgcolor>
-  <value>1000.00000000</value>
+  <value>973.00000000</value>
   <resolution>1.00000000</resolution>
   <minimum>50.00000000</minimum>
   <maximum>4000.00000000</maximum>
@@ -2072,7 +1946,7 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>-7</label>
+  <label>-24</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
@@ -2100,7 +1974,7 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>-7</label>
+  <label>-24</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
@@ -2337,5 +2211,115 @@ e
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>spec</objectName>
+  <x>4</x>
+  <y>387</y>
+  <width>698</width>
+  <height>198</height>
+  <uuid>{2c259d7a-7d19-424b-84d2-d9b074f300ff}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>2048</fftsize>
+  <updatefreq>20</updatefreq>
+  <windowtype>kaiser</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>16000</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>line</rendermode>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#aaff7f</foreground>
+  <gridcolor>#00a34c</gridcolor>
+ </bsbObject>
+ <bsbObject type="BSBScope" version="2">
+  <objectName/>
+  <x>548</x>
+  <y>275</y>
+  <width>140</width>
+  <height>97</height>
+  <uuid>{14f06bba-795a-403a-95bc-3574e2dcd449}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <objectName2>scope</objectName2>
+  <value>0.00000000</value>
+  <type>scope</type>
+  <zoomx>2.00000000</zoomx>
+  <zoomy>4.00000000</zoomy>
+  <dispx>1.00000000</dispx>
+  <dispy>1.00000000</dispy>
+  <mode>0.00000000</mode>
+  <triggermode>TriggerUp</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#92ff60</foreground>
+  <gridcolor>#50a11b</gridcolor>
+  <showoverlay>false</showoverlay>
+  <showruler>true</showruler>
+ </bsbObject>
+ <bsbObject type="BSBCheckBox" version="2">
+  <objectName>ccin</objectName>
+  <x>17</x>
+  <y>352</y>
+  <width>25</width>
+  <height>25</height>
+  <uuid>{936f837c-ae15-4b39-9deb-f46ccf6f9b52}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <selected>false</selected>
+  <label/>
+  <pressedValue>1</pressedValue>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#303030</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#009ae7</textColor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>0</borderRadius>
+  <padding>0</padding>
+  <checkstyle>full</checkstyle>
+  <circle>false</circle>
+ </bsbObject>
+ <bsbObject type="BSBCheckBox" version="2">
+  <objectName>notein</objectName>
+  <x>18</x>
+  <y>308</y>
+  <width>25</width>
+  <height>25</height>
+  <uuid>{1791981f-e22f-4faa-b2df-5f1e9513bc34}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <selected>false</selected>
+  <label/>
+  <pressedValue>1</pressedValue>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#303030</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ff8045</textColor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>0</borderRadius>
+  <padding>0</padding>
+  <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
 </bsbPanel>

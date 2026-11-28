@@ -3,6 +3,7 @@
 -m0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 32
 seed 0
 

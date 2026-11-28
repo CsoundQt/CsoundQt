@@ -509,14 +509,18 @@ int nearestPeakIndexLinear(const QVector<double> &magnitudes,
                 [&](int index) { return magnitudes.at(index); });
 }
 
-QString formatFrequency(double hz)
+QString formatFrequency(double hz, double klimit)
 {
-    if (hz >= 1000.0) {
+    if (hz >= klimit) {
         QString number = QString::number(hz / 1000.0, 'f', 1);
         if (number.endsWith(u".0"_s))
             number.chop(2);
         return number + u"k"_s;
     }
+    if (hz >= 100.) { 
+        return QString::number(static_cast<int>(hz)) + u" Hz"_s;
+    }
+
     QString number = QString::number(hz, 'f', 1);
     if (number.endsWith(u".0"_s))
         number.chop(2);

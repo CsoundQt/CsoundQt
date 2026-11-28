@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -21,6 +22,56 @@
 */
 
 #include "quteknob.h"
+
+#include <algorithm>
+#include <cmath>
+
+using namespace Qt::StringLiterals;
+
+static QString canonicalKnobFormat(const QString &value)
+{
+    QString format = value.trimmed().toLower();
+    // Older files stored the QString::number() formats.
+    if (format == ".4g")
+        format = u"4digits"_s;
+    else if (format == ".5g")
+        format = u"5digits"_s;
+    if (format == "int" || format == "3digits" || format == "4digits"
+            || format == "5digits" || format == "auto") {
+        return format;
+    }
+    return "auto";
+}
+
+static QString knobFormatSignificant(double value, int digits)
+{
+    if (value == 0.0)
+        return QString::number(0.0, 'f', digits - 1);
+    // Keep the requested number of significant digits, but never show more
+    // than digits-1 decimals and never use exponent notation. Small values
+    // therefore collapse to 0.00, 0.000, ... instead of "1.23e-05".
+    const int exponent = int(std::floor(std::log10(std::fabs(value))));
+    int decimals = digits - 1 - exponent;
+    decimals = std::clamp(decimals, 0, digits - 1);
+    // Truncate rather than round, so the displayed digits never claim a
+    // precision the value does not have (e.g. 1.235 -> 1.23).
+    const double scale = std::pow(10.0, decimals);
+    const double truncated = std::trunc(value * scale) / scale;
+    return QString::number(truncated, 'f', decimals);
+}
+
+static QVdial::ValueFormat knobFormatValue(const QString &format)
+{
+    if (format == "int")
+        return QVdial::IntegerFormat;
+    if (format == "3digits")
+        return QVdial::General3Format;
+    if (format == "4digits")
+        return QVdial::General4Format;
+    if (format == "5digits")
+        return QVdial::General5Format;
+    return QVdial::AutoFormat;
+}
 
 QVdial::~QVdial() {}
 
@@ -131,10 +182,27 @@ void QVdial::paintEvent(QPaintEvent *event) {
 
     if(m_draw_value && r >= 8) {
         double display_value = displayValue();
-        int decimals = m_intDisplay ? 0 : m_decimals;
-        QString strValue = QString::number(display_value, 'f', decimals);
+        QString strValue;
+        switch (m_valueFormat) {
+        case IntegerFormat:
+            strValue = QString::number(display_value, 'f', 0);
+            break;
+        case General3Format:
+            strValue = knobFormatSignificant(display_value, 3);
+            break;
+        case General4Format:
+            strValue = knobFormatSignificant(display_value, 4);
+            break;
+        case General5Format:
+            strValue = knobFormatSignificant(display_value, 5);
+            break;
+        case AutoFormat:
+        default:
+            strValue = QString::number(display_value, 'f', m_decimals);
+            break;
+        }
         double numChars = static_cast<double>( strValue.size() );
-        if(decimals > 0) {
+        if(strValue.contains(u'.')) {
             // do not account for decimal .
             numChars -= 0.4;
         }
@@ -197,6 +265,7 @@ QuteKnob::QuteKnob(QWidget *parent) : QuteWidget(parent)
     setProperty("CSQT_showvalue", true);
     setProperty("CSQT_flatstyle", false);
     setProperty("CSQT_integerMode", false);
+    setProperty("CSQT_format", QString());
     setProperty("CSQT_exponent", 1.0);
     connect(w, SIGNAL(valueChanged(int)),
             this, SLOT(knobChanged(int)));
@@ -285,8 +354,16 @@ bool QuteKnob::applyProperty(const QString &name)
 		w->setFlatStyle(property("CSQT_flatstyle").toBool());
 		return true;
 	}
+	if (name == "CSQT_format") {
+		const QString format = canonicalKnobFormat(property("CSQT_format").toString());
+		setProperty("CSQT_format", format);
+		w->setValueFormat(knobFormatValue(format));
+		return true;
+	}
 	if (name == "CSQT_integerMode") {
-		w->setIntegerMode(property("CSQT_integerMode").toBool());
+		const bool integer = property("CSQT_integerMode").toBool();
+		setProperty("CSQT_format", integer ? u"int"_s : u"auto"_s);
+		w->setValueFormat(integer ? QVdial::IntegerFormat : QVdial::AutoFormat);
 		return true;
 	}
 	if (name == "CSQT_minimum" || name == "CSQT_maximum") {
@@ -319,7 +396,14 @@ void QuteKnob::applyInternalProperties()
     w->setUseBackground(property("CSQT_usebackground").toBool());
     w->setDrawValue(property("CSQT_showvalue").toBool());
     w->setFlatStyle(property("CSQT_flatstyle").toBool());
-    w->setIntegerMode(property("CSQT_integerMode").toBool());
+    QString format = property("CSQT_format").toString().trimmed().toLower();
+    if (format.isEmpty()) {
+        // Older knobs only stored the Integer checkbox.
+        format = property("CSQT_integerMode").toBool() ? u"int"_s : u"auto"_s;
+    }
+    format = canonicalKnobFormat(format);
+    setProperty("CSQT_format", format);
+    w->setValueFormat(knobFormatValue(format));
     w->setDisplayRange(property("CSQT_minimum").toDouble(),
                        property("CSQT_maximum").toDouble());
     w->setExponent(property("CSQT_exponent").toDouble());
@@ -416,8 +500,12 @@ QString QuteKnob::getWidgetXmlText()
                        property("CSQT_showvalue").toBool() ? "true" : "false");
     s.writeTextElement("flatstyle",
                        property("CSQT_flatstyle").toBool() ? "true" : "false");
-    s.writeTextElement("integerMode",
-                       property("CSQT_integerMode").toBool() ? "true" : "false");
+    QString format = property("CSQT_format").toString().trimmed().toLower();
+    if (format.isEmpty())
+        format = property("CSQT_integerMode").toBool() ? u"int"_s : u"auto"_s;
+    format = canonicalKnobFormat(format);
+    s.writeTextElement("format", format);
+    s.writeTextElement("integerMode", format == "int" ? "true" : "false");
     s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -525,11 +613,26 @@ void QuteKnob::createPropertiesDialog()
                 property("CSQT_showvalue").toBool()?Qt::Checked:Qt::Unchecked);
     layout->addWidget(displayValueCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
-    intModeCheckBox = new QCheckBox("Integer", dialog);
-    intModeCheckBox->setToolTip("Constrain displayed value to nearest integer");
-    intModeCheckBox->setCheckState(
-                property("CSQT_integerMode").toBool()?Qt::Checked:Qt::Unchecked);
-    layout->addWidget(intModeCheckBox, row, 2, Qt::AlignLeft|Qt::AlignVCenter);
+    QString format = property("CSQT_format").toString().trimmed().toLower();
+    if (format.isEmpty())
+        format = property("CSQT_integerMode").toBool() ? u"int"_s : u"auto"_s;
+    format = canonicalKnobFormat(format);
+    label = new QLabel(tr("Format"), dialog);
+    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+    QLabel *formatLabel = label;
+    formatComboBox = new QComboBox(dialog);
+    formatComboBox->addItem(tr("Auto"), u"auto"_s);
+    formatComboBox->addItem(tr("Int"), u"int"_s);
+    formatComboBox->addItem(tr("3 Digits"), u"3digits"_s);
+    formatComboBox->addItem(tr("4 Digits"), u"4digits"_s);
+    formatComboBox->addItem(tr("5 Digits"), u"5digits"_s);
+    formatComboBox->setToolTip(tr("How the knob's value is formatted. Auto uses "
+                                  "the resolution-based decimals, Int rounds to an "
+                                  "integer, 3/4/5 Digits keep that many significant "
+                                  "digits with trailing zeros."));
+    const int formatIndex = formatComboBox->findData(format);
+    formatComboBox->setCurrentIndex(formatIndex >= 0 ? formatIndex : 0);
+    layout->addWidget(formatComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
     // Color
@@ -541,7 +644,7 @@ void QuteKnob::createPropertiesDialog()
     layout->addWidget(knobColorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
 
     // Text Color
-    label = new QLabel("Text Color", dialog);
+    label = new QLabel("Text", dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 
     knobTextColorButton = new SelectColorButton(dialog);
@@ -580,6 +683,7 @@ void QuteKnob::createPropertiesDialog()
 
     label = new QLabel("Border Color", dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+    borderColorLabel = label;
 
     borderColorButton = new SelectColorButton(dialog);
     borderColorButton->setColor(property("CSQT_borderColor").value<QColor>());
@@ -597,7 +701,9 @@ void QuteKnob::createPropertiesDialog()
     connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
             label, SLOT(setEnabled(bool)));
     connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            intModeCheckBox, SLOT(setEnabled(bool)));
+            formatComboBox, SLOT(setEnabled(bool)));
+    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
+            formatLabel, SLOT(setEnabled(bool)));
 
     auto updateBackgroundControls = [this]() {
         const bool flat = flatStyleCheckBox->isChecked();
@@ -610,6 +716,23 @@ void QuteKnob::createPropertiesDialog()
     connect(useBackgroundCheckBox, &QCheckBox::toggled,
             this, [updateBackgroundControls](bool) { updateBackgroundControls(); });
     updateBackgroundControls();
+    const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+    borderColorLabel->setToolTip(borderTip);
+    borderColorButton->setToolTip(borderTip);
+    auto updateBorderColorState = [this](int width) {
+        const bool flat = flatStyleCheckBox == nullptr
+                || flatStyleCheckBox->isChecked();
+        const bool enabled = flat && width > 0;
+        borderColorButton->setEnabled(enabled);
+        borderColorLabel->setEnabled(enabled);
+    };
+    connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, updateBorderColorState);
+    if (flatStyleCheckBox != nullptr) {
+        connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+                [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
+    }
+    updateBorderColorState(borderWidthSpinBox->value());
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -657,9 +780,11 @@ void QuteKnob::applyProperties()
     setProperty("CSQT_flatstyle", flatstyle);
     w->setFlatStyle(flatstyle);
 
-    bool intmode = intModeCheckBox->checkState();
-    setProperty("CSQT_integerMode", intmode);
-    w->setIntegerMode(intmode);
+    const QString format = canonicalKnobFormat(
+                formatComboBox->currentData().toString());
+    setProperty("CSQT_format", format);
+    setProperty("CSQT_integerMode", format == "int");
+    w->setValueFormat(knobFormatValue(format));
 
     QColor bordercolor = borderColorButton->getColor();
     setProperty("CSQT_borderColor", bordercolor.name());

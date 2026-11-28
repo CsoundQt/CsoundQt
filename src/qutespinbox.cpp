@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -40,10 +41,11 @@ QuteSpinBox::QuteSpinBox(QWidget* parent) : QuteText(parent)
 			this, SLOT(valueChanged(double)));
 
     m_type = "editnum";
+	m_typeid = QuteWidgetType::SPINBOX;
 
 	setProperty("CSQT_value", (double) 0.0);
 	setProperty("CSQT_resolution", (double) 0.01);
-	setProperty("CSQT_minimum",(double)  -999999999999.0);
+	setProperty("CSQT_minimum",(double)  -99999999999.0);
 	setProperty("CSQT_maximum", (double) 999999999999.0);
 	setProperty("CSQT_randomizable", false);
 	setProperty("CSQT_randomizableGroup", 0);
@@ -350,7 +352,6 @@ void QuteSpinBox::applyInternalProperties()
 
 void QuteSpinBox::createPropertiesDialog()
 {
-	//   qDebug("QuteSpinBox::createPropertiesDialog()");
 	QuteText::createPropertiesDialog();
 	dialog->setWindowTitle("SpinBox");
 
@@ -362,14 +363,14 @@ void QuteSpinBox::createPropertiesDialog()
 
 	minSpinBox = new QDoubleSpinBox(valueGroup);
 	minSpinBox->setDecimals(4);
-	minSpinBox->setRange(-999999999999.0, 999999999999.0);
-	minSpinBox->setMaximumWidth(100);
+	minSpinBox->setRange(-9999999999.0, 9999999999.0);
+	minSpinBox->setFixedWidth(100);
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 
 	maxSpinBox = new QDoubleSpinBox(valueGroup);
 	maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-999999999999.0, 999999999999.0);
-	maxSpinBox->setMaximumWidth(100);
+	maxSpinBox->setFixedWidth(100);
 	maxSpinBox->setValue(property("CSQT_maximum").toDouble());
 
 	auto *rangeRow = new QHBoxLayout;
@@ -388,61 +389,92 @@ void QuteSpinBox::createPropertiesDialog()
 	resolutionSpinBox->setDecimals(6);
 	resolutionSpinBox->setRange(0,999999999999.0);
 	resolutionSpinBox->setMaximumWidth(100);
+	resolutionSpinBox->setValue(property("CSQT_resolution").toDouble());
 	valueLayout->addWidget(resolutionSpinBox, 1, 1,
 	                       Qt::AlignLeft|Qt::AlignVCenter);
 
 	layout->addWidget(valueGroup, 2, 0, 1, -1);
 
+	// The generic text dialog has rows that do not fit a spin box. Move the
+	// controls that do apply into a dedicated Style group and hide the rest.
 	text->hide();
 	if (labelPtrs.contains("text"))
 		labelPtrs["text"]->hide();
-
-	showArrowsCheckBox = new QCheckBox(tr("Show Arrows"), dialog);
-	showArrowsCheckBox->setChecked(property("CSQT_showArrows").toBool());
-	layout->addWidget(showArrowsCheckBox, 5, 1, 1, 2,
-	                  Qt::AlignLeft|Qt::AlignVCenter);
-
-	// Background is always enabled for a spin box; keep the colour control but
-	// replace the old checkbox with a plain label.
 	bg->hide();
-	QLabel *label = new QLabel(tr("Background"), dialog);
-	layout->addWidget(label, 7, 2, Qt::AlignRight|Qt::AlignVCenter);
-	{
-		QColor bgValue = property("CSQT_bgcolor").value<QColor>();
-		if (!bgValue.isValid()) {
-			QWidget *surface = nullptr;
-			for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
-			     ancestor = ancestor->parentWidget()) {
-				if (ancestor->autoFillBackground()) {
-					surface = ancestor;
-					break;
-				}
-			}
-			if (surface == nullptr)
-				surface = parentWidget();
-			bgValue = surface != nullptr
-			        ? surface->palette().color(QPalette::Window)
-			        : palette().color(QPalette::Window);
-		}
-		bgColor->setColor(bgValue);
+	// Hide every label belonging to a base row whose control moved into the
+	// Style group; otherwise they remain as stray captions.
+	for (const char *key : {"font", "textColor", "borderColor", "horizAlign",
+	                        "vertAlign", "borderWidth", "borderRadius",
+	                        "precision"}) {
+		if (QLabel *label = labelPtrs.value(QString::fromLatin1(key)))
+			label->hide();
 	}
-
-	borderRadius->hide();
-    labelPtrs["borderRadius"]->hide();
+	if (precisionSpinBox != nullptr) {
+		precisionSpinBox->hide();
+		if (QLabel *precisionLabel = labelPtrs.value("precision"))
+			precisionLabel->hide();
+	}
 	borderWidth->hide();
-    labelPtrs["borderWidth"]->hide();
-    vertAlignmentComboBox->hide();
-    labelPtrs["vertAlign"]->hide();
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForRead();
-#endif
-	resolutionSpinBox->setValue(property("CSQT_resolution").toDouble());
-	minSpinBox->setValue(property("CSQT_minimum").toDouble());
-	maxSpinBox->setValue(property("CSQT_maximum").toDouble());
+	borderRadius->hide();
+	if (QLabel *label = labelPtrs.value("borderWidth"))
+		label->hide();
+	if (QLabel *label = labelPtrs.value("borderRadius"))
+		label->hide();
+	vertAlignmentComboBox->hide();
+	if (QLabel *label = labelPtrs.value("vertAlign"))
+		label->hide();
+
+	auto *styleGroup = new QGroupBox(tr("Style"), dialog);
+	auto *styleLayout = new QGridLayout(styleGroup);
+	styleLayout->setHorizontalSpacing(6);
+	int styleRow = 0;
+
+	showArrowsCheckBox = new QCheckBox(tr("Show Arrows"), styleGroup);
+	showArrowsCheckBox->setChecked(property("CSQT_showArrows").toBool());
+	styleLayout->addWidget(showArrowsCheckBox, styleRow++, 0, 1, 2,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+	styleLayout->addWidget(new QLabel(tr("Font"), styleGroup), styleRow, 0,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+	auto *fontRow = new QHBoxLayout;
+	fontRow->setContentsMargins(0, 0, 0, 0);
+	fontRow->setSpacing(6);
+	fontRow->addWidget(font);
+	fontRow->addWidget(fontSize);
+	fontRow->addStretch();
+	styleLayout->addLayout(fontRow, styleRow++, 1, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
+
+	styleLayout->addWidget(new QLabel(tr("Text"), styleGroup), styleRow, 0,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+
+	styleLayout->addWidget(textColor, styleRow, 1,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+	styleLayout->addWidget(new QLabel(tr("Fill"), styleGroup), styleRow, 2,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+	styleLayout->addWidget(bgColor, styleRow, 3,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+    styleLayout->addItem(new QSpacerItem(4, 4, QSizePolicy::Expanding), styleRow, 4);
+
+    styleRow++;
+
+	styleLayout->addWidget(new QLabel(tr("Border"), styleGroup), styleRow, 0,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+	styleLayout->addWidget(borderColor, styleRow, 1,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+	styleLayout->addWidget(new QLabel(tr("Align"), styleGroup), styleRow, 2,
+	                       Qt::AlignRight|Qt::AlignVCenter);
+	styleLayout->addWidget(alignment, styleRow, 3,
+	                       Qt::AlignLeft|Qt::AlignVCenter);
+
+	styleLayout->addItem(new QSpacerItem(4, 4, QSizePolicy::Expanding), styleRow, 4);
+
+
+	layout->addWidget(styleGroup, 4, 0, 1, -1);
+
 	text->setText(static_cast<QDoubleSpinBox *>(m_widget)->text());
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
 }
 
 void QuteSpinBox::applyProperties()

@@ -1,3 +1,4 @@
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -147,11 +148,23 @@ void FlatComboBox::showPopup()
 	QComboBox::showPopup();
 }
 
+void FlatComboBox::keyPressEvent(QKeyEvent *event)
+{
+	if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter)
+	        && view() != nullptr && !view()->isVisible()) {
+		showPopup();
+		event->accept();
+		return;
+	}
+	QComboBox::keyPressEvent(event);
+}
+
 QuteComboBox::QuteComboBox(QWidget *parent) : QuteWidget(parent)
 {
     m_widget = new FlatComboBox(this);
     m_widget->setContextMenuPolicy(Qt::NoContextMenu);
 	m_widget->setMouseTracking(true); // Necessary to pass mouse tracking to widget panel for _MouseX channels
+	m_widget->setFocusPolicy(Qt::StrongFocus); // Enter opens the menu when focused
 	//  canFocus(false);
 	//   connect((QComboBox *)m_widget, SIGNAL(released()), this, SLOT(buttonReleased()));
     connect(static_cast<QComboBox *>(m_widget), SIGNAL(currentIndexChanged(int)),
@@ -186,7 +199,7 @@ QuteComboBox::~QuteComboBox()
 {
 }
 
-QuteWidgetType QuteComboBox::getWidgetTypeID() { return QuteWidgetType::DROPDOWN; } 
+QuteWidgetType QuteComboBox::getWidgetTypeID() { return QuteWidgetType::DROPDOWN; }
 
 QString QuteComboBox::getWidgetXmlText()
 {
@@ -539,7 +552,7 @@ void QuteComboBox::createPropertiesDialog()
 	flatLayout->addWidget(backgroundColorButton, 1, 1,
 	                      Qt::AlignLeft|Qt::AlignVCenter);
 
-	QLabel *foregroundLabel = new QLabel(tr("Foreground"), flatGroup);
+	QLabel *foregroundLabel = new QLabel(tr("Text"), flatGroup);
 	flatLayout->addWidget(foregroundLabel, 1, 2,
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	foregroundColorButton = new SelectColorButton(flatGroup);
@@ -549,8 +562,11 @@ void QuteComboBox::createPropertiesDialog()
 	}
 	flatLayout->addWidget(foregroundColorButton, 1, 3,
 	                      Qt::AlignLeft|Qt::AlignVCenter);
+    flatLayout->addItem(new QSpacerItem(4, 4, QSizePolicy::Expanding), 1, 4);
+
 
 	QLabel *borderLabel = new QLabel(tr("Border"), flatGroup);
+		borderColorLabel = borderLabel;
 	flatLayout->addWidget(borderLabel, 2, 0,
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	borderColorButton = new SelectColorButton(flatGroup);
@@ -561,7 +577,7 @@ void QuteComboBox::createPropertiesDialog()
 	flatLayout->addWidget(borderColorButton, 2, 1,
 	                      Qt::AlignLeft|Qt::AlignVCenter);
 
-	QLabel *borderWidthLabel = new QLabel(tr("Border Width"), flatGroup);
+	QLabel *borderWidthLabel = new QLabel(tr("Width"), flatGroup);
 	flatLayout->addWidget(borderWidthLabel, 2, 2,
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	borderWidthSpinBox = new QSpinBox(flatGroup);
@@ -595,6 +611,23 @@ void QuteComboBox::createPropertiesDialog()
 	};
 	connect(flatStyleCheckBox, &QCheckBox::toggled, this, refreshFlatControls);
 	refreshFlatControls();
+	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+	borderColorLabel->setToolTip(borderTip);
+	borderColorButton->setToolTip(borderTip);
+	auto updateBorderColorState = [this](int width) {
+		const bool flat = flatStyleCheckBox == nullptr
+		        || flatStyleCheckBox->isChecked();
+		const bool enabled = flat && width > 0;
+		borderColorButton->setEnabled(enabled);
+		borderColorLabel->setEnabled(enabled);
+	};
+	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	        this, updateBorderColorState);
+	if (flatStyleCheckBox != nullptr) {
+		connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+		        [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
+	}
+	updateBorderColorState(borderWidthSpinBox->value());
 }
 
 void QuteComboBox::applyProperties()

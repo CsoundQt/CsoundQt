@@ -19,6 +19,7 @@ This example could easily be adapted to convert a mono file to stereo
 -oStereoToMonoRender.wav -W -3
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 sr     = 44100  ; Sample rate
 ksmps = 64    ; Number of audio samples in each control cycle
 nchnls = 1      ; Number of channels (2=stereo)

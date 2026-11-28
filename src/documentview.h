@@ -313,6 +313,8 @@ public slots:
 	// Swap the current line with its neighbour: offset -1 is the line above,
 	// +1 the line below.
 	void moveLine(int offset);
+	// Scroll the view by whole lines without moving the caret.
+	void scrollLines(int lines);
 	// Associate these actions with this view's editor. Their shortcuts are
 	// widget-scoped, so they only fire while the editor has focus.
 	void applyEditorActions(const QList<QAction *> &actions);

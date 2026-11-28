@@ -132,6 +132,14 @@ public:
 	// resize handle colour.
 	QColor widgetFrameColorUnselected;
 	QColor widgetFrameColorSelected;
+	// Corner brackets drawn on the focused widget during performance.
+	// An invalid focus colour means "use the panel's foreground colour".
+	bool widgetFocusEnabled;
+	int widgetFocusSize;
+	int widgetFocusLineWidth;
+	int widgetFocusOffset;
+	QColor widgetFocusColor;
+	double widgetFocusOpacity;
 
 	bool widgetsIndependent;  // Widget layouts in Separate Window (instead of Dock Widget)
 	ChannelHighlightMode channelHighlightMode = ChannelHighlightMode::CursorOnly;

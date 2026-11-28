@@ -85,8 +85,9 @@ int nearestPeakIndexLinear(const QVector<double> &magnitudes,
                            double nyquist, double clickFreq,
                            double windowHz, int step);
 
-// Format a frequency for an axis label, e.g. "500 Hz", "1.5k", "1k".
-QString formatFrequency(double hz);
+// Format a frequency display, e.g. "500 Hz", 1500 Hz", "10k".
+// if klimit is set to 1000 it is suitable for plot axis, results in "1.5k", "1k".
+QString formatFrequency(double hz, double klimit = 10000.0);
 
 // Note name and cent deviation for a frequency, e.g. "4A+3". `a4` is the
 // reference frequency. This matches the Graph widget's marker spelling.

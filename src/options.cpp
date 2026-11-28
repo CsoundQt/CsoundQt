@@ -48,6 +48,13 @@ Options::Options(ConfigLists *configlists) :
     autoCloseBlocks = true;
     antialiasScopes = true;
     invertVerticalScroll = true;
+    // Focus indicator: corner brackets on the widget that has focus.
+    widgetFocusEnabled = true;
+    widgetFocusSize = 8;
+    widgetFocusLineWidth = 1;
+    widgetFocusOffset = 0;
+    widgetFocusColor = QColor(); // invalid: follow the panel's foreground
+    widgetFocusOpacity = 1.0;
     lineNumberContrast = 50;
     consoleFont = "JetBrains Mono";
     consoleFontPointSize = 8;

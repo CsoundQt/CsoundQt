@@ -3,6 +3,7 @@
 -odac
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
   instr 1 ;loop_lt: counts from 1 upwards and checks if < 10
 icount    =         1

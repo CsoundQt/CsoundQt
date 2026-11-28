@@ -44,6 +44,7 @@ In the Csound Manual you will also find some information under: printks
 -m0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 64
 
 instr 1

@@ -79,6 +79,8 @@ public:
 	// Selection end points in seconds (0/0 when there is no selection).
 	// Returns false when the times cannot be computed (no sample rate).
 	bool selectionTimes(double *start, double *end) const;
+	// Set the selection from seconds; start/end may be in either order.
+	void setSelectionTimes(double start, double end);
 
 	void setColor(const QColor &c) { m_color = c; invalidateBase(); }
 	void setBgColor(const QColor &c) { m_bgcolor = c; invalidateBase(); }
@@ -90,6 +92,8 @@ public:
 
 	void setZoom(double zoom);
 	double zoom() const { return m_zoom; }
+	// Zoom while keeping the cursor at the same place in the visible view.
+	void zoomAtCursor(double zoom);
 	void setViewStart(int start);
 	int viewStart() const { return m_viewStart; }
 
@@ -138,6 +142,9 @@ private:
 	// Vertical lane occupied by the given channel when channels are stacked.
 	QRect channelRect(const QRect &waveRect, int channel) const;
 	void computeAmplitudes(QVector<double> &miny, QVector<double> &maxy) const;
+	// Width needed by the current amplitude labels, using the axis font.
+	int amplitudeLabelWidth(const QVector<double> &miny,
+							const QVector<double> &maxy) const;
 	void drawAxes(QPainter &painter, const QRect &widgetRect, const QRect &waveRect,
 				  const QVector<double> &miny, const QVector<double> &maxy);
 	void drawWaveform(QPainter &painter, const QRect &waveRect,
@@ -175,6 +182,7 @@ private:
 	int m_cursor = 0;     // frame
 	double m_zoom = 1.0;
 	int m_viewStart = 0;  // frame
+	int m_waveLeft = 52;  // left margin, fitted to the amplitude labels
 
 	QColor m_color = QColor(80, 200, 255);
 	QColor m_bgcolor = QColor(24, 24, 24);
@@ -221,6 +229,8 @@ public:
 	void setValue(QString s) override;
 	// "<start>:<end>" of the waveform selection, in seconds.
 	QString selectionString() const;
+	// Selection as exposed by the "selection" method; empty when none.
+	QString selectionValue() const;
 	QStringList transitoryProperties() const override;
 	QHash<QString, QString> propertyDescriptions() const override;
 	void refreshWidget() override;
@@ -242,9 +252,13 @@ private:
 	bool m_forceRefresh = false;  // negative value requests a redraw
 	// Instrument called whenever the selection changes.
 	void notifySelectionChanged();
+	// Red-border the instrument field when the entered name/number is not in
+	// the document scan (the value is still accepted).
+	void updateSelectionInstrumentValidity();
 	QPointer<CsoundEngine> m_registeredEngine;  // engine the snapshot callback is registered with
 	QLineEdit *name2LineEdit = nullptr;
 	QLineEdit *selectionChangedInstrLineEdit = nullptr;
+	QComboBox *selectionChangedDurComboBox = nullptr;
 	SelectColorButton *colorButton = nullptr;
 	SelectColorButton *bgColorButton = nullptr;
 	SelectColorButton *cursorColorButton = nullptr;

@@ -324,6 +324,9 @@ void QuteMeter::createPropertiesDialog()
     borderWidthSpinBox->setToolTip(tr("Border width in pixels. Set to 0 to hide the border."));
     layout->addWidget(borderWidthSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
+    const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+    borderColorLabel->setToolTip(borderTip);
+    borderColorButton->setToolTip(borderTip);
     auto updateBorderColorState = [this](int width) {
         const bool enabled = width > 0;
         borderColorButton->setEnabled(enabled);

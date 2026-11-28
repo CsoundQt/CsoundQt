@@ -45,6 +45,7 @@ public:
 protected:
 	void paintEvent(QPaintEvent *event) override;
 	void showPopup() override;
+	void keyPressEvent(QKeyEvent *event) override;
 
 private:
 	void applyPopupStyle();
@@ -98,6 +99,7 @@ private:
 	SelectColorButton *backgroundColorButton = nullptr;
 	SelectColorButton *foregroundColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
+	QLabel *borderColorLabel = nullptr;
 	QSpinBox *borderWidthSpinBox = nullptr;
 	QSpinBox *borderRadiusSpinBox = nullptr;
 

@@ -153,7 +153,8 @@ QuteGraph::QuteGraph(QWidget *parent) : QuteWidget(parent)
     m_drawGrid = true;
     m_drawTableInfo = true;
     m_showScrollbars = true;
-	canFocus(false);
+	// Table plots take keyboard focus during performance.
+	m_widget->setFocusPolicy(Qt::StrongFocus);
 	connect(m_pageComboBox, SIGNAL(currentIndexChanged(int)),
 			this, SLOT(indexChanged(int)));
 	polygons.clear();
@@ -2815,6 +2816,8 @@ QuteTable::QuteTable(QWidget *parent) : QuteWidget(parent) {
     setProperty("CSQT_randomizable", false);
     m_widget->setContextMenuPolicy(Qt::NoContextMenu);
     m_widget->setMouseTracking(true);
+    // Table displays take keyboard focus during performance.
+    m_widget->setFocusPolicy(Qt::StrongFocus);
     setProperty("CSQT_range", 0.0);
     setProperty("CSQT_foreground", QColor(255, 193, 3));
     setProperty("CSQT_background", QColor(24, 24, 24));

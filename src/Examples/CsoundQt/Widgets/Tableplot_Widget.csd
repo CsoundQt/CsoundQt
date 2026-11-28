@@ -5,11 +5,6 @@
 </CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
-
 /*
 This is the example file for the Table Plot Widget
 
@@ -64,7 +59,7 @@ instr 10
 endin
 
 instr 20
-  if eventcycles() == 0 then
+  if timeinstk() == 1 then
     chnset gi1, "plot3"
     outvalue "plot3/setmaxrange", 10
     outvalue "plot3/setminrange", -10
@@ -160,16 +155,23 @@ schedule 20, 0, 100
 
 
 
+
+
+
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
  <y>0</y>
- <width>730</width>
- <height>662</height>
+ <width>738</width>
+ <height>766</height>
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#f0f0f0</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot2</objectName>
   <x>370</x>
@@ -267,7 +269,7 @@ schedule 20, 0, 100
   <gridcolor>#48a0a0a0</gridcolor>
   <samplerate>750</samplerate>
   <range>0.00</range>
-  <linewidth>2</linewidth>
+  <linewidth>1</linewidth>
   <plottype>line</plottype>
   <pointradius>0</pointradius>
   <zoom>1.000000</zoom>
@@ -285,12 +287,13 @@ schedule 20, 0, 100
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <foreground>#00aaff</foreground>
+  <foreground>#58caff</foreground>
   <background>#1d002b</background>
-  <gridcolor>#ff464600</gridcolor>
+  <gridcolor>#ff003e5d</gridcolor>
+  <axiscolor>#0084c1</axiscolor>
   <samplerate>48000</samplerate>
   <range>0.00</range>
-  <linewidth>1</linewidth>
+  <linewidth>2</linewidth>
   <plottype>line</plottype>
   <pointradius>0</pointradius>
   <zoom>1.000000</zoom>

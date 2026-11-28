@@ -186,6 +186,82 @@ constexpr int WidgetOverlayMaxIconSize = 24;
 constexpr char WidgetCreateMimeType[] = "application/x-csoundqt-widget-create";
 } // namespace
 
+namespace {
+// Focus indicator appearance (Settings / Widgets). Shared by every panel.
+bool s_focusEnabled = true;
+int s_focusSize = 8;
+int s_focusLineWidth = 1;
+int s_focusOffset = 0;
+QColor s_focusColor; // invalid: follow the panel's foreground
+double s_focusOpacity = 1.0;
+
+bool acceptsFocusIndicator(QuteWidgetType type)
+{
+    switch (type) {
+    case BUTTON:
+    case SLIDER:
+    case KNOB:
+    case CHECKBOX:
+    case DROPDOWN:
+    case SPINBOX:
+    case SCROLLNUMBER:
+    case SCOPE:
+    case SPECTROGRAM:
+    case SPECTROGRAPH:
+    case GRAPH:
+    case TABLEDISPLAY:
+    case LINEEDIT:
+    case WAVEFORM:
+        return true;
+    default:
+        return false;
+    }
+}
+} // namespace
+
+// Two diagonal corner brackets drawn on top of the widget that has focus.
+class FocusBracketOverlay : public QWidget
+{
+public:
+    explicit FocusBracketOverlay(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName(u"focusBracketOverlay"_s);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        if (s_focusSize <= 0 || s_focusOpacity <= 0.0)
+            return;
+        const int halfPen = s_focusLineWidth / 2;
+        const int size = qMin(s_focusSize, qMin(width() / 2, height() / 2));
+        if (size <= 0)
+            return;
+
+        QPainter painter(this);
+        QColor color = m_color;
+        color.setAlphaF(qBound(0.0, s_focusOpacity, 1.0));
+        QPen pen(color, s_focusLineWidth);
+        pen.setCapStyle(Qt::SquareCap);
+        painter.setPen(pen);
+
+        const QPoint tl(halfPen, halfPen);
+        const QPoint br(width() - 1 - halfPen, height() - 1 - halfPen);
+        painter.drawLine(tl, QPoint(tl.x(), tl.y() + size));
+        painter.drawLine(tl, QPoint(tl.x() + size, tl.y()));
+        painter.drawLine(br, QPoint(br.x() - size, br.y()));
+        painter.drawLine(br, QPoint(br.x(), br.y() - size));
+    }
+
+public:
+    void setColor(const QColor &color) { m_color = color; update(); }
+
+private:
+    QColor m_color;
+};
+
 // Create button in the edit-mode overlay. A click creates the widget at the
 // centre of the panel (as before); dragging it onto the panel creates it
 // centred on the drop point.
@@ -780,6 +856,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
 {
     selectionFrame = new QRubberBand(QRubberBand::Rectangle, this);
     selectionFrame->hide();
+    m_focusOverlay = new FocusBracketOverlay(this);
+    m_focusOverlay->hide();
+    connect(qApp, &QApplication::focusChanged, this,
+            &WidgetLayout::onAppFocusChanged);
     m_trackMouse = true;
     m_editMode = false;
     m_enableEdit = true;
@@ -1082,6 +1162,11 @@ QString WidgetLayout::documentDirectory() const
 
 WidgetLayout::~WidgetLayout()
 {
+    // The document that owned this layout has already destroyed its Csound
+    // engine. Stop the update timer before any pending timeout can reach a
+    // widget and dereference that engine (see updateData()).
+    updateTimer.stop();
+    m_updating = false;
     if (m_createOverlay != nullptr)
         delete m_createOverlay;
     clearChannelHighlights();
@@ -1089,10 +1174,6 @@ WidgetLayout::~WidgetLayout()
     layoutMutex.lock();
     closing = 1;
     layoutMutex.unlock();
-    while (closing == 1) {
-        qApp->processEvents();
-        QThread::usleep(10000);
-    }
     clearGraphs();  // To free memory from curves.
     pruneRetiredWidgets();
     delete m_channelSnapshot.loadRelaxed();
@@ -1616,6 +1697,10 @@ QString WidgetLayout::getStringForChannel(QString channelName, bool *modified)
                 && widget->getWidgetTypeID() == QuteWidgetType::WAVEFORM) {
             return static_cast<QuteWaveform *>(widget)->selectionString();
         }
+        if (path.compare("selection", Qt::CaseInsensitive) == 0
+                && widget->getWidgetTypeID() == QuteWidgetType::WAVEFORM) {
+            return static_cast<QuteWaveform *>(widget)->selectionValue();
+        }
         const QByteArray key = "CSQT_" + path.toLatin1();
         return widget->property(key.constData()).toString();
     }
@@ -1897,8 +1982,10 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                  || nodeName == "minimum" || nodeName == "maximum"
                  || nodeName == "pressedValue"
                  || nodeName == "exponent"
+                 || nodeName == "step"
                  || nodeName == "zoom"
                  || nodeName == "samplerate"
+                 || nodeName == "selectionchangeddur"
                  || nodeName == "beta"
                  || nodeName == "minfreq" || nodeName == "maxfreq"
                  || nodeName == "minamp" || nodeName == "maxamp") {  // DOUBLE type
@@ -1928,6 +2015,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
                  || nodeName == "borderradius"
                  || nodeName == "borderWidth"
                  || nodeName == "borderRadius"
+                 || nodeName == "baseline"
+                 || nodeName == "pressTime"
                  || nodeName == "thumbWidth"
                  || nodeName == "thumbPadding"
                  || nodeName == "thumbRadius"
@@ -2467,6 +2556,9 @@ void WidgetLayout::setWidgetNameOverlayVisible(bool show)
         if (frame != nullptr)
             frame->setShowNameOverlay(show);
     }
+    // The overlay shows the widget name and channel, so the tooltip must be
+    // rebuilt to drop that information while the overlay is enabled.
+    showWidgetTooltips(m_tooltips);
 }
 
 void WidgetLayout::setWidgetToolTip(QuteWidget *widget, bool show)
@@ -2477,6 +2569,16 @@ void WidgetLayout::setWidgetToolTip(QuteWidget *widget, bool show)
         if (m_editMode && getEditWidget(widget) != nullptr) {
             getEditWidget(widget)->setToolTip("");
         }
+        return;
+    }
+
+    // With the name/channel overlay enabled the channel is already visible on
+    // the widget. Only a description adds anything to the tooltip then.
+    if (m_showWidgetNameOverlay) {
+        const QString description = widget->getDescription();
+        widget->setToolTip(description);
+        if (FrameWidget *frame = getEditWidget(widget))
+            frame->setToolTip(description);
         return;
     }
 
@@ -2525,6 +2627,40 @@ void WidgetLayout::setDocumentFileName(const QString &fileName)
 {
     m_documentFileName = fileName;
     updateWindowTitle();
+}
+
+QString WidgetLayout::normalizeInstrumentIdentifier(const QString &identifier)
+{
+    QString id = identifier.trimmed();
+    if (id.size() >= 2) {
+        const QChar quote = id.at(0);
+        if ((quote == '"' || quote == '\'') && id.at(id.size() - 1) == quote)
+            id = id.mid(1, id.size() - 2).trimmed();
+    }
+    bool numeric = false;
+    const double number = id.toDouble(&numeric);
+    if (numeric && qIsFinite(number))
+        return QString::number(number, 'g', 15);
+    return id;
+}
+
+void WidgetLayout::setInstrumentIdentifiers(const QStringList &identifiers)
+{
+    QStringList list;
+    list.reserve(identifiers.size());
+    for (const QString &identifier : identifiers) {
+        const QString id = normalizeInstrumentIdentifier(identifier);
+        if (!id.isEmpty() && !list.contains(id))
+            list.append(id);
+    }
+    list.sort(Qt::CaseInsensitive);
+    m_instrumentIdentifiers = list;
+}
+
+bool WidgetLayout::hasInstrument(const QString &identifier) const
+{
+    const QString id = normalizeInstrumentIdentifier(identifier);
+    return !id.isEmpty() && m_instrumentIdentifiers.contains(id);
 }
 
 void WidgetLayout::updateWindowTitle()
@@ -2947,8 +3083,10 @@ void WidgetLayout::ensureCreateOverlay()
     if (m_createOverlay == nullptr) {
         QList<QAction *> overlayActions;
         for (QAction *action : createWidgetActionList()) {
-            // The console is only available through the palette and context menu.
-            if (action == createConsoleAct)
+            // The console is only available through the palette and context
+            // menu; the graph widget is deprecated in favour of the table
+            // display and spectrograph, so keep it out of the toolbar too.
+            if (action == createConsoleAct || action == createGraphAct)
                 continue;
             overlayActions.append(action);
         }
@@ -3727,7 +3865,7 @@ QString WidgetLayout::createNewLineEdit(int x, int y, QString channel)
     QColor bgColor = qApp->palette().color(QPalette::Window);
     uuid = createLineEdit(posx, posy, 100, 25, channel,
                           "left", defaultWidgetFontFamily(), 10, fgColor, bgColor,
-                          true, "border", "Type here");
+                          true, "border", QString());
     widgetChanged();
     if (dialog && getOpenProperties()) {
         m_widgets.last()->openProperties();
@@ -4908,6 +5046,118 @@ QuteWidget *WidgetLayout::hoveredWidgetFor(QObject *watched) const
 	return nullptr;
 }
 
+void WidgetLayout::setFocusIndicatorAppearance(bool enabled, int size,
+                                              int lineWidth, int offset,
+                                              const QColor &color, double opacity)
+{
+	s_focusEnabled = enabled;
+	s_focusSize = size;
+	s_focusLineWidth = lineWidth;
+	s_focusOffset = offset;
+	s_focusColor = color;
+	s_focusOpacity = opacity;
+}
+
+void WidgetLayout::setFocusedWidget(QuteWidget *widget)
+{
+	if (m_focusOverlay == nullptr)
+		return;
+	if (m_focusedWidget == widget) {
+		if (widget != nullptr && !m_editMode && s_focusEnabled) {
+			const int off = qMax(0, s_focusOffset);
+			m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
+			m_focusOverlay->raise();
+		}
+		return;
+	}
+	if (m_focusedWidget != nullptr) {
+		QObject *previous = m_focusedWidget.data();
+		if (previous != nullptr) {
+			disconnect(previous, &QObject::destroyed,
+			           this, &WidgetLayout::clearFocusedWidget);
+		}
+	}
+	m_focusedWidget = widget;
+	if (widget == nullptr || m_editMode || !s_focusEnabled) {
+		m_focusOverlay->hide();
+		return;
+	}
+	QColor color = s_focusColor;
+	if (!color.isValid()) {
+		// The panel's foreground colour, not the individual widget's colour.
+		color = property("CSQT_defaultForeground").value<QColor>();
+		if (!color.isValid())
+			color = QColor(u"#202020"_s);
+	}
+	m_focusOverlay->setColor(color);
+	const int off = qMax(0, s_focusOffset);
+	m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
+	m_focusOverlay->show();
+	m_focusOverlay->raise();
+	connect(widget, &QObject::destroyed, this,
+	        &WidgetLayout::clearFocusedWidget);
+}
+
+void WidgetLayout::clearFocusedWidget()
+{
+	m_focusedWidget = nullptr;
+	if (m_focusOverlay != nullptr)
+		m_focusOverlay->hide();
+}
+
+void WidgetLayout::beginShiftFocus(QuteWidget *widget, QWidget *target,
+                                   const QMouseEvent &event)
+{
+	clearShiftFocus();
+	m_shiftFocus.widget = widget;
+	m_shiftFocus.target = target;
+	m_shiftFocus.pressEvent = new QMouseEvent(
+	            QEvent::MouseButtonPress, event.position(), event.globalPosition(),
+	            event.button(), event.buttons(), event.modifiers());
+	m_shiftFocus.globalPos = event.globalPosition().toPoint();
+	m_shiftFocus.dragging = false;
+	widget->setWidgetFocus();
+}
+
+void WidgetLayout::clearShiftFocus()
+{
+	delete m_shiftFocus.pressEvent;
+	m_shiftFocus.pressEvent = nullptr;
+	m_shiftFocus.widget = nullptr;
+	m_shiftFocus.target = nullptr;
+	m_shiftFocus.dragging = false;
+}
+
+void WidgetLayout::onAppFocusChanged(QWidget *, QWidget *)
+{
+	// Tab navigation can emit a transient null/foreign focus before settling on
+	// the next control. Re-check on the next event-loop turn instead of hiding
+	// the indicator in the middle of the switch.
+	QTimer::singleShot(0, this, [this]() {
+		if (m_editMode) {
+			setFocusedWidget(nullptr);
+			return;
+		}
+		QuteWidget *widget = hoveredWidgetFor(QApplication::focusWidget());
+		// Only the widget that actually owns the focus counts; any panel widget
+		// is acceptable, so the indicator never vanishes on an internal child.
+		if (widget == nullptr || !isAncestorOf(widget)) {
+			setFocusedWidget(nullptr);
+			return;
+		}
+		setFocusedWidget(widget);
+	});
+}
+
+void WidgetLayout::refreshFocusIndicator()
+{
+	QuteWidget *widget = m_focusedWidget.data();
+	if (widget == nullptr)
+		return;
+	setFocusedWidget(nullptr);
+	setFocusedWidget(widget);
+}
+
 void WidgetLayout::highlightWidgetChannels(QuteWidget *widget)
 {
 	QStringList channels;
@@ -5026,6 +5276,56 @@ void WidgetLayout::clearChannelHighlights()
 
 bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 {
+	if (m_shiftPressReplaying)
+		return QWidget::eventFilter(watched, event);
+
+	// A Shift+click outside edit mode is a focus gesture. Hold the press back
+	// until we know whether it was a click or the start of a drag.
+	if (!m_editMode && event->type() == QEvent::MouseButtonPress) {
+		auto *press = static_cast<QMouseEvent *>(event);
+		if (press->button() == Qt::LeftButton
+		        && (press->modifiers() & Qt::ShiftModifier)
+		        && !(press->modifiers() & Qt::ControlModifier)) {
+			QuteWidget *widget = hoveredWidgetFor(watched);
+			if (widget != nullptr && acceptsFocusIndicator(widget->getWidgetTypeID())) {
+				beginShiftFocus(widget, qobject_cast<QWidget *>(watched), *press);
+				return true;
+			}
+		}
+	}
+	if (!m_editMode && m_shiftFocus.widget != nullptr) {
+		if (event->type() == QEvent::MouseMove && !m_shiftFocus.dragging) {
+			auto *move = static_cast<QMouseEvent *>(event);
+			if ((move->buttons() & Qt::LeftButton)
+			        && (move->globalPosition().toPoint() - m_shiftFocus.globalPos)
+			                   .manhattanLength() >= QApplication::startDragDistance()
+			        && m_shiftFocus.target != nullptr && m_shiftFocus.pressEvent != nullptr) {
+				m_shiftFocus.dragging = true;
+				QMouseEvent *saved = m_shiftFocus.pressEvent;
+				m_shiftFocus.pressEvent = nullptr;
+				m_shiftPressReplaying = true;
+				QCoreApplication::sendEvent(m_shiftFocus.target.data(), saved);
+				m_shiftPressReplaying = false;
+				delete saved;
+			}
+		} else if (event->type() == QEvent::MouseButtonRelease) {
+			auto *release = static_cast<QMouseEvent *>(event);
+			if (release->button() == Qt::LeftButton) {
+				const bool wasDrag = m_shiftFocus.dragging;
+				clearShiftFocus();
+				if (!wasDrag)
+					return true; // plain click: the widget must not see it
+			}
+		}
+	}
+	if (m_focusedWidget != nullptr && !m_editMode && m_focusOverlay != nullptr
+	        && (event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
+		QuteWidget *widget = hoveredWidgetFor(watched);
+		if (widget == m_focusedWidget.data()) {
+			const int off = qMax(0, s_focusOffset);
+			m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
+		}
+	}
 	if (!m_editMode && event->type() == QEvent::MouseButtonPress) {
 		auto *mouseEvent = static_cast<QMouseEvent *>(event);
 		if (mouseEvent->button() == Qt::LeftButton
@@ -5186,6 +5486,33 @@ bool WidgetLayout::focusNextPrevChild(bool next)
     if (m_editMode && !m_widgets.isEmpty()) {
         selectNextWidget(next);
         return true;
+    }
+    // During performance, keep Tab focus inside this widget panel. Without
+    // this, focus eventually escapes to the editor, docks or toolbars and the
+    // focus indicator disappears.
+    if (!m_editMode) {
+        QVector<QWidget *> stops;
+        for (QuteWidget *widget : m_widgets) {
+            QWidget *control = widget != nullptr ? widget->focusableControl() : nullptr;
+            if (control != nullptr && isAncestorOf(control))
+                stops.append(control);
+        }
+        if (!stops.isEmpty()) {
+            QWidget *current = QApplication::focusWidget();
+            int index = stops.indexOf(current);
+            // The real focus may sit on a child of the control (e.g. a scroll
+            // viewport); walk up until one of our stops is reached.
+            while (index < 0 && current != nullptr && current != this) {
+                current = current->parentWidget();
+                index = stops.indexOf(current);
+            }
+            if (index < 0)
+                index = next ? stops.size() - 1 : 0;
+            else
+                index = (index + (next ? 1 : -1) + stops.size()) % stops.size();
+            stops[index]->setFocus(Qt::TabFocusReason);
+            return true;
+        }
     }
     return QWidget::focusNextPrevChild(next);
 }
@@ -6539,6 +6866,8 @@ void WidgetLayout::setEditMode(bool active)
         widgetsMutex.unlock();
     }
     m_editMode = active;
+    if (active)
+        setFocusedWidget(nullptr);
     widgetsMutex.lock();
     for (QuteWidget *widget : m_widgets)
         setWidgetMouseTransparency(widget, active);

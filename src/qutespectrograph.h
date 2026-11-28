@@ -94,6 +94,9 @@ private:
     QRect plotRect() const;
     int frequencyToX(double frequency) const;
     int dbToY(double db) const;
+    // Colour for the clicked-peak marker: a desaturated foreground variant
+    // chosen for contrast against the background.
+    QColor peakColor() const;
 
     void zoomFrequency(double factor, double anchorFreq);
     void zoomAmplitude(double factor, double anchorDb);

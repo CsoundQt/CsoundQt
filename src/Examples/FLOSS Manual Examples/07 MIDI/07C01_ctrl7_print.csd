@@ -4,6 +4,7 @@
 ; activate all MIDI devices
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ; 'sr' and 'nchnls' are irrelevant so are omitted
 ksmps = 32
 

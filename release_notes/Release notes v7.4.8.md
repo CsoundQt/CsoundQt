@@ -131,8 +131,13 @@ The source and binaries can be downloaded from:
   pressed it receives the frequency of the nearest peak (or `0` when there
   is no peak); when the mouse is not pressed it is `-1`. The channel is a
   scalar control channel directed from CsoundQt to Csound.
+* The peak marker (the dashed line and its label) uses a desaturated variant
+  of the foreground colour. Its lightness follows the background contrast, so
+  it stays readable without being mistaken for the spectrum curve.
 * The widget does not draw its own channel name; use the Channel Name
   Overlay when a label is wanted.
+* The widget-creation toolbar icon is a filled, jagged spectrum, so the
+  Spectrograph is easy to tell apart from the Graph and table plot icons.
 * The spectrum curve is drawn with a one-pixel pen. Wider pens make Qt
   stroke the whole polyline into a filled, antialiased polygon, which costs
   several milliseconds per frame for a dense spectrum; the one-pixel
@@ -149,6 +154,15 @@ The source and binaries can be downloaded from:
 
 ### Scope widget
 
+* The Scope properties dialog replaces the Type and Channel controls with a
+  **Source** menu: **Output Channel** shows the channel selector, **Named
+  Channel** shows the audio-channel line edit in the same slot.
+* The Lissajou and Poincaré display modes were removed. Existing documents
+  that use them load in oscilloscope mode and show a warning banner; the mode
+  is rewritten to `scope` when the document is saved.
+* The **Graph** widget is deprecated and no longer appears in the edit-mode
+  widget toolbar. It remains available from the widget palette and the
+  context menu.
 * New **Show channel overlay** option (`showoverlay`, on by default) for the
   "ch: <channel>" label in the top left corner, so the text can be hidden for
   a cleaner display.
@@ -180,6 +194,72 @@ The source and binaries can be downloaded from:
 
 ### Widget properties and panel defaults
 
+* Buttons have a **Baseline** setting: a positive value shifts the caption up,
+  a negative value shifts it down.
+* Newly created LineEdit widgets start empty and show "Type here" as a
+  placeholder instead of as their text.
+* Sliders have a **Step** value in their Value group, default 0. A positive
+  step turns the slider into a switch with discrete rest states: the thumb
+  stays where it is until the pointer crosses the next step boundary, then
+  jumps there; intermediate positions are never drawn. The transmitted value
+  is snapped and arrow keys move exactly one step. The widget keeps the exact
+  value internally, so reading a value from a channel retains full resolution.
+* With a positive step, the slider's value ruler only places ticks and labels
+  on values the slider can actually take, anchored at its minimum.
+* **View → Widget Toolbar** toggles the edit-mode widget toolbar. The old
+  Settings → Widgets checkbox was removed; the menu state is persisted.
+* View-menu toggles are now named **Show Toolbar**, **Show Scrollbar**,
+  **Show Line Numbers** and **Show Widget Name Overlay** (and the same in
+  detached widget windows). Existing shortcut assignments are preserved.
+* When the widget name overlay is enabled, a button or checkbox shortcut is
+  also drawn in the bottom-left corner of its edit frame.
+* Buttons have a **Press Time** value (default 50 ms, suffix `ms`) next to
+  **Latch**. Keyboard shortcuts and MIDI keep the button visibly pressed for
+  that long, so external activation has the same feedback as a click. The
+  field is disabled while Latch is selected.
+* Reserved channels such as `_Play`, `_Stop`, `_Pause` and `_Render` now work
+  regardless of whether the button Type is Event or Value.
+* Buttons and checkboxes have a **Shortcut** field in the Widget group
+  of their properties dialog. Press a letter, number, function key or
+  Shift+letter to assign it (Escape or Backspace clears it). The shortcut
+  presses the button or toggles the checkbox during performance, outside edit
+  mode, and is ignored while text is being entered or a dialog is open. It is
+  stored in the csd and can also be set with
+  `outvalue "<channel>/keyboardShortcut", "Shift+A"`.
+* Label and Display backgrounds now support opacity: the background colour
+  picker accepts an alpha channel, and non-opaque colours are saved as
+  `#AARRGGBB`.
+* The Label and Display properties dialogs no longer stretch to about 612 px.
+  The grid kept a stretchable last column that whole-row items also spanned,
+  which made Qt report a much larger minimum width; with the stretch removed
+  the dialogs keep their designed 480 px width and the text editor fills it.
+* With the widget name/channel overlay enabled, tooltips no longer repeat the
+  channel: they show only the widget description, or nothing when there is no
+  description.
+* Widgets now respond to keyboard shortcuts while they have focus: `+`/`-`
+  zoom a Waveform horizontally around its cursor, the arrow keys move a Slider
+  along its own axis (Up/Down for vertical, Left/Right for horizontal), and
+  Enter opens a collapsed Menu.
+* A focused widget is marked with two small corner brackets during
+  performance. Buttons, sliders, knobs, checkboxes, menus, spin boxes, scroll
+  numbers, scopes, spectrograms, table plots, spectrographs, line edits and
+  waveforms can take focus. Shift+clicking a widget focuses it without
+  activating it (a Shift+drag still performs the widget's drag gesture).
+  Tab and Shift+Tab now cycle focus among the widgets of the panel instead of
+  escaping to other parts of the application.
+* **Settings → Widgets → Focus Indicator** enables the indicator (on by
+  default) and controls the bracket size (default 8 px), line width (default
+  1), offset from the widget rectangle (default 0, never negative), colour
+  (the widget panel's foreground by default, or a fixed colour) and opacity
+  (default 1.0). Disabling the indicator disables the rest of the group.
+
+* The **Description** field in widget properties is a two-line text box, at
+  most 300 px wide.
+* Knobs replace the **Integer** checkbox with a **Format** menu: Auto, Int,
+  **3 Digits**, **4 Digits** and **5 Digits**. The digit formats use fixed
+  notation with that many significant digits, capped at `digits-1` decimals,
+  so the display no longer jumps to exponent notation or changes width.
+  Files saved with the Integer box ticked load as Int, unticked as Auto.
 * Widget property dialogs are organised into **Geometry**, **Value**,
   **Appearance**, **Prefix**, **Widget** and **MIDI** groups instead of one
   long grid. Scroll Number reuses the shared Geometry, Widget and MIDI groups.
@@ -202,9 +282,19 @@ The source and binaries can be downloaded from:
   option. When the option is off (the default), the background is still derived
   from the foreground colour; when it is on, the selected colour is used as the
   flat-knob background fill.
-* Button dialogs put the font size next to the family, use a placeholder for
-  the event text, give the text editor two lines and share a row for Type and
-  Value. 
+* The Label properties dialog puts **Locked** next to Y in the Geometry group.
+  In all text widgets (label, display, spin box, scroll number) the colour
+  labels are shortened and the foreground colour reads **Foreground** rather
+  than "Text Color". The Display dialog puts **Precision** to the right of
+  **Format**, since they belong together.
+* In every widget with a border width (buttons, checkboxes, menus, knobs,
+  meters, sliders and text widgets), the border colour button and its label
+  are disabled when the width is 0, with a tooltip explaining that a border
+  is only drawn when the width is greater than 0.
+* Button dialogs are organised into **Behaviour**, **Text** and **Appearance**
+  groups instead of one long grid. The font size sits next to the family, the
+  event text uses a placeholder, the text editor has two lines, and Type and
+  Value share a row with a proper Value label.
 * The Menu widget groups its style controls under **Flat** and gives the Items
   field more room.
 * SpinBox, Slider and Knob have a shared **Value** group. Knob and Slider keep
@@ -240,12 +330,20 @@ The source and binaries can be downloaded from:
   only when it fits). The selection stays after the drag and is cleared with
   Escape while the waveform has focus.
   `chnget "<channel>/getselection"` returns `"<start>:<end>"` in seconds.
+  The range is also read/written through the `selection` method:
+  `outvalue "<channel>/selection", "<start>:<end>"` sets it (an empty
+  string clears it), and `Ssel invalue "<channel>/selection"` returns it
+  (empty when there is no selection).
 * Waveforms have a **Selection Changed Instrument** field
   (`selectionchangedinstr`). When set, the named or numbered instrument is
-  called on every committed selection change with `p3 = 0`, `p4 = table
-  number`, `p5 = start` and `p6 = end` in seconds (0/0 when the selection is
+  called on every committed selection change with `p4 = table number`,
+  `p5 = start` and `p6 = end` in seconds (0/0 when the selection is
   cleared). The score event goes through the same queue as a button's event
-  line.
+  line. A drop-down next to the instrument name selects the event duration:
+  `-1` (indefinite), `0` (init pass only) or one control cycle (`ksmps/sr`,
+  the default). The instrument field is checked against the document scan:
+  unknown names or numbers are marked, but still accepted, and the field
+  offers autocompletion from the scanned instruments.
 * The waveform properties dialog arranges its colours in two columns
   (**Waveform**/**Background**, **Cursor**/**Selection**) and always uses the
   configured background colour; the "Use background color" option is gone.
@@ -280,6 +378,10 @@ The source and binaries can be downloaded from:
   check state as ellipses and disables the corner-radius control while active.
   The option is stored as `<circle>` in the widget XML and is available as the
   `circle` property.
+* The Checkbox properties dialog uses four columns with all labels right
+  aligned: Value fills the three control columns, Flat and Style share a row,
+  and Foreground/Background, Border/Width, Radius/Circle and Padding line up
+  in the same pairs.
 
 ### Widget presets
 
@@ -305,6 +407,23 @@ The source and binaries can be downloaded from:
 
 ### Editor
 
+* The configured editor theme is now resolved while settings are read, so its
+  background is applied at startup (e.g. Paper uses `#f7f2e8` immediately).
+* Lines setting `sr` or `ksmps` are shown in gray when the audio settings
+  override their values, so the ineffective header value is obvious.
+* Assigning to `kr` in the orchestra header is marked as an error.
+* Escape clears the editor selection when no popup, find bar or highlight is
+  being dismissed.
+* **Comment/Uncomment** inserts or removes the `;` after the leading whitespace
+  of each affected line, preserving the indentation of the block.
+* Automatic end tags are again added for nested `if`/`for`/`while` blocks: an
+  `endif` that belongs to an enclosing block is no longer mistaken for the one
+  closing the new block.
+* **Ctrl+Down** and **Ctrl+Up** scroll the editor view by one line without
+  moving the caret. The shortcuts are editor-only and can be reassigned in
+  Settings → Shortcuts.
+* Autocomplete is no longer offered inside comments (`/* ... */`, `//` or
+  `;`), including multi-line block comments.
 * Autocomplete now prefers commonly used opcodes when the completion category
   and output-type match are otherwise equal. Common opcodes such as `schedule`,
   `outvalue`, `init`, `turnoff` and `interp` no longer get buried among many 
@@ -319,6 +438,10 @@ The source and binaries can be downloaded from:
   the misspelled `<CsLincense>`, are no longer highlighted or auto-closed.
 
 ### Settings
+
+* 0dBFS now defaults to 1: every document is passed `--0dbfs=1` unless it
+  explicitly sets `0dbfs = 32768`. The "Fallback 0dBFS = 1" option has been
+  removed.
 
 * New **Settings → Widgets → Invert vertical scrolling** option (on by
   default). When on, scrolling up pans the plot widgets up; turn it off to
@@ -369,6 +492,10 @@ The source and binaries can be downloaded from:
 
 ### Application and legacy scripting
 
+* Fixed a regression where the saved Colour Theme was not applied at startup.
+* Fixed two crashes on exit: a background Risset opcode scan finishing after
+  the opcode tree was destroyed, and a pending widget-panel update timer
+  reaching a widget whose Csound engine had already been deleted.
 * The old Python/EventSheet scripting support was removed. This includes the
   Scripts menu, the EventSheet/QuteSheet editor, the PythonQt build
   configuration, the bundled legacy Python scripts and the obsolete
@@ -383,6 +510,15 @@ The source and binaries can be downloaded from:
 
 ### Examples
 
+* New **Spectrogram** and **Spectrograph** widget examples. Each is a
+  self-contained csd with a gentle synthesised source, a panel that documents
+  every setting, gesture, keyboard shortcut and runtime property message, and
+  controls that exercise the widget while Csound is playing. The Spectrogram
+  example switches colormaps and moves partials through a long history; the
+  Spectrograph example switches render modes and colour palettes, raises a
+  shimmer partial and reads back the Peak Channel.
+* Bundled examples that did not set `0dbfs` explicitly now set
+  `0dbfs = 32768` in the orchestra header.
 * Large source materials used by the bundled examples were converted from WAV
   and AIFF to FLAC, reducing the size of the example set. Examples that refer
   to the converted files were updated, and `repluck`/`wgpluck` resolve the

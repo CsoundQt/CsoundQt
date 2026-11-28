@@ -27,7 +27,9 @@
 #include "bundledfonts.h"
 #include "selectcolorbutton.h"
 
+#include <QApplication>
 #include <QPainter>
+#include <QTimer>
 #include <QSettings>
 using namespace Qt::StringLiterals;
 
@@ -38,7 +40,24 @@ using namespace Qt::StringLiterals;
 void QutePushButton::paintEvent(QPaintEvent *event)
 {
 	if (!m_flat) {
-		QPushButton::paintEvent(event);
+		if (m_baseline == 0) {
+			QPushButton::paintEvent(event);
+			return;
+		}
+		// Draw the native button without its caption, then paint the caption
+		// ourselves at the requested vertical offset.
+		QPainter painter(this);
+		QStyleOptionButton option;
+		initStyleOption(&option);
+		option.text.clear();
+		style()->drawControl(QStyle::CE_PushButton, &option, &painter, this);
+		QColor textColor = option.palette.color(QPalette::ButtonText);
+		if (!isEnabled())
+			textColor = QuteWidget::disabledColor(textColor);
+		painter.setPen(textColor);
+		QRect textRect = rect();
+		textRect.translate(0, -m_baseline);
+		painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, text());
 		return;
 	}
 
@@ -81,7 +100,9 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 	painter.drawRoundedRect(r, m_borderradius, m_borderradius);
 
 	painter.setPen(textColor);
-	painter.drawText(rect(), Qt::AlignCenter | Qt::TextWordWrap, text());
+	QRect textRect = rect();
+	textRect.translate(0, -m_baseline);
+	painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, text());
 }
 
 // Older files may still contain pictorial button types. Images are no longer
@@ -141,7 +162,9 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
     // Necessary to pass mouse tracking to widget panel for _MouseX channels
     m_widget->setMouseTracking(true);
 	setMouseTracking(true);
-	canFocus(false);
+	// Buttons take keyboard focus during performance so the focus indicator
+	// can show which button is active.
+	m_widget->setFocusPolicy(Qt::StrongFocus);
 	//  m_imageFilename = "/";
     connect(static_cast<QPushButton *>(m_widget), SIGNAL(pressed()),
             this, SLOT(buttonPressed()));
@@ -176,6 +199,9 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_pressedTextColor", QString()); // empty = same as text
 	setProperty("CSQT_borderWidth", 1);
 	setProperty("CSQT_borderRadius", 3);
+	setProperty("CSQT_baseline", 0);
+	setProperty("CSQT_keyboardShortcut", QString());
+	setProperty("CSQT_pressTime", 50);
 
 	QPixmap p = QPixmap(8, 8);
 	p.fill(QColor(Qt::green));
@@ -190,7 +216,7 @@ QuteButton::~QuteButton()
 {
 }
 
-QuteWidgetType QuteButton::getWidgetTypeID() { return QuteWidgetType::BUTTON; } 
+QuteWidgetType QuteButton::getWidgetTypeID() { return QuteWidgetType::BUTTON; }
 
 
 void QuteButton::setValue(double value)
@@ -370,11 +396,25 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("pressedTextColor", property("CSQT_pressedTextColor").toString());
 	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
 	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
+	s.writeTextElement("baseline", QString::number(property("CSQT_baseline").toInt()));
+	s.writeTextElement("keyboardShortcut",
+	                   property("CSQT_keyboardShortcut").toString());
+	s.writeTextElement("pressTime", QString::number(property("CSQT_pressTime").toInt()));
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
 	return xmlText;
+}
+
+QHash<QString, QString> QuteButton::propertyDescriptions() const
+{
+	return {
+		{u"baseline"_s, tr("Vertical offset of the button text in pixels. "
+		                 "Positive values move it up, negative values down.")},
+		{u"keyboardShortcut"_s, tr("Letter, number, function key or Shift+letter "
+		                          "that presses this button during performance.")}
+	};
 }
 
 QString QuteButton::getWidgetType()
@@ -396,6 +436,7 @@ void QuteButton::applyProperties()
 	setProperty("CSQT_pressedValue", valueBox->value());
 	setProperty("CSQT_latch", latchCheckBox->isChecked());
 	setProperty("CSQT_momentaryMidiButton", useMomentaryMidiButtonCheckBox->isChecked());
+	setProperty("CSQT_pressTime", pressTimeSpinBox ? pressTimeSpinBox->value() : m_pressTime);
     setProperty("CSQT_fontsize", fontSizeSpinBox->value());
     setProperty("CSQT_font", fontComboBox->currentText());
 
@@ -421,52 +462,47 @@ void QuteButton::applyProperties()
 				(flatPressedText.isValid() && flatPressedText != flatText) ? flatPressedText.name() : QString());
 	setProperty("CSQT_borderWidth", borderWidthSpinBox->value());
 	setProperty("CSQT_borderRadius", borderRadiusSpinBox->value());
+	setProperty("CSQT_baseline", baselineSpinBox->value());
     QuteWidget::applyProperties();
 }
 
 
 void QuteButton::createPropertiesDialog()
 {
+	// The shared Widget/MIDI footer follows the three groups added below.
+	m_footerRow = 7;
 	QuteWidget::createPropertiesDialog();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
 	dialog->setWindowTitle("Button");
 
-	int row = 4;
+	// ------------------------------------------------------------------
+	// Behaviour: what the button does when pressed.
+	// ------------------------------------------------------------------
+	auto *behaviourGroup = new QGroupBox(tr("Behaviour"), dialog);
+	auto *behaviour = new QGridLayout(behaviourGroup);
+	behaviour->setHorizontalSpacing(6);
+	behaviour->setColumnMinimumWidth(0, 64);
+	behaviour->setColumnStretch(2, 1);
 
-	QLabel *label = new QLabel(dialog);
-	label->setText("Type");
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	typeComboBox = new QComboBox(dialog);
+	QLabel *label = new QLabel(tr("Type"), behaviourGroup);
+	behaviour->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignVCenter);
+	typeComboBox = new QComboBox(behaviourGroup);
 	typeComboBox->addItem(tr("Event"), "event");
 	typeComboBox->addItem(tr("Value"), "value");
 	const int currentType = typeComboBox->findData(
 	            normalizedButtonType(property("CSQT_type").toString()));
 	typeComboBox->setCurrentIndex(currentType >= 0 ? currentType : 0);
-
-    valueBox = new QDoubleSpinBox(dialog);
-	valueBox->setDecimals(6);
+	typeComboBox->setMaximumWidth(90);
+	valueBox = new QDoubleSpinBox(behaviourGroup);
 	valueBox->setRange(-9999999.0, 9999999.0);
 	valueBox->setValue(m_value);
-	valueBox->setMaximumWidth(100);
+	valueBox->setMaximumWidth(90);
 	valueBox->setDecimals(4);
 
-	// The value field belongs to the Type selector and needs no label.
-	auto *typeRow = new QHBoxLayout;
-	typeRow->setContentsMargins(0, 0, 0, 0);
-	typeRow->setSpacing(6);
-	typeRow->addWidget(typeComboBox);
-	typeRow->addWidget(valueBox);
-	typeRow->addStretch();
-	layout->addLayout(typeRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	++row;
-
-	label = new QLabel(dialog);
-	label->setText("Event");
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	line = new QLineEdit(dialog);
-	line->setMinimumWidth(200);
+	line = new QLineEdit(behaviourGroup);
+	line->setMinimumWidth(160);
 	line->setText(property("CSQT_eventLine").toString());
 	line->setPlaceholderText(tr("i 1 0 10"));
 	{
@@ -482,73 +518,154 @@ void QuteButton::createPropertiesDialog()
 		eventFont.setFixedPitch(true);
 		line->setFont(eventFont);
 	}
-	layout->addWidget(line, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	++row;
+	// The type-dependent field sits directly right of the Type selector,
+	// without a separate label. Only one of the two is visible at a time.
+	auto *typeRow = new QHBoxLayout;
+	typeRow->setContentsMargins(0, 0, 0, 0);
+	typeRow->setSpacing(6);
+	typeRow->addWidget(typeComboBox);
+	typeRow->addWidget(line);
+	typeRow->addWidget(valueBox);
+	typeRow->addStretch();
+	behaviour->addLayout(typeRow, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
+	latchCheckBox = new QCheckBox(tr("Latch"), behaviourGroup);
+	latchCheckBox->setChecked(property("CSQT_latch").toBool());
+	pressTimeSpinBox = new QSpinBox(behaviourGroup);
+	pressTimeSpinBox->unsetLocale();
+	pressTimeSpinBox->setRange(1, 2000);
+	pressTimeSpinBox->setSuffix(u" ms"_s);
+	pressTimeSpinBox->setFixedWidth(80);
+	pressTimeSpinBox->setToolTip(tr("How long an external click (keyboard shortcut "
+	                                "or MIDI) keeps the button visibly pressed."));
+	{
+		bool ok = false;
+		const int pressTime = property("CSQT_pressTime").toInt(&ok);
+		pressTimeSpinBox->setValue(ok ? qBound(1, pressTime, 2000) : 50);
+	}
+	auto *pressTimeLabel = new QLabel(tr("Press Time"), behaviourGroup);
+	auto *latchRow = new QHBoxLayout;
+	latchRow->setContentsMargins(0, 0, 0, 0);
+	latchRow->setSpacing(6);
+	latchRow->addWidget(latchCheckBox);
+	latchRow->addSpacing(16);
+	latchRow->addWidget(pressTimeLabel);
+	latchRow->addWidget(pressTimeSpinBox);
+	latchRow->addStretch();
+	behaviour->addLayout(latchRow, 1, 1, 1, 2, Qt::AlignLeft|Qt::AlignVCenter);
+	const auto updatePressTimeEnabled = [this, pressTimeLabel]() {
+		const bool enabled = !latchCheckBox->isChecked();
+		pressTimeSpinBox->setEnabled(enabled);
+		pressTimeLabel->setEnabled(enabled);
+	};
+	connect(latchCheckBox, &QCheckBox::toggled, this,
+	        [updatePressTimeEnabled](bool) { updatePressTimeEnabled(); });
+	updatePressTimeEnabled();
 
 	auto updateTypeControls = [this]() {
 		const QString type = typeComboBox->currentData().toString();
-		line->setEnabled(type == "event");
-		valueBox->setEnabled(type == "value");
+		line->setVisible(type == "event");
+		valueBox->setVisible(type == "value");
 	};
 	connect(typeComboBox, &QComboBox::currentIndexChanged, this, updateTypeControls);
 	updateTypeControls();
+	layout->addWidget(behaviourGroup, 4, 0, 1, -1);
 
-	latchCheckBox = new QCheckBox(dialog);
-	latchCheckBox->setText(tr("Latch"));
-	layout->addWidget(latchCheckBox, row, 1, 1,2, Qt::AlignLeft|Qt::AlignVCenter);
-	latchCheckBox->setChecked(property("CSQT_latch").toBool());
-	++row;
+	// ------------------------------------------------------------------
+	// Text: caption and the self-painted button's text style.
+	// ------------------------------------------------------------------
+	auto *textGroup = new QGroupBox(tr("Text"), dialog);
+	auto *textLayout = new QGridLayout(textGroup);
+	textLayout->setHorizontalSpacing(6);
+	textLayout->setColumnMinimumWidth(0, 64);
+	textLayout->setColumnMinimumWidth(1, 220);
+	textLayout->setColumnStretch(2, 1);
 
-    label = new QLabel(dialog);
-	label->setText("Text");
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignTop);
-
-    text = new QTextEdit(dialog);
+	label = new QLabel(tr("Text"), textGroup);
+	textLayout->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignTop);
+	text = new QTextEdit(textGroup);
 	text->setMinimumWidth(200);
 	text->setText(property("CSQT_text").toString());
 	// Keep the text editor compact: two lines are enough for a button caption.
 	text->setFixedHeight(text->fontMetrics().lineSpacing() * 2
 	                     + 2 * text->frameWidth() + 8);
-    layout->addWidget(text, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
-    ++row;
+	textLayout->addWidget(text, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
-	// --- Flat style (text buttons only) ---
 	m_flatControls.clear();
-	flatStyleCheckBox = new QCheckBox(tr("Flat"), dialog);
-	flatStyleCheckBox->setToolTip(tr("Draw the button with a flat, platform-independent "
-									 "appearance instead of the native style."));
-	flatStyleCheckBox->setChecked(property("CSQT_flatStyle").toBool());
-	layout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	++row;
 
-    fontSizeSpinBox = new QSpinBox(dialog);
-    fontSizeSpinBox->unsetLocale();
-    fontSizeSpinBox->setMinimum(6);
-    fontSizeSpinBox->setMaximum(999);
-    fontSizeSpinBox->setValue(property("CSQT_fontsize").toInt());
+	fontSizeSpinBox = new QSpinBox(textGroup);
+	fontSizeSpinBox->unsetLocale();
+	fontSizeSpinBox->setMinimum(6);
+	fontSizeSpinBox->setMaximum(999);
+	fontSizeSpinBox->setValue(property("CSQT_fontsize").toInt());
 
-    QLabel *fontFamilyLabel = new QLabel(tr("Font"), dialog);
-    fontFamilyLabel->setToolTip(tr("Font family used by the flat button."));
-    layout->addWidget(fontFamilyLabel, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	QLabel *fontFamilyLabel = new QLabel(tr("Font"), textGroup);
+	fontFamilyLabel->setToolTip(tr("Font family used by the flat button."));
+	textLayout->addWidget(fontFamilyLabel, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    fontComboBox = new QComboBox(dialog);
-    populateFontFamilyComboBox(fontComboBox);
-    fontComboBox->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
-    fontComboBox->setToolTip(fontFamilyLabel->toolTip());
+	fontComboBox = new QComboBox(textGroup);
+	populateFontFamilyComboBox(fontComboBox);
+	fontComboBox->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
+	fontComboBox->setToolTip(fontFamilyLabel->toolTip());
 
-    // Font family and size sit together; the size field has no separate label.
-    auto *fontRow = new QHBoxLayout;
-    fontRow->setContentsMargins(0, 0, 0, 0);
-    fontRow->setSpacing(6);
-    fontRow->addWidget(fontComboBox);
-    fontRow->addWidget(fontSizeSpinBox);
-    fontRow->addStretch();
-    layout->addLayout(fontRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
-
+	// Font family and size sit together; the size field has no separate label.
+	auto *fontRow = new QHBoxLayout;
+	fontRow->setContentsMargins(0, 0, 0, 0);
+	fontRow->setSpacing(6);
+	fontRow->addWidget(fontComboBox);
+	fontRow->addWidget(fontSizeSpinBox);
+	fontRow->addStretch();
+	textLayout->addLayout(fontRow, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	// The font family only applies to the self-painted (flat) button.
 	m_flatControls << fontFamilyLabel << fontComboBox;
-    ++row;
-	
+
+	label = new QLabel(tr("Baseline"), textGroup);
+	const QString baselineTip = tr("Vertical offset of the button text in pixels. "
+	                               "Positive values move it up, negative values down.");
+	label->setToolTip(baselineTip);
+	textLayout->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+	baselineSpinBox = new QSpinBox(textGroup);
+	baselineSpinBox->unsetLocale();
+	baselineSpinBox->setRange(-24, 24);
+	baselineSpinBox->setFixedWidth(52);
+	baselineSpinBox->setValue(property("CSQT_baseline").toInt());
+	baselineSpinBox->setToolTip(baselineTip);
+	textLayout->addWidget(baselineSpinBox, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	layout->addWidget(textGroup, 5, 0, 1, -1);
+
+	// ------------------------------------------------------------------
+	// Appearance: the self-painted button's colours and border.
+	// ------------------------------------------------------------------
+	auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
+	auto *appearance = new QVBoxLayout(appearanceGroup);
+	appearance->setContentsMargins(9, 6, 9, 6);
+	appearance->setSpacing(6);
+
+	const int labelWidth = 74;
+	const int swatchWidth = 52;
+
+	flatStyleCheckBox = new QCheckBox(tr("Flat"), appearanceGroup);
+	flatStyleCheckBox->setToolTip(tr("Draw the button with a flat, platform-independent "
+	                                 "appearance instead of the native style."));
+	flatStyleCheckBox->setChecked(property("CSQT_flatStyle").toBool());
+	flatStyleCheckBox->setFixedWidth(labelWidth);
+
+	QLabel *normalHeader = new QLabel(tr("Normal"), appearanceGroup);
+	normalHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	normalHeader->setFixedWidth(swatchWidth);
+	QLabel *pressedHeader = new QLabel(tr("Pressed"), appearanceGroup);
+	pressedHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
+	pressedHeader->setFixedWidth(swatchWidth);
+
+	auto *headerRow = new QHBoxLayout;
+	headerRow->setContentsMargins(0, 0, 0, 0);
+	headerRow->setSpacing(6);
+	headerRow->addWidget(flatStyleCheckBox);
+	headerRow->addWidget(normalHeader);
+	headerRow->addWidget(pressedHeader);
+	headerRow->addStretch();
+	appearance->addLayout(headerRow);
+
 	m_pressedColorSet = !property("CSQT_pressedColor").toString().isEmpty();
 	m_pressedTextColorSet = !property("CSQT_pressedTextColor").toString().isEmpty();
 
@@ -565,75 +682,93 @@ void QuteButton::createPropertiesDialog()
 		flatBorder = m_widget->palette().color(QPalette::Mid);
 	}
 
-	label = new QLabel("Background", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	backgroundColorButton = new SelectColorButton(dialog);
-	backgroundColorButton->setColor(flatBg);
-	layout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << backgroundColorButton;
-
-	label = new QLabel("Pressed", dialog);
-	label->setToolTip(tr("Background color while the button is pressed/latched. "
-						 "Defaults to the background color."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	pressedColorButton = new SelectColorButton(dialog);
-	pressedColorButton->setColor(m_pressedColorSet
-								 ? QColor(property("CSQT_pressedColor").toString()) : flatBg);
-	layout->addWidget(pressedColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
-	m_flatControls << pressedColorButton;
-	++row;
-
-	label = new QLabel("Text", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	textColorButton = new SelectColorButton(dialog);
+	textColorButton = new SelectColorButton(appearanceGroup);
+	textColorButton->setFixedWidth(swatchWidth);
 	textColorButton->setColor(flatText);
-	layout->addWidget(textColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << textColorButton;
-
-	label = new QLabel("Pressed text", dialog);
-	label->setToolTip(tr("Text color while the button is pressed/latched. "
-						 "Defaults to the text color."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	pressedTextColorButton = new SelectColorButton(dialog);
+	pressedTextColorButton = new SelectColorButton(appearanceGroup);
+	pressedTextColorButton->setFixedWidth(swatchWidth);
 	pressedTextColorButton->setColor(m_pressedTextColorSet
-									 ? QColor(property("CSQT_pressedTextColor").toString()) : flatText);
-	layout->addWidget(pressedTextColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	                                 ? QColor(property("CSQT_pressedTextColor").toString()) : flatText);
+	pressedTextColorButton->setToolTip(tr("Text colour while the button is pressed or latched. "
+	                                      "Defaults to the foreground colour."));
 	m_flatControls << pressedTextColorButton;
-	++row;
 
-	label = new QLabel("Border", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderColorButton = new SelectColorButton(dialog);
+	backgroundColorButton = new SelectColorButton(appearanceGroup);
+	backgroundColorButton->setFixedWidth(swatchWidth);
+	backgroundColorButton->setColor(flatBg);
+	m_flatControls << backgroundColorButton;
+	pressedColorButton = new SelectColorButton(appearanceGroup);
+	pressedColorButton->setFixedWidth(swatchWidth);
+	pressedColorButton->setColor(m_pressedColorSet
+	                             ? QColor(property("CSQT_pressedColor").toString()) : flatBg);
+	pressedColorButton->setToolTip(tr("Background colour while the button is pressed or latched. "
+	                                  "Defaults to the background colour."));
+	m_flatControls << pressedColorButton;
+
+	borderColorButton = new SelectColorButton(appearanceGroup);
+	borderColorButton->setFixedWidth(swatchWidth);
 	borderColorButton->setColor(flatBorder);
-	layout->addWidget(borderColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderColorButton;
 
-	label = new QLabel("Width", dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderWidthSpinBox = new QSpinBox(dialog);
+	QLabel *widthLabel = new QLabel(tr("Width"), appearanceGroup);
+	m_flatControls << widthLabel;
+	borderWidthSpinBox = new QSpinBox(appearanceGroup);
 	borderWidthSpinBox->unsetLocale();
 	borderWidthSpinBox->setRange(0, 64);
+	borderWidthSpinBox->setFixedWidth(52);
 	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
-	layout->addWidget(borderWidthSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderWidthSpinBox;
-	++row;
 
-	label = new QLabel("Radius", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	m_flatControls << label;
-	borderRadiusSpinBox = new QSpinBox(dialog);
+	QLabel *radiusLabel = new QLabel(tr("Radius"), appearanceGroup);
+	m_flatControls << radiusLabel;
+	borderRadiusSpinBox = new QSpinBox(appearanceGroup);
 	borderRadiusSpinBox->unsetLocale();
 	borderRadiusSpinBox->setRange(0, 1000);
+	borderRadiusSpinBox->setFixedWidth(52);
 	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
-	layout->addWidget(borderRadiusSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderRadiusSpinBox;
-	++row;
+
+	auto addAppearanceRow = [this, appearance, labelWidth, swatchWidth](
+	        const QString &text, QWidget *normal, QWidget *pressed,
+	        QLayout *extra = nullptr, bool reservePressedColumn = true) -> QLabel * {
+		auto *row = new QHBoxLayout;
+		row->setContentsMargins(0, 0, 0, 0);
+		row->setSpacing(6);
+		auto *rowLabel = new QLabel(text, appearance->parentWidget());
+		rowLabel->setFixedWidth(labelWidth);
+		rowLabel->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+		m_flatControls << rowLabel;
+		row->addWidget(rowLabel);
+		row->addWidget(normal);
+		if (pressed != nullptr)
+			row->addWidget(pressed);
+		else if (reservePressedColumn)
+			row->addSpacing(swatchWidth);
+		if (extra != nullptr) {
+			row->addSpacing(10);
+			row->addLayout(extra);
+		}
+		row->addStretch();
+		appearance->addLayout(row);
+		return rowLabel;
+	};
+
+	addAppearanceRow(tr("Text"), textColorButton, pressedTextColorButton);
+	addAppearanceRow(tr("Background"), backgroundColorButton, pressedColorButton);
+
+	auto *borderExtras = new QHBoxLayout;
+	borderExtras->setContentsMargins(0, 0, 0, 0);
+	borderExtras->setSpacing(6);
+	borderExtras->addWidget(widthLabel);
+	borderExtras->addWidget(borderWidthSpinBox);
+	borderExtras->addSpacing(10);
+	borderExtras->addWidget(radiusLabel);
+	borderExtras->addWidget(borderRadiusSpinBox);
+	borderExtras->addStretch();
+	borderColorLabel = addAppearanceRow(tr("Border"), borderColorButton,
+	                                    nullptr, borderExtras, false);
+	layout->addWidget(appearanceGroup, 6, 0, 1, -1);
 
 	auto refreshFlatControls = [this]() {
 		const bool flat = flatStyleCheckBox->isChecked();
@@ -643,8 +778,23 @@ void QuteButton::createPropertiesDialog()
 	};
 	connect(flatStyleCheckBox, &QCheckBox::toggled, this, refreshFlatControls);
 	refreshFlatControls();
+	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
+	borderColorLabel->setToolTip(borderTip);
+	borderColorButton->setToolTip(borderTip);
+	auto updateBorderColorState = [this](int width) {
+		const bool flat = flatStyleCheckBox == nullptr
+		        || flatStyleCheckBox->isChecked();
+		const bool enabled = flat && width > 0;
+		borderColorButton->setEnabled(enabled);
+		borderColorLabel->setEnabled(enabled);
+	};
+	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	        this, updateBorderColorState);
+	connect(flatStyleCheckBox, &QCheckBox::toggled, this,
+	        [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
+	updateBorderColorState(borderWidthSpinBox->value());
 
-	// While a pressed color is unset it follows the base color.
+	// While a pressed colour is unset it follows the base colour.
 	connect(backgroundColorButton, &SelectColorButton::clicked, this, [this]() {
 		if (!m_pressedColorSet) {
 			pressedColorButton->setColor(backgroundColorButton->getColor());
@@ -685,8 +835,6 @@ void QuteButton::createPropertiesDialog()
 		midiLayout->setColumnStretch(6, 0);
 		midiLayout->setColumnStretch(7, 1);
 	}
-
-
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -736,6 +884,8 @@ void QuteButton::setMidiValue(int value)
 
 	setValue(newValue);
 	performAction();
+	if (value > 0)
+		flashPress();
 
 }
 
@@ -846,6 +996,10 @@ bool QuteButton::applyProperty(const QString &name)
 		button()->setBorderRadius(property("CSQT_borderRadius").toInt());
 		return true;
 	}
+	if (name == "CSQT_baseline") {
+		button()->setBaseline(property("CSQT_baseline").toInt());
+		return true;
+	}
 	return QuteWidget::applyProperty(name);
 }
 
@@ -875,6 +1029,7 @@ void QuteButton::applyInternalProperties()
 	b->setPressedTextColor(QColor(property("CSQT_pressedTextColor").toString()));
 	b->setBorderWidth(property("CSQT_borderWidth").toInt());
 	b->setBorderRadius(property("CSQT_borderRadius").toInt());
+	b->setBaseline(property("CSQT_baseline").toInt());
 	b->setFlatStyle(flat);
 
     if (type == "event" || type == "value") {
@@ -901,6 +1056,10 @@ void QuteButton::applyInternalProperties()
         qDebug() << "Warning! QuteButton::applyInternalProperties() unrecognized type:"
                  << type;
 	}
+
+    bool pressTimeOk = false;
+    const int pressTime = property("CSQT_pressTime").toInt(&pressTimeOk);
+    m_pressTime = pressTimeOk ? qBound(1, pressTime, 2000) : 50;
 }
 
 
@@ -910,6 +1069,39 @@ void QuteButton::performAction() {
     QString name = m_channel;
     //bool isLatch = property("CSQT_latch").toBool();
     //bool useMomentaryMidiButton = property("CSQT_momentaryMidiButton").toBool();
+
+    // Reserved channels are actions, not values, so they work regardless of
+    // whether the button is configured as Event or Value.
+    if (name.startsWith("_")) {
+        if (name == "_Play")
+            emit play();
+        else if (name == "_Stop")
+            emit stop();
+        else if (name == "_Pause")
+            emit pause();
+        else if (name == "_Render")
+            emit render();
+        else if (name.startsWith("_Browse")) {
+            QString fileName = QFileDialog::getOpenFileName(this, tr("Select File"));
+            if (fileName != "") {
+                setProperty("CSQT_stringvalue", fileName);
+                emit newValue(QPair<QString, QString>(name, fileName));
+            }
+        }
+        else if (name.startsWith("_MBrowse")) {
+            QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Select File(s)"));
+            if (!fileNames.isEmpty()) {
+                QString joinedNames = fileNames.join("|");
+                setProperty("CSQT_stringvalue", joinedNames);
+                emit newValue(QPair<QString, QString>(name, joinedNames));
+            }
+        }
+        else {
+            qDebug() << "Warning: Channel names starting with _ are reserved. This will "
+                        "be an error in a next release";
+        }
+        return;
+    }
 
 	if (type == "event" && !eventLine.isEmpty()) {
         if ( hasIndefiniteDuration() ) {
@@ -944,43 +1136,8 @@ void QuteButton::performAction() {
 		}
     }
     else if (type == "value") {
-        if(!name.startsWith("_")) {
-            emit newValue(QPair<QString, double>(name, m_currentValue));
-        }
-        else if (name == "_Play") {
-            if(m_value == 0)
-                emit stop();
-            else
-                emit play();
-        }
-        else if (name == "_Stop")
-            emit stop();
-        else if (name == "_Pause")
-            emit pause();
-        else if (name == "_Render")
-            emit render();
-        else if (name.startsWith("_Browse")) {
-            QString fileName = QFileDialog::getOpenFileName(this, tr("Select File"));
-            if (fileName != "") {
-                setProperty("CSQT_stringvalue", fileName);
-                emit newValue(QPair<QString, QString>(name, fileName));
-            }
-        }
-        else if (name.startsWith("_MBrowse")) {
-            // Browse multiple files
-            QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Select File(s)"));
-            if (!fileNames.isEmpty()) {
-                QString joinedNames = fileNames.join("|");
-                setProperty("CSQT_stringvalue", joinedNames);
-                emit newValue(QPair<QString, QString>(name, joinedNames));
-            }
-        }
-        else {
-            qDebug() << "Warning: Channel names starting with _ are reserved. This will "
-                        "be an error in a next release";
-            emit newValue(QPair<QString, double>(name, m_currentValue));
-        }
-	}
+        emit newValue(QPair<QString, double>(name, m_currentValue));
+    }
 }
 
 bool QuteButton::hasIndefiniteDuration()
@@ -1000,6 +1157,37 @@ bool QuteButton::hasIndefiniteDuration()
 		}
 	}
 	return false;
+}
+
+void QuteButton::flashPress()
+{
+	if (m_pressTime <= 0)
+		return;
+	auto *button = qobject_cast<QAbstractButton *>(m_widget);
+	if (button == nullptr)
+		return;
+	button->setDown(true);
+	button->update();
+	QTimer::singleShot(m_pressTime, this, [this]() {
+		auto *button = qobject_cast<QAbstractButton *>(m_widget);
+		if (button == nullptr)
+			return;
+		// Do not cut a real mouse press short.
+		if (!(QApplication::mouseButtons() & Qt::LeftButton))
+			button->setDown(false);
+		button->update();
+	});
+}
+
+void QuteButton::activateShortcut()
+{
+	if (!isWidgetEnabled())
+		return;
+	auto *button = qobject_cast<QAbstractButton *>(m_widget);
+	if (button != nullptr) {
+		button->click();
+		flashPress();
+	}
 }
 
 void QuteButton::buttonPressed()

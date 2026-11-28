@@ -37,6 +37,7 @@ List of changes
 
 </CsLicense>
 <CsInstruments>
+0dbfs = 32768
 prints "Finished parsing and compiling, now running."
 
 ;!!!! Tested with  Core Audio Mac OSX -  Output device: Uscita Integrata Buffer Size (-b) and Hardware Size (-B) unchecked in Configure/Run Panel 

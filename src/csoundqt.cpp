@@ -81,6 +81,7 @@
 #include "widgetpanel.h"
 #include "widgetwindow.h"
 #include "qutescope.h"
+#include <QSettings>
 #include "utilitiesdialog.h"
 #include "about.h"
 #include "midihandler.h"
@@ -123,6 +124,14 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+
+// Stable key for a configurable shortcut. A "shortcutKey" property preserves
+// the stored binding when a menu item is renamed.
+QString actionShortcutKey(QAction *action)
+{
+    const QVariant key = action->property("shortcutKey");
+    return key.isValid() ? key.toString() : action->text().remove("&");
+}
 
 bool isUdoFile(const QString &fileName)
 {
@@ -1308,10 +1317,17 @@ void CsoundQt::initRisset()
     // quitting while it runs cannot use freed memory.
     auto *watcher = new QFutureWatcher<Risset *>(this);
     connect(watcher, &QFutureWatcher<Risset *>::finished, this, [this, watcher]() {
-        risset = watcher->result();
+        Risset *result = watcher->result();
         m_rissetDetecting = false;
-        applyRisset();
         watcher->deleteLater();
+        // The detector may finish while the main window is closing, after
+        // closeEvent() has already destroyed the opcode tree.
+        if (m_closing || m_opcodeTree == nullptr) {
+            delete result;
+            return;
+        }
+        risset = result;
+        applyRisset();
     });
     watcher->setFuture(QtConcurrent::run([regenerateOpcodes]() -> Risset * {
         auto *r = new Risset();
@@ -1356,6 +1372,8 @@ QString CsoundQt::rissetVersion() const
 
 void CsoundQt::applyRisset()
 {
+    if (m_closing || m_opcodeTree == nullptr)
+        return;
     m_rissetReady = true;
 
     // Always start from the built-in opcodes. Detection is re-run after
@@ -1637,7 +1655,9 @@ void CsoundQt::closeEvent(QCloseEvent *event)
     m_console->close();
     delete m_opcodeTree;
     m_opcodeTree = nullptr;
-    close();
+    // QWidget closes the window when closeEvent() returns; calling close() here
+    // would re-enter this cleanup.
+    event->accept();
 }
 
 void CsoundQt::newFile()
@@ -1924,6 +1944,18 @@ void CsoundQt::moveLineDown()
 {
     if (DocumentView *view = activeEditorView())
         view->moveLineDown();
+}
+
+void CsoundQt::scrollDown()
+{
+    if (DocumentView *view = activeEditorView())
+        view->scrollLines(1);
+}
+
+void CsoundQt::scrollUp()
+{
+    if (DocumentView *view = activeEditorView())
+        view->scrollLines(-1);
 }
 
 void CsoundQt::showWordOccurrences()
@@ -2310,8 +2342,8 @@ bool CsoundQt::playDetached(DocumentPage *page)
     m_options->fileName1 = tempPath;
     m_options->fileName2 = page->getCompanionFileName();
     m_options->rt = true;
-    m_options->csdSetsDbfs = CsoundOptions::textSetsDbfs(page->getBasicText(),
-                                                         page->getOptionsText());
+    m_options->csdSetsDbfs32768 = CsoundOptions::textSetsDbfs32768(
+                page->getBasicText(), page->getOptionsText());
 
     const int ret = page->play(m_options);
     if (ret == 0)
@@ -2972,8 +3004,75 @@ void CsoundQt::resizeEvent(QResizeEvent *event)
     }
 }
 
+namespace {
+// Do not steal keys from text entry, spin boxes or dialogs (including the
+// properties dialog where shortcuts are being defined).
+bool widgetShortcutFocusIsTextEntry(QObject *obj)
+{
+    QWidget *widget = qobject_cast<QWidget *>(obj);
+    if (widget == nullptr)
+        widget = QApplication::focusWidget();
+    while (widget != nullptr) {
+        if (qobject_cast<QLineEdit *>(widget) != nullptr
+                || qobject_cast<QTextEdit *>(widget) != nullptr
+                || qobject_cast<QPlainTextEdit *>(widget) != nullptr
+                || qobject_cast<QAbstractSpinBox *>(widget) != nullptr
+                || qobject_cast<QDialog *>(widget) != nullptr) {
+            return true;
+        }
+        widget = widget->parentWidget();
+    }
+    return false;
+}
+} // namespace
+
+QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
+{
+    DocumentPage *page = getCurrentDocumentPage();
+    if (page == nullptr || !page->isRunning()
+            || QApplication::activeModalWidget() != nullptr
+            || widgetShortcutFocusIsTextEntry(nullptr)) {
+        return nullptr;
+    }
+    WidgetLayout *layout = page->getWidgetLayout();
+    if (layout == nullptr || layout->isEditMode() || event == nullptr)
+        return nullptr;
+    const QString shortcut = QuteWidget::normalizeWidgetShortcut(
+                QKeySequence(event->keyCombination()).toString(QKeySequence::PortableText));
+    if (shortcut.isEmpty())
+        return nullptr;
+    for (QuteWidget *widget : layout->getWidgets()) {
+        if (widget != nullptr && widget->isWidgetEnabled()
+                && QuteWidget::normalizeWidgetShortcut(
+                       widget->property("CSQT_keyboardShortcut").toString()) == shortcut) {
+            return widget;
+        }
+    }
+    return nullptr;
+}
+
 bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
 {
+    // Widget keyboard shortcuts belong to CsoundQt, not to the widget: they
+    // work during performance only, and never while editing the panel.
+    if (event->type() == QEvent::ShortcutOverride
+            || event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (!keyEvent->isAutoRepeat()) {
+            if (QuteWidget *target = widgetForKeyPress(keyEvent)) {
+                if (event->type() == QEvent::ShortcutOverride) {
+                    // Stop menu actions from claiming the same key, but let
+                    // the KeyPress reach us so the widget can be triggered.
+                    event->accept();
+                    return false;
+                }
+                target->activateShortcut();
+                event->accept();
+                return true;
+            }
+        }
+    }
+
     // While a .udo is current its run actions are disabled. Catch their
     // (single-chord) shortcuts before the shortcut map resolves them: accepting
     // the ShortcutOverride makes Qt skip shortcut handling, and the following
@@ -3754,8 +3853,8 @@ void CsoundQt::play(bool realtime, int index)
     m_options->rt = realtime;
     // Fallback 0dBFS: only pass --0dbfs=1 when the csd does not set 0dbfs
     // itself (orchestra header assignment or --0dbfs in <CsOptions>).
-    m_options->csdSetsDbfs = CsoundOptions::textSetsDbfs(page->getBasicText(),
-                                                         page->getOptionsText());
+    m_options->csdSetsDbfs32768 = CsoundOptions::textSetsDbfs32768(
+                page->getBasicText(), page->getOptionsText());
     if (!m_options->simultaneousRun) {
         stopAllOthers();
 #if defined(CSQT_QTHTML)
@@ -6114,9 +6213,18 @@ void CsoundQt::applySettings()
 
     ScopeWidget::setGlobalAntialias(m_options->antialiasScopes);
     QuteWidget::setInvertVerticalScroll(m_options->invertVerticalScroll);
+    WidgetLayout::setFocusIndicatorAppearance(
+                m_options->widgetFocusEnabled, m_options->widgetFocusSize,
+                m_options->widgetFocusLineWidth, m_options->widgetFocusOffset,
+                m_options->widgetFocusColor, m_options->widgetFocusOpacity);
     for (int i = 0; i < documentPages.size(); i++) {
         setCurrentOptionsForPage(documentPages[i]);
+        if (DocumentPage *page = documentPages[i]; page != nullptr
+                && page->getWidgetLayout() != nullptr) {
+            page->getWidgetLayout()->refreshFocusIndicator();
+        }
     }
+
     // The Settings/Editor checkbox and the View menu action are two views of
     // the same option. Avoid re-emitting toggled() while syncing the action.
     if (wrapLinesAct) {
@@ -6130,6 +6238,10 @@ void CsoundQt::applySettings()
     if (toggleScrollBarAct) {
         QSignalBlocker blocker(toggleScrollBarAct);
         toggleScrollBarAct->setChecked(m_options->showScrollBar);
+    }
+    if (toggleWidgetToolbarAct) {
+        QSignalBlocker blocker(toggleWidgetToolbarAct);
+        toggleWidgetToolbarAct->setChecked(m_options->showWidgetToolbar);
     }
     if (toggleWidgetNameOverlayAct) {
         // Unlike the other toggles, this action's checked state also drives the
@@ -6380,6 +6492,8 @@ void CsoundQt::attachWidgetsForPage(DocumentPage *page)
 void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
 {
     p->setColorVariables(m_options->colorVariables);
+    p->setOverriddenHeaderLines(m_options->overridesSampleRate(),
+                                m_options->overridesKsmps());
     // The tab size (in spaces) is shared by tab rendering and by the number of
     // spaces the Tab key inserts (see setTabSpaces below).
     p->setTabSize(m_options->tabSpaces);
@@ -6441,6 +6555,14 @@ void CsoundQt::applyCodePadAppearance()
     const QTextCharFormat defaultFormat = pad->getDefaultFormat();
     pad->setColors(defaultFormat.foreground().color(),
                    defaultFormat.background().color());
+}
+
+void CsoundQt::resolveHighlightingTheme()
+{
+    if (m_options->editorTheme.isEmpty() || m_options->editorTheme == "auto")
+        m_options->highlightingTheme = isDarkPalette ? u"dark"_s : u"light"_s;
+    else
+        m_options->highlightingTheme = m_options->editorTheme;
 }
 
 void CsoundQt::applyThemeToPage(DocumentPage *p)
@@ -6647,12 +6769,7 @@ void CsoundQt::setColors(QString themeMode)
 
     // Resolve the editor theme. "auto" follows the application palette; any
     // other value is a syntax theme id and is forced regardless of the chrome.
-    if (m_options->editorTheme.isEmpty() || m_options->editorTheme == "auto") {
-        m_options->highlightingTheme = isDarkPalette ? "dark" : "light";
-    }
-    else {
-        m_options->highlightingTheme = m_options->editorTheme;
-    }
+    resolveHighlightingTheme();
     m_options->colorVariables = m_options->highlightingTheme != "none";
 
     if (helpPanel) {
@@ -6951,6 +7068,8 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     duplicateLineAct->setShortcut(tr("Ctrl+Shift+D"));
     moveLineUpAct->setShortcut(tr("Ctrl+Shift+Up"));
     moveLineDownAct->setShortcut(tr("Ctrl+Shift+Down"));
+    scrollDownAct->setShortcut(tr("Ctrl+Down"));
+    scrollUpAct->setShortcut(tr("Ctrl+Up"));
     gotoLineAct->setShortcut(tr("Ctrl+L"));
     goToAnythingAct->setShortcut(tr("Ctrl+Shift+P"));
     goBackAct->setShortcut(QKeySequence(Qt::ALT + Qt::Key_Left));
@@ -7651,6 +7770,14 @@ void CsoundQt::createActions()
     moveLineDownAct->setStatusTip(tr("Swap the current line with the one below it"));
     moveLineDownAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 
+    scrollDownAct = new QAction(tr("Scroll down"), this);
+    scrollDownAct->setStatusTip(tr("Scroll the editor view down by one line"));
+    scrollDownAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
+    scrollUpAct = new QAction(tr("Scroll up"), this);
+    scrollUpAct->setStatusTip(tr("Scroll the editor view up by one line"));
+    scrollUpAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
     gotoLineAct = new QAction(tr("Goto Line"), this);
     gotoLineAct->setStatusTip(tr("Go to a given line"));
     gotoLineAct->setShortcutContext(Qt::ApplicationShortcut);
@@ -7718,7 +7845,25 @@ void CsoundQt::createActions()
     connect(toggleLockedWidgetAct, &QAction::triggered,
             this, &CsoundQt::toggleLockedWidgets);
 
-    toggleWidgetNameOverlayAct = new QAction(tr("Toggle Widget Name Overlay"), this);
+    toggleWidgetToolbarAct = new QAction(tr("Widget Toolbar"), this);
+    toggleWidgetToolbarAct->setCheckable(true);
+    toggleWidgetToolbarAct->setChecked(m_options->showWidgetToolbar);
+    toggleWidgetToolbarAct->setStatusTip(
+                tr("Show the widget-type toolbar in the widgets panel while editing"));
+    toggleWidgetToolbarAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(toggleWidgetToolbarAct, &QAction::toggled,
+            this, [this](bool checked) {
+        m_options->showWidgetToolbar = checked;
+        qApp->setProperty("showWidgetToolbar", checked);
+        for (DocumentPage *page : documentPages) {
+            if (page != nullptr)
+                page->updateWidgetToolbar();
+        }
+    });
+    addAction(toggleWidgetToolbarAct);
+
+    toggleWidgetNameOverlayAct = new QAction(tr("Show Widget Name Overlay"), this);
+    toggleWidgetNameOverlayAct->setProperty("shortcutKey", u"Toggle Widget Name Overlay"_s);
     toggleWidgetNameOverlayAct->setCheckable(true);
     toggleWidgetNameOverlayAct->setStatusTip(
                 tr("Show or hide widget names and channels on top of widgets in edit mode"));
@@ -7770,7 +7915,8 @@ void CsoundQt::createActions()
         layout->showNewWidgetPopup(pos);
     });
 
-    lineNumbersAct = new QAction(tr("Toggle line numbers"),this);
+    lineNumbersAct = new QAction(tr("Show Line Numbers"),this);
+    lineNumbersAct->setProperty("shortcutKey", u"Toggle line numbers"_s);
     // Editor action: scoped to the editor by applyEditorActions().
     lineNumbersAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     connect(lineNumbersAct,SIGNAL(triggered()), this, SLOT(toggleLineArea()));
@@ -7821,7 +7967,8 @@ void CsoundQt::createActions()
     // View menu toggles for the application chrome and the editor scrollbar.
     // Both are checkable so they show the current state, and both options are
     // persisted with the rest of the GUI settings.
-    toggleToolbarAct = new QAction(tr("Toggle Toolbar"), this);
+    toggleToolbarAct = new QAction(tr("Show Toolbar"), this);
+    toggleToolbarAct->setProperty("shortcutKey", u"Toggle Toolbar"_s);
     toggleToolbarAct->setCheckable(true);
     toggleToolbarAct->setChecked(m_options->showToolbar);
     toggleToolbarAct->setShortcutContext(Qt::ApplicationShortcut);
@@ -7829,7 +7976,8 @@ void CsoundQt::createActions()
             this, &CsoundQt::setToolbarVisible);
     addAction(toggleToolbarAct);
 
-    toggleScrollBarAct = new QAction(tr("Toggle Scrollbar"), this);
+    toggleScrollBarAct = new QAction(tr("Show Scrollbar"), this);
+    toggleScrollBarAct->setProperty("shortcutKey", u"Toggle Scrollbar"_s);
     toggleScrollBarAct->setCheckable(true);
     toggleScrollBarAct->setChecked(m_options->showScrollBar);
     toggleScrollBarAct->setShortcutContext(Qt::ApplicationShortcut);
@@ -7930,6 +8078,8 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(duplicateLineAct);
     m_keyActions.append(moveLineUpAct);
     m_keyActions.append(moveLineDownAct);
+    m_keyActions.append(scrollDownAct);
+    m_keyActions.append(scrollUpAct);
     m_keyActions.append(gotoLineAct);
     m_keyActions.append(goToAnythingAct);
     m_keyActions.append(goBackAct);
@@ -7957,6 +8107,8 @@ void CsoundQt::connectActions()
     disconnect(duplicateLineAct, 0, 0, 0);
     disconnect(moveLineUpAct, 0, 0, 0);
     disconnect(moveLineDownAct, 0, 0, 0);
+    disconnect(scrollDownAct, 0, 0, 0);
+    disconnect(scrollUpAct, 0, 0, 0);
     disconnect(showOccurrencesAct, 0, 0, 0);
     connect(commentAct, &QAction::triggered, this, &CsoundQt::comment);
     connect(showOccurrencesAct, &QAction::triggered,
@@ -7967,6 +8119,8 @@ void CsoundQt::connectActions()
     connect(duplicateLineAct, &QAction::triggered, this, &CsoundQt::duplicateLine);
     connect(moveLineUpAct, &QAction::triggered, this, &CsoundQt::moveLineUp);
     connect(moveLineDownAct, &QAction::triggered, this, &CsoundQt::moveLineDown);
+    connect(scrollDownAct, &QAction::triggered, this, &CsoundQt::scrollDown);
+    connect(scrollUpAct, &QAction::triggered, this, &CsoundQt::scrollUp);
 
     // Line-editing and other editor actions are editor shortcuts: their
     // shortcuts must only fire while the editor has focus, not from the
@@ -7984,6 +8138,7 @@ void CsoundQt::connectActions()
         commentAct, tabsToSpacesAct,
         killLineAct, killToEndAct, duplicateLineAct,
         moveLineUpAct, moveLineDownAct,
+        scrollDownAct, scrollUpAct,
         autocompleteAct, insertOpcodeAct,
         inToGetAct, getToInAct,
         // Moving around the edited text.
@@ -8056,7 +8211,19 @@ void CsoundQt::connectActions()
             this, SLOT(focusEditor()));
     connect(m_inspector, SIGNAL(Close(bool)), showInspectorAct, SLOT(setChecked(bool)));
 
-    disconnect(doc, 0,0,0);
+    // Disconnect only the signals that are reconnected here. A blanket
+    // disconnect(doc, nullptr, nullptr, nullptr) also dropped connections made
+    // when the page was created, such as playRequested/stopRequested (widget
+    // buttons) or pluginDependenciesChanged.
+    disconnect(doc, SIGNAL(stopSignal()), this, SLOT(markStopped()));
+    disconnect(doc, SIGNAL(setHelpSignal()), this, SLOT(setHelpEntry()));
+    disconnect(doc, &DocumentPage::goToSourceFileRequested,
+               this, &CsoundQt::openFileAtLine);
+    disconnect(doc, SIGNAL(embeddedFilesChanged()), this, nullptr);
+    disconnect(doc, SIGNAL(modified()), this, SLOT(documentWasModified()));
+    disconnect(doc, SIGNAL(unmodified()), this, nullptr);
+    disconnect(doc, SIGNAL(setCurrentAudioFile(QString)),
+               this, SLOT(setCurrentAudioFile(QString)));
     connect(doc, SIGNAL(stopSignal()), this, SLOT(markStopped()));
     connect(doc, SIGNAL(setHelpSignal()), this, SLOT(setHelpEntry()));
     connect(doc, &DocumentPage::goToSourceFileRequested,
@@ -8270,6 +8437,7 @@ void CsoundQt::createMenus()
     viewMenu->addAction(toggleToolbarAct);
     viewMenu->addAction(toggleScrollBarAct);
     viewMenu->addAction(toggleWidgetNameOverlayAct);
+    viewMenu->addAction(toggleWidgetToolbarAct);
 
 
     fillExampleMenu();
@@ -8726,7 +8894,7 @@ void CsoundQt::readSettings()
             i.next();
             QString shortcut = i.value().toString();
             foreach (QAction *act, m_keyActions) {
-                if (act->text().remove("&") == i.key()) {
+                if (actionShortcutKey(act) == i.key()) {
                     act->setShortcut(shortcut);
                     break;
                 }
@@ -8799,6 +8967,15 @@ void CsoundQt::readSettings()
     m_options->widgetFrameColorSelected =
             settings.value("widgetFrameColorSelected",
                            QVariant(FrameWidget::frameColorSelected())).value<QColor>();
+    // An invalid colour means the focus brackets follow the panel foreground.
+    m_options->widgetFocusEnabled = settings.value("widgetFocusEnabled", true).toBool();
+    m_options->widgetFocusSize = settings.value("widgetFocusSize", 8).toInt();
+    m_options->widgetFocusLineWidth = settings.value("widgetFocusLineWidth", 1).toInt();
+    m_options->widgetFocusOffset = settings.value("widgetFocusOffset", 0).toInt();
+    m_options->widgetFocusColor =
+            settings.value("widgetFocusColor", QVariant(QColor())).value<QColor>();
+    m_options->widgetFocusOpacity =
+            settings.value("widgetFocusOpacity", 1.0).toDouble();
 
     m_options->tabUseSpaces = settings.value("tabUseSpaces", true).toBool();
     m_options->tabSpaces = settings.value("tabSpaces", 2).toInt();
@@ -8815,6 +8992,16 @@ void CsoundQt::readSettings()
                  << "does not exist; falling back to auto";
         m_options->editorTheme = "auto";
     }
+    // setColors() is only called from the settings dialog, so the resolved
+    // theme must be ready before the first document is created at startup.
+    if (m_options->themeMode == "auto") {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+        isDarkPalette = qApp->styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+#endif
+    } else {
+        isDarkPalette = m_options->themeMode == "dark";
+    }
+    resolveHighlightingTheme();
 
     m_options->saveChanges = settings.value("savechanges", false).toBool();
     m_options->rememberFile = settings.value("rememberfile", true).toBool();
@@ -8909,7 +9096,6 @@ void CsoundQt::readSettings()
     m_options->bufferSizeActive = settings.value("bufferSizeActive", false).toBool();
     m_options->HwBufferSize = settings.value("HwBufferSize", 1024).toInt();
     m_options->HwBufferSizeActive = settings.value("HwBufferSizeActive", false).toBool();
-    m_options->fallbackDbfs = settings.value("fallbackDbfs", true).toBool();
     m_options->dither = settings.value("dither", false).toBool();
     m_options->newParser = settings.value("newParser", false).toBool();
     m_options->multicore = settings.value("multicore", false).toBool();
@@ -9078,7 +9264,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
 
     QHash<QString, QVariant> shortcuts;
     foreach (QAction *act, m_keyActions) {
-        shortcuts[act->text().remove("&")] = QVariant(act->shortcut().toString());
+        shortcuts[actionShortcutKey(act)] = QVariant(act->shortcut().toString());
     }
 
     settings.beginGroup("GUI");
@@ -9118,6 +9304,12 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     // settings.setValue("editorBgColor", QVariant(m_options->editorBgColor));
     settings.setValue("widgetFrameColorUnselected", QVariant(m_options->widgetFrameColorUnselected));
     settings.setValue("widgetFrameColorSelected", QVariant(m_options->widgetFrameColorSelected));
+    settings.setValue("widgetFocusEnabled", m_options->widgetFocusEnabled);
+    settings.setValue("widgetFocusSize", m_options->widgetFocusSize);
+    settings.setValue("widgetFocusLineWidth", m_options->widgetFocusLineWidth);
+    settings.setValue("widgetFocusOffset", m_options->widgetFocusOffset);
+    settings.setValue("widgetFocusColor", QVariant(m_options->widgetFocusColor));
+    settings.setValue("widgetFocusOpacity", m_options->widgetFocusOpacity);
     settings.setValue("tabUseSpaces", m_options->tabUseSpaces);
     settings.setValue("tabSpaces", m_options->tabSpaces);
     settings.setValue("editorPadding", m_options->editorPadding);
@@ -9185,7 +9377,6 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("bufferSizeActive", m_options->bufferSizeActive);
     settings.setValue("HwBufferSize",m_options->HwBufferSize);
     settings.setValue("HwBufferSizeActive", m_options->HwBufferSizeActive);
-    settings.setValue("fallbackDbfs", m_options->fallbackDbfs);
     settings.setValue("dither", m_options->dither);
     settings.setValue("realtimeFlag", m_options->realtimeFlag);
     settings.setValue("sampleAccurateFlag", m_options->sampleAccurateFlag);

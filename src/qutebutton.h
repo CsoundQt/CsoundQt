@@ -46,6 +46,8 @@ public:
 	void setPressedTextColor(const QColor &c) { m_pressedtextcolor = c; update(); }
 	void setBorderWidth(int width) { m_borderwidth = width; update(); }
 	void setBorderRadius(int radius) { m_borderradius = radius; update(); }
+	// Positive values move the caption up, negative values move it down.
+	void setBaseline(int baseline) { m_baseline = baseline; update(); }
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
@@ -59,6 +61,7 @@ private:
 	QColor m_pressedtextcolor;     // invalid = use text color
 	int m_borderwidth = 0;
 	int m_borderradius = 3;
+	int m_baseline = 0;
 };
 
 class QuteButton : public QuteWidget
@@ -85,8 +88,10 @@ public:
 	virtual bool acceptsMidi() {return true;}
 
 	virtual void refreshWidget();
+	void activateShortcut() override;
 	virtual void applyInternalProperties();
 	virtual bool applyProperty(const QString &name);
+	QHash<QString, QString> propertyDescriptions() const override;
 	QuteWidgetType getWidgetTypeID() override;
 	
 
@@ -116,10 +121,13 @@ private:
 	SelectColorButton *backgroundColorButton = nullptr;
 	SelectColorButton *pressedColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
+	QLabel *borderColorLabel = nullptr;
 	SelectColorButton *textColorButton = nullptr;
 	SelectColorButton *pressedTextColorButton = nullptr;
 	QSpinBox *borderWidthSpinBox = nullptr;
 	QSpinBox *borderRadiusSpinBox = nullptr;
+	QSpinBox *baselineSpinBox = nullptr;
+	QSpinBox *pressTimeSpinBox = nullptr;
 	QList<QWidget *> m_flatControls; // widgets enabled only when flat is on
 	bool m_pressedColorSet = false;
 	bool m_pressedTextColorSet = false;
@@ -128,8 +136,10 @@ private:
 
 	bool m_isPlaying;
 	bool m_latched;
+	int m_pressTime = 50;
 
     void performAction();
+	void flashPress();
 	bool hasIndefiniteDuration();
 	QutePushButton *button() const { return static_cast<QutePushButton *>(m_widget); }
 

@@ -16,6 +16,7 @@ Manipulation of strings, see in manual: -> Opcodes Overview -> Strings ( Strings
 */
 <CsoundSynthesizer>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 64
 
 instr 1

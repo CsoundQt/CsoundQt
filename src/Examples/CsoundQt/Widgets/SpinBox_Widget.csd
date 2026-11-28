@@ -3,9 +3,6 @@
 </CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 64
-nchnls = 2
 0dbfs = 1
 
 instr 1
@@ -27,6 +24,7 @@ i 1 0 3600
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -36,11 +34,8 @@ i 1 0 3600
  <height>219</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>138</r>
-  <g>149</g>
-  <b>156</b>
- </bgcolor>
+ <bgcolor mode="background">#8a959c</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>35</x>
@@ -48,7 +43,9 @@ i 1 0 3600
   <width>218</width>
   <height>40</height>
   <uuid>{0df0bb40-d88d-4022-a006-19902725d853}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -57,17 +54,11 @@ i 1 0 3600
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>24</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>191</r>
-   <g>204</g>
-   <b>234</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#bfccea</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -79,7 +70,9 @@ i 1 0 3600
   <width>269</width>
   <height>56</height>
   <uuid>{fb0b903a-20d0-4307-b80b-69ddd86d4e33}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -88,17 +81,11 @@ i 1 0 3600
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>191</r>
-   <g>204</g>
-   <b>234</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="background">#bfccea</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>0</borderradius>
   <borderwidth>0</borderwidth>
@@ -110,26 +97,21 @@ i 1 0 3600
   <width>80</width>
   <height>25</height>
   <uuid>{0cc03e61-cc21-4839-983f-4de92e55cd2d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <color>
-   <r>35</r>
-   <g>35</g>
-   <b>35</b>
-  </color>
-  <bgcolor mode="background">
-   <r>220</r>
-   <g>220</g>
-   <b>220</b>
-  </bgcolor>
+  <color>#232323</color>
+  <bgcolor mode="background">#dcdcdc</bgcolor>
   <resolution>10.00000000</resolution>
   <minimum>-1e+12</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>1000</value>
  </bsbObject>
@@ -140,26 +122,21 @@ i 1 0 3600
   <width>80</width>
   <height>25</height>
   <uuid>{ee8084d6-7831-4975-8cac-acd49502e1d7}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <color>
-   <r>35</r>
-   <g>35</g>
-   <b>35</b>
-  </color>
-  <bgcolor mode="background">
-   <r>220</r>
-   <g>220</g>
-   <b>220</b>
-  </bgcolor>
+  <color>#232323</color>
+  <bgcolor mode="background">#dcdcdc</bgcolor>
   <resolution>0.10000000</resolution>
   <minimum>-1e+12</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0.4</value>
  </bsbObject>
@@ -170,7 +147,9 @@ i 1 0 3600
   <width>80</width>
   <height>25</height>
   <uuid>{96332145-309f-415d-aa55-16c7240bc9b2}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -179,17 +158,11 @@ i 1 0 3600
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -201,7 +174,9 @@ i 1 0 3600
   <width>80</width>
   <height>25</height>
   <uuid>{8cadb868-6f73-4336-9628-1bb720666234}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -210,17 +185,11 @@ i 1 0 3600
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>

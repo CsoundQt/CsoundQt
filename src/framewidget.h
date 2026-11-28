@@ -68,6 +68,7 @@ protected:
 
 private:
 	void paintNameOverlay(QPainter &painter);
+	void paintShortcutOverlay(QPainter &painter);
 
 	int startx, starty, oldx, oldy;
 	// Transparent children that only provide the diagonal resize cursor for the

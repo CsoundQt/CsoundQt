@@ -1,19 +1,12 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
 
 instr 1  ; make sound
   ktransp  = chnget("transp")
   ktype    = chnget("type")
   if changed(ktype) == 1 then
     Stype = invalue("flatmenu/getitem")
-    chnsetks(Stype, "item")
+    chnsetk(Stype, "item")
     println "Menu idx: %d, item: %s", ktype, Stype
   endif
   ktfactor = tab(ktransp, 1)  ; map index to transposition factor
@@ -62,6 +55,8 @@ f 0 3600
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -72,6 +67,7 @@ f 0 3600
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#f1f1e9</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>100</x>
@@ -158,7 +154,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>2</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>false</flatStyle>
@@ -200,6 +196,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>transp</objectName>
@@ -273,6 +270,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -358,7 +356,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>2</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -400,6 +398,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>transp</objectName>
@@ -473,6 +472,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -597,7 +597,7 @@ Csound can also query the item as a string via `invalue` (see example)</label>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>saw</label>
+  <label/>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>

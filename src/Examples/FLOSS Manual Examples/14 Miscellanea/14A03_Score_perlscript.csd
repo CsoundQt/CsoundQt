@@ -1,5 +1,6 @@
 <CsoundSynthesizer>
 <CsInstruments>
+0dbfs = 32768
 ;example by tito latini
 
 instr 1

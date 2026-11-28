@@ -3,6 +3,7 @@
 -n ;no sound
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 sr    = 44100
 ksmps = 8820  ; 5 steps per second
 

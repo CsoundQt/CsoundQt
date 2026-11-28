@@ -3,6 +3,7 @@
 -nm128 ;no sound and reduced messages
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 32
 
 instr i_local

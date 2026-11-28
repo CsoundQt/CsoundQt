@@ -1,5 +1,6 @@
 <CsoundSynthesizer>
 <CsInstruments>
+0dbfs = 32768
 sr = 44100
 ksmps = 4410
 

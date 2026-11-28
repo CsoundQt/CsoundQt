@@ -28,6 +28,9 @@
 #include "valuemapping.h"
 #include "widgetruler.h"
 
+#include <algorithm>
+#include <cmath>
+
 // The slider's self-painted (flat) style. When flat is off it simply defers to
 // QSlider, so the native look is preserved. When flat is on it takes over both
 // painting and mouse handling.
@@ -54,6 +57,16 @@ public:
 	void setRulerScale(RulerScale scale);
 	void setDisplayRange(double minimum, double maximum);
 	void setExponent(double exponent);
+	void setStep(double step) { m_step = qMax(0.0, step); update(); }
+	// Round to the nearest step, anchored at the slider minimum. 0 = no snap.
+	double snappedValue(double value) const
+	{
+		if (!(m_step > 0.0))
+			return value;
+		const double result = m_minimum
+		        + std::round((value - m_minimum) / m_step) * m_step;
+		return std::clamp(result, m_minimum, m_maximum);
+	}
 
 	ValueMapping mapping() const
 	{
@@ -66,6 +79,7 @@ protected:
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
+	void keyPressEvent(QKeyEvent *event) override;
 
 private:
 	bool isVertical() const;
@@ -103,6 +117,7 @@ private:
 	double m_minimum = 0.0;
 	double m_maximum = 1.0;
 	double m_exponent = 1.0;
+	double m_step = 0.0;
 
 	bool m_pressed = false;
 	bool m_pressedOnThumb = false;
@@ -166,6 +181,7 @@ private:
 	SelectColorButton *foregroundColorButton = nullptr;
 	SelectColorButton *fillColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
+	QLabel *borderColorLabel = nullptr;
 	QSpinBox *borderWidthSpinBox = nullptr;
 	QSpinBox *borderRadiusSpinBox = nullptr;
 	QSpinBox *thumbWidthSpinBox = nullptr;
@@ -177,6 +193,7 @@ private:
 	QComboBox *rulerScaleComboBox = nullptr;
 	SelectColorButton *rulerColorButton = nullptr;
 	QDoubleSpinBox *exponentSpinBox = nullptr;
+	QDoubleSpinBox *stepSpinBox = nullptr;
 	QList<QWidget *> m_flatControls;
 	bool m_fillColorSet = false;
 

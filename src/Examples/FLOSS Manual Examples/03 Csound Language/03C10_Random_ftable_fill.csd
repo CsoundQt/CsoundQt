@@ -3,6 +3,7 @@
 -nm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 giTable   ftgen     0, 0, -20, -2, 0; empty function table with 20 points
           seed      0; each time different seed

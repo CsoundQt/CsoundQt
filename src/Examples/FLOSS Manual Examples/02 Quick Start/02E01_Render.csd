@@ -3,6 +3,7 @@
 -o Render.wav
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 instr 1
 aSin      poscil    0dbfs/4, 440
           out       aSin

@@ -4,6 +4,7 @@
 -F InputMidiFile.mid
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 ;ksmps needs to be small to ensure accurate rendering of timings
 ksmps = 8

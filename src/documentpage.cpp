@@ -131,6 +131,46 @@ QStringList parseTomlPluginArray(const QString &toml)
     return {};
 }
 
+// Instrument names and numbers (e.g. "foo" or "1,2") from a scan result, in
+// the canonical form WidgetLayout uses for validation.
+QStringList instrumentIdentifiersFromScan(const CodeScan::ResultPtr &scan)
+{
+    QStringList identifiers;
+    for (const CodeScan::Definition &instrument : scan->instruments) {
+        // Definition::text is the part after "instr": names and/or numbers,
+        // separated by commas, with quoted names possible.
+        QString token;
+        QChar quote;
+        const auto addToken = [&identifiers, &token]() {
+            const QString id = WidgetLayout::normalizeInstrumentIdentifier(token);
+            if (!id.isEmpty())
+                identifiers.append(id);
+            token.clear();
+        };
+        for (const QChar c : instrument.text) {
+            if (!quote.isNull()) {
+                token += c;
+                if (c == quote)
+                    quote = QChar();
+            } else if (c == '"' || c == '\'') {
+                quote = c;
+                token += c;
+            } else if (c == ',') {
+                addToken();
+            } else {
+                token += c;
+            }
+        }
+        addToken();
+    }
+    for (const QString &name : scan->instrumentNames) {
+        const QString id = WidgetLayout::normalizeInstrumentIdentifier(name);
+        if (!id.isEmpty())
+            identifiers.append(id);
+    }
+    return identifiers;
+}
+
 QStringList pluginDependenciesFromCsd(const QString &text)
 {
     static const QRegularExpression metaBlock(
@@ -1117,6 +1157,7 @@ void DocumentPage::init(QWidget *parent, OpEntryParser *opcodeTree)
 WidgetLayout* DocumentPage::newWidgetLayout()
 {
 	WidgetLayout* wl = BaseDocument::newWidgetLayout();
+	wl->setInstrumentIdentifiers(instrumentIdentifiersFromScan(m_scan));
 	connect(wl, SIGNAL(changed()), this, SLOT(setModified()));
     connect(wl, SIGNAL(widgetSelectedSignal(QuteWidget*)),
             this, SLOT(passSelectedWidget(QuteWidget*)));
@@ -1397,6 +1438,12 @@ void DocumentPage::applyEditorActions(const QList<QAction *> &actions)
 	m_view->applyEditorActions(actions);
 }
 
+void DocumentPage::setOverriddenHeaderLines(bool sr, bool ksmps)
+{
+    if (m_view != nullptr)
+        m_view->setOverriddenHeaderLines(sr, ksmps);
+}
+
 void DocumentPage::gotoLine(int line)
 {
     m_view->jumpToLine(line);
@@ -1645,6 +1692,9 @@ void DocumentPage::applyScan(const CodeScan::ResultPtr &scan)
     setGlobalVariables(scan->globalVariables);
     setGlobalStringVariables(scan->globalStringVariables);
     setInstrumentNames(scan->instrumentNames);
+    const QStringList instrumentIds = instrumentIdentifiersFromScan(scan);
+    for (WidgetLayout *layout : m_widgetLayouts)
+        layout->setInstrumentIdentifiers(instrumentIds);
     m_view->setUdoNames(QStringList(udos.begin(), udos.end()));
 }
 

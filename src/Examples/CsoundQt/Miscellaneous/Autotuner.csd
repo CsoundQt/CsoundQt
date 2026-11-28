@@ -3,6 +3,7 @@
 -b128 -B256
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 sr = 44100
 ksmps = 64

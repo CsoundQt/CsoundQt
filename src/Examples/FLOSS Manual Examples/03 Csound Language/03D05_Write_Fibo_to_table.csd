@@ -3,6 +3,7 @@
 -nm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 giFt ftgen 0, 0, 12, 2, 0
 

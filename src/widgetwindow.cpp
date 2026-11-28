@@ -206,7 +206,7 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     setToolbarIconSize(m_mainWindow->m_options->toolbarIconSize);
     applyPaletteToChrome();
 
-    m_toggleToolbarAction = new QAction(tr("Toggle Toolbar"), this);
+    m_toggleToolbarAction = new QAction(tr("Show Toolbar"), this);
     m_toggleToolbarAction->setCheckable(true);
     m_toggleToolbarAction->setChecked(true);
     connect(m_toggleToolbarAction, &QAction::toggled,

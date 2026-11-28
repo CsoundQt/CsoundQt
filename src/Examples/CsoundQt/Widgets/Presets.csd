@@ -2,6 +2,7 @@
 <CsOptions>
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 64
 ; Nothing here.... Just look at the widget panel!
 

@@ -198,6 +198,7 @@ public:
 	// Document view properties and actions
 	void setTextFont(QFont font);
 	void setTabSize(int tabSize);
+    void setOverriddenHeaderLines(bool sr, bool ksmps);
 	void setTabUseSpaces(bool useSpaces);
 	void setTabSpaces(int spaces);
 	void setLineWrapMode(QTextEdit::LineWrapMode wrapLines);

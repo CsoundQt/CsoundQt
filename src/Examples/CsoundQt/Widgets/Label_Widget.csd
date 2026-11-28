@@ -1,21 +1,13 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
 
 instr 1
   ; Nothing here...
 endin
 
 </CsInstruments>
-<CsScore>
-</CsScore>
 </CsoundSynthesizer>
+
 
 
 <bsbPanel>
@@ -28,6 +20,7 @@ endin
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#d1dce3</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>60</x>
@@ -489,6 +482,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -515,6 +509,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -541,6 +536,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -567,6 +563,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -677,6 +674,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -703,6 +701,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -729,6 +728,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -755,6 +755,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -863,6 +864,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -889,6 +891,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -915,6 +918,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -941,6 +945,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1051,6 +1056,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1077,6 +1083,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1103,6 +1110,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1129,6 +1137,7 @@ Labels can also show **Markdown** </label>
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

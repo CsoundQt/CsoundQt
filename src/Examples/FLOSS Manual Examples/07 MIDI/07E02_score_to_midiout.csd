@@ -4,6 +4,7 @@
 -Q999
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 32 ;no audio so sr and nchnls omitted
 
   instr 1

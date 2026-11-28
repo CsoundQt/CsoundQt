@@ -3,6 +3,7 @@
 -nd
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 
 instr Grain_machine
 prints " Grain_machine\n"

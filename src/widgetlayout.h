@@ -94,6 +94,8 @@ public:
 	QuteWidget * widget;
 };
 
+class FocusBracketOverlay;
+
 class WidgetLayout : public QWidget
 {
 	Q_OBJECT
@@ -116,6 +118,15 @@ public:
 	// to the .csd instead of the process working directory.
 	void setDocumentFileName(const QString &fileName);
 	QString documentFileName() const { return m_documentFileName; }
+	// Instrument names and numbers found by the document scan. Widget
+	// properties dialogs use this to validate instrument fields (e.g. the
+	// waveform's Selection Changed Instrument) and to offer autocompletion.
+	void setInstrumentIdentifiers(const QStringList &identifiers);
+	QStringList instrumentIdentifiers() const { return m_instrumentIdentifiers; }
+	bool hasInstrument(const QString &identifier) const;
+	// Canonical form of a name/number: surrounding quotes removed, numeric
+	// instruments normalised (so "01" and "1" compare equal).
+	static QString normalizeInstrumentIdentifier(const QString &identifier);
 	// Directory of the owning document; the current directory when the
 	// document has not been saved yet.
 	QString documentDirectory() const;
@@ -129,6 +140,11 @@ public:
 	                          const QPoint &globalDropPos);
 	QString widgetTypeForAction(QAction *action) const;
 	QuteWidget *getHoveredWidget() const { return m_hoveredWidget; }
+	// Focus indicator appearance (Settings / Widgets), shared by all panels.
+	static void setFocusIndicatorAppearance(bool enabled, int size, int lineWidth,
+	                                        int offset, const QColor &color,
+	                                        double opacity);
+	void refreshFocusIndicator();
 	// Ask the document to mark editor lines for this widget (or the current
 	// selection when widget is nullptr).
 	void highlightWidgetChannels(QuteWidget *widget = nullptr);
@@ -484,9 +500,28 @@ protected:
 	virtual void changeEvent(QEvent *event) override;
 	void setHoveredWidget(QuteWidget *widget);
 	QuteWidget *hoveredWidgetFor(QObject *watched) const;
+	void setFocusedWidget(QuteWidget *widget);
+	void clearFocusedWidget();
+	void onAppFocusChanged(QWidget *oldWidget, QWidget *newWidget);
+	// Shift+click outside edit mode focuses a widget without activating it.
+	// The press is held back; a drag replays it so gestures still work.
+	struct ShiftFocusState {
+		QPointer<QuteWidget> widget;
+		QPointer<QWidget> target;
+		QMouseEvent *pressEvent = nullptr;
+		QPoint globalPos;
+		bool dragging = false;
+	};
+	ShiftFocusState m_shiftFocus;
+	bool m_shiftPressReplaying = false;
+	void beginShiftFocus(QuteWidget *widget, QWidget *target,
+	                      const QMouseEvent &event);
+	void clearShiftFocus();
     virtual void closeEvent(QCloseEvent *event);
 	QRubberBand *selectionFrame;
 	int startx, starty;
+	FocusBracketOverlay *m_focusOverlay = nullptr;
+	QPointer<QuteWidget> m_focusedWidget;
 	QList<QFrame *> m_channelHighlightFrames;
 	QString m_channelHighlightChannel;
 	bool m_channelHighlightActive = false;
@@ -519,6 +554,7 @@ private:
 	int m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget)
 	QString m_objectName;
 	QString m_documentFileName; // File name of the document owning this panel
+	QStringList m_instrumentIdentifiers; // from the document scan
 	QString m_label; // Original <label> from the file; the window title is derived from the file name
 	QString m_uuid;
 	bool m_visible;

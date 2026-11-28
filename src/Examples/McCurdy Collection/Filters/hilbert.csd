@@ -16,6 +16,7 @@
 --env:SSDIR+=../../SourceMaterials
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 sr = 44100  ; Sample rate
 ; Number of audio samples in each control cycle (because of the use of a feedback loop kr
 ; must equal sr)

@@ -3,6 +3,7 @@
 -nm0
 </CsOptions>
 <CsInstruments>
+0dbfs = 32768
 ksmps = 32
 
 gkArray[] fillarray 1, 2, 3, 5, 8

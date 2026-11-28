@@ -734,7 +734,7 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
                 painter.setPen(grid);
                 painter.drawLine(0, y, width(), y);
 
-                const QString label = Spectrum::formatFrequency(frequency);
+                const QString label = Spectrum::formatFrequency(frequency, 1000);
                 const int textWidth = metrics.horizontalAdvance(label);
                 const QRect textRect(4, y - metrics.height() / 2 - 1,
                                      textWidth + 6, metrics.height() + 2);
@@ -963,7 +963,8 @@ QuteSpectrogram::QuteSpectrogram(QWidget *parent) : QuteWidget(parent)
     m_view->show();
     m_view->setContextMenuPolicy(Qt::NoContextMenu);
     m_view->setMouseTracking(true);
-    canFocus(false);
+    // Spectrograms take keyboard focus during performance.
+    m_widget->setFocusPolicy(Qt::StrongFocus);
 
     setProperty("CSQT_fftsize", 2048);
     setProperty("CSQT_updatefreq", 20);

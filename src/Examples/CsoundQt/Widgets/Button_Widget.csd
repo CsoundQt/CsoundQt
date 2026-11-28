@@ -1,35 +1,22 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
-
 instr 1  ; turned on by button event
-  asig = oscils(0.1, 440, 0)
+  ifreq = p4 > 0 ? p4 : 440
+  asig = oscils(0.1, ifreq, 0) * linsegr:a(0, 0.2, 1, 0.2, 0)
   out(asig, asig)
 endin
-
 
 instr 2                     ; turned on in the score
   kvalue = chnget("value")  ; changes between 0 and 1000
-  asig   = oscil(0.1, kvalue, 1)
+  asig   = oscil(0.1, kvalue) * linsegr:a(0, 0.1, 1, 0.1, 0)
   out(asig, asig)
 endin
 
+schedule(2, 0, -1)
+
 </CsInstruments>
-<CsScore>
-f 1 0 1024 10 1
-i 2 0 3600
-</CsScore>
 </CsoundSynthesizer>
-
-
-
-
 
 
 <bsbPanel>
@@ -42,6 +29,7 @@ i 2 0 3600
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#d4e0e6</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>85</x>
@@ -82,7 +70,7 @@ i 2 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Buttons in CsoundQt can have two purposes. They can transmit a value when they are pressed and they can generate score events in realtime when they are pressed. Their exact function depends on the type of button.</label>
+  <label>Buttons in CsoundQt can have two purposes. They can transmit a value when they are pressed or they can generate score events. </label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -164,7 +152,7 @@ Buttons can be set to "latch".</label>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>There are some reserved channels which can send information to CsoundQt instead of Csound. The channel '_Play' can start and stop Csound. The channel '_Stop' can start and stop Csound. The button must be of type value or pictvalue.</label>
+  <label>There are some reserved channels which can send information to CsoundQt instead of Csound. The channel '_Play' can start and stop Csound. The channel '_Stop' can start and stop Csound. The button must be of type value</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -209,6 +197,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>button1</objectName>
@@ -241,6 +231,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
@@ -253,7 +245,7 @@ Buttons can be set to "latch".</label>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
@@ -264,7 +256,7 @@ Buttons can be set to "latch".</label>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
   <pressedColor/>
@@ -273,6 +265,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>value</objectName>
@@ -305,9 +299,11 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
-  <objectName>b7730</objectName>
+  <objectName/>
   <x>30</x>
   <y>350</y>
   <width>150</width>
@@ -317,18 +313,18 @@ Buttons can be set to "latch".</label>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <type>event</type>
   <pressedValue>1000.00000000</pressedValue>
   <stringvalue/>
   <text>Event Latched</text>
-  <eventLine>i1 0 -10</eventLine>
+  <eventLine>i 1 0 -10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
   <pressedColor/>
@@ -337,11 +333,13 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
-  <y>523</y>
+  <y>520</y>
   <width>250</width>
   <height>35</height>
   <uuid>{b1a2c3d4-1111-2222-3333-444455556666}</uuid>
@@ -368,7 +366,7 @@ Buttons can be set to "latch".</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
-  <y>553</y>
+  <y>550</y>
   <width>375</width>
   <height>89</height>
   <uuid>{b1a2c3d4-7777-8888-9999-aaaabbbbcccc}</uuid>
@@ -394,7 +392,7 @@ Buttons can be set to "latch".</label>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>flatevent</objectName>
-  <x>29</x>
+  <x>35</x>
   <y>650</y>
   <width>150</width>
   <height>34</height>
@@ -423,10 +421,12 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>1</borderWidth>
   <borderRadius>10</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>flatlatch</objectName>
-  <x>199</x>
+  <x>195</x>
   <y>650</y>
   <width>160</width>
   <height>34</height>
@@ -455,6 +455,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>1</borderWidth>
   <borderRadius>17</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -487,6 +489,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -546,6 +550,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -578,6 +584,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -610,6 +618,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>14</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -642,6 +652,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#202020</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -674,6 +686,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#202020</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -706,6 +720,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#202020</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -738,6 +754,8 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#202020</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
+  <baseline>1</baseline>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -770,5 +788,129 @@ Buttons can be set to "latch".</label>
   <pressedTextColor>#202020</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
+  <baseline>1</baseline>
+  <keyboardShortcut/>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>395</x>
+  <y>520</y>
+  <width>250</width>
+  <height>35</height>
+  <uuid>{f751c87d-6325-4f24-baf3-c121a7cdeb7a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Keyboard Shortcut</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Liberation Sans</font>
+  <fontsize>20</fontsize>
+  <padding>2</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>395</x>
+  <y>550</y>
+  <width>255</width>
+  <height>89</height>
+  <uuid>{f313dcb9-188a-4a13-9cb5-18bc753ae697}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>A button can have a keyboard shortcut assigned. Pressing that key during performance when the widget panel is focused activates the button as if it was clicked. </label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="background">#b8c3c8</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>530</x>
+  <y>650</y>
+  <width>100</width>
+  <height>34</height>
+  <uuid>{b35cd21f-f825-40e9-aa27-2a76239deb95}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Press B</text>
+  <eventLine>i 1 0 -10 700</eventLine>
+  <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>12</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#e8e8e8</color>
+  <pressedColor>#4caf50</pressedColor>
+  <borderColor>#9e9e9e</borderColor>
+  <textColor>#333333</textColor>
+  <pressedTextColor>#ffffff</pressedTextColor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>12</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut>B</keyboardShortcut>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>415</x>
+  <y>650</y>
+  <width>100</width>
+  <height>34</height>
+  <uuid>{c05644a5-6ef9-4c71-8305-0db6d6b82d64}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Press A</text>
+  <eventLine>i 1 0 1 600</eventLine>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>12</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#e8e8e8</color>
+  <pressedColor>#4caf50</pressedColor>
+  <borderColor>#9e9e9e</borderColor>
+  <textColor>#333333</textColor>
+  <pressedTextColor>#ffffff</pressedTextColor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>12</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut>A</keyboardShortcut>
  </bsbObject>
 </bsbPanel>
