@@ -69,8 +69,8 @@ JOBS="${JOBS:-$(nproc)}"
 # Single source of truth for the Csound version: this commit is built as the
 # engine AND (with --with-plugins) checked out as csound-plugins' `csound`
 # submodule, so the plugins always build against the Csound they ship with.
-CSOUND_COMMIT="${CSOUND_COMMIT:-92b7bd409dbe19c799f07fc17c29b73d8bbed618}"
-CSOUND_PLUGINS_COMMIT="${CSOUND_PLUGINS_COMMIT:-74068d692a9c54b66ec4420b29485d187b6e8f1f}"
+CSOUND_COMMIT="${CSOUND_COMMIT:-41a226dcd1de739f79ba53d4a262d6dab22b984f}"
+CSOUND_PLUGINS_COMMIT="${CSOUND_PLUGINS_COMMIT:-fc52978ee8687f1ec46817855f6bd8698f9cc12c}"
 
 
 CSOUND_REPO="https://github.com/csound/csound.git"
@@ -83,7 +83,7 @@ JSUSFX_REPO="https://github.com/asb2m10/jsusfx"
 WITH_PLUGINS="${WITH_PLUGINS:-0}"
 
 MANUAL_URL="https://github.com/csound/manual/releases/download/latest/csound7-manual-offline.zip"
-MANUAL_SHA256="f7dbd58879d22429e0a6f1d3c84c34ab7accf71b582be59f3f6a2f2b312e5e19"
+MANUAL_SHA256="6fa5699afe25311d48dad14265a8c311f8c3bd2624cfa1e572b21c134a96405e"
 
 LIBLO_VERSION="0.35"
 LIBLO_URL="https://github.com/radarsat1/liblo/releases/download/$LIBLO_VERSION/liblo-$LIBLO_VERSION.tar.gz"
