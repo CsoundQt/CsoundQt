@@ -115,6 +115,8 @@ i 1 0 3600
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -159,7 +161,7 @@ i 1 0 3600
   <x>18</x>
   <y>58</y>
   <width>857</width>
-  <height>160</height>
+  <height>182</height>
   <uuid>{e1000000-0000-4000-8000-000000000002}</uuid>
   <widgetName>description</widgetName>
   <visible>true</visible>
@@ -167,13 +169,18 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>The widget reads the audio channel **spec** (`chnset asig, "spec"`); CsoundQt does the FFT and the drawing. New data enter at the right and the whole **history** fills the width. **Span** shows the visible time window.
+  <label>The widget reads the audio channel **spec** (`chnset asig, "spec"`). CsoundQt does the FFT and the drawing. New data enter at the right and the entire **history** fills the width. 
+
+**Span** shows the visible time window.
+
+------
 
 **Analysis:** FFT 512-8192, 1-30 updates/s, Hann/Hanning/Kaiser window with beta, frequency range, dB range and one of six colormaps. Open the widget properties to customize
 
 **Click** a peak to see its frequency, note name and cents. **Drag** pans time and frequency. **Wheel** pans frequency, **Shift+wheel** pans time, **Ctrl+wheel** zooms time and **Ctrl+Shift+wheel** zooms frequency.
 
-Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096` or `outvalue "spec/colormap", "magma"`. The Colormap menu does the latter. The sliders move a partial and raise a harmonic so there is something to watch. Turn on *Channel Name Overlay* in edit mode for a channel label.</label>
+Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096` or `outvalue "spec/colormap", "magma"`. 
+The sliders move a partial and raise a harmonic so there is something to watch. </label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -261,7 +268,7 @@ Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096`
   <maximum>180.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>82.80000000</value>
+  <value>63.60000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -333,15 +340,15 @@ Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096`
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Scrolling time/frequency image of the spectrum channel.</description>
-  <fftsize>2048</fftsize>
+  <fftsize>8192</fftsize>
   <updatefreq>20</updatefreq>
   <history>10</history>
   <windowtype>hann</windowtype>
   <beta>8.6</beta>
   <minfreq>0</minfreq>
   <maxfreq>4000</maxfreq>
-  <colormap>plasma</colormap>
-  <minamp>-90</minamp>
+  <colormap>magma</colormap>
+  <minamp>-80</minamp>
   <maxamp>0</maxamp>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -411,7 +418,7 @@ Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096`
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>82.8</label>
+  <label>63.6</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -472,7 +479,7 @@ Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096`
   <minimum>80.00000000</minimum>
   <maximum>800.00000000</maximum>
   <exponent>2.00000000</exponent>
-  <value>317.80166480</value>
+  <value>331.73769680</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -550,7 +557,7 @@ Every setting can be changed while playing, e.g. `outvalue "spec/fftsize", 4096`
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>3</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
