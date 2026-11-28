@@ -31,6 +31,7 @@
 
 #include "qutewidget.h"
 #include "curve.h"
+#include "embeddedfiles.h"
 #include "widgetpreset.h"
 
 // Single-producer / single-consumer lock free ring buffer.
@@ -81,6 +82,8 @@ class FrameWidget;
 class QuteTable;
 class QuteWaveform;
 class QuteVUMeter;
+class QuteImage;
+class BaseView;
 
 class RegisteredController {
 public:
@@ -130,6 +133,17 @@ public:
 	// Directory of the owning document; the current directory when the
 	// document has not been saved yet.
 	QString documentDirectory() const;
+	// Embedded <CsFileB> files of the owning document. Widgets that store a
+	// picture in the document (instead of only a path) use these to read it.
+	void setEmbeddedFilesView(BaseView *view) { m_embeddedFilesView = view; }
+	QVector<EmbeddedFile> embeddedFiles() const;
+	QStringList embeddedFileNames() const;
+	QByteArray embeddedFileData(const QString &name, bool *found = nullptr) const;
+	bool setEmbeddedFile(const QString &name, const QByteArray &data,
+	                     QString *error = nullptr);
+	bool removeEmbeddedFile(const QString &name);
+	bool removeEmbeddedFileIfUnused(const QString &name,
+	                                QuteWidget *except = nullptr);
 	// Widgets currently selected in the editor (empty when not editing)
 	QList<QuteWidget *> getSelectedWidgets();
 	bool isEditMode() const { return m_editMode; }
@@ -309,6 +323,7 @@ public:
     QAction *createTableDisplayAct;
 	QAction *createWaveformAct;
 	QAction *createVUMeterAct;
+	QAction *createImageAct;
 	QList<QPair<QAction *, QString>> m_createWidgetIcons;
 
 	// Alignment Actions
@@ -381,6 +396,7 @@ public slots:
     QString createNewTableDisplay(int x= -1, int y= -1, QString channel = QString());
     QString createNewWaveform(int x = -1, int y = -1, QString channel = QString());
     QString createNewVUMeter(int x = -1, int y = -1, QString channel = QString());
+    QString createNewImage(int x = -1, int y = -1, QString channel = QString());
 
 	void clearWidgets();
 	void clearWidgetLayout();
@@ -554,6 +570,7 @@ private:
 	int m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget)
 	QString m_objectName;
 	QString m_documentFileName; // File name of the document owning this panel
+	BaseView *m_embeddedFilesView = nullptr; // Host document for <CsFileB> access
 	QStringList m_instrumentIdentifiers; // from the document scan
 	QString m_label; // Original <label> from the file; the window title is derived from the file name
 	QString m_uuid;
@@ -714,6 +731,7 @@ private:
     QString createTableDisplay(int x, int y, int width, int height);
     QString createWaveform(int x, int y, int width, int height);
     QString createVUMeter(int x, int y, int width, int height);
+    QString createImage(int x, int y, int width, int height);
 
 
 	void setBackground(bool bg, QColor bgColor);

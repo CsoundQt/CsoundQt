@@ -238,6 +238,16 @@ DocumentPage::DocumentPage(QWidget *parent, OpEntryParser *opcodeTree,
 	m_midiLearn = midiLearn;
     m_colorTheme = "";
 	foreach(WidgetLayout* wl, m_widgetLayouts) {
+		wl->setEmbeddedFilesView(m_view);
+		// Embedded data is extracted from the document text after the widget
+		// XML has been parsed. Refresh image widgets once it is available (and
+		// whenever an embedded file is added or removed).
+		connect(m_view, &BaseView::embeddedFilesChanged, wl, [wl]() {
+			for (QuteWidget *widget : wl->getWidgets()) {
+				if (widget->getWidgetTypeID() == QuteWidgetType::IMAGE)
+					widget->applyInternalProperties();
+			}
+		});
 		connect(wl, SIGNAL(changed()), this, SLOT(setModified()));
         connect(wl, SIGNAL(widgetSelectedSignal(QuteWidget*)),
                 this, SLOT(passSelectedWidget(QuteWidget*)));
@@ -1157,6 +1167,7 @@ void DocumentPage::init(QWidget *parent, OpEntryParser *opcodeTree)
 WidgetLayout* DocumentPage::newWidgetLayout()
 {
 	WidgetLayout* wl = BaseDocument::newWidgetLayout();
+	wl->setEmbeddedFilesView(m_view);
 	wl->setInstrumentIdentifiers(instrumentIdentifiersFromScan(m_scan));
 	connect(wl, SIGNAL(changed()), this, SLOT(setModified()));
     connect(wl, SIGNAL(widgetSelectedSignal(QuteWidget*)),

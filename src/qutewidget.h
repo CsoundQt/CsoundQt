@@ -38,7 +38,7 @@ class QPainter;
 enum QuteWidgetType { UNKNOWN=0, SPINBOX=1, LINEEDIT, CHECKBOX, SLIDER, KNOB, SCROLLNUMBER,
                       BUTTON, DROPDOWN, CONTROLLER, GRAPH, SCOPE, CONSOLE,
                       TABLEDISPLAY, LABEL, DISPLAY, WAVEFORM, VUMETER,
-                      SPECTROGRAM, SPECTROGRAPH };
+                      SPECTROGRAM, SPECTROGRAPH, IMAGE };
 
 // Special channel names that are driven by the mouse position/buttons.
 // Parsed once when the channel names are applied, so the per-frame refresh
@@ -106,6 +106,9 @@ public:
 	// properties dialog instead of separate width and height fields, and
 	// interactive resizing keeps both sides equal.
 	virtual bool hasSquareSize() const { return false; }
+	// Widgets with a fixed aspect ratio (e.g. an image) can constrain a
+	// requested size here. Returning a size <= 0 leaves the request unchanged.
+	virtual QSize constrainedWidgetSize(int w, int h) const;
 	virtual void refreshWidget() { ;}
 
 	// The "enabled" flag (dynamic property CSQT_enabled). A disabled widget

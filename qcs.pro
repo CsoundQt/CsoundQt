@@ -77,7 +77,7 @@ debugger {
     message("Building debugger.")
 }
 
-QT += concurrent network widgets quickwidgets quickcontrols2
+QT += concurrent network widgets quickwidgets quickcontrols2 svg
 linux: QT += dbus
 
 

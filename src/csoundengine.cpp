@@ -1209,6 +1209,7 @@ void CsoundEngine::setupChannels()
 
         if ((channel.size() > 0 && channel[0] == '_' && reservedChannels.contains(channel))
                 || wtype == QuteWidgetType::LABEL
+                || wtype == QuteWidgetType::IMAGE
                 // || type == "BSBGraph"
                 || wtype == QuteWidgetType::SCOPE)
             continue;

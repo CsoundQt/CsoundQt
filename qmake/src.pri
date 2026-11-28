@@ -68,6 +68,7 @@ HEADERS = "src/about.h" \
     "src/quteconsole.h" \
     "src/csoundqt.h" \
     "src/qutegraph.h" \
+    "src/quteimage.h" \
     "src/quteknob.h" \
     "src/qutemeter.h" \
     "src/qutescope.h" \
@@ -149,6 +150,7 @@ SOURCES = "src/about.cpp" \
     "src/quteconsole.cpp" \
     "src/csoundqt.cpp" \
     "src/qutegraph.cpp" \
+    "src/quteimage.cpp" \
     "src/quteknob.cpp" \
     "src/qutemeter.cpp" \
     "src/qutescope.cpp" \

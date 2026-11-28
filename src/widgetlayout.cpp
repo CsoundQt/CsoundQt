@@ -65,6 +65,8 @@
 #include "qutemeter.h"
 #include "quteconsole.h"
 #include "qutegraph.h"
+#include "quteimage.h"
+#include "baseview.h"
 #include "qutescope.h"
 #include "qutespectrogram.h"
 #include "qutespectrograph.h"
@@ -154,7 +156,8 @@ static void setWidgetMouseTransparency(QuteWidget *widget, bool editMode)
         return;
     const QuteWidgetType type = widget->getWidgetTypeID();
     const bool passThrough = !editMode
-            && (type == QuteWidgetType::LABEL || type == QuteWidgetType::DISPLAY);
+            && (type == QuteWidgetType::LABEL || type == QuteWidgetType::DISPLAY
+                || type == QuteWidgetType::IMAGE);
     widget->setAttribute(Qt::WA_TransparentForMouseEvents, passThrough);
 }
 
@@ -948,6 +951,9 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createVUMeterAct = new QAction(tr("VU Meter"), this);
     connect(createVUMeterAct, SIGNAL(triggered()), this, SLOT(createNewVUMeter()));
 
+    createImageAct = new QAction(tr("Image"), this);
+    connect(createImageAct, SIGNAL(triggered()), this, SLOT(createNewImage()));
+
     m_createWidgetIcons = {
         {createSliderAct, u"slider"_s},
         {createLabelAct, u"label"_s},
@@ -968,6 +974,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createTableDisplayAct, u"table-plot"_s},
         {createWaveformAct, u"waveform"_s},
         {createVUMeterAct, u"vu-meter"_s},
+        {createImageAct, u"image"_s},
     };
     updateCreateActionIcons();
 
@@ -991,6 +998,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createTableDisplayAct->setShortcut(QKeySequence(Qt::Key_T));
     createWaveformAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_W));
     createLineEditAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_L));
+    createImageAct->setShortcut(QKeySequence(Qt::Key_I));
 
     propertiesAct = new QAction(tr("Properties"),this);
     connect(propertiesAct, SIGNAL(triggered()), this, SLOT(propertiesDialog()));
@@ -1149,6 +1157,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBVUMeter"] = QuteWidgetType::VUMETER;
     m_widgetNameToType["BSBDisplay"] = QuteWidgetType::DISPLAY;
     m_widgetNameToType["BSBLabel"] = QuteWidgetType::LABEL;
+    m_widgetNameToType["BSBImage"] = QuteWidgetType::IMAGE;
 }
 
 QString WidgetLayout::documentDirectory() const
@@ -1158,6 +1167,79 @@ QString WidgetLayout::documentDirectory() const
 		return QDir::currentPath();
 	}
 	return QFileInfo(m_documentFileName).absolutePath();
+}
+
+QVector<EmbeddedFile> WidgetLayout::embeddedFiles() const
+{
+	return m_embeddedFilesView != nullptr
+	        ? m_embeddedFilesView->embeddedFiles()
+	        : QVector<EmbeddedFile>();
+}
+
+QStringList WidgetLayout::embeddedFileNames() const
+{
+	return m_embeddedFilesView != nullptr
+	        ? m_embeddedFilesView->embeddedFileNames()
+	        : QStringList();
+}
+
+QByteArray WidgetLayout::embeddedFileData(const QString &name, bool *found) const
+{
+	if (found != nullptr)
+		*found = false;
+	if (m_embeddedFilesView == nullptr || name.isEmpty())
+		return QByteArray();
+
+	const QVector<EmbeddedFile> files = m_embeddedFilesView->embeddedFiles();
+	for (const EmbeddedFile &file : files) {
+		if (file.name != name)
+			continue;
+		QByteArray data;
+		if (EmbeddedFiles::decode(file, &data)) {
+			if (found != nullptr)
+				*found = true;
+			return data;
+		}
+		break;
+	}
+	return QByteArray();
+}
+
+bool WidgetLayout::setEmbeddedFile(const QString &name, const QByteArray &data,
+                                   QString *error)
+{
+	if (m_embeddedFilesView == nullptr) {
+		if (error != nullptr)
+			*error = tr("This widget is not attached to a document.");
+		return false;
+	}
+	return m_embeddedFilesView->setEmbeddedFile(name, data, error);
+}
+
+bool WidgetLayout::removeEmbeddedFile(const QString &name)
+{
+	if (m_embeddedFilesView == nullptr || name.isEmpty())
+		return false;
+	const QVector<EmbeddedFile> files = m_embeddedFilesView->embeddedFiles();
+	for (int i = 0; i < files.size(); ++i) {
+		if (files[i].name == name)
+			return m_embeddedFilesView->removeEmbeddedFile(i);
+	}
+	return false;
+}
+
+bool WidgetLayout::removeEmbeddedFileIfUnused(const QString &name,
+                                              QuteWidget *except)
+{
+	if (name.isEmpty())
+		return false;
+	for (QuteWidget *widget : m_widgets) {
+		if (widget == except)
+			continue;
+		if (widget->property("CSQT_embedded").toString() == name)
+			return false;
+	}
+	return removeEmbeddedFile(name);
 }
 
 WidgetLayout::~WidgetLayout()
@@ -1931,6 +2013,9 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     else if (type == "BSBVUMeter") {
         widget = static_cast<QuteWidget *>(new QuteVUMeter(this));
     }
+    else if (type == "BSBImage") {
+        widget = static_cast<QuteWidget *>(new QuteImage(this));
+    }
     else {
         qDebug() << type << " not implemented";
     }
@@ -2383,8 +2468,8 @@ void WidgetLayout::restoreRuntimeState(const QHash<QString, RuntimeState> &state
         }
         const RuntimeState &s = it.value();
         const QuteWidgetType type = w->getWidgetTypeID();
-        if (type == QuteWidgetType::LABEL) {
-            // Static text; its content is not runtime state.
+        if (type == QuteWidgetType::LABEL || type == QuteWidgetType::IMAGE) {
+            // Static content; it is not runtime state.
             continue;
         }
         if (type == QuteWidgetType::DISPLAY || type == QuteWidgetType::TABLEDISPLAY) {
@@ -2595,8 +2680,9 @@ void WidgetLayout::setWidgetToolTip(QuteWidget *widget, bool show)
         lines << tr("Name: ") + widgetName;
     }
 
-    // Labels are static text and have no channel, so there is nothing to show.
-    if (widget->getWidgetTypeID() != QuteWidgetType::LABEL) {
+    // Labels and images are static and have no channel, so there is nothing to show.
+    if (widget->getWidgetTypeID() != QuteWidgetType::LABEL
+            && widget->getWidgetTypeID() != QuteWidgetType::IMAGE) {
         auto channelName = widget->getChannelName();
         auto channel2Name = widget->getChannel2Name();
         if(!channelName.isEmpty() && channel2Name.isEmpty()) {
@@ -3249,6 +3335,8 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
         return QSize(500, 160);
     if (action == createConsoleAct)
         return QSize(320, 400);
+    if (action == createImageAct)
+        return QSize(160, 120);
     return QSize(80, 25);
 }
 
@@ -3342,6 +3430,7 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createWaveformAct,
         createLineEditAct,
         createConsoleAct,
+        createImageAct,
     };
 }
 
@@ -3589,10 +3678,12 @@ void WidgetLayout::widgetResized(QPair<int, int> delta)
                 neww = newh = side;
             }
             m_widgets[i]->setWidgetGeometry(m_widgets[i]->x(), m_widgets[i]->y(), neww, newh);
-            editWidgets[i]->resize(neww, newh);
+            const int actualW = m_widgets[i]->width();
+            const int actualH = m_widgets[i]->height();
+            editWidgets[i]->resize(actualW, actualH);
 			// set the position to properties otherwis MidiLearn -> applyInetrnalProperties sets it to wrong (old) position
-			m_widgets[i]->setProperty("CSQT_width", neww);
-			m_widgets[i]->setProperty("CSQT_height", newh);
+			m_widgets[i]->setProperty("CSQT_width", actualW);
+			m_widgets[i]->setProperty("CSQT_height", actualH);
         }
     }
     widgetsMutex.unlock();
@@ -3628,12 +3719,23 @@ void WidgetLayout::widgetResizedTopLeft(QPair<int, int> delta)
             newy = y + h - side;
         }
         m_widgets[i]->setWidgetGeometry(newx, newy, neww, newh);
-        editWidgets[i]->setGeometry(newx, newy, neww, newh);
+        int actualW = m_widgets[i]->width();
+        int actualH = m_widgets[i]->height();
+        // Keep the opposite (bottom-right) corner fixed when an aspect ratio
+        // constraint changed one of the dimensions.
+        int actualX = newx + neww - actualW;
+        int actualY = newy + newh - actualH;
+        if (actualX != newx || actualY != newy) {
+            m_widgets[i]->setWidgetGeometry(actualX, actualY, actualW, actualH);
+            actualW = m_widgets[i]->width();
+            actualH = m_widgets[i]->height();
+        }
+        editWidgets[i]->setGeometry(actualX, actualY, actualW, actualH);
         // Keep the properties in sync (see widgetResized()).
-        m_widgets[i]->setProperty("CSQT_x", newx);
-        m_widgets[i]->setProperty("CSQT_y", newy);
-        m_widgets[i]->setProperty("CSQT_width", neww);
-        m_widgets[i]->setProperty("CSQT_height", newh);
+        m_widgets[i]->setProperty("CSQT_x", actualX);
+        m_widgets[i]->setProperty("CSQT_y", actualY);
+        m_widgets[i]->setProperty("CSQT_width", actualW);
+        m_widgets[i]->setProperty("CSQT_height", actualH);
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -4137,6 +4239,21 @@ QString WidgetLayout::createNewVUMeter(int x, int y, QString channel)
     return uuid;
 }
 
+QString WidgetLayout::createNewImage(int x, int y, QString channel)
+{
+    Q_UNUSED(channel);
+    const int posx = x >= 0 ? x : currentPosition.x();
+    const int posy = y >= 0 ? y : currentPosition.y();
+    deselectAll();
+    QString uuid = createImage(posx, posy, 160, 120);
+    widgetChanged();
+    // A new image has nothing to show yet: always ask for a picture, even
+    // when the generic "open properties on create" option is off.
+    m_widgets.last()->openProperties();
+    markHistory();
+    return uuid;
+}
+
 QString WidgetLayout::createNewScope(int x, int y, QString channel)
 {
     QString uuid;
@@ -4190,7 +4307,17 @@ QString WidgetLayout::createNewSpectrograph(int x, int y, QString channel)
 
 void WidgetLayout::clearWidgets()
 {
+    // Removing a widget also removes an embedded picture it owned, unless
+    // another widget still refers to the same <CsFileB> entry.
+    QStringList embeddedNames;
+    for (QuteWidget *widget : m_widgets) {
+        const QString name = widget->property("CSQT_embedded").toString();
+        if (!name.isEmpty() && !embeddedNames.contains(name))
+            embeddedNames << name;
+    }
     clearWidgetLayout();
+    for (const QString &name : embeddedNames)
+        removeEmbeddedFile(name);
     widgetChanged();
 }
 
@@ -4849,6 +4976,13 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
         case Qt::Key_V:
             if (plainKey) {
                 this->createNewVUMeter(newPos.x(), newPos.y());
+                event->accept();
+                return;
+            }
+            break;
+        case Qt::Key_I:
+            if (plainKey) {
+                this->createNewImage(newPos.x(), newPos.y());
                 event->accept();
                 return;
             }
@@ -6295,6 +6429,19 @@ QString WidgetLayout::createVUMeter(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
+QString WidgetLayout::createImage(int x, int y, int width, int height)
+{
+    auto *widget = new QuteImage(this);
+    widget->setProperty("CSQT_x", x);
+    widget->setProperty("CSQT_y", y);
+    widget->setProperty("CSQT_width", width);
+    widget->setProperty("CSQT_height", height);
+    widget->setProperty("CSQT_image", QString());
+    widget->applyInternalProperties();
+    registerWidget(widget);
+    return widget->getUuid();
+}
+
 void WidgetLayout::setBackground(bool bg, QColor bgColor)
 {
     // Setting the palette/background role sends palette-change events. Block
@@ -6457,6 +6604,7 @@ void WidgetLayout::fillPresetFromWidgets(WidgetPreset &preset)
         QString id = w->getUuid();
         auto mtype = w->getWidgetTypeID();
         if (mtype != QuteWidgetType::LABEL
+                && mtype != QuteWidgetType::IMAGE
                 && mtype != QuteWidgetType::LINEEDIT
                 && mtype != QuteWidgetType::BUTTON
                 && mtype != QuteWidgetType::CONSOLE) {
@@ -7038,6 +7186,7 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
 {
     if (m_hoveredWidget == widget)
         setHoveredWidget(nullptr);
+    const QString embeddedName = widget->property("CSQT_embedded").toString();
     widgetsMutex.lock();
     int index = m_widgets.indexOf(widget);
     if (index < 0) {
@@ -7092,6 +7241,10 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
     publishChannelSnapshotLocked();
     widgetsMutex.unlock();
     widgetChanged(widget);
+    // An image that carried its picture in the document leaves no orphaned
+    // <CsFileB> entry behind. Another widget may share the same entry.
+    if (!embeddedName.isEmpty())
+        removeEmbeddedFileIfUnused(embeddedName);
 }
 
 void WidgetLayout::newValue(QPair<QString, double> channelValue)
@@ -7151,9 +7304,11 @@ void WidgetLayout::newValue(QPair<QString, double> channelValue)
                     || w->getChannel2Name() == channelName;
             if (!matchesName && !matchesChannel)
                 continue;
-            // A label is addressed by its Name only; its channel must never
-            // modify it (see also QuteText::setValue()).
-            if (w->getWidgetTypeID() == QuteWidgetType::LABEL && !matchesName)
+            // A label or image is addressed by its Name only; its channel must
+            // never modify it (see also QuteText::setValue()).
+            if ((w->getWidgetTypeID() == QuteWidgetType::LABEL
+                 || w->getWidgetTypeID() == QuteWidgetType::IMAGE)
+                    && !matchesName)
                 continue;
             w->widgetMessage(path, channelValue.second);
             sentAsMessage = true;
@@ -7219,17 +7374,18 @@ void WidgetLayout::newValue(QPair<QString, QString> channelValue)
                     || w->getChannel2Name() == channelName;
             if (!matchesName && !matchesChannel)
                 continue;
-            const bool isLabel = w->getWidgetTypeID() == QuteWidgetType::LABEL;
+            const bool isStatic = w->getWidgetTypeID() == QuteWidgetType::LABEL
+                    || w->getWidgetTypeID() == QuteWidgetType::IMAGE;
             if (!hasPath) {
-                // Plain value update: a label is not a value widget.
-                if (isLabel)
+                // Plain value update: a label or image is not a value widget.
+                if (isStatic)
                     continue;
                 w->setValue(channelValue.second);
             } else {
                 // A "<name|channel>/<property>" message (e.g. "b1/color") modifies
                 // the widget via widgetMessage() -> applyInternalProperties().
-                // Labels are addressable by their Name only.
-                if (isLabel && !matchesName)
+                // Labels and images are addressable by their Name only.
+                if (isStatic && !matchesName)
                     continue;
                 w->widgetMessage(path, channelValue.second);
                 // This is a message to the widget, not a value change, so it must

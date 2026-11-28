@@ -277,6 +277,13 @@ bool QuteWidget::eventFilter(QObject *obj, QEvent *event)
 	return QWidget::eventFilter(obj, event);
 }
 
+QSize QuteWidget::constrainedWidgetSize(int w, int h) const
+{
+	Q_UNUSED(w);
+	Q_UNUSED(h);
+	return QSize();
+}
+
 void QuteWidget::setWidgetGeometry(int x, int y, int w, int h)
 {
 	//  qDebug() << "QuteWidget::setWidgetGeometry" <<x<<y<<w<<h;
@@ -295,6 +302,13 @@ void QuteWidget::setWidgetGeometry(int x, int y, int w, int h)
 		w = h = side;
 		setProperty("CSQT_width", side);
 		setProperty("CSQT_height", side);
+	}
+	else {
+		const QSize constrained = constrainedWidgetSize(w, h);
+		if (constrained.width() > 0 && constrained.height() > 0) {
+			w = constrained.width();
+			h = constrained.height();
+		}
 	}
 	this->setGeometry(QRect(x,y,w,h));
 	m_widget->blockSignals(true);

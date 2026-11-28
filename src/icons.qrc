@@ -43,6 +43,7 @@
         <file>themes/breeze-dark/widgets/controller.svg</file>
         <file>themes/breeze-dark/widgets/display.svg</file>
         <file>themes/breeze-dark/widgets/graph.svg</file>
+        <file>themes/breeze-dark/widgets/image.svg</file>
         <file>themes/breeze-dark/widgets/knob.svg</file>
         <file>themes/breeze-dark/widgets/label.svg</file>
         <file>themes/breeze-dark/widgets/line-edit.svg</file>
@@ -100,6 +101,7 @@
         <file>themes/breeze/widgets/controller.svg</file>
         <file>themes/breeze/widgets/display.svg</file>
         <file>themes/breeze/widgets/graph.svg</file>
+        <file>themes/breeze/widgets/image.svg</file>
         <file>themes/breeze/widgets/knob.svg</file>
         <file>themes/breeze/widgets/label.svg</file>
         <file>themes/breeze/widgets/line-edit.svg</file>
