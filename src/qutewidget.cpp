@@ -91,9 +91,12 @@ QString QuteWidget::normalizeWidgetShortcut(const QString &text)
 static bool isStyleValueProperty(const QString &name)
 {
 	// Values and selection state belong to the widget instance, never to its
-	// appearance. Copy Style stores size, but never these.
+	// appearance. Copy Style stores size, but never these. The string value is
+	// stored as "CSQT_stringvalue" by the buttons; the mixed-case spelling is
+	// kept for compatibility with files that use it.
 	return name == "CSQT_value" || name == "CSQT_value2"
-	        || name == "CSQT_stringValue"
+	        || name == "CSQT_stringvalue" || name == "CSQT_stringValue"
+	        || name == "CSQT_pressedValue"
 	        || name == "CSQT_selected" || name == "CSQT_selectedIndex"
 	        || name == "CSQT_xValue" || name == "CSQT_yValue";
 }
@@ -123,6 +126,21 @@ static bool isStylePropertyExcluded(const QString &name)
 	}
 	// Runtime state, not appearance
 	if (name == "CSQT_enabled") {
+		return true;
+	}
+	// Value range and scaling describe what the widget controls, not how it
+	// looks: copying them would retune the destination widget. This covers the
+	// slider/knob/spin box/text/vumeter ranges and exponent, the graph and
+	// waveform display ranges, the meter axes, and the spectrum amplitude and
+	// frequency ranges.
+	if (name == "CSQT_minimum" || name == "CSQT_maximum"
+	        || name == "CSQT_exponent" || name == "CSQT_rulerscale"
+	        || name == "CSQT_range"
+	        || name == "CSQT_setminrange" || name == "CSQT_setmaxrange"
+	        || name == "CSQT_xMin" || name == "CSQT_xMax"
+	        || name == "CSQT_yMin" || name == "CSQT_yMax"
+	        || name == "CSQT_minamp" || name == "CSQT_maxamp"
+	        || name == "CSQT_minfreq" || name == "CSQT_maxfreq") {
 		return true;
 	}
 	// Behaviour, not appearance. In particular, an event button's score line

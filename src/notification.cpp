@@ -139,8 +139,12 @@ protected:
 			auto *keyEvent = static_cast<QKeyEvent *>(event);
 			if (keyEvent->key() == Qt::Key_Escape
 					&& !m_banner.isNull() && m_banner->isVisible()) {
+				// Close the banner, but let Escape continue to the focused
+				// widget. The banner is a passive overlay: consuming the key
+				// here would make Escape fail to close dialogs and the find
+				// bar whenever a banner happens to be visible.
 				dismiss();
-				return true;
+				return false;
 			}
 		}
 		return QObject::eventFilter(obj, event);

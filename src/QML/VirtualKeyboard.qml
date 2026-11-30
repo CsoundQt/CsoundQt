@@ -41,11 +41,13 @@ Rectangle {
     }
 
     // Escape returns focus to the piano from any control in this window, so the
-    // computer keyboard plays notes again.
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        onActivated: keyboard.forceActiveFocus()
+    // computer keyboard plays notes again. This must be a key handler, not a
+    // Shortcut: a QML Shortcut is registered in the application-wide shortcut
+    // map, so it would also intercept Escape in other windows (dialogs, the
+    // editor find bar) while the keyboard is open.
+    Keys.onEscapePressed: function(event) {
+        keyboard.forceActiveFocus()
+        event.accepted = true
     }
 
     // A Pane carrying the application palette. Qt Quick Controls do not pick up
