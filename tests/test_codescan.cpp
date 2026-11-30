@@ -60,6 +60,8 @@ private slots:
     void testInstrumentMultiAssignment();
     void testLocalVariableTypes();
     void testLocalVariableIntroductions();
+    void testOpcodeCallsAreNotLocalVariables();
+    void testStringArgumentCallsAreNotLocalVariables();
     void testLocalVariablesInUdos();
     void testVariableLookup();
     void testInclude();
@@ -915,9 +917,64 @@ void TestCodeScan::testLocalVariableIntroductions()
     QCOMPARE(block.localVariables.value("bar").line, 11);
 }
 
-void TestCodeScan::testLocalVariablesInUdos()
+void TestCodeScan::testOpcodeCallsAreNotLocalVariables()
 {
     const QString text =
+        "opcode ShowOver_a, 0, Skk\n"          // 1
+        "  Soutchan, asig, ktrig xin\n"        // 2
+        "endop\n"                              // 3
+        "opcode kfilter, k, kk\n"              // 4
+        "  kin, kfreq xin\n"                   // 5
+        "  xout kin\n"                         // 6
+        "endop\n"                              // 7
+        "instr 1\n"                            // 8
+        "  asig oscili 0.5, 440\n"             // 9
+        "  ShowOver_a \"uv1\", asig, ktrig\n"  // 10
+        "  kfilter kfreq, 440\n"               // 11
+        "  ShowOver_a(\"uv2\", asig, ktrig)\n" // 12
+        "endin\n";                             // 13
+
+    const Result result = scan(text, Mode::Orc);
+    const Definition &instrument = result.instruments.first();
+
+    // A statement-form opcode call starts with the opcode name, which may
+    // itself look like a variable ("ShowOver_a" starts with S). It must not be
+    // recorded as a local variable: "Go to Source" would jump to the start of
+    // the calling line instead of to the opcode's definition.
+    QCOMPARE(result.variableAt(10, "ShowOver_a"), nullptr);
+    QCOMPARE(result.variableAt(11, "kfilter"), nullptr);
+    QCOMPARE(result.variableAt(12, "ShowOver_a"), nullptr);
+    QVERIFY(result.find("ShowOver_a") != nullptr);
+    QCOMPARE(result.find("ShowOver_a")->line, 1);
+    QVERIFY(result.find("kfilter") != nullptr);
+    QCOMPARE(result.find("kfilter")->line, 4);
+
+    // The outputs of the classic call on line 9 are still local variables.
+    QCOMPARE(instrument.localVariables.value("asig").line, 9);
+}
+
+void TestCodeScan::testStringArgumentCallsAreNotLocalVariables()
+{
+    // Built-in opcodes can begin with a type character too: "printks" looks
+    // like a p-variable, "ftgen" like an f-variable. Neither is a variable,
+    // because what follows the name cannot be an opcode.
+    const QString text =
+        "instr 1\n"
+        "  printks \"hello\", 1, ktrig\n"
+        "  ftgen 0, 0, 8, -2, 0\n"
+        "  kval oscili 0.5, 440\n"
+        "endin\n";
+
+    const Result result = scan(text, Mode::Orc);
+    const Definition &instrument = result.instruments.first();
+
+    QVERIFY(!instrument.localVariables.contains("printks"));
+    QVERIFY(!instrument.localVariables.contains("ftgen"));
+    QCOMPARE(instrument.localVariables.value("kval").type, QString("k"));
+}
+
+void TestCodeScan::testLocalVariablesInUdos()
+{    const QString text =
         "opcode MyOp(a:i, b:k):a\n"          // 1
         "  xout asig\n"                      // 2
         "endop\n"                            // 3

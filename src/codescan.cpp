@@ -16,6 +16,7 @@
 #include "highlighter.h" // CsoundLex
 
 #include <QFileInfo>
+#include <QPair>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -181,9 +182,16 @@ void addLegacyTokensSequentially(const QStringList &tokens, QStringView statemen
 }
 
 void collectClassicOutputs(QStringView statement, int indent, int lineIndex,
-                           const QString &file, Definition &definition)
+                           const QString &file, Definition &definition,
+                           const QSet<QString> &opcodeNames)
 {
     const QString text = statement.toString();
+    // The leading comma-separated words are only output variables when the
+    // word after them is the name of an opcode. Collect them first: the
+    // statement form of a user-defined opcode starts with the opcode name,
+    // and that name may itself look like a variable ("ShowOver_a ..." begins
+    // with the string type character S).
+    QVector<QPair<QString, int>> candidates;
     int position = 0;
     while (position < text.size()) {
         while (position < text.size() && text.at(position).isSpace())
@@ -195,11 +203,8 @@ void collectClassicOutputs(QStringView statement, int indent, int lineIndex,
                && text.at(position) != ','_L1) {
             ++position;
         }
-        const QString token = text.mid(start, position - start);
-        if (!addLegacyVariable(token, indent + start, lineIndex, file,
-                               definition)) {
-            break;
-        }
+        candidates.append(qMakePair(text.mid(start, position - start),
+                                    indent + start));
         while (position < text.size() && text.at(position).isSpace())
             ++position;
         // Further output variables have to be separated by a comma. Once only
@@ -209,10 +214,25 @@ void collectClassicOutputs(QStringView statement, int indent, int lineIndex,
         else
             break;
     }
+    // A statement-form call of a known opcode is exactly that, not an output
+    // list. Csound needs the opcode's definition before the call, so every
+    // user-defined name is known here. Reported as jumping to the start of
+    // the calling line instead of the opcode's definition otherwise.
+    if (!candidates.isEmpty() && opcodeNames.contains(candidates.first().first))
+        return;
+    // The word after the outputs is the opcode of the classic call. Without
+    // one ("ShowOver_a \"uv1\", ..." has a string literal there) or when it
+    // cannot be a name, the leading words are not outputs.
+    if (position >= text.size() || !isNameStart(text.at(position)))
+        return;
+    for (const auto &candidate : candidates)
+        addLegacyVariable(candidate.first, candidate.second, lineIndex, file,
+                          definition);
 }
 
 void collectLegacyVariables(QStringView statement, int indent, int lineIndex,
-                            const QString &file, Definition &definition)
+                            const QString &file, Definition &definition,
+                            const QSet<QString> &opcodeNames)
 {
     const QString code = statement.toString();
     const QRegularExpressionMatch assignment = assignmentRx.match(code);
@@ -250,17 +270,20 @@ void collectLegacyVariables(QStringView statement, int indent, int lineIndex,
     }
 
     // Classic opcode syntax: the output names come before the opcode name.
-    collectClassicOutputs(statement, indent, lineIndex, file, definition);
+    collectClassicOutputs(statement, indent, lineIndex, file, definition,
+                          opcodeNames);
 }
 
 void collectLocalVariables(QStringView statement, int indent,
                            const CsoundLex::Line &lex, int lineIndex,
                            const QString &file, Definition &definition,
-                           const QSet<QString> &userTypes)
+                           const QSet<QString> &userTypes,
+                           const QSet<QString> &opcodeNames)
 {
     collectTypedVariables(statement, indent, lex, lineIndex, file, definition,
                           userTypes);
-    collectLegacyVariables(statement, indent, lineIndex, file, definition);
+    collectLegacyVariables(statement, indent, lineIndex, file, definition,
+                           opcodeNames);
 }
 
 // The line with a trailing comment (";" or "//") removed, trimmed. Used where
@@ -1032,7 +1055,8 @@ void scanDocument(Result &result, Accumulator &accumulator, const QString &text,
             }
             collectLocalVariables(statement, static_cast<int>(firstCode), lex,
                                   i, definitionFile, opcode,
-                                  accumulator.userTypeNames);
+                                  accumulator.userTypeNames,
+                                  accumulator.udoNames);
             continue;
         }
 
@@ -1061,7 +1085,8 @@ void scanDocument(Result &result, Accumulator &accumulator, const QString &text,
                 }
                 collectLocalVariables(statement, static_cast<int>(firstCode),
                                       lex, i, definitionFile, instrument,
-                                      accumulator.userTypeNames);
+                                      accumulator.userTypeNames,
+                                      accumulator.udoNames);
             }
             continue;
         }
@@ -1188,7 +1213,8 @@ void scanDocument(Result &result, Accumulator &accumulator, const QString &text,
             // Csound 7 declares its parameters in the signature: a:i, b:k.
             collectLocalVariables(statement, static_cast<int>(firstCode), lex,
                                   i, definitionFile, result.udos.last(),
-                                  accumulator.userTypeNames);
+                                  accumulator.userTypeNames,
+                                  accumulator.udoNames);
             opcodeIndex = result.udos.size() - 1;
             accumulator.udoNames.insert(definition.name);
         }
