@@ -18,49 +18,14 @@ giSine = ftgen(0, 0, 1024, 10, 1)
 ; *****************************************************
 ; Trigger instrument
 ; ******************************************************
-
-massign 1, 2
-
-instr 1
-  ; Get value for global source
-  kOpenQ  = chnget("OQ")
-  kSpeedQ = chnget("SQ")
-  ; On value
-  kon = chnget("on")
-  ; Trigger play instrument
-  konchanged = changed(kon)
-  ktrig = kon * konchanged  ; only turn on when it's 1 and its just changed to 1
-  schedkwhen ktrig, 0, 2, 10, 0, 100, kOpenQ, kSpeedQ
-
-  if (konchanged == 1 && kon == 0) then
-    turnoff2 10, 2, 4
-  endif
-
-  ; Turn off MIDI triggered note
-  kstatus, kchan, kdata1, kdata2 midiin
-  if (kstatus == 128) then
-    turnoff2 10, 2, 4
-  endif
-
-endin
-
-instr 2  ; MIDI trigger
-  ; turn off sound from button
-  chnset(0, "on")
-  turnoff2 10, 1, 0
-
-  icps = cpsmidi()
-  chnset(icps, "f0")
-  kOpenQ  = chnget("OQ")
-  kSpeedQ = chnget("SQ")
-  schedkwhen 1, 0, 2, 10, 0, 100, kOpenQ, kSpeedQ
-  turnoff
-endin
+massign 1, 10
 
 ; *************************************************************
 ; Formant synthesizer instrument
 instr 10
-
+  iOpenQ = chnget:i("OQ")
+  iSpeedQ = chnget:i("SQ")
+  
   ; Get formant parameters
   kcutoff1 = chnget("Cutoff1")
   kreson1  = chnget("Reson1")
@@ -73,11 +38,9 @@ instr 10
 
   iflen = 4096
 
-  ; Get glottal parameters
-  iOpenQ = p4
   ; Speed quotient - compensate for the number of open vs closed segments in the ftable
   ; linseg
-  iSQ = p5 * 12/14
+  iSQ = iSpeedQ * 12/14
 
   iOpen = iOpenQ * iflen
   iClose = iflen - iOpen
@@ -123,16 +86,19 @@ instr 10
   i26 = 0  ; t4
 
   ; Make ftable for glottal waveform
-  isource = ftgen(102, 0, iflen, 7, 
+  isource = ftgenonce(0, 0, iflen, 7, 
                   i0, iO, i1, iO, i2, iO, i3, iO, i4, iO, i5, iO, i6, iO, i7, iO, 
                   i8, iO, i9, iO, i10, iO, i11, iO, i12, iO, i13, iO, i14, iC, i15, iC, 
                   i16, iC, i17, iC, i18, iC, i19, iC, i20, iC, i21, iC, i22, iC, i23, iC, 
                   i24, iC, i25, iC, i26, iClose, 0)
 
-  kf0  = chnget("f0")
-  kamp = linen(1, .2, p3, .35)
-
-
+  if0 = cpsmidi()
+  kf0 = k(if0)
+  if metro(1) == 1 then
+    println("kf0: %d", kf0)
+  endif
+  kamp = linsegr(0, 0.1, 1, 0.1, 0)
+  
   ; ***************************************************************
   ; JITTER, three different opcodes
   kcpsMin = 8
@@ -159,8 +125,8 @@ instr 10
 
   ; ***************************************************************
   ; Vibrato
-
-  kvibamp  = expseg(0.001, p3*.3, 1.5, p3*.7, 2.5)
+  kvibamp = expseg(0.001, 4.5, 1.5, 7, 2.5) 
+  ; kvibamp  = expseg(0.001, p3*.3, 1.5, p3*.7, 2.5)
   ivibfrek = 5.6
   kvibrand = randh(.1, ivibfrek)
   kvibfrek = ivibfrek + kvibrand
@@ -237,7 +203,6 @@ instr 10
   kFamp3 = chnget("FormAmp3")
   kFamp4 = chnget("FormAmp4")
 
-
   ; Mix
   afilt = abal1*kFamp1 + abal2*kFamp2 + abal3*kFamp3 + abal4*kFamp4
 
@@ -252,21 +217,17 @@ endin
 
 instr master
   asig = chnget("master")
-  dispfft asig, 1/24, 2048  
+  chnset asig, "spec"
   out(asig, asig)
   chnclear("master")
-  if timeinstk() == 100 then
-    outvalue "graph/findfft", "asig"
-  endif
-  
 endin
-</CsInstruments>
-<CsScore>
 
-i1 0 3600
-i "master" 0 3600
-</CsScore>
+schedule(master, 0, -1)
+
+</CsInstruments>
 </CsoundSynthesizer>
+
+
 
 
 
@@ -295,65 +256,6 @@ i "master" 0 3600
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
  <foreground>#202020</foreground>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName/>
-  <x>14</x>
-  <y>12</y>
-  <width>755</width>
-  <height>228</height>
-  <uuid>{255f7a90-5a57-4d3c-8c1d-7c73df44b994}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label>Formant Graph</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>22</fontsize>
-  <precision>3</precision>
-  <format/>
-  <padding>5</padding>
-  <color>#202020</color>
-  <bgcolor mode="background">#bebebe</bgcolor>
-  <bordercolor>#9e9e9e</bordercolor>
-  <bordermode>true</bordermode>
-  <borderradius>5</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName>graph</objectName>
-  <x>21</x>
-  <y>18</y>
-  <width>740</width>
-  <height>217</height>
-  <uuid>{18cfa587-24cd-4d57-85a2-4fb149824822}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>false</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on</objectName>
   <x>621</x>
@@ -385,6 +287,9 @@ i "master" 0 3600
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -636,6 +541,7 @@ i "master" 0 3600
   <padding>2</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -691,6 +597,7 @@ i "master" 0 3600
   <padding>2</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ShimOn</objectName>
@@ -718,6 +625,7 @@ i "master" 0 3600
   <padding>2</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -801,6 +709,7 @@ i "master" 0 3600
   <padding>2</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -874,6 +783,7 @@ i "master" 0 3600
   <minimum>250.00000000</minimum>
   <maximum>1200.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>554.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -939,6 +849,7 @@ i "master" 0 3600
   <minimum>0.50000000</minimum>
   <maximum>30.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>14.36500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1004,6 +915,7 @@ i "master" 0 3600
   <minimum>800.00000000</minimum>
   <maximum>3200.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>2624.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1069,6 +981,7 @@ i "master" 0 3600
   <minimum>0.50000000</minimum>
   <maximum>30.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>14.36500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1134,6 +1047,7 @@ i "master" 0 3600
   <minimum>2400.00000000</minimum>
   <maximum>3500.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>3379.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1199,6 +1113,7 @@ i "master" 0 3600
   <minimum>0.50000000</minimum>
   <maximum>30.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>22.62500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1264,6 +1179,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.52000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1329,6 +1245,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1394,6 +1311,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.52000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1459,6 +1377,7 @@ i "master" 0 3600
   <minimum>3500.00000000</minimum>
   <maximum>5000.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>4280.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1524,6 +1443,7 @@ i "master" 0 3600
   <minimum>0.50000000</minimum>
   <maximum>50.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>34.65500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1589,6 +1509,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.67000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1978,7 +1899,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>2.00000000</exponent>
-  <value>0.24049216</value>
+  <value>0.25553025</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -1991,6 +1912,7 @@ i "master" 0 3600
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -2009,7 +1931,7 @@ i "master" 0 3600
   <minimum>30.00000000</minimum>
   <maximum>800.00000000</maximum>
   <exponent>1.50000000</exponent>
-  <value>261.62556530</value>
+  <value>391.97332475</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -2022,6 +1944,7 @@ i "master" 0 3600
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -2053,6 +1976,7 @@ i "master" 0 3600
   <borderColor>#577387</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -2084,6 +2008,7 @@ i "master" 0 3600
   <borderColor>#577387</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -2102,7 +2027,7 @@ i "master" 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.50000000</exponent>
-  <value>0.70016846</value>
+  <value>0.17134946</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -2115,6 +2040,34 @@ i "master" 0 3600
   <borderColor>#577387</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
+ </bsbObject>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>spec</objectName>
+  <x>15</x>
+  <y>7</y>
+  <width>753</width>
+  <height>237</height>
+  <uuid>{66d6b033-f137-4282-a260-9064829e9102}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>2048</fftsize>
+  <updatefreq>20</updatefreq>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>0</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#9d9d4e</gridcolor>
  </bsbObject>
 </bsbPanel>

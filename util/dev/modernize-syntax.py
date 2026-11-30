@@ -49,6 +49,9 @@
 #      (`a1, a2 opcode ...`, recognizable by the comma) and unknown
 #      opcodes are left alone. Output arity comes from file-local
 #      `opcode Name, outtypes, ...` definitions first, then src/opcodes.xml.
+#      A call whose statement continues on the next line with a trailing
+#      `\\` is left alone as a whole, together with its arguments: moving
+#      the `\\` into the new parentheses would break the statement.
 #   7. Opt-in (--chnget): replace `var invalue "channel"` with
 #      `var chnget "channel"` and `outvalue "channel", value` with
 #      `chnset value, "channel"`. With --new-syntax, the functional forms
@@ -453,8 +456,11 @@ def new_syntax_code(code, udo_arities, opcode_arities):
     already new syntax (any `=` outside strings), a control keyword,
     a statement-form call (`outs ...`, decided via the arity tables),
     a multi-output call (`a1, a2 opcode ...`, which can never match
-    CALL_RE because of the comma), or an unknown opcode.
+    CALL_RE because of the comma), an unknown opcode, or a call whose
+    arguments continue on the next line with a trailing `\\`.
     """
+    if continues_statement(code):
+        return None
     match = CALL_RE.match(code)
     if not match:
         return None
@@ -483,12 +489,11 @@ def reindent(records):
     on flow-control keywords (instr/opcode/if/then/else/elseif/endif/for/
     while/until/do/od/switch/endsw/endin/endop); every other line
     (rireturn, outs, ...) is rendered at the current level, except
-    `<label>:` lines, which go to column 0 like instr/opcode. A trailing
-    `\\` continues the statement: the next non-blank line gets one extra
-    level.
+    `<label>:` lines, which go to column 0 like instr/opcode. Statements
+    extended over several lines with a trailing `\\` are protected by
+    `parse_region` and are not reindented.
     """
     level = 0
-    extra = 0
     for record in records:
         if record["tag"] is not None or record.get("protected"):
             continue
@@ -541,11 +546,7 @@ def reindent(records):
             else:
                 render = max(0, level + min(0, net))
             level = max(0, level + net)
-        record["indent"] = "  " * (render + extra)
-        if record["code"] and record["code"].rstrip().endswith("\\"):
-            extra = 1
-        else:
-            extra = 0
+        record["indent"] = "  " * render
 
 TAG_LINE_RE = re.compile(r"\s*<[^>]+>\s*$")
 
@@ -734,15 +735,37 @@ def wrap_comment(comment, indent, marker=";"):
             for chunk in chunks]
 
 
+def raw_record(line):
+    """A record whose line is emitted back byte-for-byte."""
+    return {"indent": "", "code": "", "comment": None, "tag": None,
+            "comment_marker": None, "protected": True, "raw": line}
+
+
+def continues_statement(code):
+    """True when `code` ends with a `\\` line-continuation marker."""
+    return code.rstrip().endswith("\\")
+
+
 def parse_region(lines):
     records = []
     multiline_state = None
+    continuation = False
     for line in lines:
         if multiline_state is not None:
-            records.append({"indent": "", "code": "", "comment": None,
-                            "tag": None, "comment_marker": None,
-                            "protected": True, "raw": line})
+            records.append(raw_record(line))
             multiline_state, _ = scan_multiline(line, multiline_state)
+            continue
+        if continuation:
+            # Further lines of a statement extended with a trailing `\\`.
+            # The whole construction keeps its original text.
+            records.append(raw_record(line))
+            code, _comment, _marker = split_comment(line)
+            next_state, _marker2 = scan_multiline(code, None)
+            if next_state is not None:
+                multiline_state = next_state
+                continuation = False
+            else:
+                continuation = continues_statement(code)
             continue
         if TAG_LINE_RE.match(line):
             records.append({"indent": "", "code": "", "comment": None,
@@ -755,10 +778,15 @@ def parse_region(lines):
         code, comment, comment_marker = split_comment(rest)
         next_state, multiline_marker = scan_multiline(code, None)
         if multiline_marker or next_state is not None:
-            records.append({"indent": "", "code": "", "comment": None,
-                            "tag": None, "comment_marker": None,
-                            "protected": True, "raw": line})
+            records.append(raw_record(line))
             multiline_state = next_state
+            continue
+        if continues_statement(code):
+            # Do not touch a statement that is continued on the next line:
+            # rewriting only its first line would split the continuation
+            # (e.g. `gi1 ftgen 0, 0, 128, -2, 0, \\`).
+            records.append(raw_record(line))
+            continuation = True
             continue
         comment = comment.strip() if comment is not None else None
         record = {"indent": indent, "code": normalize_code(code),

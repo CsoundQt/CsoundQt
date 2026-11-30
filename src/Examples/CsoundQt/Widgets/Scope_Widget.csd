@@ -49,6 +49,7 @@ schedule(2, 0, -1)
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -58,7 +59,7 @@ schedule(2, 0, -1)
  <height>658</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">#8a959c</bgcolor>
+ <bgcolor mode="background">#a3a3a3</bgcolor>
  <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -159,6 +160,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2/>
   <value>1.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -188,6 +190,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2/>
   <value>2.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -217,6 +220,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -246,6 +250,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>8.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -302,6 +307,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>1.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -337,10 +343,10 @@ Clicking on a Scope widget freezes it.</label>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
   <color>#ffaa00</color>
-  <textcolor>#ffaa00</textcolor>
+  <textcolor>#4a2600</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
-  <border>0</border>
+  <border>1</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -418,6 +424,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2>scope1</objectName2>
   <value>0.00000000</value>
   <type>scope</type>
+  <source>named</source>
   <zoomx>1.00000000</zoomx>
   <zoomy>4.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -588,6 +595,7 @@ Clicking on a Scope widget freezes it.</label>
   <objectName2>scope1</objectName2>
   <value>0.00000000</value>
   <type>scope</type>
+  <source>named</source>
   <zoomx>1.00000000</zoomx>
   <zoomy>8.00000000</zoomy>
   <dispx>1.00000000</dispx>

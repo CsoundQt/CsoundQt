@@ -1,16 +1,10 @@
+<CsoundSynthesizer>
+<CsInstruments>
+  
 ; Csound Haiku VIII
 ; Iain McCurdy 2011
 ; small code modifcations by joachim heintz 2024
 
-<CsoundSynthesizer>
-<CsOptions>
--odac -dm0
-</CsOptions>
-<CsInstruments>
-sr = 44100
-ksmps = 32
-nchnls = 2
-0dbfs = 1
 seed 0
 
 gigaps = ftgen(0, 0, 100, -17, 0,32, 5,2, 45,1/2, 70,1/8, 90,2/9)
@@ -21,10 +15,8 @@ gasendL init 0
 gasendR init 0
 
 instr start_layers
-  indx = 0
-  while (indx < 3) do
+  for indx in [0 ... 2] do
     schedule("layer",0,3600*24*7)
-    indx += 1
   od
 endin
 schedule("start_layers",0,0)
@@ -73,15 +65,13 @@ instr reverb
   out(aL,aR)
   clear(gasendL,gasendR)
 endin
+
 schedule("reverb",0,-1)
 
 </CsInstruments>
-
-<CsScore>
-</CsScore>
-
-
 </CsoundSynthesizer>
+
+
 
 
 
@@ -99,9 +89,6 @@ schedule("reverb",0,-1)
  <height>240</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>240</r>
-  <g>240</g>
-  <b>240</b>
- </bgcolor>
+ <bgcolor mode="background">#f0f0f0</bgcolor>
+ <foreground>#202020</foreground>
 </bsbPanel>

@@ -2,7 +2,7 @@ import importlib.util
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).parent.parent / "modernize_csd_code.py"
+SCRIPT = Path(__file__).parent.parent / "dev" / "modernize-syntax.py"
 spec = importlib.util.spec_from_file_location("modernize_csd_code", SCRIPT)
 modernize = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(modernize)
@@ -285,6 +285,56 @@ class ModernizeCodeTests(unittest.TestCase):
         self.assertIn("--myoption=foo", fixed)
         self.assertIn("k += 1", fixed)
         self.assertNotIn("+ =", fixed)
+
+    def test_new_syntax_skips_continued_statement(self):
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        self.assertIsNone(modernize.new_syntax_code(
+            modernize.normalize_code("gifoo ftgen 0, 0, 4096, 10, 1, \\"),
+            {}, arities))
+
+    def test_new_syntax_leaves_multiline_ftgen_untouched(self):
+        table = (
+            "gi1 ftgen 0, 0, 128, -2, 0, 1, 0.001, 0, 0, \\\n"
+            "    0, 1.25, 0.001, 0, 0, \\\n"
+            "       0, 1.5, 0.001, 0, 0, \\\n"
+            "  -1, 5, -1, -1, -1\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            + table +
+            "gi2 ftgen 0, 0, 128, -2, 0\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn(table, fixed)
+        self.assertNotIn("gi1 =", fixed)
+        self.assertIn("gi2 = ftgen(0, 0, 128, -2, 0)", fixed)
+
+    def test_continuation_lines_inside_instr_keep_their_text(self):
+        block = (
+            "  gifoo ftgen 0, 0, 8, -2, 0, \\\n"
+            "        1, 2, 3, \\\n"
+            "                 4, 5\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "  k1 oscili 1, 440, 1\n"
+            + block +
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn(block, fixed)
+        self.assertIn("k1 = oscili(1, 440, 1)", fixed)
 
 
 if __name__ == "__main__":

@@ -254,7 +254,7 @@ endin
 
 instr 2000
   amon1, amon2 monitor
-  dispfft amon1, 1/12, 4096, 1
+  chnset amon1, "spec"
 endin
 
 
@@ -722,6 +722,7 @@ e
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -732,6 +733,7 @@ e
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#e8e8e8</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>6</x>
@@ -769,35 +771,28 @@ The basis for this code was the original MUS10 orchestra file with modifications
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName>graph1</objectName>
+ <bsbObject type="BSBSpectrogram" version="2">
+  <objectName>spec</objectName>
   <x>6</x>
-  <y>172</y>
-  <width>744</width>
-  <height>437</height>
-  <uuid>{38315abe-d31c-48f2-8280-3b86eb15f50f}</uuid>
+  <y>162</y>
+  <width>854</width>
+  <height>429</height>
+  <uuid>{cd8d6e3d-d855-4831-8a1c-fe17a430f450}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <value>9</value>
-  <objectName2/>
-  <zoomx>2.00000000</zoomx>
-  <zoomx>2.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>true</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>false</showTableInfo>
-  <showScrollbars>false</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#212121</bgcolor>
+  <fftsize>4096</fftsize>
+  <updatefreq>20</updatefreq>
+  <history>10</history>
+  <windowtype>hanning</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>20000</maxfreq>
+  <colormap>magma</colormap>
+  <minamp>-120</minamp>
+  <maxamp>-18</maxamp>
  </bsbObject>
 </bsbPanel>

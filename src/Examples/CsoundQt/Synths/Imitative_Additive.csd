@@ -33,8 +33,6 @@ gimaxindc = ftgen(0, 0, gifftsiz/2+1, 2, 0)  ; indices for temporal maxima of gi
 gisine    = ftgen(0, 0, 2^10, 10, 1)
 massign 0, 10  ; send all midi key events to instr 10
 
-chn_S "_MBrowse", 1  ; declare string channel
-
 ; ============================================================================;
 ; ============================================================================;
 ; Functions (user defined opcodes)                        ;
@@ -821,9 +819,9 @@ endin
 
 instr 999
   ktrigdisp = metro(10)
-  aout = monitor()
-  ShowLED_a  "out", aout, ktrigdisp, 1, 48
-  ShowOver_a "out_over", aout, ktrigdisp, 2
+  aouts[] = monitor()
+  ShowLED_a  "out", aouts[0], ktrigdisp, 1, 48
+  ShowOver_a "out_over", aouts[0], ktrigdisp, 2
 endin
 
 
@@ -832,6 +830,8 @@ endin
 i 1 0 36000
 </CsScore>
 </CsoundSynthesizer>
+
+
 
 
 
@@ -856,6 +856,7 @@ i 1 0 36000
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBButton" version="2">
   <objectName>button1</objectName>
   <x>874</x>
@@ -873,7 +874,6 @@ i 1 0 36000
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>play!</text>
-  <image>/</image>
   <eventLine>i 10 0 5 60 .5</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -888,6 +888,9 @@ i 1 0 36000
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1160,6 +1163,7 @@ When the "Print current values" button is activated, the analyzed partials are s
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#414141</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -1218,14 +1222,12 @@ When the "Print current values" button is activated, the analyzed partials are s
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#2dd02d</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#343434</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>livein_over</objectName>
@@ -1250,14 +1252,12 @@ When the "Print current values" button is activated, the analyzed partials are s
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e63232</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#343434</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>gain</objectName>
@@ -1274,11 +1274,28 @@ When the "Print current values" button is activated, the analyzed partials are s
   <description/>
   <minimum>-12.00000000</minimum>
   <maximum>12.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.58490566</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>dolive</objectName>
@@ -1298,7 +1315,6 @@ When the "Print current values" button is activated, the analyzed partials are s
   <stringvalue/>
   <text>Get Live
 Snapshot!</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1313,6 +1329,9 @@ Snapshot!</text>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1358,7 +1377,6 @@ Snapshot!</text>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Sample</text>
-  <image>/</image>
   <eventLine/>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1373,6 +1391,9 @@ Snapshot!</text>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>live</objectName>
@@ -1391,7 +1412,6 @@ Snapshot!</text>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Live</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1406,6 +1426,9 @@ Snapshot!</text>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1455,6 +1478,7 @@ Snapshot!</text>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
@@ -1506,8 +1530,9 @@ Snapshot!</text>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>2</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b7803</objectName>
@@ -1526,7 +1551,6 @@ Snapshot!</text>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Play it</text>
-  <image>/</image>
   <eventLine>i 2 0 1</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1541,6 +1565,9 @@ Snapshot!</text>
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1590,7 +1617,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Enable Keys</text>
-  <image>/</image>
   <eventLine>i 2 0 1</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1605,6 +1631,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b7716</objectName>
@@ -1623,7 +1652,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Stop</text>
-  <image>/</image>
   <eventLine>i 9 0 .1</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1638,6 +1666,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1710,7 +1741,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>/home/em/dev/forks/CsoundQt/src/Examples/SourceMaterials/Wood.wav</stringvalue>
   <text>Select Files</text>
-  <image>/</image>
   <eventLine/>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1725,6 +1755,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>pos</objectName>
@@ -1749,14 +1782,12 @@ L = Live Input,
   <type>line</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e0e0e0</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#343434</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1804,6 +1835,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -1841,6 +1873,7 @@ L = Live Input,
   <enableTables>true</enableTables>
   <enableDisplays>true</enableDisplays>
   <all>true</all>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>showname</objectName>
@@ -1862,6 +1895,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#f8f836</color>
   <bgcolor mode="nobackground">#343434</bgcolor>
@@ -1941,7 +1975,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>/home/linux/Desktop/Presentation/test/export1.txt</stringvalue>
   <text>To...</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -1956,6 +1989,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2001,7 +2037,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>/home/linux/Desktop/Presentation/test/export2.txt</stringvalue>
   <text>To...</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2016,6 +2051,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2061,7 +2099,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>/home/linux/Desktop/Presentation/test/export3.txt</stringvalue>
   <text>To...</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2076,6 +2113,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>print</objectName>
@@ -2094,7 +2134,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Print</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2109,6 +2148,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>exp1</objectName>
@@ -2127,7 +2169,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Now!</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2142,6 +2183,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>exp2</objectName>
@@ -2160,7 +2204,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Now!</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2175,6 +2218,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>exp3</objectName>
@@ -2193,7 +2239,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Now!</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2208,6 +2253,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>out</objectName>
@@ -2232,14 +2280,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#2dd02d</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#343434</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>out_over</objectName>
@@ -2264,14 +2310,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e63232</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#343434</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vol</objectName>
@@ -2288,11 +2332,28 @@ L = Live Input,
   <description/>
   <minimum>-12.00000000</minimum>
   <maximum>12.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-1.53020134</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2369,8 +2430,9 @@ L = Live Input,
   <resolution>0.10000000</resolution>
   <minimum>0.1</minimum>
   <maximum>1</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0</value>
+  <value>0.1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2420,8 +2482,9 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>64</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>32</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>hopmove</objectName>
@@ -2440,7 +2503,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Hop Move</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2455,6 +2517,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2504,6 +2569,7 @@ L = Live Input,
   <resolution>0.01000000</resolution>
   <minimum>-1</minimum>
   <maximum>1</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -2524,7 +2590,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Pointer</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -2539,6 +2604,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>numpartspl</objectName>
@@ -2561,8 +2629,9 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>32</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>32</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>refpch</objectName>
@@ -2585,6 +2654,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>127</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>60</value>
  </bsbObject>
@@ -2636,6 +2706,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>200</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>100</value>
  </bsbObject>
@@ -2714,6 +2785,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>31</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -2765,6 +2837,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>200</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -2816,6 +2889,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>200</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -2867,6 +2941,7 @@ L = Live Input,
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>200</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -2918,8 +2993,9 @@ L = Live Input,
   <resolution>0.10000000</resolution>
   <minimum>0.1</minimum>
   <maximum>2000</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0</value>
+  <value>0.1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -2971,14 +3047,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e7ac32</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>dec</objectName>
@@ -3003,14 +3077,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e7ac32</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>sus</objectName>
@@ -3035,14 +3107,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e7ac32</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>rel</objectName>
@@ -3067,14 +3137,12 @@ L = Live Input,
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <bordermode>border</bordermode>
   <borderColor>#32e632</borderColor>
+  <borderWidth>0</borderWidth>
   <color>#e7ac32</color>
   <randomizable group="0" mode="both">false</randomizable>
   <bgcolor>#2a2e32</bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>att</objectName>
@@ -3095,6 +3163,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -3122,6 +3191,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -3149,6 +3219,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -3176,6 +3247,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -3336,7 +3408,6 @@ L = Live Input,
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Random</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -3351,6 +3422,9 @@ L = Live Input,
   <pressedTextColor/>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>rndpos1</objectName>
@@ -3373,6 +3447,7 @@ L = Live Input,
   <resolution>0.10000000</resolution>
   <minimum>0</minimum>
   <maximum>0.99</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
@@ -3397,8 +3472,9 @@ L = Live Input,
   <resolution>0.10000000</resolution>
   <minimum>0.1</minimum>
   <maximum>0.99</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0</value>
+  <value>0.1</value>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>vol</objectName>
@@ -3419,6 +3495,7 @@ L = Live Input,
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
@@ -3448,6 +3525,7 @@ L = Live Input,
   <resolution>0.00000100</resolution>
   <minimum>0</minimum>
   <maximum>1</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0.697192</value>
  </bsbObject>

@@ -51,87 +51,87 @@
 
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps  = 10     ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1      ; Maximum amplitude regardless of bit depth
+sr = 44100  ; Sample rate
+ksmps = 10  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1   ; Maximum amplitude regardless of bit depth
 
 
-gisine ftgen 0, 0, 1024, 10, 1                      ; Sine table
-giExp1 ftgen 0, 0, 129, -25, 0, 100.0, 128, 5000.0  ; Table for exp slider
-giExp2 ftgen 0, 0, 129, -25, 0, 0.01, 128, 100.0    ; Table for exp slider
-giExp3 ftgen 0, 0, 129, -25, 0, 0.01, 128, 0.4*kr   ; Table for exp slider
+gisine = ftgen(0, 0, 1024, 10, 1)                      ; Sine table
+giExp1 = ftgen(0, 0, 129, -25, 0, 100.0, 128, 5000.0)  ; Table for exp slider
+giExp2 = ftgen(0, 0, 129, -25, 0, 0.01, 128, 100.0)    ; Table for exp slider
+giExp3 = ftgen(0, 0, 129, -25, 0, 0.01, 128, 0.4*kr)   ; Table for exp slider
 
 
 
 instr 10  ; GUI
-  ktrig metro 10
+  ktrig = metro(10)
   if (ktrig == 1) then
-    kToneFrq invalue "ToneFreq"
-    gkToneFrq tablei kToneFrq, giExp1, 1
+    kToneFrq  = invalue("ToneFreq")
+    gkToneFrq = tablei(kToneFrq, giExp1, 1)
     outvalue "ToneFreq_Value", gkToneFrq
     ; vibr
-    gkvibrOnOff invalue "vibr"
-    gkvibrAmp   invalue "vibrAmp"
-    gkvibrFrq   invalue "vibrFreq"
+    gkvibrOnOff = invalue("vibr")
+    gkvibrAmp   = invalue("vibrAmp")
+    gkvibrFrq   = invalue("vibrFreq")
     ; vibrato
-    gkvibratoOnOff      invalue "vibrato"
-    gkvibratoAvAmp      invalue "vibratoAmp"
-    gkvibratoAvFrq      invalue "vibratoFreq"
-    gkvibratoRndAmp     invalue "vibratoRndAmp"
-    gkvibratoRndFrq     invalue "vibratoRndFreq"
-    gkvibratoAmpMinRate invalue "vibratoAmpMinRate"
-    gkvibratoAmpMaxRate invalue "vibratoAmpMaxRate"
-    gkvibratocpsMinRate invalue "vibratoCPSMinRate"
-    gkvibratocpsMaxRate invalue "vibratoCPSMaxRate"
+    gkvibratoOnOff = invalue("vibrato")
+    gkvibratoAvAmp = invalue("vibratoAmp")
+    gkvibratoAvFrq = invalue("vibratoFreq")
+    gkvibratoRndAmp = invalue("vibratoRndAmp")
+    gkvibratoRndFrq = invalue("vibratoRndFreq")
+    gkvibratoAmpMinRate = invalue("vibratoAmpMinRate")
+    gkvibratoAmpMaxRate = invalue("vibratoAmpMaxRate")
+    gkvibratocpsMinRate = invalue("vibratoCPSMinRate")
+    gkvibratocpsMaxRate = invalue("vibratoCPSMaxRate")
     ; jitter
-    gkjitterOnOff  invalue "jitter"
-    gkjitterAmp    invalue "jitterAmp"
-    gkjitterCpsmin invalue "jitterCPSMin"
-    gkjitterCpsmax invalue "jitterCPSMax"
+    gkjitterOnOff  = invalue("jitter")
+    gkjitterAmp    = invalue("jitterAmp")
+    gkjitterCpsmin = invalue("jitterCPSMin")
+    gkjitterCpsmax = invalue("jitterCPSMax")
     ; jitter2
-    gkjitter2OnOff  invalue "jitter2"
-    gkjitter2Totamp invalue "jitter2TotAmp"
-    gkjitter2Amp1   invalue "jitter2Amp1"
-    kjitter2Cps1    invalue "jitter2CPS1"
-    gkjitter2Cps1 tablei kjitter2Cps1, giExp2, 1
+    gkjitter2OnOff  = invalue("jitter2")
+    gkjitter2Totamp = invalue("jitter2TotAmp")
+    gkjitter2Amp1   = invalue("jitter2Amp1")
+    kjitter2Cps1    = invalue("jitter2CPS1")
+    gkjitter2Cps1   = tablei(kjitter2Cps1, giExp2, 1)
     outvalue "jitter2CPS1_Value", gkjitter2Cps1
-    gkjitter2Amp2 invalue "jitter2Amp2"
-    kjitter2Cps2  invalue "jitter2CPS2"
-    gkjitter2Cps2 tablei kjitter2Cps2, giExp2, 1
+    gkjitter2Amp2 = invalue("jitter2Amp2")
+    kjitter2Cps2  = invalue("jitter2CPS2")
+    gkjitter2Cps2 = tablei(kjitter2Cps2, giExp2, 1)
     outvalue "jitter2CPS2_Value", gkjitter2Cps2
-    gkjitter2Amp3 invalue "jitter2Amp3"
-    kjitter2Cps3  invalue "jitter2CPS3"
-    gkjitter2Cps3 tablei kjitter2Cps3, giExp2, 1
+    gkjitter2Amp3 = invalue("jitter2Amp3")
+    kjitter2Cps3  = invalue("jitter2CPS3")
+    gkjitter2Cps3 = tablei(kjitter2Cps3, giExp2, 1)
     outvalue "jitter2CPS3_Value", gkjitter2Cps3
     ; jspline
-    gkjsplineOnOff invalue "jspline"
-    gkjsplineAmp   invalue "jsplineAmp"
-    kjsplineCpsMin invalue "jsplineCPSMin"
-    gkjsplineCpsMin tablei kjsplineCpsMin, giExp2, 1
+    gkjsplineOnOff  = invalue("jspline")
+    gkjsplineAmp    = invalue("jsplineAmp")
+    kjsplineCpsMin  = invalue("jsplineCPSMin")
+    gkjsplineCpsMin = tablei(kjsplineCpsMin, giExp2, 1)
     outvalue "jsplineCPSMin_Value", gkjsplineCpsMin
-    kjsplineCpsMax invalue "jsplineCPSMax"
-    gkjsplineCpsMax tablei kjsplineCpsMax, giExp2, 1
+    kjsplineCpsMax  = invalue("jsplineCPSMax")
+    gkjsplineCpsMax = tablei(kjsplineCpsMax, giExp2, 1)
     outvalue "jsplineCPSMax_Value", gkjsplineCpsMax
     ; gauss
-    gkgaussOnOff invalue "gauss"
-    gkgaussAmp   invalue "gaussAmp"
-    kgaussCPS    invalue "gaussCPS"  ; range 0.01 to kr/2
-    gkgaussCPS tablei kgaussCPS, giExp3, 1
+    gkgaussOnOff = invalue("gauss")
+    gkgaussAmp   = invalue("gaussAmp")
+    kgaussCPS    = invalue("gaussCPS")  ; range 0.01 to kr/2
+    gkgaussCPS   = tablei(kgaussCPS, giExp3, 1)
     outvalue "gaussCPS_Value", gkgaussCPS
   endif
 endin
 
 instr 1  ; Plays
   ; A function that ramps up from zero that will be used to define portamento time
-  kporttime linseg 0, 0.001, 0.03
+  kporttime = linseg(0, 0.001, 0.03)
   ; Portamento smoothing applied to the tone generator frequency control
-  kToneFrq portk gkToneFrq, kporttime
+  kToneFrq = portk(gkToneFrq, kporttime)
 
   ; vibr
   if gkvibrOnOff = 1 then  ; If 'vibr' button is 'on'...
     ; Kout vibr kaverageamp | kaveragefreq | ifnflgroupend
-    kvibr vibr gkvibrAmp, gkvibrFrq, gisine  ; Create a random function using vibr
+    kvibr = vibr(gkvibrAmp, gkvibrFrq, gisine)  ; Create a random function using vibr
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kvibr)
   endif
@@ -141,7 +141,7 @@ instr 1  ; Plays
     ; Kout vibrato kaverageamp | kaveragefreq | krandamountamp | krandamountfreq |
     ; kampminrate | kampmaxrate | kcpsminrate | kcpsmaxrate |ifn
     ; Create a random function using vibrato
-    kvibrato vibrato gkvibratoAvAmp, gkvibratoAvFrq, gkvibratoRndAmp, gkvibratoRndFrq, gkvibratoAmpMinRate, gkvibratoAmpMaxRate, gkvibratocpsMinRate, gkvibratocpsMaxRate, gisine
+    kvibrato = vibrato(gkvibratoAvAmp, gkvibratoAvFrq, gkvibratoRndAmp, gkvibratoRndFrq, gkvibratoAmpMinRate, gkvibratoAmpMaxRate, gkvibratocpsMinRate, gkvibratocpsMaxRate, gisine)
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kvibrato)
   endif
@@ -150,7 +150,7 @@ instr 1  ; Plays
   if gkjitterOnOff = 1 then  ; If 'jitter' button is 'on'...
     ; Kout jitter  kamp        |    kcpsmin    |   kcpsmax
     ; Create a random function using jitter
-    kjitter jitter gkjitterAmp, gkjitterCpsmin, gkjitterCpsmax
+    kjitter = jitter(gkjitterAmp, gkjitterCpsmin, gkjitterCpsmax)
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kjitter)
   endif
@@ -159,7 +159,7 @@ instr 1  ; Plays
   if gkjitter2OnOff = 1 then  ; If 'jitter2' button is 'on'...
     ; Kout jitter2 ktotamp | kamp1 | kcps1 | kamp2 | kcps2 | kamp3 | kcps3
     ; Create a random function using jitter2
-    kjitter2 jitter2 gkjitter2Totamp, gkjitter2Amp1, gkjitter2Cps1, gkjitter2Amp2, gkjitter2Cps2, gkjitter2Amp3, gkjitter2Cps3
+    kjitter2 = jitter2(gkjitter2Totamp, gkjitter2Amp1, gkjitter2Cps1, gkjitter2Amp2, gkjitter2Cps2, gkjitter2Amp3, gkjitter2Cps3)
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kjitter2)
   endif
@@ -168,7 +168,7 @@ instr 1  ; Plays
   if gkjsplineOnOff = 1 then  ; If 'jspline' button is 'on'...
     ; Kout rspline amplitude    |    kcpsmin     |   kcpsmax
     ; Create a random function using jspline
-    kjspline jspline gkjsplineAmp, gkjsplineCpsMin, gkjsplineCpsMax
+    kjspline = jspline(gkjsplineAmp, gkjsplineCpsMin, gkjsplineCpsMax)
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kjspline)
   endif
@@ -176,21 +176,21 @@ instr 1  ; Plays
   ; gauss
   if gkgaussOnOff = 1 then  ; If 'gauss' button is 'on'...
     ; Generate gaussian noise (frequency is equal to kr/control rate)
-    kgauss gauss gkgaussAmp
+    kgauss = gauss(gkgaussAmp)
     ; Create a metronome that will be used to downsample gausssian noise function
-    kmetro metro gkgaussCPS
-    kgauss samphold kgauss, kmetro      ; Sample and hold gaussian noise function
-    kgauss lineto kgauss, 1/gkgaussCPS  ; Interpolate between sample and hold cycles
+    kmetro = metro(gkgaussCPS)
+    kgauss = samphold(kgauss, kmetro)      ; Sample and hold gaussian noise function
+    kgauss = lineto(kgauss, 1/gkgaussCPS)  ; Interpolate between sample and hold cycles
     ; Offset function by +1 and multiply to tone generator frequency control
     kToneFrq = kToneFrq * (1+kgauss)
   endif  ; End of this conditional branch
 
   ; Create an amplitude envelope that will be used to prevent clicks at the beginning and
   ; the end of notes
-  aenv linsegr 0, 0.02, 0.3, 0.02, 0
+  aenv = linsegr(0, 0.02, 0.3, 0.02, 0)
   ; Create an audio sine tone using csound's precision oscillator
-  a1 poscil aenv, kToneFrq, gisine
-  outs a1, a1  ; Send audio to outputs
+  a1 = poscil(aenv, kToneFrq, gisine)
+  out(a1, a1)  ; Send audio to outputs
 endin
 
 instr 11  ; Init

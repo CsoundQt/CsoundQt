@@ -13,7 +13,7 @@ giSine = ftgen(0, 0, 2^10, 10, 1)
 instr 1
   iBaseFreq = cpspch(p4)
   iFreqMult = p5  ; frequency multiplier
-  iBaseAmp = ampdbfs(p6)
+  iBaseAmp = p6
   iAmpMult = p7  ; amplitude multiplier
   iFreq = iBaseFreq * iFreqMult
   iAmp = iBaseAmp * iAmpMult
@@ -42,3 +42,15 @@ i . . 6    .         6.3       .         [1/15]
 </CsScore>
 </CsoundSynthesizer>
 ;example by Andrés Cabrera and Joachim Heintz
+<bsbPanel>
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#353535</bgcolor>
+ <foreground>#f0f0f0</foreground>
+</bsbPanel>

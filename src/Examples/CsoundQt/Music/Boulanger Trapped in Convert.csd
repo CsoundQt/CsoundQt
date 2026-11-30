@@ -24,7 +24,6 @@
 ;=================================== HEADER =================================;
 ;============================================================================;
 sr     = 44100
-kr     = 4410
 ksmps  = 10
 nchnls = 2
 0dbfs  = 32768
@@ -680,6 +679,7 @@ e
 </CsoundSynthesizer>
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -689,7 +689,8 @@ e
  <height>363</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="nobackground">#e6ddd5</bgcolor>
+ <bgcolor mode="background">#e6ddd5</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>4</x>
@@ -749,7 +750,6 @@ e
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Start</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -764,6 +764,9 @@ e
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Pause</objectName>
@@ -782,7 +785,6 @@ e
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Pause/Resume</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -797,5 +799,8 @@ e
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
 </bsbPanel>

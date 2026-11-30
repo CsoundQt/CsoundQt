@@ -10,8 +10,8 @@ nchnls = 2
 
 giSine = ftgen(0, 0, 2^10, 10, 1)
 giHarm = ftgen(1, 0, 2^12, 10, 1, 1/2, 1/3, 1/4, 1/5, 1/6, 1/7, 1/8)
-giNois = ftgen(2, 0, 2^12, 9, 100, 1, 0, 102, 1/2, 0, 110, 1/3, 0, \)
-123, 1/4, 0, 126, 1/5, 0, 131, 1/6, 0, 139, 1/7, 0, 141, 1/8, 0
+giNois = ftgen(2, 0, 2^12, 9, 100, 1, 0, 102, 1/2, 0, 110, 1/3, 0, 
+               123, 1/4, 0, 126, 1/5, 0, 131, 1/6, 0, 139, 1/7, 0, 141, 1/8, 0)
 
 instr 1
   iBasFreq = cpspch(p4)
@@ -41,3 +41,15 @@ i . 7 10   6.00      -10       .          .
 </CsScore>
 </CsoundSynthesizer>
 ;example by Andrés Cabrera and Joachim Heintz
+<bsbPanel>
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#353535</bgcolor>
+ <foreground>#f0f0f0</foreground>
+</bsbPanel>
