@@ -1212,7 +1212,7 @@ int main(int argc, char *argv[])
             csoundQt->play();
     }
     if(autorender && !fileNames.isEmpty())
-        csoundQt->render();
+        csoundQt->renderWithoutDialog();
 
     
     filterObj.setMainWindow(csoundQt);

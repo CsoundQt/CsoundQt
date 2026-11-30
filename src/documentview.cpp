@@ -2568,11 +2568,20 @@ void DocumentView::rehighlightSyntax()
     // once.
     QTextDocument *doc = m_mainEditor->document();
     const bool layoutWasEnabled = doc->isLayoutEnabled();
+    // Enabling the layout again recomputes the scrollbar ranges and can move
+    // the viewport (Qt often ends up scrolled to a different position). Keep
+    // the view where the user left it.
+    QScrollBar *verticalBar = m_mainEditor->verticalScrollBar();
+    QScrollBar *horizontalBar = m_mainEditor->horizontalScrollBar();
+    const int verticalScroll = verticalBar->value();
+    const int horizontalScroll = horizontalBar->value();
     if (layoutWasEnabled)
         doc->setLayoutEnabled(false);
     m_highlighter.rehighlight();
     if (layoutWasEnabled)
         doc->setLayoutEnabled(true);
+    verticalBar->setValue(verticalScroll);
+    horizontalBar->setValue(horizontalScroll);
     m_highlightUpdate = false;
 }
 

@@ -179,6 +179,11 @@ public:
     // Local variables collected by CodeScan. Looked up per block so the same
     // name can have different types in different instruments/opcodes.
     void setLocalVariableScopes(const QVector<VariableScope> &scopes);
+    // Rehighlight only the blocks in the range that contain one of the words.
+    // A local variable whose type changed can only alter the colour of the
+    // lines that mention it, so there is no need to revisit the whole scope.
+    void rehighlightWordsInLines(int firstLine, int lastLine,
+                                 const QStringList &words);
 
 protected:
 	enum State {

@@ -512,7 +512,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	AdditionalFlagsLineEdit->setText(m_options->additionalFlags);
 	AdditionalFlagsLineEdit->setEnabled(m_options->additionalFlagsActive);
 	FileOverrideCheckBox->setChecked(m_options->fileOverrideOptions);
-	AskFilenameCheckBox->setChecked(m_options->fileAskFilename);
 	const int fileTypeIndex = qBound(0, m_options->fileFileType,
 	                                 FileTypeComboBox->count() - 1);
 	FileTypeComboBox->setCurrentIndex(fileTypeIndex);
@@ -531,7 +530,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	considerLabelWidth(FileOverrideCheckBox);
 	considerLabelWidth(label_9);
 	considerLabelWidth(label_10);
-	considerLabelWidth(AskFilenameCheckBox);
 	considerLabelWidth(DisableDisplaysCheckBox);
 	recordingSampleFormatLabel->setMinimumWidth(offlineLabelColumnWidth);
 	DisableDisplaysCheckBox->setChecked(m_options->disableDisplaysOnRender);
@@ -1198,7 +1196,6 @@ void ConfigDialog::apply()
 	// remaining CsOptions still apply. The old "Override" checkbox is gone.
 	m_options->fileUseOptions = true;
 	m_options->fileOverrideOptions = FileOverrideCheckBox->isChecked();
-	m_options->fileAskFilename = AskFilenameCheckBox->isChecked();
 	m_options->fileFileType = FileTypeComboBox->currentIndex();
 	m_options->fileSampleFormat = FileFormatComboBox->currentData().toString();
 	m_options->disableDisplaysOnRender = DisableDisplaysCheckBox->isChecked();

@@ -1319,16 +1319,6 @@
                   </property>
                  </widget>
                 </item>
-                <item row="4" column="0">
-                 <widget class="QCheckBox" name="AskFilenameCheckBox">
-                  <property name="toolTip">
-                   <string>Ask for a filename when rendering offline</string>
-                  </property>
-                  <property name="text">
-                   <string>Ask for filename</string>
-                  </property>
-                 </widget>
-                </item>
                 <item row="1" column="0" colspan="2">
                  <widget class="QCheckBox" name="FileOverrideCheckBox">
                   <property name="toolTip">

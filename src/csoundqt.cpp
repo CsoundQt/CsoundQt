@@ -56,6 +56,8 @@
 #include <QMouseEvent>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <cmath>
+#include <limits>
 #include <memory>
 
 #include "configdialog.h"
@@ -81,9 +83,11 @@
 #include "widgetpanel.h"
 #include "widgetwindow.h"
 #include "qutescope.h"
+#include <QScrollBar>
 #include <QSettings>
 #include "utilitiesdialog.h"
 #include "about.h"
+#include "scoreduration.h"
 #include "midihandler.h"
 #include "midilearndialog.h"
 #include "livecodeeditor.h"
@@ -231,32 +235,10 @@ QString resolveRenderOutput(const QString &name, const QString &documentName,
     return QDir::cleanPath(QDir(base).filePath(path));
 }
 
-QStringList fileTypeExtensions(const QString &patterns)
-{
-    QStringList extensions;
-    for (const QString &pattern : patterns.split(';'_L1)) {
-        QString extension = pattern.trimmed();
-        if (extension.startsWith('*'_L1))
-            extension.remove(0, 1);
-        if (!extension.isEmpty())
-            extensions << extension;
-    }
-    return extensions;
-}
-
+// The first extension of a file-dialog filter list, with its leading dot.
 QString firstFileTypeExtension(const QString &patterns)
 {
-    const QStringList extensions = fileTypeExtensions(patterns);
-    return extensions.isEmpty() ? QString() : extensions.first();
-}
-
-bool hasFileTypeExtension(const QString &path, const QString &patterns)
-{
-    for (const QString &extension : fileTypeExtensions(patterns)) {
-        if (path.endsWith(extension, Qt::CaseInsensitive))
-            return true;
-    }
-    return false;
+    return ConfigLists::firstExtensionForPatterns(patterns);
 }
 
 // Read a text file as UTF-8 with normalized newlines. Used by the .orc -> .csd
@@ -280,65 +262,64 @@ bool openUrlWithDiagnostics(const QString &feature, const QUrl &url)
 // Best-effort duration of a Csound score, used only to turn the render
 // progress bar into a percentage. Returns 0 when the score is indefinite or
 // uses constructs that cannot be estimated without a tempo-aware parser.
+// The score length used for the render progress. 0 shows a busy indicator
+// instead of a percentage, which is what an unknown length gets.
 double estimateScoreDuration(const QString &scoreText)
 {
-    double end = 0.0;
-    static const QRegularExpression whitespace(uR"(\s+)"_s);
-    for (QString line : scoreText.split('\n')) {
-        const int semicolon = line.indexOf(';');
-        if (semicolon >= 0)
-            line.truncate(semicolon);
-        const int slashComment = line.indexOf("//"_L1);
-        if (slashComment >= 0)
-            line.truncate(slashComment);
-        line = line.trimmed();
-        if (line.isEmpty())
-            continue;
+    const ScoreDuration::Result score = ScoreDuration::parse(scoreText);
+    return score.defined ? score.seconds : 0.0;
+}
 
-        const QStringList fields = line.split(whitespace, SKIP_EMPTY_PARTS);
-        if (fields.isEmpty())
-            continue;
-        const QString event = fields.first();
+// True when the editor text is identical to what Csound reads from the file
+// on disk. The widget panel and presets follow </CsoundSynthesizer> and are
+// not part of the editor text, so they are not compared. Embedded files
+// (<CsFileB>) live outside the editor text as well; such documents always get
+// a session copy.
+bool documentMatchesFile(DocumentPage *page)
+{
+    const QString path = page->getFileName();
+    if (path.isEmpty() || path.startsWith(":/"_L1))
+        return false;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    QString disk = QString::fromUtf8(file.readAll());
+    disk.replace("\r\n"_L1, "\n"_L1);
+    disk.replace('\r'_L1, '\n'_L1);
+    const qsizetype diskEnd = disk.indexOf(u"</CsoundSynthesizer>"_s);
+    if (diskEnd >= 0)
+        disk.truncate(diskEnd + qstrlen("</CsoundSynthesizer>"));
+    if (disk.contains(u"<CsFileB"_s))
+        return false;
 
-        bool instrumentNumber = false;
-        if (event.size() > 1 && event.startsWith('i'_L1)) {
-            event.mid(1).toInt(&instrumentNumber);
-        }
-        if (event == "i"_L1 || instrumentNumber) {
-            // Both "i 1 0 2" and "i1 0 2" are valid score notation.
-            const int startIndex = event == "i"_L1 ? 2 : 1;
-            bool okStart = false;
-            bool okDuration = false;
-            const double start = fields.size() > startIndex
-                    ? fields.at(startIndex).toDouble(&okStart) : 0.0;
-            const double duration = fields.size() > startIndex + 1
-                    ? fields.at(startIndex + 1).toDouble(&okDuration) : 0.0;
-            if (!okStart)
-                continue;
-            if (!okDuration || duration <= 0.0) {
-                // Held until the score ends; no reliable percentage.
-                return 0.0;
-            }
-            end = qMax(end, start + duration);
-        }
-        else if (event == "f0"_L1) {
-            bool ok = false;
-            const double duration = fields.size() > 1
-                    ? fields.at(1).toDouble(&ok) : 0.0;
-            if (ok && duration > 0.0)
-                end = qMax(end, duration);
-        }
-        else if (event == "f"_L1 && fields.size() > 2 && fields.at(1) == "0"_L1) {
-            bool ok = false;
-            const double duration = fields.at(2).toDouble(&ok);
-            if (ok && duration > 0.0)
-                end = qMax(end, duration);
-        }
-        else if (event == "e"_L1) {
-            break;
-        }
-    }
-    return end;
+    QString editor = page->getBasicText();
+    editor.replace("\r\n"_L1, "\n"_L1);
+    editor.replace('\r'_L1, '\n'_L1);
+    const qsizetype editorEnd = editor.indexOf(u"</CsoundSynthesizer>"_s);
+    if (editorEnd >= 0)
+        editor.truncate(editorEnd + qstrlen("</CsoundSynthesizer>"));
+    return editor.trimmed() == disk.trimmed();
+}
+
+QString formatByteSize(qint64 bytes)
+{
+    const double kb = 1024.0;
+    if (bytes < qint64(kb))
+        return QString::number(bytes) + u" B"_s;
+    if (bytes < qint64(kb * kb))
+        return QString::number(double(bytes) / kb, 'f', 1) + u" KB"_s;
+    if (bytes < qint64(kb * kb * kb))
+        return QString::number(double(bytes) / (kb * kb), 'f', 1) + u" MB"_s;
+    return QString::number(double(bytes) / (kb * kb * kb), 'f', 2) + u" GB"_s;
+}
+
+QString formatPeakDb(double peakDb, bool computed)
+{
+    if (!computed || std::isnan(peakDb))
+        return u"-"_s;
+    if (std::isinf(peakDb))
+        return peakDb < 0.0 ? u"-∞"_s : u"+∞"_s;
+    return QString::number(peakDb, 'f', 1) + u" dB"_s;
 }
 
 QString formatRenderDuration(double seconds)
@@ -417,6 +398,16 @@ void locateSoundFile(QWidget *parent, const QString &soundFile)
                                .arg(QFileInfo(soundFile).absolutePath())
                              : error);
     }
+}
+
+bool trashSoundFile(QWidget *parent, const QString &soundFile)
+{
+    if (QFile::moveToTrash(soundFile))
+        return true;
+    QMessageBox::warning(parent, CsoundQt::tr("Delete"),
+                         CsoundQt::tr("Could not move the file to the trash:\n%1")
+                             .arg(soundFile));
+    return false;
 }
 
 void openSoundFileInExternalApplication(QWidget *parent, const QString &soundFile)
@@ -1451,6 +1442,7 @@ void CsoundQt::changePage(int index)
         // qDebug() << "CsoundQt::changePage index < 0";
         updateReadOnlyIndicator();
         updatePluginDependencyBanner();
+        updateRenderStatusForCurrentPage();
         return;
     }
     if (documentPages.size() > curPage
@@ -1478,6 +1470,7 @@ void CsoundQt::changePage(int index)
         }
     }
     curPage = index;
+    updateRenderStatusForCurrentPage();
     updatePerformanceInfo(nullptr);
     if (curPage >= 0 && curPage < documentPages.size() && documentPages[curPage] != NULL) {
         auto page = documentPages[curPage];
@@ -1645,6 +1638,10 @@ void CsoundQt::closeEvent(QCloseEvent *event)
     cleanupPlaybackTempFiles();
     showUtilities(false);  // Close utilities dialog if open
     delete helpPanel;
+    // The render history is an independent window; close it so that closing
+    // the main window still ends the application.
+    if (m_renderHistoryDialog != nullptr)
+        m_renderHistoryDialog->close();
     //  delete closeTabButton;
     delete m_options;
     m_closing = true;
@@ -2574,6 +2571,7 @@ void CsoundQt::deleteTab(int index)
     }
     DocumentPage *d = documentPages[index];
     d->stop();
+    discardRenderStatus(d);
     removePlaybackTempFile(d);
     midiHandler->removeListener(d);
     if (!m_options->widgetsIndependent) {
@@ -3053,6 +3051,29 @@ QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
 
 bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
 {
+    // Render history: Delete/Backspace removes the selected row (after a
+    // confirmation), Escape cancels an inline rename.
+    if (m_renderHistoryDialog != nullptr) {
+        if (obj == m_renderHistoryTable && event->type() == QEvent::KeyPress) {
+            auto *keyEvent = static_cast<QKeyEvent *>(event);
+            const int key = keyEvent->key();
+            if (key == Qt::Key_Delete || key == Qt::Key_Backspace) {
+                const int row = m_renderHistoryTable->currentRow();
+                if (row >= 0) {
+                    confirmAndDeleteRenderRow(row);
+                    return true;
+                }
+            }
+        }
+        if (obj == m_renderRenameEdit && event->type() == QEvent::KeyPress) {
+            auto *keyEvent = static_cast<QKeyEvent *>(event);
+            if (keyEvent->key() == Qt::Key_Escape) {
+                cancelRenderRename();
+                return true;
+            }
+        }
+    }
+
     // Widget keyboard shortcuts belong to CsoundQt, not to the widget: they
     // work during performance only, and never while editing the panel.
     if (event->type() == QEvent::ShortcutOverride
@@ -3728,6 +3749,13 @@ void CsoundQt::play(bool realtime, int index)
     curPage = index;
     auto page = documentPages[curPage];
 
+    // Starting a performance replaces the finished-render message of this tab.
+    if (m_renderFinished.contains(page)) {
+        m_renderFinished.remove(page);
+        if (page == getCurrentDocumentPage())
+            updateRenderStatusForCurrentPage();
+    }
+
     // A .udo contains only opcode definitions: it has no instruments or score
     // to perform. Check Syntax still goes through here and is allowed.
     if (isUdoFile(page->getFileName()) && !m_options->checkSyntaxOnly) {
@@ -3820,9 +3848,19 @@ void CsoundQt::play(bool realtime, int index)
     // Whenever the editor text did not reach the file we are about to play,
     // write it to a session copy first. This covers unnamed documents,
     // examples read from the resource or their read-only source directory,
-    // and any case where the pre-play save above was skipped.
-    const bool needsTempFile = !savedToFile;
-    if (needsTempFile && isCsd) {
+    // and any case where the pre-play save above was skipped. A file that
+    // already holds exactly the editor's code is played directly, so that
+    // relative paths keep resolving from its own folder.
+    const bool documentCurrent = isCsd && !savedToFile
+            && documentMatchesFile(page);
+    const bool needsTempFile = !savedToFile && !documentCurrent;
+    const QString renderCopy = m_renderStates.contains(page)
+            ? m_renderStates.value(page).scoreFile : QString();
+    if (!renderCopy.isEmpty()) {
+        // This render uses its own copy of the document: the render dialog
+        // rewrote the score's end marker. renderDocument() wrote the file.
+        runFileName1 = renderCopy;
+    } else if (needsTempFile && isCsd) {
         QDEBUG << "***** Using temporary file for filename" << fileName;
         const QString tempPath = writePlaybackTempFile(page, fileName);
         if (tempPath.isEmpty()) {
@@ -3976,12 +4014,9 @@ QString CsoundQt::sessionTempDir()
 }
 
 QString CsoundQt::writePlaybackTempFile(DocumentPage *page,
-                                        const QString &sourceFileName)
+                                        const QString &sourceFileName,
+                                        double renderLimit)
 {
-    const QString dirPath = sessionTempDir();
-    if (dirPath.isEmpty())
-        return QString();
-
     QString baseName;
     if (!sourceFileName.isEmpty()) {
         baseName = QFileInfo(sourceFileName).fileName();
@@ -4001,29 +4036,6 @@ QString CsoundQt::writePlaybackTempFile(DocumentPage *page,
     if (QFileInfo(baseName).suffix().isEmpty())
         baseName += ".csd";
 
-    QDir dir(dirPath);
-    QString path = dir.absoluteFilePath(baseName);
-    if (QFile::exists(path)) {
-        const QString stem = QFileInfo(baseName).completeBaseName();
-        const QString suffix = QFileInfo(baseName).suffix();
-        for (int n = 2; ; ++n) {
-            path = dir.absoluteFilePath(
-                        QString("%1-%2.%3").arg(stem).arg(n).arg(suffix));
-            if (!QFile::exists(path))
-                break;
-        }
-    }
-
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) {
-        qWarning() << "Could not create playback temporary file" << path
-                   << file.errorString();
-        return QString();
-    }
-#ifndef Q_OS_WIN
-    file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-#endif
-
     QByteArray data;
     if (sourceFileName.startsWith(":/examples/", Qt::CaseInsensitive)) {
         // Examples can contain a <CsFileB> section with embedded data. The
@@ -4037,8 +4049,6 @@ QString CsoundQt::writePlaybackTempFile(DocumentPage *page,
             QFile original(sourceFileName);
             if (!original.open(QIODevice::ReadOnly)) {
                 qWarning() << "Could not open example file" << sourceFileName;
-                file.close();
-                QFile::remove(path);
                 return QString();
             }
             data = original.readAll();
@@ -4049,14 +4059,86 @@ QString CsoundQt::writePlaybackTempFile(DocumentPage *page,
         data = page->getFullText().toUtf8();
     }
 
-    if (file.write(data) != data.size()) {
-        qWarning() << "Could not write playback temporary file" << path
-                   << file.errorString();
-        file.close();
-        QFile::remove(path);
-        return QString();
+    if (renderLimit > 0.0) {
+        // Limit this copy only: the render dialog comments out the document's
+        // end marker, adds an instrument that stops the performance at the
+        // requested time and appends the new marker. The file on disk is never
+        // changed.
+        const QString text = ScoreDuration::withRenderLimit(
+                    QString::fromUtf8(data), renderLimit);
+        if (text.isEmpty()) {
+            qWarning() << "Cannot add the render length to" << sourceFileName;
+            return QString();
+        }
+        data = text.toUtf8();
     }
-    file.close();
+
+    // Prefer the document's own folder: the copy then lives where the
+    // original does, so relative paths in the score keep resolving. Folders
+    // that are not writable (installed examples, resources) and documents
+    // without a file fall back to the session directory.
+    const QFileInfo sourceInfo(sourceFileName);
+    QString preferredDir;
+    QString preferredName;
+    bool besideSource = false;
+    if (!sourceFileName.isEmpty()
+            && !sourceFileName.startsWith(":/"_L1)
+            && !sourceInfo.absolutePath().isEmpty()
+            && QFileInfo(sourceInfo.absolutePath()).isWritable()) {
+        preferredDir = sourceInfo.absolutePath();
+        const QString stem = sourceInfo.completeBaseName().isEmpty()
+                ? u"untitled"_s : sourceInfo.completeBaseName();
+        preferredName = u".csqt-play-"_s + stem + u".csd"_s;
+        besideSource = true;
+    }
+    else {
+        preferredDir = sessionTempDir();
+        preferredName = baseName;
+    }
+    if (preferredDir.isEmpty())
+        return QString();
+
+    const auto writeTo = [&data](const QString &dirPath,
+                                 const QString &name) -> QString {
+        QDir dir(dirPath);
+        QString path = dir.absoluteFilePath(name);
+        if (QFile::exists(path)) {
+            const QString stem = QFileInfo(name).completeBaseName();
+            const QString suffix = QFileInfo(name).suffix();
+            for (int n = 2; ; ++n) {
+                path = dir.absoluteFilePath(
+                            QString("%1-%2.%3").arg(stem).arg(n).arg(suffix));
+                if (!QFile::exists(path))
+                    break;
+            }
+        }
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) {
+            qWarning() << "Could not create playback temporary file" << path
+                       << file.errorString();
+            return QString();
+        }
+#ifndef Q_OS_WIN
+        file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+#endif
+        if (file.write(data) != data.size()) {
+            qWarning() << "Could not write playback temporary file" << path
+                       << file.errorString();
+            file.close();
+            QFile::remove(path);
+            return QString();
+        }
+        file.close();
+        return path;
+    };
+
+    QString path = writeTo(preferredDir, preferredName);
+    if (path.isEmpty() && besideSource) {
+        // The folder looked writable but was not: use the session directory.
+        const QString fallbackDir = sessionTempDir();
+        if (!fallbackDir.isEmpty())
+            path = writeTo(fallbackDir, baseName);
+    }
     return path;
 }
 
@@ -4479,6 +4561,16 @@ void CsoundQt::sendEvent(int index, QString eventLine, double delay)
 
 void CsoundQt::render()
 {
+    renderDocument(true);
+}
+
+void CsoundQt::renderWithoutDialog()
+{
+    renderDocument(false);
+}
+
+void CsoundQt::renderDocument(bool showDialog)
+{
     if (curPage >= 0 && curPage < documentPages.size()
             && isUdoFile(documentPages[curPage]->getFileName())) {
         showUdoNotRunnable();
@@ -4486,6 +4578,20 @@ void CsoundQt::render()
     }
 
     DocumentPage *page = documentPages[curPage];
+
+    // A document can perform only one thing at a time. Refuse cleanly instead
+    // of resetting the status bar for a render the engine would not start.
+    if (m_renderStates.contains(page)) {
+        Notification::showTransient(
+                    this, tr("This document is already being rendered"), 4000);
+        return;
+    }
+    if (page->isRunning()) {
+        Notification::showTransient(
+                    this, tr("Stop the performance before rendering"), 4000);
+        return;
+    }
+
     const QString documentName = page->getFileName();
     const bool hasDocumentFile = !documentName.isEmpty()
             && !documentName.startsWith(':'_L1);
@@ -4503,8 +4609,7 @@ void CsoundQt::render()
     if (outputOption.isEmpty() && !m_options->fileOverrideOptions)
         outputOption = lastOutputOption(stripOptionComments(page->getOptionsText()));
 
-    const bool hasOutputOption = !outputOption.isEmpty();
-    const bool outputOptionIsFile = hasOutputOption
+    const bool outputOptionIsFile = !outputOption.isEmpty()
             && !isSpecialOutputName(outputOption);
     const QString optionPath = outputOptionIsFile
             ? resolveRenderOutput(outputOption, documentName, csdDir)
@@ -4512,90 +4617,76 @@ void CsoundQt::render()
 
     const QString renderFolder = resolveRenderFolder(m_options->renderFolder, csdDir);
 
+    // The extension follows the file type remembered by the render dialog; the
+    // dialog retypes it when another type is chosen.
+    const int rememberedFileType = qBound(
+                0, m_renderDialogSettings.fileType,
+                qMax(0, m_configlists.renderFileTypeExtensions.size() - 1));
+    const QString extension = firstFileTypeExtension(
+                m_configlists.renderFileTypeExtensions.value(rememberedFileType));
+    const QString baseName = hasDocumentFile
+            ? QFileInfo(documentName).completeBaseName()
+            : u"untitled"_s;
+
     // Default automatic output:
     // <render folder or csd folder>/<csd basename>.<extension>
     QString automaticPath;
-    if (hasDocumentFile) {
-        const QString baseName = QFileInfo(documentName).completeBaseName();
-        const QString extension = firstFileTypeExtension(
-                    m_configlists.renderFileTypeExtensions.value(m_options->fileFileType));
-        const QString baseDir = renderFolder.isEmpty() ? csdDir : renderFolder;
-        if (!baseName.isEmpty() && !extension.isEmpty() && !baseDir.isEmpty())
-            automaticPath = QDir(baseDir).filePath(baseName + extension);
+    const QString baseDir = renderFolder.isEmpty() ? csdDir : renderFolder;
+    if (!baseName.isEmpty() && !extension.isEmpty() && !baseDir.isEmpty())
+        automaticPath = QDir(baseDir).filePath(baseName + extension);
+
+    // The file the dialog's filename line starts with.
+    QString suggestedPath = automaticPath;
+    if (outputOptionIsFile) {
+        // A directory in -o means "this folder", not "this file".
+        suggestedPath = QFileInfo(optionPath).isDir()
+                ? QDir(optionPath).filePath(baseName + extension)
+                : optionPath;
+    } else if (suggestedPath.isEmpty()) {
+        const QString folder = !renderFolder.isEmpty() ? renderFolder
+                : (!csdDir.isEmpty() ? csdDir : QDir::homePath());
+        suggestedPath = QDir(folder).filePath(baseName + extension);
     }
 
-    // Save-dialog start location / prefilled name.
-    QString dialogPath;
-    if (hasOutputOption) {
-        const bool optionHasDir = outputOption.contains('/'_L1)
-                || outputOption.contains('\\'_L1)
-                || QFileInfo(outputOption).isAbsolute();
-        if (outputOptionIsFile) {
-            const QFileInfo optionInfo(optionPath);
-            if (optionInfo.isDir())
-                dialogPath = optionPath;
-            else if (optionHasDir)
-                dialogPath = optionPath;
-            else
-                dialogPath = QDir(QDir::homePath()).filePath(outputOption);
-        } else {
-            dialogPath = QDir::homePath();
-        }
-    } else if (!automaticPath.isEmpty()) {
-        dialogPath = automaticPath;
-    } else if (!renderFolder.isEmpty()) {
-        dialogPath = renderFolder;
-    } else if (!csdDir.isEmpty()) {
-        dialogPath = csdDir;
-    } else {
-        dialogPath = QDir::homePath();
-    }
-
-    auto askForOutputPath = [this](const QString &startPath) -> QString {
-        QFileDialog dialog(this, tr("Output Filename"), startPath);
-        dialog.setAcceptMode(QFileDialog::AcceptSave);
-        const QString extensions = m_configlists.renderFileTypeExtensions.value(
-                    m_options->fileFileType);
-        const QString longName = m_configlists.renderFileTypeLongNames.value(
-                    m_options->fileFileType);
-        dialog.selectNameFilter(QString("%1 Files (%2)").arg(longName, extensions));
-        if (dialog.exec() != QDialog::Accepted)
-            return {};
-        QString selected = dialog.selectedFiles().value(0);
-        if (selected.isEmpty())
-            return {};
-        if (!hasFileTypeExtension(selected, extensions)) {
-            const QString extension = firstFileTypeExtension(extensions);
-            if (!extension.isEmpty())
-                selected += extension;
-        }
-        if (QFile::exists(selected)) {
-            const int ret = QMessageBox::warning(
-                        this, tr("CsoundQt"),
-                        tr("The file %1 already exists.\n Do you want to overwrite it?")
-                            .arg(selected),
-                        QMessageBox::Save|QMessageBox::Cancel, QMessageBox::Save);
-            if (ret == QMessageBox::Cancel)
-                return {};
-        }
-        lastFileDir = dialog.directory().path();
-        return selected;
-    };
+    // What the score says about the render length; the dialog shows it and
+    // can replace the end marker for this render. A .csd without a score
+    // section has no score at all (Csound waits until it is stopped), so its
+    // length is unknown and the render copy gets a score section.
+    const QString documentText = page->getFullText();
+    const bool hasScoreSection = documentText.contains(u"<CsScore"_s);
+    const bool isCsdDocument = documentName.isEmpty()
+            || documentName.endsWith(u".csd"_s, Qt::CaseInsensitive);
+    const ScoreDuration::Result scoreDuration = ScoreDuration::parse(
+                isCsdDocument && hasScoreSection ? page->getSco() : QString());
 
     QString outputPath;
-    if (m_options->fileAskFilename) {
-        outputPath = askForOutputPath(dialogPath);
-        if (outputPath.isEmpty())
+    if (showDialog) {
+        RenderDialog dialog(&m_configlists, this);
+        dialog.setSettings(m_renderDialogSettings);
+        dialog.setFileName(suggestedPath);
+        dialog.setScoreDuration(isCsdDocument && scoreDuration.defined,
+                                scoreDuration.seconds);
+        if (dialog.exec() != QDialog::Accepted)
             return;
-    } else if (hasOutputOption) {
-        outputPath = optionPath;
-    } else if (!automaticPath.isEmpty()) {
-        outputPath = automaticPath;
+        m_renderDialogSettings = dialog.settings();
+        outputPath = dialog.fileName();
+
+        // A score of unknown length with no End Time set may render forever.
+        if (isCsdDocument && m_renderDialogSettings.duration <= 0.0
+                && (!hasScoreSection || !scoreDuration.defined)) {
+            const QMessageBox::StandardButton answer = QMessageBox::question(
+                        this, tr("Render"),
+                        tr("The current file has an unbounded duration and "
+                           "'End Time' is unset. This render job might "
+                           "continue indefinitely. Do you want to continue?"),
+                        QMessageBox::Ok | QMessageBox::Cancel,
+                        QMessageBox::Cancel);
+            if (answer != QMessageBox::Ok)
+                return;
+        }
     } else {
-        // No -o, no render folder and no known csd folder: ask.
-        outputPath = askForOutputPath(dialogPath);
-        if (outputPath.isEmpty())
-            return;
+        // --render on the command line: no dialog, no questions.
+        outputPath = suggestedPath;
     }
 
     if (outputPath.isEmpty())
@@ -4609,146 +4700,334 @@ void CsoundQt::render()
                                      .arg(outputDir));
             return;
         }
+        if (showDialog && QFile::exists(outputPath)) {
+            const int ret = QMessageBox::warning(
+                        this, tr("CsoundQt"),
+                        tr("The file %1 already exists.\n Do you want to overwrite it?")
+                            .arg(outputPath),
+                        QMessageBox::Save|QMessageBox::Cancel, QMessageBox::Save);
+            if (ret == QMessageBox::Cancel)
+                return;
+        }
     }
 
+    // The engine copies the options when the performance starts; these
+    // per-render values are cleared again below so they do not leak into later
+    // realtime or external runs.
     m_options->renderOutputFilename = outputPath;
+    m_options->renderFileType = m_renderDialogSettings.fileType;
+    m_options->renderSampleFormat = m_renderDialogSettings.sampleFormat;
+    m_options->renderSampleRate = m_renderDialogSettings.sampleRate;
+    m_options->renderKsmps = m_renderDialogSettings.ksmpsActive
+            ? m_renderDialogSettings.ksmps : 0;
+    m_options->renderDisableDisplays = m_renderDialogSettings.disableDisplays
+            ? 1 : 0;
+    m_options->renderMeasurePeak = true;
     setCurrentAudioFile(outputPath);
 
-    if (m_offlineRendering)
-        finishRenderStatus();
-    m_renderPage = page;
-    m_offlineRendering = true;
-    m_renderCsdFile = documentName.isEmpty()
+    // The progress bar follows the length the render will have: the score's,
+    // cut to the requested duration when one is set (0 shows no percentage).
+    double renderLength = estimateScoreDuration(
+                isCsdDocument && hasScoreSection ? page->getSco() : QString());
+    const double durationLimit = m_renderDialogSettings.duration;
+    if (durationLimit > 0.0) {
+        renderLength = renderLength > 0.0 ? qMin(renderLength, durationLimit)
+                                          : durationLimit;
+    }
+
+    RenderState state;
+    state.outputPath = outputPath;
+    state.csdFile = documentName.isEmpty()
             ? tr("(untitled)")
             : (documentName.startsWith(':'_L1)
                ? documentName
                : QFileInfo(documentName).absoluteFilePath());
-    m_renderScoreTime = 0.0;
-    m_renderSampleRate = 0;
-    m_renderStopConnection = connect(page, &DocumentPage::stopSignal,
-                                     this, &CsoundQt::finishRenderStatus);
+    const int formatIndex = m_configlists.fileFormatFlags.indexOf(
+                m_renderDialogSettings.sampleFormat);
+    state.formatName = formatIndex >= 0
+            ? m_configlists.fileFormatNames.value(formatIndex)
+            : m_renderDialogSettings.sampleFormat;
+    state.duration = renderLength;
+    m_renderStates.insert(page, state);
+    m_renderFinished.remove(page);
+
+    // A render with its own length performs a session copy of the document
+    // whose score is limited to that length. The file on disk is not touched.
+    // finishRenderStatus() removes the copy.
+    if (durationLimit > 0.0 && isCsdDocument) {
+        const QString scoreFile = writePlaybackTempFile(page, documentName,
+                                                        durationLimit);
+        if (scoreFile.isEmpty()) {
+            m_renderStates.remove(page);
+            QMessageBox::warning(
+                        this, tr("Render"),
+                        tr("Cannot write a temporary copy of the document."));
+            return;
+        }
+        m_renderStates[page].scoreFile = scoreFile;
+    }
+
     page->setWidgetDrawingEnabled(false);
-    startRenderStatus(outputPath, estimateScoreDuration(page->getSco()));
+    startRenderStatus();
     play(false);
-    // The engine copied the options at start; do not leak this transient
-    // render path into later realtime or external runs.
+    // The engine copied the options at start; do not leak the transient
+    // render values into later realtime or external runs.
     m_options->renderOutputFilename.clear();
-    // A compile error or an immediately rejected start never reaches the
-    // engine's stopSignal; do not leave the progress display running.
-    if (m_offlineRendering && !page->isRunning())
-        finishRenderStatus();
+    m_options->renderFileType = -1;
+    m_options->renderSampleFormat.clear();
+    m_options->renderSampleRate = 0;
+    m_options->renderKsmps = 0;
+    m_options->renderDisableDisplays = -1;
+    m_options->renderMeasurePeak = false;
+    // A compile error or an immediately rejected start never reaches a poll
+    // tick; do not leave the progress display running.
+    if (m_renderStates.contains(page) && !page->isRunning())
+        finishRenderStatus(page);
 }
 
-void CsoundQt::startRenderStatus(const QString &path, double duration)
+void CsoundQt::startRenderStatus()
 {
-    if (!m_renderStatusWidget)
+    if (m_renderProgressTimer != nullptr && !m_renderStates.isEmpty())
+        m_renderProgressTimer->start();
+    updateRenderStatusForCurrentPage();
+}
+
+void CsoundQt::updateRenderStatusForCurrentPage()
+{
+    if (m_renderStatusWidget == nullptr || m_renderFileButton == nullptr)
         return;
-    m_renderStatusHideTimer->stop();
-    statusBar()->clearMessage();
-    // While a render job is active, the render progress is the only
-    // information shown on the right side of the status bar.
-    if (lineAndColumnLabel != nullptr)
-        lineAndColumnLabel->hide();
-    m_renderPath = path;
-    m_renderDuration = duration;
-    m_renderPercent = -1;
-    const QString displayPath = QDir::toNativeSeparators(path);
-    m_renderFileLabel->setText(m_renderFileLabel->fontMetrics().elidedText(
-                                   displayPath, Qt::ElideMiddle, 420));
-    m_renderFileLabel->setToolTip(displayPath);
-    if (duration > 0.0) {
+    DocumentPage *page = getCurrentDocumentPage();
+
+    // A render of the current tab is running: show its progress, how much has
+    // been rendered and how big the output already is.
+    if (page != nullptr && m_renderStates.contains(page)) {
+        const RenderState state = m_renderStates.value(page);
+        m_renderFilePath = state.outputPath;
+        m_renderFileCanOpen = false;
+        m_renderFileButton->setText(m_renderFileButton->fontMetrics().elidedText(
+                                        state.outputPath, Qt::ElideMiddle, 420));
+        m_renderFileButton->setToolTip(QDir::toNativeSeparators(state.outputPath));
+        m_renderFileButton->setCursor(Qt::ArrowCursor);
+        m_renderInfoLabel->setText(
+                    QString("%1 · %2").arg(
+                        QString::number(state.scoreTime, 'f', 2) + u" s"_s,
+                        formatByteSize(state.fileSize)));
+        if (state.duration > 0.0) {
+            m_renderProgressBar->setRange(0, 100);
+            m_renderProgressBar->setValue(qMax(0, state.percent));
+            m_renderPercentLabel->setText(
+                        QString::number(qMax(0, state.percent)) + '%'_L1);
+        }
+        else {
+            // No reliable length: show a busy indicator and no percentage.
+            m_renderProgressBar->setRange(0, 0);
+            m_renderPercentLabel->clear();
+        }
+        m_renderStopButton->setEnabled(!state.stopped);
+        m_renderStopButton->show();
+        m_renderStatusWidget->show();
+        if (lineAndColumnLabel != nullptr)
+            lineAndColumnLabel->hide();
+        return;
+    }
+
+    // The last render of this tab finished: keep the result (with its length
+    // and size) visible until Escape, a new performance or a new render.
+    const auto finished = m_renderFinished.constFind(page);
+    if (page != nullptr && finished != m_renderFinished.constEnd()) {
+        m_renderFilePath = finished->path;
+        m_renderFileCanOpen = finished->fileExists;
+        m_renderFileButton->setText(m_renderFileButton->fontMetrics().elidedText(
+                                        finished->text, Qt::ElideMiddle, 420));
+        m_renderFileButton->setToolTip(QDir::toNativeSeparators(finished->path));
+        m_renderFileButton->setCursor(m_renderFileCanOpen
+                                      ? Qt::PointingHandCursor : Qt::ArrowCursor);
+        m_renderInfoLabel->setText(
+                    QString("%1 · %2").arg(
+                        QString::number(finished->duration, 'f', 2) + u" s"_s,
+                        formatByteSize(finished->size)));
         m_renderProgressBar->setRange(0, 100);
-        m_renderProgressBar->setValue(0);
-        m_renderPercentLabel->setText("0%"_L1);
+        m_renderProgressBar->setValue(100);
+        m_renderPercentLabel->setText(u"100%"_s);
+        m_renderStopButton->hide();
+        m_renderStatusWidget->show();
+        if (lineAndColumnLabel != nullptr)
+            lineAndColumnLabel->hide();
+        return;
     }
-    else {
-        // The score cannot be estimated reliably: show a busy indicator.
-        m_renderProgressBar->setRange(0, 0);
-        m_renderPercentLabel->clear();
-    }
-    m_renderStatusWidget->show();
-    m_renderProgressTimer->start();
+
+    hideRenderStatus();
+}
+
+void CsoundQt::hideRenderStatus()
+{
+    if (m_renderStatusWidget != nullptr)
+        m_renderStatusWidget->hide();
+    // The line/column indicator was hidden while a render of this tab was
+    // shown; bring it back with the rest of the right side.
+    if (lineAndColumnLabel != nullptr)
+        lineAndColumnLabel->show();
+    m_renderFileCanOpen = false;
+    if (m_renderFileButton != nullptr)
+        m_renderFileButton->setCursor(Qt::ArrowCursor);
 }
 
 void CsoundQt::updateRenderProgress()
 {
-    if (!m_offlineRendering || !m_renderPage) {
-        m_renderProgressTimer->stop();
+    if (m_renderStates.isEmpty()) {
+        if (m_renderProgressTimer != nullptr)
+            m_renderProgressTimer->stop();
         return;
     }
-    CsoundEngine *engine = m_renderPage->getEngine();
-    if (engine == nullptr || !engine->isRunning())
-        return;
-    const double scoreTime = engine->scoreTime();
-    m_renderScoreTime = qMax(m_renderScoreTime, scoreTime);
-    if (engine->getUserData() != nullptr && engine->getUserData()->sampleRate > 0)
-        m_renderSampleRate = engine->getUserData()->sampleRate;
-    if (m_renderDuration > 0.0) {
-        const int percent = qBound(0, int(100.0 * scoreTime / m_renderDuration), 99);
-        m_renderProgressBar->setValue(percent);
-        if (percent != m_renderPercent) {
-            m_renderPercent = percent;
-            m_renderPercentLabel->setText(QString::number(percent) + "%"_L1);
+
+    // The page's own stopSignal is disconnected whenever tabs change, so the
+    // end of a render is detected by polling the engine instead.
+    QVector<DocumentPage *> finished;
+    for (auto it = m_renderStates.begin(); it != m_renderStates.end(); ++it) {
+        DocumentPage *page = it.key();
+        if (page == nullptr || !page->isRunning()) {
+            finished.append(page);
+            continue;
         }
+        CsoundEngine *engine = page->getEngine();
+        if (engine == nullptr) {
+            finished.append(page);
+            continue;
+        }
+        const double scoreTime = engine->scoreTime();
+        it->scoreTime = qMax(it->scoreTime, scoreTime);
+        it->fileSize = QFileInfo(it->outputPath).size();
+        if (engine->getUserData() != nullptr
+                && engine->getUserData()->sampleRate > 0) {
+            it->sampleRate = engine->getUserData()->sampleRate;
+        }
+        if (it->duration > 0.0)
+            it->percent = qBound(0, int(100.0 * scoreTime / it->duration), 99);
     }
+    for (DocumentPage *page : finished) {
+        if (page != nullptr)
+            finishRenderStatus(page);
+    }
+
+    updateRenderStatusForCurrentPage();
+    if (m_renderStates.isEmpty() && m_renderProgressTimer != nullptr)
+        m_renderProgressTimer->stop();
 }
 
-void CsoundQt::finishRenderStatus()
+void CsoundQt::stopRender(DocumentPage *page)
 {
-    if (!m_offlineRendering)
+    auto it = m_renderStates.find(page);
+    if (it == m_renderStates.end())
         return;
-    m_offlineRendering = false;
-    if (m_renderProgressTimer)
-        m_renderProgressTimer->stop();
-    if (m_renderStopConnection)
-        disconnect(m_renderStopConnection);
-    m_renderStopConnection = QMetaObject::Connection();
+    it->stopped = true;
+    // Take the performance time now: scoreTime() reads 0 once stopped.
+    if (page != nullptr) {
+        if (CsoundEngine *engine = page->getEngine())
+            it->scoreTime = qMax(it->scoreTime, engine->scoreTime());
+    }
+    if (m_renderStopButton != nullptr)
+        m_renderStopButton->setEnabled(false);
+    // Stops Csound and closes the output file; the result is a valid file with
+    // everything rendered so far.
+    page->stop();
+    finishRenderStatus(page);
+}
 
-    if (m_renderPage) {
-        CsoundEngine *engine = m_renderPage->getEngine();
-        if (engine != nullptr && engine->getUserData() != nullptr
-                && engine->getUserData()->sampleRate > 0) {
-            m_renderSampleRate = engine->getUserData()->sampleRate;
+void CsoundQt::finishRenderStatus(DocumentPage *page)
+{
+    auto it = m_renderStates.find(page);
+    if (it == m_renderStates.end())
+        return;
+    RenderState state = it.value();
+    m_renderStates.erase(it);
+
+    if (!state.scoreFile.isEmpty())
+        QFile::remove(state.scoreFile);
+    if (page != nullptr) {
+        // A short render may end before a poll saw the sample rate.
+        CsoundEngine *engine = page->getEngine();
+        if (state.sampleRate <= 0 && engine != nullptr
+                && engine->getUserData() != nullptr) {
+            state.sampleRate = engine->getUserData()->sampleRate;
         }
-        m_renderPage->setWidgetDrawingEnabled(true);
+        page->setWidgetDrawingEnabled(true);
+        const int index = documentPages.indexOf(page);
+        if (index >= 0)
+            updateTabIcon(index);
     }
-    m_renderPage = nullptr;
 
-    const bool fileWritten = !m_renderPath.isEmpty()
-            && QFileInfo(m_renderPath).isFile()
-            && QFileInfo(m_renderPath).size() > 0;
-    if (m_renderFileLabel) {
-        const QString displayPath = QDir::toNativeSeparators(m_renderPath);
-        const QString text = fileWritten
-                ? tr("Rendered %1").arg(displayPath)
-                : tr("Render failed %1").arg(displayPath);
-        m_renderFileLabel->setText(m_renderFileLabel->fontMetrics().elidedText(
-                                       text, Qt::ElideMiddle, 420));
-        m_renderFileLabel->setToolTip(displayPath);
-    }
-    if (m_renderPercentLabel)
-        m_renderPercentLabel->setText("100%"_L1);
-    if (m_renderProgressBar) {
-        m_renderProgressBar->setRange(0, 100);
-        m_renderProgressBar->setValue(100);
-    }
+    const bool fileWritten = !state.outputPath.isEmpty()
+            && QFileInfo(state.outputPath).isFile()
+            && QFileInfo(state.outputPath).size() > 0;
+    state.fileSize = fileWritten ? QFileInfo(state.outputPath).size()
+                                 : state.fileSize;
     if (fileWritten) {
         RenderJob job;
-        job.csdFile = m_renderCsdFile;
-        job.soundFile = m_renderPath;
-        job.duration = m_renderScoreTime > 0.0 ? m_renderScoreTime
-                                               : m_renderDuration;
-        job.sampleRate = m_renderSampleRate;
+        job.id = m_nextRenderJobId++;
+        job.csdFile = state.csdFile;
+        job.soundFile = state.outputPath;
+        job.format = state.formatName;
+        job.duration = state.scoreTime > 0.0 ? state.scoreTime : state.duration;
+        job.sampleRate = state.sampleRate;
+        // The peak was accumulated while the render ran, from the same
+        // samples that reached the file.
+        if (page != nullptr) {
+            if (CsoundEngine *engine = page->getEngine()) {
+                const double peak = engine->peakLevel();
+                job.peakDb = peak > 0.0
+                        ? 20.0 * std::log10(peak)
+                        : -std::numeric_limits<double>::infinity();
+                job.peakComputed = true;
+            }
+        }
         m_renderHistory.append(job);
         refreshRenderHistoryTable();
     }
-    statusBar()->clearMessage();
-    if (m_renderStatusHideTimer)
-        m_renderStatusHideTimer->start(5000);
-    m_renderPath.clear();
-    m_renderCsdFile.clear();
-    m_renderScoreTime = 0.0;
-    m_renderSampleRate = 0;
+
+    if (page != nullptr) {
+        FinishedRender finished;
+        finished.path = state.outputPath;
+        finished.duration = state.scoreTime > 0.0 ? state.scoreTime
+                                                  : state.duration;
+        finished.size = state.fileSize;
+        finished.fileExists = fileWritten;
+        if (!fileWritten)
+            finished.text = tr("Render failed %1").arg(state.outputPath);
+        else if (state.stopped)
+            finished.text = tr("Render stopped %1").arg(state.outputPath);
+        else
+            finished.text = tr("Rendered %1").arg(state.outputPath);
+        m_renderFinished.insert(page, finished);
+        if (page == getCurrentDocumentPage())
+            updateRenderStatusForCurrentPage();
+    }
+
+    if (m_renderStates.isEmpty() && m_renderProgressTimer != nullptr)
+        m_renderProgressTimer->stop();
+}
+
+void CsoundQt::discardRenderStatus(DocumentPage *page)
+{
+    auto it = m_renderStates.find(page);
+    if (it != m_renderStates.end()) {
+        const RenderState state = it.value();
+        m_renderStates.erase(it);
+        if (!state.scoreFile.isEmpty())
+            QFile::remove(state.scoreFile);
+    }
+    m_renderFinished.remove(page);
+    if (m_renderStates.isEmpty() && m_renderProgressTimer != nullptr)
+        m_renderProgressTimer->stop();
+    if (page == getCurrentDocumentPage())
+        updateRenderStatusForCurrentPage();
+}
+
+void CsoundQt::dismissFinishedRender(DocumentPage *page)
+{
+    if (page == nullptr)
+        return;
+    if (m_renderFinished.remove(page) > 0 && page == getCurrentDocumentPage())
+        updateRenderStatusForCurrentPage();
 }
 
 void CsoundQt::showRenderHistory()
@@ -4760,16 +5039,20 @@ void CsoundQt::showRenderHistory()
         return;
     }
 
-    auto *dialog = new QDialog(this);
+    // No parent: a transient dialog would be kept above the main window by
+    // many window managers, and the history must not get in the way of
+    // working with the documents while a render runs.
+    auto *dialog = new QDialog(nullptr);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setWindowModality(Qt::NonModal);
     dialog->setWindowTitle(tr("Render History"));
-    dialog->resize(1000, 360);
+    dialog->resize(1120, 360);
     auto *layout = new QVBoxLayout(dialog);
 
-    auto *table = new RenderHistoryTable(0, 5, dialog);
+    auto *table = new RenderHistoryTable(0, 7, dialog);
     table->setHorizontalHeaderLabels(QStringList{
-        tr("Source"), tr("Soundfile"), tr("Dur"),
-        tr("Sr"), QString()});
+        tr("Source"), tr("Soundfile"), tr("Format"), tr("Signal Max."),
+        tr("Dur"), tr("Sr"), QString()});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -4783,11 +5066,13 @@ void CsoundQt::showRenderHistory()
     header->setSectionResizeMode(QHeaderView::Interactive);
     header->setStretchLastSection(false);
     header->setMinimumSectionSize(60);
-    table->setColumnWidth(0, 300);
-    table->setColumnWidth(1, 360);
-    table->setColumnWidth(2, 80);
-    table->setColumnWidth(3, 80);
-    table->setColumnWidth(4, 90);
+    table->setColumnWidth(0, 280);
+    table->setColumnWidth(1, 330);
+    table->setColumnWidth(2, 100);
+    table->setColumnWidth(3, 100);
+    table->setColumnWidth(4, 80);
+    table->setColumnWidth(5, 70);
+    table->setColumnWidth(6, 90);
     table->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table, &QTableWidget::cellDoubleClicked, this,
             [this, table](int row, int column) {
@@ -4803,22 +5088,30 @@ void CsoundQt::showRenderHistory()
     connect(table, &QWidget::customContextMenuRequested, this,
             [this, table](const QPoint &pos) {
         const QModelIndex index = table->indexAt(pos);
-        if (!index.isValid() || index.column() != 1)
+        if (!index.isValid())
             return;
-        const QTableWidgetItem *item = table->item(index.row(), 1);
-        if (item == nullptr)
+        const int row = index.row();
+        if (row < 0 || row >= m_renderHistory.size())
             return;
-        const QString soundFile = item->data(Qt::UserRole).toString();
+        const RenderJob &job = m_renderHistory.at(row);
+        const QString soundFile = job.soundFile;
         if (soundFile.isEmpty())
             return;
         QMenu menu(table);
         QAction *copyAction = menu.addAction(tr("Copy path"));
         QAction *openAction = menu.addAction(tr("Open in external application"));
+        menu.addSeparator();
+        QAction *renameAction = menu.addAction(tr("Rename"));
+        QAction *deleteAction = menu.addAction(tr("Delete"));
         QAction *chosen = menu.exec(table->viewport()->mapToGlobal(pos));
         if (chosen == copyAction)
             QGuiApplication::clipboard()->setText(soundFile);
         else if (chosen == openAction)
             openSoundFileInExternalApplication(this, soundFile);
+        else if (chosen == renameAction)
+            startRenderRename(row);
+        else if (chosen == deleteAction)
+            deleteRenderJob(row);
     });
     layout->addWidget(table);
 
@@ -4836,6 +5129,8 @@ void CsoundQt::showRenderHistory()
         m_renderHistoryTable = nullptr;
     });
     refreshRenderHistoryTable();
+    dialog->move(frameGeometry().center()
+                 - QPoint(dialog->width() / 2, dialog->height() / 2));
     dialog->show();
 }
 
@@ -4844,10 +5139,37 @@ void CsoundQt::refreshRenderHistoryTable()
     if (!m_renderHistoryTable)
         return;
     auto *table = m_renderHistoryTable;
+    // Rebuilding the rows must not throw away where the user was.
+    const int selectedRow = table->currentRow();
+    const int scrollValue = table->verticalScrollBar() != nullptr
+            ? table->verticalScrollBar()->value() : 0;
     table->clearContents();
     table->setRowCount(m_renderHistory.size());
+
+    // A render that wrote to the same file again makes the earlier rows
+    // stale: the audio they produced no longer exists. Rows are in completion
+    // order, so a later row is the newer render. A row whose file was deleted
+    // or moved away is stale as well.
+    QSet<QString> seenFiles;
+    QVector<bool> overwritten(m_renderHistory.size(), false);
+    QVector<bool> missing(m_renderHistory.size(), false);
+    for (int row = m_renderHistory.size() - 1; row >= 0; --row) {
+        const QString path = QFileInfo(
+                    m_renderHistory.at(row).soundFile).absoluteFilePath();
+        const QString key = path.toCaseFolded();
+        if (seenFiles.contains(key))
+            overwritten[row] = true;
+        else
+            seenFiles.insert(key);
+        missing[row] = !QFileInfo(m_renderHistory.at(row).soundFile).isFile();
+    }
+    const QBrush staleText = table->palette().brush(QPalette::Disabled,
+                                                    QPalette::Text);
+
     for (int row = 0; row < m_renderHistory.size(); ++row) {
         const RenderJob &job = m_renderHistory.at(row);
+        const bool gone = missing.at(row);
+        const bool stale = gone || overwritten.at(row);
 
         auto *csdItem = new QTableWidgetItem(
                     QDir::toNativeSeparators(job.csdFile));
@@ -4858,27 +5180,196 @@ void CsoundQt::refreshRenderHistoryTable()
                     QDir::toNativeSeparators(job.soundFile));
         soundItem->setData(Qt::UserRole, job.soundFile);
         soundItem->setFlags(soundItem->flags() | Qt::ItemIsDragEnabled);
-        soundItem->setToolTip(job.soundFile);
+        if (gone) {
+            soundItem->setToolTip(tr("The file no longer exists")
+                                  + '\n' + job.soundFile);
+        }
+        else if (stale) {
+            soundItem->setToolTip(
+                        tr("Replaced by a later render of the same file")
+                        + '\n' + job.soundFile);
+        }
+        else {
+            soundItem->setToolTip(job.soundFile);
+        }
         table->setItem(row, 1, soundItem);
+
+        auto *formatItem = new QTableWidgetItem(
+                    job.format.isEmpty() ? u"-"_s : job.format);
+        table->setItem(row, 2, formatItem);
+
+        auto *peakItem = new QTableWidgetItem(
+                    formatPeakDb(job.peakDb, job.peakComputed));
+        peakItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        peakItem->setToolTip(tr("Maximum sample peak of the file, in dBFS"));
+        table->setItem(row, 3, peakItem);
 
         auto *durationItem = new QTableWidgetItem(formatRenderDuration(job.duration));
         durationItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        table->setItem(row, 2, durationItem);
+        table->setItem(row, 4, durationItem);
 
         auto *rateItem = new QTableWidgetItem(
                     job.sampleRate > 0 ? QString::number(job.sampleRate) : u"-"_s);
         rateItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        table->setItem(row, 3, rateItem);
+        table->setItem(row, 5, rateItem);
 
         auto *locateButton = new QPushButton(tr("Locate"), table);
         locateButton->setToolTip(
                     tr("Open the folder in the default file manager"));
+        locateButton->setEnabled(!stale);
         connect(locateButton, &QPushButton::clicked, this,
                 [this, soundFile = job.soundFile]() {
             locateSoundFile(this, soundFile);
         });
-        table->setCellWidget(row, 4, locateButton);
+        table->setCellWidget(row, 6, locateButton);
+
+        if (stale) {
+            for (int column = 0; column < 6; ++column) {
+                if (QTableWidgetItem *item = table->item(row, column))
+                    item->setForeground(staleText);
+            }
+        }
     }
+
+    if (selectedRow >= 0 && selectedRow < table->rowCount())
+        table->selectRow(selectedRow);
+    if (table->verticalScrollBar() != nullptr)
+        table->verticalScrollBar()->setValue(scrollValue);
+}
+
+void CsoundQt::startRenderRename(int row)
+{
+    if (m_renderHistoryTable == nullptr || row < 0
+            || row >= m_renderHistory.size() || m_renderRenameEdit != nullptr)
+        return;
+    const RenderJob &job = m_renderHistory.at(row);
+    const QFileInfo info(job.soundFile);
+    auto *edit = new QLineEdit(info.fileName(), m_renderHistoryTable);
+    edit->setFrame(false);
+    edit->setToolTip(tr("Folder: %1")
+                     .arg(QDir::toNativeSeparators(info.absolutePath())));
+    edit->selectAll();
+    m_renderRenameEdit = edit;
+    m_renderRenameRow = row;
+    m_renderHistoryTable->setCellWidget(row, 1, edit);
+    m_renderHistoryTable->setCurrentCell(row, 1);
+    edit->setFocus();
+    connect(edit, &QLineEdit::editingFinished,
+            this, &CsoundQt::commitRenderRename);
+}
+
+void CsoundQt::commitRenderRename()
+{
+    QLineEdit *edit = m_renderRenameEdit;
+    if (edit == nullptr)
+        return;
+    const int row = m_renderRenameRow;
+    const QString text = edit->text().trimmed();
+    m_renderRenameEdit = nullptr;
+    m_renderRenameRow = -1;
+    edit->disconnect(this);
+    if (m_renderHistoryTable != nullptr)
+        m_renderHistoryTable->removeCellWidget(row, 1);
+    if (row < 0 || row >= m_renderHistory.size()) {
+        refreshRenderHistoryTable();
+        return;
+    }
+
+    RenderJob &job = m_renderHistory[row];
+    const QFileInfo info(job.soundFile);
+    const QString oldPath = job.soundFile;
+    // Only the name may change: no folder separators, no empty name.
+    if (text.isEmpty() || text == info.fileName()
+            || text.contains('/'_L1) || text.contains('\\'_L1)) {
+        refreshRenderHistoryTable();
+        return;
+    }
+    const QString newPath = QDir(info.absolutePath()).filePath(text);
+    if (QFileInfo::exists(newPath)) {
+        QMessageBox::warning(this, tr("Rename"),
+                             tr("A file named %1 already exists.").arg(text));
+        refreshRenderHistoryTable();
+        return;
+    }
+    if (!QFile::rename(oldPath, newPath)) {
+        QMessageBox::warning(this, tr("Rename"),
+                             tr("Could not rename the file:\n%1").arg(oldPath));
+        refreshRenderHistoryTable();
+        return;
+    }
+    job.soundFile = newPath;
+
+    // Keep a finished-render message pointing at the file in step.
+    bool statusChanged = false;
+    for (auto it = m_renderFinished.begin(); it != m_renderFinished.end(); ++it) {
+        if (it->path == oldPath) {
+            it->path = newPath;
+            it->text.replace(oldPath, newPath);
+            if (it.key() == getCurrentDocumentPage())
+                statusChanged = true;
+        }
+    }
+    if (statusChanged)
+        updateRenderStatusForCurrentPage();
+    refreshRenderHistoryTable();
+}
+
+void CsoundQt::cancelRenderRename()
+{
+    if (m_renderRenameEdit == nullptr)
+        return;
+    QLineEdit *edit = m_renderRenameEdit;
+    const int row = m_renderRenameRow;
+    m_renderRenameEdit = nullptr;
+    m_renderRenameRow = -1;
+    edit->disconnect(this);
+    if (m_renderHistoryTable != nullptr)
+        m_renderHistoryTable->removeCellWidget(row, 1);
+    refreshRenderHistoryTable();
+}
+
+void CsoundQt::confirmAndDeleteRenderRow(int row)
+{
+    if (row < 0 || row >= m_renderHistory.size())
+        return;
+    const QString path = m_renderHistory.at(row).soundFile;
+    QWidget *parent = m_renderHistoryDialog != nullptr
+            ? static_cast<QWidget *>(m_renderHistoryDialog.data()) : this;
+    QMessageBox box(QMessageBox::Question, tr("Remove"),
+                    tr("Remove %1?").arg(QDir::toNativeSeparators(path)),
+                    QMessageBox::NoButton, parent);
+    QPushButton *removeButton = box.addButton(tr("Remove"),
+                                              QMessageBox::AcceptRole);
+    box.addButton(QMessageBox::Cancel);
+    box.setDefaultButton(removeButton);
+    box.exec();
+    if (box.clickedButton() == removeButton)
+        deleteRenderJob(row);
+}
+
+void CsoundQt::deleteRenderJob(int row)
+{
+    if (row < 0 || row >= m_renderHistory.size())
+        return;
+    const RenderJob job = m_renderHistory.at(row);
+    if (!job.soundFile.isEmpty() && QFileInfo(job.soundFile).isFile()) {
+        if (!trashSoundFile(this, job.soundFile))
+            return;
+    }
+    // A finished-render message that refers to the deleted file goes away.
+    for (auto it = m_renderFinished.begin(); it != m_renderFinished.end(); ) {
+        if (it->path == job.soundFile) {
+            const bool wasCurrent = it.key() == getCurrentDocumentPage();
+            it = m_renderFinished.erase(it);
+            if (wasCurrent)
+                updateRenderStatusForCurrentPage();
+        }
+        else {
+            ++it;
+        }
+    }
+    m_renderHistory.removeAt(row);
+    refreshRenderHistoryTable();
 }
 
 void CsoundQt::setEditorFocus()
@@ -6155,6 +6646,19 @@ void CsoundQt::applyPaletteToChrome()
     if (QMenuBar *bar = menuBar()) {
         bar->setPalette(pal);
         bar->setAutoFillBackground(true);
+    }
+    // The status bar is polished by some styles too. Give it the application
+    // palette explicitly so its text and background always contrast, and make
+    // the flat filename button use the same text colour as the labels.
+    if (QStatusBar *bar = statusBar()) {
+        bar->setPalette(pal);
+        bar->setAutoFillBackground(true);
+    }
+    if (m_renderFileButton != nullptr) {
+        QPalette buttonPalette = pal;
+        buttonPalette.setColor(QPalette::ButtonText,
+                               pal.color(QPalette::WindowText));
+        m_renderFileButton->setPalette(buttonPalette);
     }
     for (WidgetWindow *window : m_widgetWindows)
         window->applyPaletteToChrome();
@@ -8743,12 +9247,49 @@ void CsoundQt::createStatusBar()
     m_renderPercentLabel = new QLabel(m_renderStatusWidget);
     m_renderPercentLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_renderPercentLabel->setMinimumWidth(38);
-    m_renderFileLabel = new QLabel(m_renderStatusWidget);
-    m_renderFileLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_renderFileLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    // Elapsed render time and the size the output file has reached.
+    m_renderInfoLabel = new QLabel(m_renderStatusWidget);
+    m_renderInfoLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_renderInfoLabel->setMinimumWidth(130);
+    // The filename looks like text while the render runs and becomes a
+    // button that reveals the file once the render is done.
+    m_renderFileButton = new QPushButton(m_renderStatusWidget);
+    m_renderFileButton->setFlat(true);
+    m_renderFileButton->setFocusPolicy(Qt::NoFocus);
+    m_renderFileButton->setCursor(Qt::ArrowCursor);
+    m_renderFileButton->setMaximumHeight(statusbar->fontMetrics().height() + 4);
+    // A flat push button normally paints with ButtonText; on the status bar it
+    // stands on the window background, so follow the label colour instead.
+    {
+        QPalette filePalette = statusbar->palette();
+        filePalette.setColor(QPalette::ButtonText,
+                             filePalette.color(QPalette::WindowText));
+        m_renderFileButton->setPalette(filePalette);
+    }
+    connect(m_renderFileButton, &QPushButton::clicked, this, [this]() {
+        if (m_renderFileCanOpen)
+            locateSoundFile(this, m_renderFilePath);
+    });
+    m_renderHistoryButton = new QPushButton(tr("Render History"),
+                                           m_renderStatusWidget);
+    m_renderHistoryButton->setFocusPolicy(Qt::NoFocus);
+    m_renderHistoryButton->setMaximumHeight(statusbar->fontMetrics().height() + 4);
+    connect(m_renderHistoryButton, &QPushButton::clicked,
+            this, &CsoundQt::showRenderHistory);
+    m_renderStopButton = new QPushButton(tr("Stop"), m_renderStatusWidget);
+    m_renderStopButton->setFocusPolicy(Qt::NoFocus);
+    m_renderStopButton->setMaximumHeight(statusbar->fontMetrics().height() + 4);
+    m_renderStopButton->setToolTip(tr("Stop rendering and keep the file written so far"));
+    connect(m_renderStopButton, &QPushButton::clicked, this, [this]() {
+        if (DocumentPage *page = getCurrentDocumentPage())
+            stopRender(page);
+    });
     renderLayout->addWidget(m_renderProgressBar, 0, Qt::AlignVCenter);
     renderLayout->addWidget(m_renderPercentLabel, 0, Qt::AlignVCenter);
-    renderLayout->addWidget(m_renderFileLabel, 0, Qt::AlignRight | Qt::AlignVCenter);
+    renderLayout->addWidget(m_renderInfoLabel, 0, Qt::AlignVCenter);
+    renderLayout->addWidget(m_renderFileButton, 0, Qt::AlignRight | Qt::AlignVCenter);
+    renderLayout->addWidget(m_renderHistoryButton, 0, Qt::AlignVCenter);
+    renderLayout->addWidget(m_renderStopButton, 0, Qt::AlignVCenter);
     // Permanent widgets are not hidden by transient status messages (for
     // example the opcode help text shown when moving the cursor), so the
     // render progress remains visible while the user keeps editing.
@@ -8756,18 +9297,11 @@ void CsoundQt::createStatusBar()
     m_renderStatusWidget->hide();
 
     m_renderProgressTimer = new QTimer(this);
-    m_renderProgressTimer->setInterval(100);
+    // Offline renders can run many times faster than realtime; poll often so
+    // the shown elapsed time and file size follow closely.
+    m_renderProgressTimer->setInterval(50);
     connect(m_renderProgressTimer, &QTimer::timeout,
             this, &CsoundQt::updateRenderProgress);
-    m_renderStatusHideTimer = new QTimer(this);
-    m_renderStatusHideTimer->setSingleShot(true);
-    connect(m_renderStatusHideTimer, &QTimer::timeout, this, [this]() {
-        m_renderStatusWidget->hide();
-        // The line/column indicator was hidden for the duration of the
-        // render; bring it back together with the rest of the right side.
-        if (lineAndColumnLabel != nullptr)
-            lineAndColumnLabel->show();
-    });
 
     readonlyLabel = new QLabel(tr("Readonly"), statusbar);
     readonlyLabel->setToolTip(tr("This document is read-only"));
@@ -9126,7 +9660,6 @@ void CsoundQt::readSettings()
     // old "Override" toggle has been removed.
     m_options->fileUseOptions = true;
     m_options->fileOverrideOptions = settings.value("fileOverrideOptions", false).toBool();
-    m_options->fileAskFilename = settings.value("fileAskFilename", true).toBool();
     if (settings.contains("renderFileType")) {
         m_options->fileFileType = settings.value("renderFileType", 0).toInt();
     } else {
@@ -9164,6 +9697,31 @@ void CsoundQt::readSettings()
         m_options->fileSampleFormat = allowedFormats.value(0, u"short"_s);
     m_options->disableDisplaysOnRender =
             settings.value("disableDisplaysOnRender", true).toBool();
+
+    // The render dialog remembers its own choices. First use follows the
+    // defaults: wave, 32 bit float, the orchestra's sr, ksmps left to Csound
+    // and displays off.
+    m_renderDialogSettings = RenderDialog::Settings();
+    m_renderDialogSettings.fileType = qBound(
+                0, settings.value("renderDialogFileType", 0).toInt(),
+                qMax(0, m_configlists.renderFileTypeNames.size() - 1));
+    const QString dialogFormat =
+            settings.value("renderDialogSampleFormat", u"float"_s).toString();
+    const QStringList dialogFormats = m_configlists.sampleFormatFlagsForFileType(
+                m_configlists.renderFileTypeNames.value(
+                    m_renderDialogSettings.fileType, u"wav"_s));
+    m_renderDialogSettings.sampleFormat =
+            dialogFormats.contains(dialogFormat) ? dialogFormat
+                                                 : dialogFormats.value(0, u"short"_s);
+    m_renderDialogSettings.sampleRate = settings.value("renderDialogSampleRate", 0).toInt();
+    m_renderDialogSettings.ksmpsActive =
+            settings.value("renderDialogKsmpsActive", false).toBool();
+    m_renderDialogSettings.ksmps =
+            settings.value("renderDialogKsmps", m_options->ksmps).toInt();
+    if (m_renderDialogSettings.ksmps < 1)
+        m_renderDialogSettings.ksmps = qMax(1, m_options->ksmps);
+    m_renderDialogSettings.disableDisplays =
+            settings.value("renderDialogDisableDisplays", true).toBool();
     m_options->rtOverrideOptions = settings.value("rtOverrideOptions", false).toBool();
     m_options->rtAudioModule = settings.value("rtAudioModule").toString();
     m_options->rtInputDevice = settings.value("rtInputDevice", "adc").toString();
@@ -9395,10 +9953,16 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("additionalFlagsActive", m_options->additionalFlagsActive);
     settings.setValue("fileUseOptions", m_options->fileUseOptions);
     settings.setValue("fileOverrideOptions", m_options->fileOverrideOptions);
-    settings.setValue("fileAskFilename", m_options->fileAskFilename);
     settings.setValue("renderFileType", m_options->fileFileType);
     settings.setValue("renderSampleFormat", m_options->fileSampleFormat);
     settings.setValue("disableDisplaysOnRender", m_options->disableDisplaysOnRender);
+    settings.setValue("renderDialogFileType", m_renderDialogSettings.fileType);
+    settings.setValue("renderDialogSampleFormat", m_renderDialogSettings.sampleFormat);
+    settings.setValue("renderDialogSampleRate", m_renderDialogSettings.sampleRate);
+    settings.setValue("renderDialogKsmpsActive", m_renderDialogSettings.ksmpsActive);
+    settings.setValue("renderDialogKsmps", m_renderDialogSettings.ksmps);
+    settings.setValue("renderDialogDisableDisplays",
+                      m_renderDialogSettings.disableDisplays);
     settings.setValue("rtOverrideOptions", m_options->rtOverrideOptions);
     settings.setValue("rtAudioModule", m_options->rtAudioModule);
     settings.setValue("rtInputDevice", m_options->rtInputDevice);
@@ -9882,6 +10446,9 @@ int CsoundQt::makeNewPage(QString fileName, QString text, bool activate, int ins
             stop(index);
     });
     connect(newPage, &DocumentPage::renderRequested, this, &CsoundQt::render);
+    connect(newPage, &DocumentPage::escapePressed, this, [this, newPage]() {
+        dismissFinishedRender(newPage);
+    });
     if (WidgetLayout *layout = newPage->getWidgetLayout()) {
         connect(layout, &WidgetLayout::detachRequested, this,
                 [this, newPage]() { detachWidgetsForPage(newPage); });

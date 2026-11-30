@@ -1,25 +1,54 @@
 # CsoundQt 7.4.8 Release Notes
 
-CsoundQt 7.4.8 adds per-document widget windows and Kiosk mode, reworks the
-virtual keyboard and the widget property dialogs, and removes the obsolete
-Python/EventSheet scripting stack. It also refreshes several bundled examples
-and fixes launching macOS builds made against a source-installed Csound.
+CsoundQt 7.4.8 focuses on widgets and spectrum displays. It adds an Image
+widget and two spectrum widgets, lets a document's widget panel live in its
+own window, reworks the virtual keyboard and makes widget panels much more
+keyboard-friendly. The obsolete Python/EventSheet scripting stack is gone.
 
-The notes cover the changes since 7.4.7.
+## Highlights
+
+* **Images in widget panels** — the new **Image** widget displays static
+  pictures, with SVG that stays sharp at any size and optional embedding in
+  the .csd.
+* **Spectrogram and Spectrograph widgets** — a scrolling time/frequency image
+  and a live magnitude spectrum, with colormaps, peak readouts, pan/zoom and
+  fast rendering. The old Graph widget is deprecated.
+* **Detachable widget windows and Kiosk mode** — move a document's live
+  widget panel into its own window, or turn an editor tab into a widget-only
+  window (including unsaved changes) and back.
+* **A rebuilt virtual keyboard** — eight keyboard layouts, adaptive octaves,
+  click-position velocity, sustained notes and correct CC values.
+* **Keyboard-first widget control** — shortcuts for buttons and checkboxes,
+  a visible focus indicator, Tab cycling and Press Time feedback for external
+  activation.
+* **Better widget dialogs and presets** — tidier property dialogs, a
+  name-based preset manager, slider steps, knob number formats, checkbox
+  circles, label Markdown/locking/alpha backgrounds and more.
+* **Translations refreshed** — German and Spanish are fully translated;
+  French, Italian, Portuguese, Russian, Turkish, Persian, Finnish and Korean
+  are updated.
+* **Crash recovery** — after an abnormal exit, documents that were being
+  played can be recovered, including their widgets and presets.
+* **Playback fixes** — 0dBFS defaults to 1 unless a document asks for 32768;
+  `_Play` works from any button type; widget play/stop actions survive tab
+  switches.
+
+The notes cover the changes since 7.4.7. The detailed log follows the
+highlights: user-facing changes first, developer-only changes last.
 
 The source and binaries can be downloaded from:
 <https://github.com/CsoundQt/CsoundQt/releases/tag/v7.4.8>.
 
-## User-facing changes
+## In depth - User-facing changes
 
 ### Per-document widget windows
 
 * The Widgets panel context menu now offers **Detach as Window**. It moves the
-  current document's live widget layout into its own top-level windo. Widget values 
-  and channel bindings are preserved.
+  current document's live widget layout into its own top-level window. Widget
+  values and channel bindings are preserved.
 * A detached widget window stays visible when you switch to another document
-  tab, making it possible to interact with multiple windet windows at the same 
-  time, route audio and osc between documents, etc.
+  tab, making it possible to interact with multiple widget windows at the same
+  time, route audio and OSC between documents, etc.
 * The context menu of a detached window offers **Attach as Panel**, which puts
   the same live layout back into the dock.
 * Detaching is a per-document, session-only state. Switching the global
@@ -52,6 +81,13 @@ The source and binaries can be downloaded from:
 * *File Information* is hidden from the File menu. Its action and code remain
   available.
 
+### Crash recovery
+
+* If CsoundQt did not shut down normally, it offers to recover the documents
+  that were being played at the time. The per-session recovery copies contain
+  the complete document, including widgets and presets, and a **Recover
+  temporary files** dialog lists them on the next start.
+
 ### Virtual keyboard
 
 * The CC controls are now compact flat rotary knobs with the current value in
@@ -75,6 +111,23 @@ The source and binaries can be downloaded from:
   the current main-window tab.
 * Fixed the CC controls sending the controller number as both the controller
   and the value; the slider value is now transmitted correctly.
+
+### Image widget
+
+* New **Image** widget for showing a static picture in a widget panel. It
+  behaves like a label: it has no Csound channel, is addressed by widget Name
+  only, does not appear in presets, and lets mouse events pass through during
+  performance.
+* The picture keeps its aspect ratio when scaled to the widget. The
+  properties dialog, interactive resizing and runtime geometry messages all
+  respect that ratio; the dialog opens automatically when the widget is
+  created and shows the picture's original pixel size.
+* The picture path can be stored relative to the document. The file can also
+  be embedded in the .csd, and is removed when the widget is deleted unless
+  another widget still uses it.
+* SVG and SVGZ files are rendered as vectors at the current widget size and
+  device pixel ratio, so they stay sharp when enlarged. Raster images use the
+  cached-pixmap path.
 
 ### Spectrogram widget
 
@@ -252,6 +305,8 @@ The source and binaries can be downloaded from:
   1), offset from the widget rectangle (default 0, never negative), colour
   (the widget panel's foreground by default, or a fixed colour) and opacity
   (default 1.0). Disabling the indicator disables the rest of the group.
+* In edit mode, Shift+click adds a widget to the selection instead of
+  replacing it. Selected locked widgets use a dashed frame.
 
 * The **Description** field in widget properties is a two-line text box, at
   most 300 px wide.
@@ -302,8 +357,6 @@ The source and binaries can be downloaded from:
 * The Controller widget no longer exposes the unused fade-speed and behaviour
   controls, groups its value ranges and puts the vertical channel in the Widget
   group. The border colour is disabled when the border width is zero.
-* Newly created VU meters, scopes, graphs, waveforms and table displays now get
-  their edit frame at their final position instead of at (0, 0).
 * Table display line widths above one pixel no longer cost about a hundred
   times more than width one. Qt strokes a wider pen into an antialiased
   polygon, which is very slow for a dense curve; the curve is now stamped
@@ -426,9 +479,14 @@ The source and binaries can be downloaded from:
   `;`), including multi-line block comments.
 * Autocomplete now prefers commonly used opcodes when the completion category
   and output-type match are otherwise equal. Common opcodes such as `schedule`,
-  `outvalue`, `init`, `turnoff` and `interp` no longer get buried among many 
+  `outvalue`, `init`, `turnoff` and `interp` no longer get buried among many
   matches. An opcode whose output type matches the typed variable still
   ranks above an unrelated one, and unlisted opcodes keep their previous order.
+* Syntax highlighting is incremental: a change to an instrument's or opcode's
+  local variables recolours only the lines that mention those variables, and
+  inserting or deleting lines no longer triggers a full-document rehighlight.
+  UDO and structure changes still take a full pass, which keeps the editor
+  scroll position.
 * Auto-close blocks now also handles CSD XML tags. Pressing Enter after a line
   containing only an opening tag such as `<CsOptions>`, `<CsScore>` or
   `<CsMeta>` inserts the matching closing tag and indents the body, unless a
@@ -498,9 +556,10 @@ The source and binaries can be downloaded from:
   reaching a widget whose Csound engine had already been deleted.
 * The old Python/EventSheet scripting support was removed. This includes the
   Scripts menu, the EventSheet/QuteSheet editor, the PythonQt build
-  configuration, the bundled legacy Python scripts and the obsolete
-  `qutecsound_*.ts` translation memories. Risset/uv and the Python 3 maintainer
-  tools are unaffected.
+  configuration, the bundled legacy Python scripts, the obsolete
+  `qutecsound_*.ts` translation memories and the `<EventPanel>` sections in
+  the bundled examples. Risset/uv and the Python 3 maintainer tools are
+  unaffected.
 * Python mode was removed from the syntax highlighter; non-XML text continues
   to fall back to Csound highlighting.
 * On Linux, the QML panels (virtual keyboard and table editor) now use Qt
@@ -510,33 +569,45 @@ The source and binaries can be downloaded from:
 
 ### Examples
 
-* New **Spectrogram** and **Spectrograph** widget examples. Each is a
-  self-contained csd with a gentle synthesised source, a panel that documents
-  every setting, gesture, keyboard shortcut and runtime property message, and
-  controls that exercise the widget while Csound is playing. The Spectrogram
-  example switches colormaps and moves partials through a long history; the
-  Spectrograph example switches render modes and colour palettes, raises a
-  shimmer partial and reads back the Peak Channel.
+* New **Spectrogram** and **Spectrograph** widget examples.
 * Bundled examples that did not set `0dbfs` explicitly now set
   `0dbfs = 32768` in the orchestra header.
 * Large source materials used by the bundled examples were converted from WAV
   and AIFF to FLAC, reducing the size of the example set. Examples that refer
-  to the converted files were updated, and `repluck`/`wgpluck` resolve the
-  shared source materials through `SSDIR`.
+  to the converted files were updated
 * *Chowning Stria* and *Kung Xanadu* were refreshed with current widget colours,
   panel backgrounds, fonts and a Markdown label; stale image paths and broken
   borders were removed.
-* *Spectrum Analyzer* now uses the current array syntax, drops redundant
-  `<CsOptions>` and orchestra defaults, and enables its channel controls based
-  on `nchnls`. Its initial check states were corrected.
+* New *Spectrum Analyzer2* example: a four-channel analyzer with selectable
+  FFT size and refresh rate, input and peak gain, a low-frequency filter,
+  peak playback and a Spectrograph display.
+* *Pipe Synth* was optimised: its waveguide UDO now runs with a local `ksmps`
+  of 8 instead of being called at audio rate. *Pipe_Synth_optimized.csd*
+  demonstrates the lower-CPU version (about 25% of one core for ten voices
+  instead of about 150%).
+
+### Translations
+
+* The application translation catalogs were restored and updated to the
+  current 1766 source strings. German and Spanish are fully translated;
+  French, Italian, Portuguese, Russian, Turkish, Persian, Finnish and Korean
+  were machine translated and checked for placeholders and HTML tags.
+* Greek and Ukrainian are not exposed in the language menu yet.
 
 ## Developer-only changes
 
 * Removed the unused `EventSheet`/`QuteSheet` implementation, `liveeventcontrol`,
   `qutedummy`, `util.h`, `scriptsMenu`, `pythonscripts.qrc`, the PythonQt qmake
-  configuration and the old translation files.
+  configuration and the obsolete `qutecsound_*.ts` translation memories.
+* The Image widget uses Qt6 Svg for vector rendering; the module is now part
+  of the build.
+* `util/dev/appimage-update.py` updates the pinned Csound, csound-plugins and
+  manual revisions in `installers/Linux/build-appimage.sh`, with `--check`
+  and `--dry-run` modes.
 * Removed the unused Cabbage and LADSPA widget export helpers
   (`getCabbageLine()`, `getCsladspaLine()` and `getCsladspaLines()`).
+* Removed the obsolete `old/` tree, including the standalone QuteApp sources
+  and the historical ChangeLog.
 * Per-document detach and attach signals are connected directly from the widget
   layout to CsoundQt, because `connectActions()` clears document-page
   connections on every tab change.

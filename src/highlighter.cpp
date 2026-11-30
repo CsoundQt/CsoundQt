@@ -222,6 +222,25 @@ int channelArgumentIndex(const QString &name)
 const QRegularExpression channelSecondArgRx(
         u"\\b(chnset|chnmix)(?:\\s*:\\s*[A-Za-z]+)?\\b"_s);
 
+// Whole-word search used to find the lines of a variable that changed type.
+bool containsWholeWord(const QString &text, const QString &word)
+{
+    if (word.isEmpty())
+        return false;
+    const auto isWordChar = [](QChar c) {
+        return c.isLetterOrNumber() || c == '_'_L1;
+    };
+    qsizetype from = 0;
+    while ((from = text.indexOf(word, from)) >= 0) {
+        const qsizetype end = from + word.size();
+        if ((from == 0 || !isWordChar(text.at(from - 1)))
+                && (end >= text.size() || !isWordChar(text.at(end))))
+            return true;
+        from = end;
+    }
+    return false;
+}
+
 } // namespace
 
 QColor saturateColor(QColor color, int percent) {
@@ -761,6 +780,29 @@ QString Highlighter::localVariableType(int line, const QString &name) const
 void Highlighter::setLocalVariableScopes(const QVector<VariableScope> &scopes)
 {
     m_localVariableScopes = scopes;
+}
+
+void Highlighter::rehighlightWordsInLines(int firstLine, int lastLine,
+                                          const QStringList &words)
+{
+    if (words.isEmpty())
+        return;
+    QTextDocument *doc = document();
+    if (doc == nullptr || firstLine <= 0)
+        return;
+    QTextBlock block = doc->findBlockByNumber(firstLine - 1);
+    while (block.isValid()) {
+        if (lastLine > 0 && block.blockNumber() + 1 > lastLine)
+            break;
+        const QString text = block.text();
+        for (const QString &word : words) {
+            if (containsWholeWord(text, word)) {
+                rehighlightBlock(block);
+                break;
+            }
+        }
+        block = block.next();
+    }
 }
 
 QTextCharFormat Highlighter::formatForType(QStringView typeStr) const

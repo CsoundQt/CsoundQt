@@ -592,7 +592,7 @@ void SpectrographView::rebuildBackground()
             painter.setPen(grid);
             painter.drawLine(x, plot.top(), x, plot.bottom());
 
-            const QString label = Spectrum::formatFrequency(frequency);
+            const QString label = Spectrum::formatFrequency(frequency, 1000);
             const int textWidth = metrics.horizontalAdvance(label);
             QRect textRect(x - textWidth / 2 - 3,
                            plot.bottom() + 2,
@@ -1797,14 +1797,11 @@ void QuteSpectrograph::createPropertiesDialog()
     const int fftIndex = m_fftSizeCombo->findData(m_fftSize);
     m_fftSizeCombo->setCurrentIndex(fftIndex >= 0 ? fftIndex : 2);
     m_updateFreqSpin->setValue(m_updateFreq);
-    const int windowIndex = m_windowCombo->findData(
-                Spectrum::windowTypeName(m_windowType));
-    m_windowCombo->setCurrentIndex(windowIndex >= 0 ? windowIndex : 0);
+    const int winIndex = m_windowCombo->findData(Spectrum::windowTypeName(m_windowType));
+    m_windowCombo->setCurrentIndex(winIndex >= 0 ? winIndex : 0);
     m_betaSpin->setValue(m_beta);
     m_minFreqSpin->setValue(int(std::lround(m_minFreq)));
-    m_maxFreqSpin->setValue(int(std::lround(
-                                      m_maxFreq > 0.0 ? m_maxFreq
-                                                      : sampleRate() * 0.5)));
+    m_maxFreqSpin->setValue(int(std::lround(m_maxFreq>0.0 ? m_maxFreq : sampleRate()*.5)));
     m_minAmpSpin->setValue(int(std::lround(m_minAmp)));
     m_maxAmpSpin->setValue(int(std::lround(m_maxAmp)));
     const int renderIndex = m_renderCombo->findData(m_renderMode);

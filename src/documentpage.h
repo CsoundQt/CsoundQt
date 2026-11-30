@@ -378,6 +378,9 @@ signals:
     void renderRequested();
     void pauseRequested();
     void stopRequested();
+    // Escape was pressed in the editor (the view already handled its own
+    // popups and modes). The application uses it to dismiss the render status.
+    void escapePressed();
     // The definition at line/column is in an included file: the application
     // has to open that file and jump there.
     void goToSourceFileRequested(const QString &file, int line, int column);

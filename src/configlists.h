@@ -65,10 +65,17 @@ public:
 	QStringList renderFileTypeNames;
 	QStringList renderFileTypeExtensions;
 	QStringList renderFileTypeLongNames;
+	// Names shown in the render dialog's file type menu: wave, aiff, flac,
+	// caf, wave64.
+	QStringList renderFileTypeDisplayNames;
 	QStringList fileFormatFlags;
 	QStringList fileFormatNames;
 	// Sample-format flags supported for an offline render file type.
 	QStringList sampleFormatFlagsForFileType(const QString &fileType) const;
+	// The extensions of a file-dialog pattern list, with their leading dot:
+	// "*.aif;*.aiff" -> {".aif", ".aiff"}.
+	static QStringList extensionsForPatterns(const QString &patterns);
+	static QString firstExtensionForPatterns(const QString &patterns);
 	QStringList rtAudioNames;
 	QStringList rtMidiNames;
 	QStringList languages;

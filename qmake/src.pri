@@ -15,6 +15,7 @@ FORMS = "src/about.ui" \
     src/dockhelp.ui \
     src/livecodeeditor.ui \
     src/newbreakpointdialog.ui \
+    src/renderdialog.ui \
     src/embeddedfilesdialog.ui \
     src/html5guidisplay.ui
 
@@ -30,6 +31,7 @@ HEADERS = "src/about.h" \
     "src/editorthemes.h" \
     "src/csoundengine.h" \
     "src/csoundoptions.h" \
+    "src/scoreduration.h" \
     "src/curve.h" \
     "src/dockhelp.h" \
     "src/dockpanelutils.h" \
@@ -102,6 +104,7 @@ HEADERS = "src/about.h" \
     src/debugpanel.h \
     src/livecodeeditor.h \
     src/newbreakpointdialog.h \
+    src/renderdialog.h \
     #$$PWD/../src/CsoundHtmlOnlyWrapper.h
 
 SOURCES = "src/about.cpp" \
@@ -114,6 +117,7 @@ SOURCES = "src/about.cpp" \
     "src/editorthemes.cpp" \
     "src/csoundengine.cpp" \
     "src/csoundoptions.cpp" \
+    "src/scoreduration.cpp" \
     "src/curve.cpp" \
     "src/dockhelp.cpp" \
     "src/litehtmlview.cpp" \
@@ -181,6 +185,7 @@ SOURCES = "src/about.cpp" \
     src/debugpanel.cpp \
     src/livecodeeditor.cpp \
     src/newbreakpointdialog.cpp \
+    src/renderdialog.cpp \
     #src/csoundhtmlview.cpp \
     #$$PWD/../src/CsoundHtmlOnlyWrapper.cpp
 

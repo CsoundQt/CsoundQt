@@ -45,6 +45,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMessageBox>
+
+#include <utility>
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -229,6 +231,8 @@ DocumentPage::DocumentPage(QWidget *parent, OpEntryParser *opcodeTree,
 	});
 	connect(m_view, &DocumentView::editorEscapePressed,
 	        this, &DocumentPage::clearWidgetChannelHighlights);
+	connect(m_view, &DocumentView::editorEscapePressed,
+	        this, &DocumentPage::escapePressed);
 	connect(m_view, &BaseView::embeddedFilesChanged,
 	        this, &DocumentPage::embeddedFilesChanged);
 	connect(m_view, &BaseView::embeddedFilesChanged, this, [this]() {
@@ -1644,13 +1648,36 @@ CodeScan::Mode DocumentPage::scanMode() const
     return CodeScan::Mode::Orc;
 }
 
+namespace {
+struct ScopeChange
+{
+    int firstLine = -1;
+    int lastLine = -1;
+    QStringList variables; // names whose type or presence changed
+};
+
+void appendMainFileScopes(const QVector<CodeScan::Definition> &definitions,
+                          QVector<const CodeScan::Definition *> *scopes)
+{
+    for (const CodeScan::Definition &definition : definitions) {
+        // Blocks from included files carry line numbers of another document.
+        if (definition.file.isEmpty())
+            scopes->append(&definition);
+    }
+}
+}
+
 void DocumentPage::applyScan(const CodeScan::ResultPtr &scan)
 {
+    const CodeScan::ResultPtr previous = m_scan;
     m_scan = scan;
-    bool needRehighlight = false;
+    bool needFullRehighlight = false;
+    QVector<ScopeChange> changedScopes;
 
     // The highlighter colours calls of the opcodes defined in the document.
-    // Re-running it is only necessary when that set changed.
+    // A name may occur anywhere, so a change to the UDO set still needs a full
+    // pass. The same is true when a definition is added or removed, which
+    // changes the scope list rather than just its contents.
     QSet<QString> udos;
     udos.reserve(scan->udos.size());
     for (const CodeScan::Definition &udo : scan->udos)
@@ -1658,47 +1685,83 @@ void DocumentPage::applyScan(const CodeScan::ResultPtr &scan)
     if (udos != m_parsedUdos) {
         m_parsedUdos = udos;
         m_view->getHighlighter()->setUDOs(QStringList(udos.begin(), udos.end()));
-        needRehighlight = true;
+        needFullRehighlight = true;
+    }
+    if (previous.isNull()
+            || previous->instruments.size() != scan->instruments.size()
+            || previous->udos.size() != scan->udos.size()) {
+        needFullRehighlight = true;
     }
 
     // Local variables are kept per block so the same name can have different
-    // types in different instruments/opcodes. Included-file blocks are skipped:
-    // their line numbers belong to another document.
+    // types in different instruments/opcodes.
     QVector<Highlighter::VariableScope> scopes;
-    QString variableSignature;
-    const auto collectVariables = [&scopes, &variableSignature](
+    QVector<const CodeScan::Definition *> currentScopes;
+    const auto collectScope = [&scopes, &currentScopes](
             const CodeScan::Definition &definition) {
         if (!definition.file.isEmpty())
             return;
         Highlighter::VariableScope scope;
         scope.startLine = definition.line;
         scope.endLine = definition.endLine;
-        QStringList names;
         for (auto it = definition.localVariables.cbegin();
-             it != definition.localVariables.cend(); ++it) {
-            const CodeScan::Definition::Variable &variable = it.value();
-            scope.variables.insert(it.key(), variable.type);
-            names.append(it.key() + ':'_L1 + variable.type
-                         + (variable.array ? u"[]"_s : QString()));
-        }
-        names.sort();
-        variableSignature += QString::number(scope.startLine) + '-'_L1
-                + QString::number(scope.endLine) + ':'_L1
-                + names.join(','_L1) + '\n'_L1;
+             it != definition.localVariables.cend(); ++it)
+            scope.variables.insert(it.key(), it.value().type);
         scopes.append(scope);
+        currentScopes.append(&definition);
     };
     for (const CodeScan::Definition &instrument : scan->instruments)
-        collectVariables(instrument);
+        collectScope(instrument);
     for (const CodeScan::Definition &udo : scan->udos)
-        collectVariables(udo);
+        collectScope(udo);
 
-    if (variableSignature != m_localVariableSignature) {
-        m_localVariableSignature = variableSignature;
-        m_view->getHighlighter()->setLocalVariableScopes(scopes);
-        needRehighlight = true;
+    if (!needFullRehighlight) {
+        QVector<const CodeScan::Definition *> previousScopes;
+        appendMainFileScopes(previous->instruments, &previousScopes);
+        appendMainFileScopes(previous->udos, &previousScopes);
+        if (previousScopes.size() != currentScopes.size()) {
+            needFullRehighlight = true;
+        } else {
+            for (int i = 0; i < currentScopes.size(); ++i) {
+                const auto &oldVariables = previousScopes.at(i)->localVariables;
+                const auto &newVariables = currentScopes.at(i)->localVariables;
+                ScopeChange change;
+                change.firstLine = currentScopes.at(i)->line;
+                change.lastLine = currentScopes.at(i)->endLine;
+                for (auto it = newVariables.cbegin();
+                     it != newVariables.cend(); ++it) {
+                    const auto old = oldVariables.constFind(it.key());
+                    if (old == oldVariables.cend()
+                            || old->type != it->type
+                            || old->array != it->array)
+                        change.variables.append(it.key());
+                }
+                for (auto it = oldVariables.cbegin();
+                     it != oldVariables.cend(); ++it) {
+                    if (!newVariables.contains(it.key()))
+                        change.variables.append(it.key());
+                }
+                if (!change.variables.isEmpty())
+                    changedScopes.append(change);
+            }
+        }
     }
-    if (needRehighlight)
+
+    // Update the ranges even when only their line numbers moved: the formats
+    // already applied to the blocks move with the text, so the next highlight
+    // only needs the new ranges.
+    m_view->getHighlighter()->setLocalVariableScopes(scopes);
+
+    if (needFullRehighlight) {
         m_view->rehighlightSyntax();
+    } else {
+        // A changed type can only alter the lines that mention the variable.
+        // Rehighlighting just those blocks avoids repainting the whole
+        // instrument when a single declaration is edited.
+        for (const ScopeChange &change : std::as_const(changedScopes))
+            m_view->getHighlighter()->rehighlightWordsInLines(
+                        change.firstLine, change.lastLine, change.variables);
+    }
 
     setGlobalVariables(scan->globalVariables);
     setGlobalStringVariables(scan->globalStringVariables);

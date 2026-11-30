@@ -321,6 +321,21 @@ void CsoundEngine::csThread(void *data)
 {
     // This is called at each cycle
     CsoundUserData* udata = (CsoundUserData*)data;
+    if (udata->measurePeak) {
+        // Same samples that reach the output file, before the container's
+        // sample format; 0dBFS scaling is undone so 1.0 is full scale.
+        cs_float const *spout = csoundGetSpout(udata->csound);
+        const double scale = udata->zerodBFS > 0.0
+                ? 1.0 / double(udata->zerodBFS) : 1.0;
+        const long count = udata->outputBufferSize * udata->numChnls;
+        double peak = udata->peak;
+        for (long i = 0; i < count; ++i) {
+            const double value = qAbs(double(spout[i]) * scale);
+            if (value > peak)
+                peak = value;
+        }
+        udata->peak = peak;
+    }
     if (!(udata->flags & CSQT_NO_COPY_BUFFER)) {
         cs_float const *outputBuffer = csoundGetSpout(udata->csound);
         // outputBufferSize == ksmps
@@ -756,6 +771,10 @@ int CsoundEngine::play(CsoundOptions *options)
     if (options) {
         m_options = *options;
     }
+    // Peak metering is per performance: reset before it starts so a failed
+    // start cannot report the peak of an earlier run.
+    ud->measurePeak = options != nullptr && options->renderMeasurePeak;
+    ud->peak = 0.0;
     locker.unlock();
     if(options->checkSyntaxOnly) {
         return checkSyntax();
@@ -770,6 +789,11 @@ int CsoundEngine::play(CsoundOptions *options)
         QDEBUG << "Syntax check ok, running csound";
     }
     return runCsound();
+}
+
+double CsoundEngine::peakLevel() const
+{
+    return ud->peak;
 }
 
 void CsoundEngine::stop()
@@ -854,7 +878,6 @@ int CsoundEngine::checkSyntax() {
 
     eventQueueSize = 0;
     ud->msgRefreshTime = m_refreshTime*1000;
-    QDir::setCurrent(m_options.fileName1);
     for (int i = 0; i < consoles.size(); i++) {
         consoles[i]->reset();
     }
@@ -926,7 +949,6 @@ int CsoundEngine::runCsound()
     // Flush events gathered while idle.
     ud->audioOutputBuffer.allZero();
     ud->msgRefreshTime = m_refreshTime*1000;
-    QDir::setCurrent(m_options.fileName1);
     for (int i = 0; i < consoles.size(); i++) {
         consoles[i]->reset();
     }

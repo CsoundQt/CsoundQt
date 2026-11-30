@@ -734,6 +734,7 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
                 painter.setPen(grid);
                 painter.drawLine(0, y, width(), y);
 
+
                 const QString label = Spectrum::formatFrequency(frequency, 1000);
                 const int textWidth = metrics.horizontalAdvance(label);
                 const QRect textRect(4, y - metrics.height() / 2 - 1,

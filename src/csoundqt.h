@@ -25,6 +25,8 @@
 #define QUTECSOUND_H
 
 #include <QtWidgets>
+#include <QHash>
+#include <QSet>
 #include <QKeySequence>
 #include <QQuickWidget>
 #include <QQuickItem>
@@ -37,6 +39,7 @@ class QuteWidget;
 
 #include "types.h"
 #include "configlists.h"
+#include "renderdialog.h"
 
 #include "risset.h"
 
@@ -208,9 +211,11 @@ public slots:
 	void markStopped();
 	void perfEnded();
 	void render();
+	// Render without the Render dialog, using the last remembered choices.
+	// Used by --render on the command line.
+	void renderWithoutDialog();
 	void showRenderHistory();
 	void updateRenderProgress();
-	void finishRenderStatus();
 	void record(bool);
 	void record(bool, int index);
 	void sendEvent(QString eventLine, double delay = 0);
@@ -525,7 +530,11 @@ private:
     // directory under the system temporary directory. Files that survive an
     // abnormal exit are offered for recovery on the next start.
     QString sessionTempDir();
-    QString writePlaybackTempFile(DocumentPage *page, const QString &sourceFileName);
+    // Writes the document to a session file. A positive renderLimit rewrites
+    // the score in that copy so that the performance stops after that many
+    // seconds, without touching the file on disk.
+    QString writePlaybackTempFile(DocumentPage *page, const QString &sourceFileName,
+                                  double renderLimit = 0.0);
     void removePlaybackTempFile(DocumentPage *page);
     void cleanupPlaybackTempFiles();
     void checkForRecoveredFiles();
@@ -569,37 +578,83 @@ public: CsoundHtmlView *csoundHtmlView;
     // Turn the editor theme choice into the theme id used by the highlighter.
     void resolveHighlightingTheme();
 
-    // Offline-render progress. The document keeps producing values while the
-    // widget display is frozen, so this only drives the status bar.
-    void startRenderStatus(const QString &path, double duration);
-    bool m_offlineRendering = false;
-    QPointer<DocumentPage> m_renderPage;
-    QMetaObject::Connection m_renderStopConnection;
+    // Offline rendering. Each document can have at most one render running;
+    // the status bar shows the render of the current tab. The document keeps
+    // producing values while its widget display is frozen.
+    struct RenderState {
+        QString outputPath;
+        QString csdFile;
+        QString formatName;      // e.g. "32 bit float", shown in the history
+        QString scoreFile;       // session copy, removed when the render ends
+        double duration = 0.0;   // expected length for the progress bar
+        double scoreTime = 0.0;  // highest score time seen
+        qint64 fileSize = 0;     // output size as it grows
+        int sampleRate = 0;
+        int percent = -1;
+        bool stopped = false;    // the Stop button ended this render
+    };
+    QHash<DocumentPage *, RenderState> m_renderStates;
+    // Result of the last render of a document. Kept in the status bar until
+    // Escape, the next performance or the next render of that document.
+    struct FinishedRender {
+        QString text;
+        QString path;
+        double duration = 0.0;
+        qint64 size = 0;
+        bool fileExists = false;
+    };
+    QHash<DocumentPage *, FinishedRender> m_renderFinished;
+    void startRenderStatus();
+    void updateRenderStatusForCurrentPage();
+    void hideRenderStatus();
+    void finishRenderStatus(DocumentPage *page);
+    // Forget a render without recording it (the document is being closed).
+    void discardRenderStatus(DocumentPage *page);
+    // Remove the finished-render message of a document (Escape or a new
+    // performance).
+    void dismissFinishedRender(DocumentPage *page);
+    void stopRender(DocumentPage *page);
     QTimer *m_renderProgressTimer = nullptr;
-    QTimer *m_renderStatusHideTimer = nullptr;
     QWidget *m_renderStatusWidget = nullptr;
     QLabel *m_renderPercentLabel = nullptr;
-    QLabel *m_renderFileLabel = nullptr;
+    QLabel *m_renderInfoLabel = nullptr;   // elapsed time and file size
+    QPushButton *m_renderFileButton = nullptr;
+    QPushButton *m_renderHistoryButton = nullptr;
+    QPushButton *m_renderStopButton = nullptr;
     QProgressBar *m_renderProgressBar = nullptr;
-    QString m_renderPath;
-    QString m_renderCsdFile;
-    double m_renderDuration = 0.0;
-    double m_renderScoreTime = 0.0;
-    int m_renderPercent = -1;
-    int m_renderSampleRate = 0;
+    QString m_renderFilePath;        // file the status bar refers to
+    bool m_renderFileCanOpen = false;
 
     // Per-session list of completed render jobs shown by Render History.
     struct RenderJob {
+        int id = 0;
         QString csdFile;
         QString soundFile;
+        QString format;
         double duration = 0.0;
         int sampleRate = 0;
+        double peakDb = 0.0;        // valid when peakComputed
+        bool peakComputed = false;  // the async analysis has finished
     };
     QVector<RenderJob> m_renderHistory;
     QPointer<QDialog> m_renderHistoryDialog;
     QPointer<QDialog> m_pluginsDialog;
     QTableWidget *m_renderHistoryTable = nullptr;
     void refreshRenderHistoryTable();
+    int m_nextRenderJobId = 1;
+    // Inline rename of the sound file in the history table.
+    QPointer<QLineEdit> m_renderRenameEdit;
+    int m_renderRenameRow = -1;
+    void startRenderRename(int row);
+    void commitRenderRename();
+    void cancelRenderRename();
+    void confirmAndDeleteRenderRow(int row);
+    void deleteRenderJob(int row);
+
+    // Last choices of the Render dialog; persisted with the other settings.
+    RenderDialog::Settings m_renderDialogSettings;
+    // Opens the Render dialog (when showDialog) and starts the render.
+    void renderDocument(bool showDialog);
 
 private:
 	DocumentPage *virtualMidiTargetPage() const;

@@ -70,6 +70,7 @@ ConfigLists::ConfigLists()
     renderFileTypeExtensions << "*.wav" << "*.aif;*.aiff" << "*.flac" << "*.caf"
                              << "*.w64;*.wav";
     renderFileTypeLongNames  << "wave" << "aiff" << "flac" << "caf" << "wave64 (w64)";
+    renderFileTypeDisplayNames << "wave" << "aiff" << "flac" << "caf" << "wave64";
 
 	fileFormatFlags << "24bit" << "short" << "long" << "float";
 	fileFormatNames << "24 bit int" << "16 bit int" << "32 bit int" << "32 bit float";
@@ -95,6 +96,24 @@ QStringList ConfigLists::sampleFormatFlagsForFileType(const QString &fileType) c
     if (fileType == "flac"_L1)
         return {u"short"_s, u"24bit"_s}; // 16 bit int, 24 bit int
     return {u"24bit"_s, u"short"_s, u"long"_s, u"float"_s}; // 24/16/32 bit int, 32 bit float
+}
+
+QStringList ConfigLists::extensionsForPatterns(const QString &patterns)
+{
+    QStringList extensions;
+    for (const QString &pattern : patterns.split(';'_L1)) {
+        QString extension = pattern.trimmed();
+        if (extension.startsWith('*'_L1))
+            extension.remove(0, 1);
+        if (!extension.isEmpty())
+            extensions << extension;
+    }
+    return extensions;
+}
+
+QString ConfigLists::firstExtensionForPatterns(const QString &patterns)
+{
+    return extensionsForPatterns(patterns).value(0);
 }
 
 void ConfigLists::msgCallback(CSOUND *csound, int attr, const char *fmt, va_list args)

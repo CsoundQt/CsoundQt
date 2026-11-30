@@ -57,10 +57,15 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 
 	fileUseOptions = true;
 	fileOverrideOptions = false;
-	fileAskFilename = true;
 	fileFileType = 0;
 	fileSampleFormat = "short";
 	renderOutputFilename = "";
+	renderFileType = -1;
+	renderSampleFormat = "";
+	renderSampleRate = 0;
+	renderKsmps = 0;
+	renderDisableDisplays = -1;
+	renderMeasurePeak = false;
 	disableDisplaysOnRender = true;
 
 	sampleFormat = 0;
@@ -234,15 +239,26 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
             opts << "--print_version";
         }
     } else {
-        if (!rt && disableDisplaysOnRender)
+        const bool disableDisplays = renderDisableDisplays >= 0
+                ? renderDisableDisplays != 0 : disableDisplaysOnRender;
+        if (!rt && disableDisplays)
             opts << "--nodisplays";
         if (!rt && fileOverrideOptions)
             opts << "-+ignore_csopts=1";
-        const QString fileType = m_configlists->renderFileTypeNames.value(
-                    fileFileType, u"wav"_s);
-        const QString sampleFormat = fileSampleFormat.isEmpty()
-                ? u"short"_s : fileSampleFormat;
-        opts << "--format=" + fileType + ":" + sampleFormat;
+        // The render dialog's choices win over the settings; -1/empty means
+        // the render did not come from the dialog (command-line rendering).
+        const int fileType = renderFileType >= 0 ? renderFileType : fileFileType;
+        const QString fileTypeName = m_configlists->renderFileTypeNames.value(
+                    fileType, u"wav"_s);
+        const QString sampleFormat = renderSampleFormat.isEmpty()
+                ? (fileSampleFormat.isEmpty() ? u"short"_s : fileSampleFormat)
+                : renderSampleFormat;
+        opts << "--format=" + fileTypeName + ":" + sampleFormat;
+        // 0 keeps the orchestra's sr / Csound's ksmps default.
+        if (renderSampleRate > 0)
+            opts << "--sample-rate=" + QString::number(renderSampleRate);
+        if (renderKsmps > 0)
+            opts << "--ksmps=" + QString::number(renderKsmps);
 		if (!renderOutputFilename.isEmpty())
             opts << "-o" + renderOutputFilename;
 	}
