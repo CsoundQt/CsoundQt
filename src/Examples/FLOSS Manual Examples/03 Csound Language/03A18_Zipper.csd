@@ -4,30 +4,30 @@
 </CsOptions>
 <CsInstruments>
 sr = 44100
-;--- increase or decrease to hear the difference more or less evident
-ksmps = 128
+; --- increase or decrease to hear the difference more or less evident
+ksmps  = 128
 nchnls = 2
-0dbfs = 1
+0dbfs  = 1
 
-instr 1 ;envelope at k-time
-aSine     poscil    .5, 800
-kEnv      transeg   0, .1, 5, 1, .1, -5, 0
-aOut      =         aSine * kEnv
-          outs      aOut, aOut
+instr 1  ; envelope at k-time
+  aSine = poscil(.5, 800)
+  kEnv  = transeg(0, .1, 5, 1, .1, -5, 0)
+  aOut  = aSine * kEnv
+  out(aOut, aOut)
 endin
 
-instr 2 ;envelope at a-time
-aSine     poscil    .5, 800
-aEnv      transeg   0, .1, 5, 1, .1, -5, 0
-aOut      =         aSine * aEnv
-          outs      aOut, aOut
+instr 2  ; envelope at a-time
+  aSine = poscil(.5, 800)
+  aEnv  = transeg(0, .1, 5, 1, .1, -5, 0)
+  aOut  = aSine * aEnv
+  out(aOut, aOut)
 endin
 
-instr 3 ;envelope at k-time with a-time interpolation
-aSine     poscil    .5, 800
-kEnv      transeg   0, .1, 5, 1, .1, -5, 0
-aOut      =         aSine * a(kEnv)
-          outs      aOut, aOut
+instr 3  ; envelope at k-time with a-time interpolation
+  aSine = poscil(.5, 800)
+  kEnv  = transeg(0, .1, 5, 1, .1, -5, 0)
+  aOut  = aSine * a(kEnv)
+  out(aOut, aOut)
 endin
 
 </CsInstruments>

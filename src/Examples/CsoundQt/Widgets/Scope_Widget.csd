@@ -50,6 +50,104 @@ schedule(2, 0, -1)
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -337,7 +435,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>100.00000000</minimum>
   <maximum>2000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>491.02000000</value>
+  <value>277.27000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -454,7 +552,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>-90.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.70000000</exponent>
-  <value>-36.55242121</value>
+  <value>-51.25395584</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>

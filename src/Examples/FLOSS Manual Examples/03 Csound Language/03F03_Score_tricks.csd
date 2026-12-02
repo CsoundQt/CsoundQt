@@ -8,19 +8,19 @@ ksmps = 32
 nchnls = 2
 0dbfs = 1
 
-giWav     ftgen     0, 0, 2^10, 10, 1, .5, .3, .1
+giWav = ftgen(0, 0, 2^10, 10, 1, .5, .3, .1)
 
-  instr 1
-kFadout   init      1
-krel      release   ;returns "1" if last k-cycle
- if krel == 1 && p3 < 0 then ;if so, and negative p3:
-          xtratim   .5       ;give 0.5 extra seconds
-kFadout   linseg    1, .5, 0 ;and make fade out
- endif
-kEnv      linseg    0, .01, p4, abs(p3)-.1, p4, .09, 0; normal fade out
-aSig      poscil    kEnv*kFadout, p5, giWav
-          outs      aSig, aSig
-  endin
+instr 1
+  kFadout = init(1)
+  krel    = release()           ; returns "1" if last k-cycle
+  if krel == 1 && p3 < 0 then   ; if so, and negative p3:
+    xtratim(.5)                 ; give 0.5 extra seconds
+    kFadout = linseg(1, .5, 0)  ; and make fade out
+  endif
+  kEnv = linseg(0, .01, p4, abs(p3)-.1, p4, .09, 0)  ; normal fade out
+  aSig = poscil(kEnv*kFadout, p5, giWav)
+  out(aSig, aSig)
+endin
 
 </CsInstruments>
 <CsScore>

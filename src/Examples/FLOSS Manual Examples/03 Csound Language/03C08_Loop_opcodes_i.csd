@@ -4,34 +4,34 @@
 </CsOptions>
 <CsInstruments>
 
-instr 1  
+instr 1
   for icount in [1 ... 9] do
-    print icount
+    print(icount)
   od
-  prints "Instr 1 terminated!\n"
+  prints("Instr 1 terminated!\n")
 endin
 
-instr 2  
+instr 2
   for icount in [1 ... 10] do
-    print icount
+    print(icount)
   od
-  prints "Instr 2 terminated!\n"
+  prints("Instr 2 terminated!\n")
 endin
 
 instr 3  ; counts from 10 downwards and checks if > 0
   icount = 10
   while icount > 0 do
-    print icount
+    print(icount)
     icount -= 1
   od
-  prints "Instr 3 terminated!\n"
+  prints("Instr 3 terminated!\n")
 endin
 
-instr 4  
+instr 4
   for icount in [10 ... 0, -1] do
-    print icount
+    print(icount)
   od
-  prints "Instr 4 terminated!\n"
+  prints("Instr 4 terminated!\n")
 endin
 
 </CsInstruments>

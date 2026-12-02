@@ -1,36 +1,30 @@
 <CsoundSynthesizer>
-<CsOptions>
--odac
-</CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 32 ;try 64 or other values
-nchnls = 2
 0dbfs = 1
 
-instr 1 ;without explicit init
+instr 1  ; without explicit init
   i1 = p4
   if i1 == 0 then
-  a1 poscil 0.5, 500
+    a1 = poscil(0.5, 500)
   endif
   if i1 == 1 then
-  a2 poscil 0.5, 600
+    a2 = poscil(0.5, 600)
   endif
-  outs a1, a2
+  out(a1, a2)
 endin
 
-instr 2 ;with explicit init
+instr 2  ; with explicit init
   i1 = p4
   if i1 == 0 then
-  a1 poscil 0.5, 500
-  a2 init 0
+    a1 = poscil(0.5, 500)
+    a2 = init(0)
   endif
   if i1 == 1 then
-  a2 poscil 0.5, 600
-  a1 init 0
+    a2 = poscil(0.5, 600)
+    a1 = init(0)
   endif
-  outs a1, a2
+  out(a1, a2)
 endin
 
 </CsInstruments>

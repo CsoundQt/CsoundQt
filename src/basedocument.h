@@ -60,6 +60,9 @@ public:
 	//    void setOpcodeNameList(QStringList opcodeNameList);
 	// Get internal components
 	WidgetLayout *getWidgetLayout();  // Needed to pass for placing in widget dock panel
+	// Transfer ownership of the layouts to the caller, so a widget-only
+	// window can delete them deterministically before the event loop ends.
+	QList<WidgetLayout *> takeWidgetLayouts();
 	ConsoleWidget *getConsole();  // Needed to pass for placing in console dock panel
 	CsoundEngine *getEngine(); // Needed to pass to documents
 	QString getHtml();

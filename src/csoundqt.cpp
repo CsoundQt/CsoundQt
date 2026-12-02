@@ -488,9 +488,16 @@ static const char *PERFORMANCE_INFO_COLOR_DARK = "#7fd8ff";
 
 
 CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
-                   bool readOnly, bool noEditor)
+                   bool readOnly, bool widgetOnly, bool fullKiosk)
 {
     m_closing = false;
+    m_fullKiosk = fullKiosk;
+    if (m_fullKiosk) {
+        // --kiosk implies both; command-line parsing also sets them, but keep
+        // this robust for programmatic use.
+        widgetOnly = true;
+        noRecentFiles = true;
+    }
     m_resetPrefs = false;
     utilitiesDialog = NULL;
     curCsdPage = -1;
@@ -863,7 +870,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // Open files passed in the command line. Here to make sure they are the active tab.
     foreach (QString fileName, fileNames) {
         if (QFile::exists(fileName)) {
-            loadFile(fileName, false, true, -1, readOnly, noEditor);
+            loadFile(fileName, false, true, -1, readOnly, widgetOnly);
         }
         else {
             qDebug() << "CsoundQt::CsoundQt could not open file:" << fileName;
@@ -940,8 +947,8 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // only the file that was current first, then restore the remaining files
     // one at a time after the window has had a chance to appear.
     bool restoredSession = false;
-    if (noEditor && !fileNames.isEmpty()) {
-        // A command-line noeditor file belongs to its widget window only; do
+    if (widgetOnly && !fileNames.isEmpty()) {
+        // A command-line Widget-Only file belongs to its widget window only; do
         // not restore the same file as a normal editor tab from the session.
         for (int i = lastFiles.size() - 1; i >= 0; --i) {
             const QString sessionPath = QFileInfo(lastFiles.at(i)).canonicalFilePath();
@@ -1082,6 +1089,17 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     lastFileDir = tmp2;
 #endif
 */
+
+    if (m_fullKiosk) {
+        m_fullKioskReady = true;
+        applyFullKioskRestrictions();
+        // The main window is never shown. Let the event loop start before the
+        // widget window is raised, so the window manager can activate it.
+        QTimer::singleShot(0, this, [this]() {
+            if (!m_widgetWindows.isEmpty())
+                m_widgetWindows.first()->showWidgets();
+        });
+    }
 }
 
 
@@ -1605,6 +1623,21 @@ void CsoundQt::closeEvent(QCloseEvent *event)
     qApp->processEvents();
     storeSettings();
 
+    // Preset managers are top-level windows owned by widget layouts. Close
+    // them before the documents/panels are torn down; otherwise they can
+    // outlive their layout during the shutdown sequence.
+    for (DocumentPage *page : std::as_const(documentPages)) {
+        if (page != nullptr) {
+            if (WidgetLayout *layout = page->getWidgetLayout())
+                layout->closePresetsDialog();
+        }
+    }
+    for (WidgetWindow *window : std::as_const(m_widgetWindows)) {
+        if (window != nullptr && window->page() != nullptr) {
+            if (WidgetLayout *layout = window->page()->getWidgetLayout())
+                layout->closePresetsDialog();
+        }
+    }
     if (!m_virtualKeyboardPointer.isNull() && m_virtualKeyboard->isVisible()) {
         showVirtualKeyboard(false);
     }
@@ -1638,10 +1671,12 @@ void CsoundQt::closeEvent(QCloseEvent *event)
     cleanupPlaybackTempFiles();
     showUtilities(false);  // Close utilities dialog if open
     delete helpPanel;
-    // The render history is an independent window; close it so that closing
-    // the main window still ends the application.
+    // The render history and plugin manager are independent windows; close
+    // them so that closing the main window still ends the application.
     if (m_renderHistoryDialog != nullptr)
         m_renderHistoryDialog->close();
+    if (!m_pluginsDialog.isNull())
+        m_pluginsDialog->close();
     //  delete closeTabButton;
     delete m_options;
     m_closing = true;
@@ -1659,6 +1694,8 @@ void CsoundQt::closeEvent(QCloseEvent *event)
 
 void CsoundQt::newFile()
 {
+    if (m_fullKiosk && m_fullKioskReady)
+        return;
     if (loadFile(":/default.csd") < 0) {
         return;
     }
@@ -1672,6 +1709,8 @@ void CsoundQt::newFile()
 
 void CsoundQt::open()
 {
+    if (m_fullKiosk)
+        return;
     QStringList fileNames;
     bool widgetsVisible = widgetPanel->isVisible();
     if (widgetsVisible && widgetPanel->isFloating())
@@ -1836,6 +1875,13 @@ void CsoundQt::openFromAction(QString fileName)
 
 bool CsoundQt::save()
 {
+    // A widget-only window has no editor to save. Ctrl+S there stores the
+    // current widget values as a preset in its own .csd instead of writing the
+    // unrelated editor tab.
+    if (WidgetWindow *window = activeWidgetWindow()) {
+        window->saveStateAsPreset();
+        return true;
+    }
     QString fileName = documentPages[curPage]->getFileName();
     if (fileName.isEmpty() || fileName.startsWith(":/examples/", Qt::CaseInsensitive)) {
         return saveAs();
@@ -2148,6 +2194,10 @@ void CsoundQt::testAudioSetup()
 WidgetWindow *CsoundQt::openWidgetWindow(const QString &fileName, bool readOnly,
                                          bool autoPlay)
 {
+    // Full kiosk mode owns exactly one user file. Internal resources (the
+    // audio/MIDI test) may still use a widget window.
+    if (m_fullKiosk && m_fullKioskReady && !fileName.startsWith(':'_L1))
+        return nullptr;
     // Reuse an already open widget-only document.
     const QString key = documentPathKey(fileName);
     for (WidgetWindow *existing : m_widgetWindows) {
@@ -2191,6 +2241,8 @@ WidgetWindow *CsoundQt::openWidgetWindowFromText(const QString &fileName,
 
 void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
 {
+    if (m_fullKiosk)
+        return;
     if (window == nullptr || !window->canReturnToNormalMode())
         return;
     DocumentPage *page = window->page();
@@ -2206,7 +2258,7 @@ void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
     removePlaybackTempFile(page);
 
     // makeNewPage() bypasses the normal-open guard, so the editor can be
-    // created before the Kiosk window is removed. If creating the tab fails,
+    // created before the Widget-Only window is removed. If creating the tab fails,
     // the widget window stays alive.
     const int index = makeNewPage(fileName, text, true, -1, readOnly);
     if (index < 0) {
@@ -2221,8 +2273,37 @@ void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
     window->deleteLater();
 }
 
-void CsoundQt::openCurrentInNoEditorMode()
+void CsoundQt::toggleWidgetOnlyMode()
 {
+    // Full kiosk mode is deliberately one-way: the .csd is the application.
+    if (m_fullKiosk)
+        return;
+
+    // A widget window has focus: go back to the editor if this window was
+    // created by the user and therefore may be left.
+    if (WidgetWindow *window = activeWidgetWindow()) {
+        if (window->canReturnToNormalMode())
+            switchWidgetWindowToEditor(window);
+        return;
+    }
+
+    // Otherwise the editor is active: create a Widget-Only window from it.
+    DocumentPage *page = getCurrentDocumentPage();
+    if (page == nullptr)
+        return;
+    const QString fileName = page->getFileName();
+    if (!fileName.isEmpty()
+            && !fileName.endsWith(".csd"_L1, Qt::CaseInsensitive)) {
+        // Only complete CSD documents can be opened in Widget-Only mode.
+        return;
+    }
+    openCurrentInWidgetOnlyMode();
+}
+
+void CsoundQt::openCurrentInWidgetOnlyMode()
+{
+    if (m_fullKiosk)
+        return;
     DocumentPage *page = getCurrentDocumentPage();
     if (page == nullptr)
         return;
@@ -2236,7 +2317,7 @@ void CsoundQt::openCurrentInNoEditorMode()
                 window->showWidgets();
                 QMessageBox::information(
                             this, tr("CsoundQt"),
-                            tr("\"%1\" is already open in NoEditor mode.")
+                            tr("\"%1\" is already open in Widget-Only mode.")
                             .arg(QFileInfo(fileName).fileName()));
                 return;
             }
@@ -2749,6 +2830,8 @@ void CsoundQt::onNewConnection()
 
 void CsoundQt::onReadyRead()
 {
+    if (m_fullKiosk)
+        return;
     QLocalSocket *socket = qobject_cast<QLocalSocket *>(sender());
     if (!socket || !socket->bytesAvailable())
         return;
@@ -2760,10 +2843,11 @@ void CsoundQt::onReadyRead()
         if (messageParts[0].contains("open")) {
             const QStringList header = messageParts.takeFirst().split(' ');
             const bool readOnly = header.contains("--readonly");
-            const bool noEditor = header.contains("--noeditor");
+            const bool widgetOnly = header.contains("--widgetonly")
+                    || header.contains("--noeditor") || header.contains("--no-editor");
             foreach (QString fileName, messageParts) {
                 qDebug() << "Call from other instance. Opening "<<fileName;
-                loadFile(fileName, false, true, -1, readOnly, noEditor);
+                loadFile(fileName, false, true, -1, readOnly, widgetOnly);
                 //to bring window to front:
                 this->raise();
                 this->activateWindow();
@@ -2878,6 +2962,8 @@ void CsoundQt::focusWidgets()
 
 void CsoundQt::focusHelp()
 {
+    if (m_fullKiosk)
+        return;
     helpPanel->setVisibleAndRaise(true);
     showHelpAct->setChecked(true);
     helpPanel->activateWindow();
@@ -3200,6 +3286,8 @@ void CsoundQt::toggleWidgetsPanel()
 
 void CsoundQt::toggleHelpPanel()
 {
+    if (m_fullKiosk)
+        return;
     if (isDockWidgetActive(this, helpPanel)) {
         helpPanel->hide();
         showHelpAct->setChecked(false);
@@ -3899,7 +3987,10 @@ void CsoundQt::play(bool realtime, int index)
         csoundHtmlView->stop();
 #endif
     }
-    if (curPage == oldPage) {
+    // A syntax check is not a performance: leave the Run/Play indicator in its
+    // current state and skip all performance-state UI updates below.
+    const bool checkingSyntax = m_options->checkSyntaxOnly;
+    if (curPage == oldPage && !checkingSyntax) {
         runAct->setChecked(true);  // In case the call comes from a button
     }
     int ret = page->play(m_options);
@@ -3909,6 +4000,16 @@ void CsoundQt::play(bool realtime, int index)
         // No engine is using the session copy. Its source document is still in
         // memory, so keeping the copy would only create false recovery data.
         removePlaybackTempFile(page);
+    }
+    if (checkingSyntax) {
+        removePlaybackTempFile(page);
+        const QString message = ret == 0 ? tr("Syntax check passed")
+                                         : tr("Syntax check failed");
+        Notification::showTransient(this, message, 4000);
+        statusBarMessage(message);
+        curPage = oldPage;
+        updateEvaluateAction();
+        return;
     }
     if (ret == -1) {
         QMessageBox::critical(this, "CsoundQt", tr("Internal error running Csound."),
@@ -3926,10 +4027,6 @@ void CsoundQt::play(bool realtime, int index)
         updateTabIcon(index);
 
         // enable widgets
-        if(m_options->checkSyntaxOnly) {
-            removePlaybackTempFile(page);
-            return;
-        }
         if (realtime)
             updatePerformanceInfo(page);
         if (m_options->showWidgetsOnRun && isCsd) {
@@ -6827,6 +6924,9 @@ void CsoundQt::applySettings()
     // m_scratchPad->setStyleSheet(QString("QTextEdit { background-color: %1; }").arg(bgColor));
     this->setToolbarIconSize(m_options->toolbarIconSize);
 
+    if (m_fullKiosk)
+        applyFullKioskRestrictions();
+
     //storeSettings(); // save always when something new is changed
 
 }
@@ -7488,6 +7588,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     saveAct->setShortcut(tr("Ctrl+S"));
     saveAsAct->setShortcut(tr("Shift+Ctrl+S"));
     closeTabAct->setShortcut(tr("Ctrl+W"));
+    toggleWidgetOnlyAct->setShortcut(tr("Ctrl+T, K"));
 
     exportPdfAct->setShortcut(tr("Ctrl+P"));
     exitAct->setShortcut(tr("Ctrl+Q"));
@@ -7585,8 +7686,6 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     toggleWidgetNameOverlayAct->setShortcut(tr("Ctrl+T, N"));
     parameterModeAct->setShortcut(tr("Shift+Alt+P"));
     //	showParametersAct->setShortcut(tr("Alt+P"));
-
-    checkSyntaxAct->setShortcut(QKeySequence(Qt::CTRL + Qt::Key_U));
 
     // Do not store settings here: this slot is also called while readSettings()
     // is still loading the other option groups, and an early write would
@@ -7788,12 +7887,14 @@ void CsoundQt::createActions()
     closeTabAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(closeTabAct, SIGNAL(triggered()), this, SLOT(closeTab()));
 
-    openInNoEditorAct = new QAction(tr("Switch to Kiosk mode"), this);
-    openInNoEditorAct->setStatusTip(
-                tr("Close the editor and keep this document open in a widget-only window"));
-    openInNoEditorAct->setShortcutContext(Qt::ApplicationShortcut);
-    connect(openInNoEditorAct, &QAction::triggered,
-            this, &CsoundQt::openCurrentInNoEditorMode);
+    toggleWidgetOnlyAct = new QAction(tr("Switch to Widget-Only mode"), this);
+    toggleWidgetOnlyAct->setProperty("shortcutKey", u"Toggle Widget-Only mode"_s);
+    toggleWidgetOnlyAct->setProperty("shortcutName", tr("Toggle Widget-Only mode"));
+    toggleWidgetOnlyAct->setStatusTip(
+                tr("Switch between the editor and a widget-only window"));
+    toggleWidgetOnlyAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(toggleWidgetOnlyAct, &QAction::triggered,
+            this, &CsoundQt::toggleWidgetOnlyMode);
 
     exportPdfAct = new QAction(tr("Export to PDF..."), this);
     exportPdfAct->setStatusTip(tr("Export the current document as a PDF file"));
@@ -8507,6 +8608,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(saveAct);
     m_keyActions.append(saveAsAct);
     m_keyActions.append(closeTabAct);
+    m_keyActions.append(toggleWidgetOnlyAct);
     m_keyActions.append(exportPdfAct);
     m_keyActions.append(exitAct);
     m_keyActions.append(undoAct);
@@ -8553,7 +8655,6 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(showUtilitiesAct);
     m_keyActions.append(showVirtualKeyboardAct);
     m_keyActions.append(showTableEditorAct);
-    m_keyActions.append(checkSyntaxAct);
     m_keyActions.append(autocompleteAct);
     m_keyActions.append(insertOpcodeAct);
     m_keyActions.append(increaseFontAction);
@@ -8703,7 +8804,13 @@ void CsoundQt::connectActions()
     //  disconnect(doc, SIGNAL(cursorPositionChanged()), 0, 0);
 
     // Connect inspector actions to document
-    disconnect(m_inspector, 0, 0, 0);
+    // Disconnect only the inspector signals rebound below. A wildcard
+    // disconnect also targets QObject::destroyed(), which Qt warns about and
+    // which is not part of changing the active document.
+    disconnect(m_inspector, SIGNAL(jumpToLine(int)), nullptr, nullptr);
+    disconnect(m_inspector, SIGNAL(jumpToLineAndFocus(int)), nullptr, nullptr);
+    disconnect(m_inspector, SIGNAL(focusEditorRequested()), nullptr, nullptr);
+    disconnect(m_inspector, SIGNAL(Close(bool)), nullptr, nullptr);
     // Click / Space: navigate but keep focus in the inspector tree.
     connect(m_inspector, SIGNAL(jumpToLine(int)),
             doc, SLOT(jumpToLineWithoutFocus(int)));
@@ -8850,7 +8957,17 @@ void CsoundQt::createMenus()
     fileMenu->addAction(reloadAct);
     fileMenu->addAction(switchOrcScoAct);
     fileMenu->addAction(convertToCsdAct);
-    fileMenu->addAction(openInNoEditorAct);
+    fileMenu->addAction(toggleWidgetOnlyAct);
+    QAction *resetWidgetsAct =
+            fileMenu->addAction(tr("Reset Widgets to Original State"));
+    resetWidgetsAct->setStatusTip(
+                tr("Restore the widget values the document was opened with"));
+    connect(resetWidgetsAct, &QAction::triggered, this, [this]() {
+        if (DocumentPage *page = getCurrentDocumentPage()) {
+            if (WidgetLayout *layout = page->getWidgetLayout())
+                layout->resetToOriginalState();
+        }
+    });
     fileMenu->addAction(embeddedFilesAct);
     fileMenu->addAction(pluginsAct);
     QMenu *exportMenu = fileMenu->addMenu(tr("Export"));
@@ -9435,6 +9552,18 @@ void CsoundQt::readSettings()
             }
         }
     }
+    // The Widget-Only toggle used to be called "Toggle Kiosk Mode". Carry a
+    // custom binding stored under the old key over to the renamed action.
+    if (toggleWidgetOnlyAct != nullptr
+            && actionList.contains(u"Toggle Kiosk Mode"_s)
+            && !actionList.contains(u"Toggle Widget-Only mode"_s)) {
+        toggleWidgetOnlyAct->setShortcut(
+                    actionList.value(u"Toggle Kiosk Mode"_s).toString());
+    }
+    // Check Syntax is intentionally not bound: it can crash Csound. Clear any
+    // shortcut stored by an older settings file.
+    if (checkSyntaxAct != nullptr)
+        checkSyntaxAct->setShortcut(QKeySequence());
     // "Show all occurrences of word" is new. Older settings still bind Pause
     // to Ctrl+Shift+M (its former default, which also clashed with MIDI Learn);
     // move Pause to its new default. MIDI Learn keeps Ctrl+Shift+M. If the
@@ -9827,23 +9956,26 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
 
     settings.beginGroup("GUI");
     settings.setValue("shortcuts", QVariant(shortcuts));
-    settings.setValue("pos", pos());
-    settings.setValue("size", size());
-    settings.setValue("dockstate", saveState());
-    settings.setValue("lastuseddir", lastUsedDir);
-    settings.setValue("lastfiledir", lastFileDir);
+    if (!m_fullKiosk) {
+        // The hidden main window must not overwrite the normal session's
+        // geometry, open files or recent list when a kiosk app is closed.
+        settings.setValue("pos", pos());
+        settings.setValue("size", size());
+        settings.setValue("dockstate", saveState());
+        settings.setValue("lastuseddir", lastUsedDir);
+        settings.setValue("lastfiledir", lastFileDir);
+        settings.setValue("recentFiles", recentFiles);
+        settings.setValue("windowState", saveState());
+        settings.setValue("windowGeometry", saveGeometry());
+        settings.setValue("editorVisible", showEditorAct->isChecked());
+    }
     settings.setValue("language", m_configlists.languageCodes[m_options->language]);
-    //  settings.setValue("liveEventsActive", showLiveEventsAct->isChecked());
-    settings.setValue("recentFiles", recentFiles);
     settings.setValue("theme", m_options->theme);
     settings.setValue("themeMode", m_options->themeMode);
     settings.setValue("widgetStyle", m_options->widgetStyle);
     settings.setValue("flatScrollBars", m_options->flatScrollBars);
     settings.setValue("tabFontSizeOffset", m_options->tabFontSizeOffset);
     settings.setValue("tooltipWakeUpDelay", m_options->tooltipWakeUpDelay);
-    settings.setValue("windowState", saveState());
-    settings.setValue("windowGeometry", saveGeometry());
-    settings.setValue("editorVisible", showEditorAct->isChecked());
     settings.endGroup();
 
     settings.beginGroup("Options");
@@ -9909,14 +10041,16 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("debugPort", m_options->debugPort);
     settings.setValue("tabShowCloseButton", m_options->tabShowCloseButton);
 
-    settings.setValue("lastfiles", openFiles);
-    settings.setValue("lasttabindex", lastIndex);
-    // if(openFiles.size() > 0 && lastIndex != 0) {
-    if(openFiles.size() > 0) {
-         settings.setValue("lastfiles", openFiles);
-         if(lastIndex > 0) {
-            settings.setValue("lasttabindex", lastIndex);
-         }
+    if (!m_fullKiosk) {
+        settings.setValue("lastfiles", openFiles);
+        settings.setValue("lasttabindex", lastIndex);
+        // if(openFiles.size() > 0 && lastIndex != 0) {
+        if(openFiles.size() > 0) {
+             settings.setValue("lastfiles", openFiles);
+             if(lastIndex > 0) {
+                settings.setValue("lasttabindex", lastIndex);
+             }
+        }
     }
     settings.endGroup(); // Options/Editor
 
@@ -10096,6 +10230,8 @@ int CsoundQt::execute(QString executable, QString options)
 
 int CsoundQt::loadFileFromSystem(QString fileName)
 {
+    if (m_fullKiosk)
+        return -1;
     return loadFile(fileName);
 }
 
@@ -10276,14 +10412,18 @@ void CsoundQt::loadPendingSessionFile()
 }
 
 int CsoundQt::loadFile(QString fileName, bool runNow, bool activate, int insertAt,
-                       bool readOnly, bool noEditor)
+                       bool readOnly, bool widgetOnly)
 {
+    // Full kiosk mode accepts only the file it was started with. Internal
+    // widget-only documents (the audio/MIDI test) are still allowed.
+    if (m_fullKiosk && m_fullKioskReady && !widgetOnly)
+        return -1;
     if (fileName.endsWith(".pdf")) {
         openPdfFile(fileName);
         return 0;
     }
-    if (!noEditor && !fileName.isEmpty()) {
-        // A file open in a NoEditor widget window is deliberately exclusive:
+    if (!widgetOnly && !fileName.isEmpty()) {
+        // A file open in a Widget-Only window is deliberately exclusive:
         // opening the same path in the editor again would create two live
         // copies of the same document.
         const QString key = documentPathKey(fileName);
@@ -10293,13 +10433,13 @@ int CsoundQt::loadFile(QString fileName, bool runNow, bool activate, int insertA
                 window->showWidgets();
                 QMessageBox::information(
                             this, tr("CsoundQt"),
-                            tr("\"%1\" is already open in NoEditor mode.")
+                            tr("\"%1\" is already open in Widget-Only mode.")
                             .arg(QFileInfo(fileName).fileName()));
                 return -1;
             }
         }
     }
-    if (noEditor) {
+    if (widgetOnly) {
         // Widget-only documents are detached from the editor: they are not
         // added to the main window's tabs and do not change its layout.
         return openWidgetWindow(fileName, readOnly) != nullptr ? 0 : -1;
@@ -10646,6 +10786,32 @@ void CsoundQt::updateEvaluateAction()
     evaluateAct->setEnabled(page != nullptr && page->isRunning());
 }
 
+void CsoundQt::applyFullKioskRestrictions()
+{
+    if (!m_fullKiosk)
+        return;
+
+    // Help is not part of a kiosk application, even if a saved dock layout
+    // restored the panel as visible.
+    if (helpPanel != nullptr) {
+        helpPanel->hide();
+        if (showHelpAct != nullptr) {
+            QSignalBlocker blocker(showHelpAct);
+            showHelpAct->setChecked(false);
+        }
+    }
+
+    // Only the widget window and the settings dialog may be used. Disable every
+    // main-window action that could open a file or dialog, activate the hidden
+    // editor, or open the help panel. The widget window owns the performance
+    // shortcuts (Run/Stop/Pause), Configuration and Close; an application
+    // shortcut on a hidden main window is not active anyway.
+    for (QAction *action : std::as_const(m_keyActions)) {
+        if (action != nullptr)
+            action->setEnabled(false);
+    }
+}
+
 void CsoundQt::updateFileTypeActions()
 {
     DocumentPage *page = getCurrentDocumentPage();
@@ -10665,10 +10831,8 @@ void CsoundQt::updateFileTypeActions()
         switchOrcScoAct->setEnabled(orc || sco);
     if (convertToCsdAct != nullptr)
         convertToCsdAct->setEnabled(orc);
-    if (openInNoEditorAct != nullptr)
-        openInNoEditorAct->setEnabled(page != nullptr
-                && (fileName.isEmpty()
-                    || fileName.endsWith(".csd"_L1, Qt::CaseInsensitive)));
+    if (toggleWidgetOnlyAct != nullptr)
+        toggleWidgetOnlyAct->setEnabled(!m_fullKiosk);
     if (embeddedFilesAct != nullptr) {
         // <CsFileB> belongs to the CSD format; an unsaved page is a CSD.
         embeddedFilesAct->setEnabled(fileName.isEmpty()
@@ -10682,8 +10846,11 @@ void CsoundQt::updateFileTypeActions()
     qDeleteAll(m_udoShortcutGuards);
     m_udoShortcutGuards.clear();
     m_udoShortcutSequences.clear();
-    if (!udo)
+    if (!udo) {
+        if (m_fullKiosk)
+            applyFullKioskRestrictions();
         return;
+    }
 
     QSet<QString> seen;
     for (QAction *action : performActions) {
@@ -10704,6 +10871,8 @@ void CsoundQt::updateFileTypeActions()
             m_udoShortcutGuards.append(guard);
         }
     }
+    if (m_fullKiosk)
+        applyFullKioskRestrictions();
 }
 
 void CsoundQt::switchOrcSco()

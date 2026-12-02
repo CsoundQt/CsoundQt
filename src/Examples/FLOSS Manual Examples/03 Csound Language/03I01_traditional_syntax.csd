@@ -9,10 +9,10 @@ ksmps = 32
 0dbfs = 1
 
 instr 1
-kFade    linseg   0, p3/2, 0.2, p3/2, 0
-kSlide   expseg   400, p3/2, 800, p3/2, 600
-aTone    poscil   kFade, kSlide
-         out      aTone
+  kFade  = linseg(0, p3/2, 0.2, p3/2, 0)
+  kSlide = expseg(400, p3/2, 800, p3/2, 600)
+  aTone  = poscil(kFade, kSlide)
+  out(aTone)
 endin
 
 </CsInstruments>

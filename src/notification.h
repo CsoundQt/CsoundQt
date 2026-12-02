@@ -42,7 +42,8 @@ enum class Vertical { Top, Center, Bottom };
 // deferred until some suitable window is available. Does nothing if `context`
 // is null. Set `richText` when `text` is HTML (e.g. to make part of it bold);
 // otherwise `text` is shown literally. The banner fades out on timeout, on a
-// click, or when Escape is pressed. Its position defaults to top-right.
+// click, on its close button, or when Escape is pressed. Its position defaults
+// to top-right.
 void showTransient(QWidget *context, const QString &text, int durationMs = 6000,
 				   bool richText = false,
 				   Horizontal horizontal = Horizontal::Right,

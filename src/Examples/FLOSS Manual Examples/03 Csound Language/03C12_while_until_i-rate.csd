@@ -7,20 +7,20 @@
 ksmps = 32
 
 instr 1
-iCounter = 0
-while iCounter < 5 do
-  print iCounter
-iCounter += 1
-od
-prints "\n"
+  iCounter = 0
+  while iCounter < 5 do
+    print(iCounter)
+    iCounter += 1
+  od
+  prints("\n")
 endin
 
 instr 2
-iCounter = 0
-until iCounter >= 5 do
-  print iCounter
-iCounter += 1
-od
+  iCounter = 0
+  until iCounter >= 5 do
+    print(iCounter)
+    iCounter += 1
+  od
 endin
 
 </CsInstruments>

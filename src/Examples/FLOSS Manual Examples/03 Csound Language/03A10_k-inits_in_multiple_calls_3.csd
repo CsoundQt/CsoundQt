@@ -3,26 +3,24 @@
 -nm0
 </CsOptions>
 <CsInstruments>
-0dbfs = 32768
-ksmps = 32
 
 instr without_init
-prints "instr without_init, call %d:\n", p4
-kVal = 1
-prints "  Value of kVal at initialization = %d\n", i(kVal)
-printks "  Value of kVal at first k-cycle = %d\n", 0, kVal
-kVal = 2
-turnoff
+  prints("instr without_init, call %d:\n", p4)
+  kVal = 1
+  prints(  "  Value of kVal at initialization = %d\n", i(kVal))
+  printks( "  Value of kVal at first k-cycle = %d\n", 0, kVal)
+  kVal = 2
+  turnoff()
 endin
 
 instr with_init
-prints "instr with_init, call %d:\n", p4
-kVal init 1
-kVal = 1
-prints "  Value of kVal at initialization = %d\n", i(kVal)
-printks "  Value of kVal at first k-cycle = %d\n", 0, kVal
-kVal = 2
-turnoff
+  prints("instr with_init, call %d:\n", p4)
+  kVal = init(1)
+  kVal = 1
+  prints(  "  Value of kVal at initialization = %d\n", i(kVal))
+  printks( "  Value of kVal at first k-cycle = %d\n", 0, kVal)
+  kVal = 2
+  turnoff()
 endin
 
 </CsInstruments>

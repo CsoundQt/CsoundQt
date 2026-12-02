@@ -4,37 +4,37 @@
 </CsOptions>
 <CsInstruments>
 sr = 44100
-ksmps = 32
+ksmps = 64
 0dbfs = 1
 nchnls = 2
 
-          seed      0 ;each time different seed
-giSine    ftgen     0, 0, 2^10, 10, 1 ;sine table
+seed(0)                            ; each time different seed
+giSine = ftgen(0, 0, 2^10, 10, 1)  ; sine table
 
-instr 1 ;i-rate random
-iPch      random    300, 600
-aAmp      linseg    .5, p3, 0
-aSine     poscil    aAmp, iPch, giSine
-          outs      aSine, aSine
+instr 1  ; i-rate random
+  iPch  = random(300, 600)
+  aAmp  = linseg(.5, p3, 0)
+  aSine = poscil(aAmp, iPch, giSine)
+  out(aSine, aSine)
 endin
 
-instr 2 ;k-rate random: noisy
-kPch      random    300, 600
-aAmp      linseg    .5, p3, 0
-aSine     poscil    aAmp, kPch, giSine
-          outs      aSine, aSine
+instr 2  ; k-rate random: noisy
+  kPch  = random(300, 600)
+  aAmp  = linseg(.5, p3, 0)
+  aSine = poscil(aAmp, kPch, giSine)
+  out(aSine, aSine)
 endin
 
-instr 3 ;k-rate random with interpolation: sliding pitch
-kPch      randomi   300, 600, 3
-aAmp      linseg    .5, p3, 0
-aSine     poscil    aAmp, kPch, giSine
-          outs      aSine, aSine
+instr 3  ; k-rate random with interpolation: sliding pitch
+  kPch  = randomi(300, 600, 3)
+  aAmp  = linseg(.5, p3, 0)
+  aSine = poscil(aAmp, kPch, giSine)
+  out(aSine, aSine)
 endin
 
-instr 4 ;a-rate random: white noise
-aNoise    random    -.1, .1
-          outs      aNoise, aNoise
+instr 4  ; a-rate random: white noise
+  aNoise = random(-.1, .1)
+  out(aNoise, aNoise)
 endin
 
 </CsInstruments>

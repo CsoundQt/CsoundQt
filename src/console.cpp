@@ -51,7 +51,10 @@ Console::Console(QWidget *parent) : QTextEdit(parent)
 
 Console::~Console()
 {
-	disconnect(this, 0,0,0);
+	// Outgoing messages must stop before the members are torn down, but the
+	// wildcard disconnect can warn (and touch stale connections) during
+	// shutdown. QObject cleans the connections up itself.
+	blockSignals(true);
 }
 
 void Console::appendMessage(QString msg)

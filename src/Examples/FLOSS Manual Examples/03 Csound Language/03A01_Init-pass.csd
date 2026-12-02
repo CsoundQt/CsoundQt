@@ -2,16 +2,16 @@
 <CsInstruments>
 0dbfs = 32768
 
-giGlobal   =          1/2
+giGlobal = 1/2
 
 instr 1
-iLocal     =          1/4
-           print      giGlobal, iLocal
+  iLocal = 1/4
+  print(giGlobal, iLocal)
 endin
 
 instr 2
-iLocal     =          1/5
-           print      giGlobal, iLocal
+  iLocal = 1/5
+  print(giGlobal, iLocal)
 endin
 
 </CsInstruments>

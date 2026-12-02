@@ -54,6 +54,14 @@ schedule(1, 0, -1)
 
 
 
+
+
+
+
+
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -162,6 +170,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>0.50000000</maximum>
   <exponent>2.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.17405000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -199,7 +208,8 @@ schedule(1, 0, -1)
   <minimum>100.00000000</minimum>
   <maximum>1000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>421.00000000</value>
+  <step>0.00000000</step>
+  <value>799.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -290,6 +300,7 @@ schedule(1, 0, -1)
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>2.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -319,6 +330,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.52000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -356,6 +368,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.40666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -417,6 +430,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.44666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -454,6 +468,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.38000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -491,6 +506,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.79333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -528,6 +544,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.38666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -565,7 +582,8 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>0.61333333</value>
+  <step>0.00000000</step>
+  <value>0.96666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -602,6 +620,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.52795031</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -639,6 +658,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.26515152</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -676,6 +696,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>2.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.65708219</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>

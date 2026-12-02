@@ -9,17 +9,17 @@ ksmps = 32
 nchnls = 2
 0dbfs = 1
 
-  instr 1
-Sfile     =          "ClassivalGuitar.wav"
-ifilchnls filenchnls Sfile
- if ifilchnls == 1 then ;mono
-aL        soundin    Sfile
-aR        =          aL
- else   ;stereo
-aL, aR    soundin    Sfile
- endif
-          outs       aL, aR
-  endin
+instr 1
+  Sfile = "ClassivalGuitar.wav"
+  ifilchnls = filenchnls(Sfile)
+  if ifilchnls == 1 then  ; mono
+    aL soundin Sfile
+    aR = aL
+  else  ; stereo
+    aL, aR soundin Sfile
+  endif
+  out(aL, aR)
+endin
 
 </CsInstruments>
 <CsScore>

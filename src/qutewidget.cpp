@@ -1324,8 +1324,13 @@ void QuteWidget::openProperties()
 	if (dialog->result() != QDialog::Accepted) {
 		qDebug() << "QuteWidget::openProperties() dialog not accepted";
 	}
-	//  dialog->deleteLater();
-	parentWidget()->setFocus(Qt::OtherFocusReason); // For some reason focus is grabbed away from the layout, but this doesn't solve the problem...
+	// The dialog was parented to the widget and previously left alive after
+	// closing. Those hidden dialogs accumulated and were destroyed much later
+	// together with the widget, which can disturb Qt's posted-event teardown.
+	delete dialog;
+	dialog = nullptr;
+	if (QWidget *parent = parentWidget())
+		parent->setFocus(Qt::OtherFocusReason); // For some reason focus is grabbed away from the layout, but this doesn't solve the problem...
 }
 
 

@@ -56,7 +56,53 @@
 #include <cstdlib>
 #include <utility>
 
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+#include <csignal>
+#include <execinfo.h>
+#include <unistd.h>
+#endif
+
 using namespace Qt::StringLiterals;
+
+namespace {
+
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+// Print a symbolic backtrace before a fatal signal terminates the process.
+// Addresses can also be resolved with addr2line if the binary is stripped.
+volatile sig_atomic_t g_inCrashBacktrace = 0;
+
+void crashBacktraceHandler(int signalNumber)
+{
+    if (g_inCrashBacktrace != 0) {
+        signal(signalNumber, SIG_DFL);
+        raise(signalNumber);
+        return;
+    }
+    g_inCrashBacktrace = 1;
+
+    char header[96];
+    const int length = std::snprintf(header, sizeof(header),
+                                     "\nCsoundQt crash: signal %d\nBacktrace:\n",
+                                     signalNumber);
+    if (length > 0)
+        write(STDERR_FILENO, header, size_t(length));
+
+    void *frames[96];
+    const int frameCount = backtrace(frames, 96);
+    backtrace_symbols_fd(frames, frameCount, STDERR_FILENO);
+
+    signal(signalNumber, SIG_DFL);
+    raise(signalNumber);
+}
+
+void installCrashBacktraceHandler()
+{
+    for (int signalNumber : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE})
+        signal(signalNumber, crashBacktraceHandler);
+}
+#endif
+
+} // namespace
 
 
 #ifdef Q_OS_WIN
@@ -138,7 +184,7 @@ static void addSystemStylePluginPaths()
 // instance is started even when one is already running; the files then belong
 // to the new instance.
 static bool handOverToRunningInstance(const QStringList &fileNames,
-                                      bool readOnly, bool noEditor)
+                                      bool readOnly, bool widgetOnly)
 {
     QLocalSocket socket;
     socket.connectToServer("csoundqt");
@@ -151,8 +197,8 @@ static bool handOverToRunningInstance(const QStringList &fileNames,
         QString header = "open";
         if (readOnly)
             header += " --readonly";
-        if (noEditor)
-            header += " --noeditor";
+        if (widgetOnly)
+            header += " --widgetonly";
         QString message = header + " ***" + fileNames.join("***"); // use a separator that is probably not in the file name
         socket.write(message.toLocal8Bit());
         socket.waitForBytesWritten(1000);
@@ -965,6 +1011,10 @@ int main(int argc, char *argv[])
 {
     int result = 0;
 
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+    installCrashBacktraceHandler();
+#endif
+
     // Set a global template for ALL qDebug messages. qcs.pro defines
     // QT_MESSAGELOGCONTEXT, so file/line/function are present in release
     // builds too; otherwise Qt compiles the context out and the prefix shows
@@ -1055,7 +1105,8 @@ int main(int argc, char *argv[])
     bool noRecentFiles = false;
     bool forceNew = false;
     bool readOnly = false;
-    bool noEditor = false;
+    bool widgetOnly = false;
+    bool kiosk = false;
     bool rissetSelfTest = false;
     bool rissetDependencySelfTest = false;
     QString rissetDependencyCsd;
@@ -1072,7 +1123,9 @@ int main(int argc, char *argv[])
             out << "   --render      Render the last file passed via command line" << Qt::endl;
             out << "   --no-recent-files  Do not reopen files from the last session" << Qt::endl;
             out << "   --readonly    Open command-line files in read-only mode" << Qt::endl;
-            out << "   --noeditor    Open command-line files without an editor, in a widget window" << Qt::endl;
+            out << "   --widgetonly  Open command-line files in Widget-Only mode (no editor)" << Qt::endl;
+            out << "   --kiosk       Run one .csd as a widget-only application window (implies\n"
+                   "                 --widgetonly and --no-recent-files; cannot open other files)" << Qt::endl;
             out << "   --force-new   Start a new instance even if one is already running" << Qt::endl;
             out << "   --self-test-risset-install  Install risset through the Plugins window and verify detection (network test)" << Qt::endl;
             out << "   --self-test-risset-dependencies FILE  Install risset and detected plugins through CsoundQt, then run FILE (network test)" << Qt::endl;
@@ -1096,8 +1149,13 @@ int main(int argc, char *argv[])
         if(arg == "--readonly") {
             readOnly = true;
         }
-        if(arg == "--noeditor") {
-            noEditor = true;
+        if(arg == "--widgetonly" || arg == "--noeditor" || arg == "--no-editor") {
+            // --widgetonly is the documented flag; the others are hidden
+            // compatibility aliases for older scripts.
+            widgetOnly = true;
+        }
+        if(arg == "--kiosk") {
+            kiosk = true;
         }
         if(arg == "--self-test-risset-install") {
             rissetSelfTest = true;
@@ -1134,10 +1192,33 @@ int main(int argc, char *argv[])
             }
         }
     }
+
+    if (kiosk) {
+        // Full kiosk mode is a widget-only application for exactly one CSD. It
+        // must not depend on - or interfere with - a normal running instance.
+        widgetOnly = true;
+        noRecentFiles = true;
+        if (fileNames.size() != 1) {
+            qWarning() << "--kiosk requires exactly one .csd file";
+            return 1;
+        }
+        if (!fileNames.first().endsWith(".csd", Qt::CaseInsensitive)) {
+            qWarning() << "--kiosk requires a .csd file:"
+                       << fileNames.first();
+            return 1;
+        }
+        if (!QFile::exists(fileNames.first())) {
+            qWarning() << "--kiosk: file not found:" << fileNames.first();
+            return 1;
+        }
+    }
+
     // If another instance is already running, hand it the files (or ask before
     // opening a second window) and quit. --force-new skips all that and always
-    // starts a new instance.
-    if (!forceNew && handOverToRunningInstance(fileNames, readOnly, noEditor)) {
+    // starts a new instance. A full-kiosk instance is self-contained: it never
+    // hands its file over and never takes over the running instance's socket.
+    if (!kiosk && !forceNew
+            && handOverToRunningInstance(fileNames, readOnly, widgetOnly)) {
         return 0;
     }
     // forming filenames was here before. now before localSocket
@@ -1146,7 +1227,7 @@ int main(int argc, char *argv[])
 
 #ifndef CSQT_NO_SPLASH
     QSplashScreen *splash = nullptr;
-    if (!anyRissetSelfTest) {
+    if (!anyRissetSelfTest && !kiosk) {
         QPixmap pixmap(":/images/splashscreen.png");
 
         splash = new QSplashScreen(pixmap);
@@ -1169,8 +1250,17 @@ int main(int argc, char *argv[])
         QDEBUG << "Could load translator";
     }
 
-    CsoundQt *csoundQt = new CsoundQt(fileNames, noRecentFiles, readOnly, noEditor);
-    if (!csoundQt->startServer())
+    CsoundQt *csoundQt = new CsoundQt(fileNames, noRecentFiles, readOnly,
+                                      widgetOnly, kiosk);
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
+    // Csound installs its own fatal-signal handler while its engines are
+    // created, replacing the one from the start of main(). Put ours back so a
+    // crash report contains symbols for CsoundQt frames too.
+    installCrashBacktraceHandler();
+#endif
+    // A full-kiosk instance accepts no other files, so it neither needs nor
+    // should steal the local server socket from a normal instance.
+    if (!kiosk && !csoundQt->startServer())
         qDebug()<<"Could not start local server.";
 #ifndef CSQT_NO_SPLASH
     // splash->finish(csoundQt);
@@ -1181,8 +1271,10 @@ int main(int argc, char *argv[])
     }
 #endif
 
-    // enable widget updates after show
-    csoundQt->show();
+    // In full kiosk mode only the widget window may be visible. The hidden main
+    // window still owns the settings, actions and application shutdown.
+    if (!kiosk)
+        csoundQt->show();
 
     if (rissetSelfTest) {
         auto *selfTest = new RissetSelfTest(csoundQt, rissetSelfTestReport);
@@ -1206,7 +1298,7 @@ int main(int argc, char *argv[])
     }
 
     if(autoplay && !fileNames.isEmpty()) {
-        if (noEditor)
+        if (widgetOnly)
             csoundQt->playWidgetWindows();
         else
             csoundQt->play();

@@ -8,24 +8,25 @@ ksmps = 32
 nchnls = 2
 0dbfs = 1
 
-seed 0
+seed(0)
 
 instr 1  ; time loop with timout. events are triggered by event_i (i-rate)
 loop:
   idurloop = random(1, 4)  ; duration of each loop
-  timout 0, idurloop, play
-  reinit loop
+  timout(0, idurloop, play)
+  reinit(loop)
 play:
   idurins = random(1, 5)       ; duration of the triggered instrument
   event_i "i", 10, 0, idurins  ; triggers instrument 10
 endin
 
-instr 2            ; time loop with metro. events are triggered by event (k-rate)
-  kfreq = init(1)  ; give a start value for the trigger frequency
-  if metro(kfreq) == 1 then    ; if trigger impulse:
-    kdur = random(1, 5)        ; random duration for instr 10
-    event "i", 10, 0, kdur     ; call instr 10
-    kfreq = random(.25, 1)     ; set new value for trigger frequency
+; time loop with metro. events are triggered by event (k-rate)
+instr 2
+  kfreq = init(1)            ; give a start value for the trigger frequency
+  if metro(kfreq) == 1 then  ; if trigger impulse:
+    kdur = random(1, 5)      ; random duration for instr 10
+    event("i", 10, 0, kdur)  ; call instr 10
+    kfreq = random(.25, 1)   ; set new value for trigger frequency
   endif
 endin
 
@@ -38,7 +39,7 @@ instr 10  ; triggers 8-13 partials
   for icnt in [0 ... (inumparts)-1] do
     event_i "i", 100, 0, p3, ibasfreq, icnt+1, inumparts, ipan
   od
-  
+
 endin
 
 instr 100                         ; plays one partial
@@ -61,7 +62,7 @@ instr 100                         ; plays one partial
   aSine = poscil(aEnv, ifreq)
   aL, aR pan2 aSine, ipan
   out(aL, aR)
-  prints "ibasfreq = %d, ipartial = %d, ifreq = %d\n", ibasfreq, ipartnum, ifreq
+  prints("ibasfreq = %d, ipartial = %d, ifreq = %d\n", ibasfreq, ipartnum, ifreq)
 endin
 
 </CsInstruments>

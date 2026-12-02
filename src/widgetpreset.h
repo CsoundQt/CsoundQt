@@ -47,6 +47,7 @@ public:
 	QDateTime getCreated() const;
 	QDateTime getLastRecalled() const;
 	QStringList getWidgetIds() const;
+	bool isReadonly() const;
 	//    int getMode(QString id);
 	//    double getValue(QString id);
 	//    double getValue2(QString id);
@@ -61,6 +62,7 @@ public:
 	void setDescription(QString description);
 	void setCreated(const QDateTime &created);
 	void setLastRecalled(const QDateTime &lastRecalled);
+	void setReadonly(bool readonly);
 	void addValue(QString id, double value);
 	void addValue2(QString id, double value);
 	void addStringValue(QString id, QString value);
@@ -77,6 +79,7 @@ private:
 	QDateTime m_created;
 	QDateTime m_lastRecalled;
 	QVector<PresetData> m_data;
+	bool m_readonly = false;
 };
 
 #endif // WIDGETPRESET_H

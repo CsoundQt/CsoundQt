@@ -10,11 +10,11 @@ nchnls = 2
 0dbfs = 1
 
 instr AudioArray
- aArr[]  init    2
- aArr[0] poscil  .2, 400
- aArr[1] poscil  .2, 500
- aEnv    transeg 1, p3, -3, 0
-         out     aArr*aEnv
+  aArr[] = init(2)
+  aArr[0] poscil .2, 400
+  aArr[1] poscil .2, 500
+  aEnv = transeg(1, p3, -3, 0)
+  out(aArr*aEnv)
 endin
 
 </CsInstruments>

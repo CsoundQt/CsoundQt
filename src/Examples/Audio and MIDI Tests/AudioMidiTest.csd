@@ -350,6 +350,9 @@ e
 
 
 
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -527,6 +530,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>signaltype</objectName>
@@ -563,7 +569,7 @@ e
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>3</selectedIndex>
+  <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -794,6 +800,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -883,6 +892,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -945,6 +957,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1007,6 +1022,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1069,6 +1087,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1131,6 +1152,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1193,6 +1217,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1255,6 +1282,9 @@ e
   <pressedTextColor>#ffffff</pressedTextColor>
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName/>
@@ -1397,6 +1427,7 @@ e
   <borderColor>#9c4e00</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>int</format>
   <integerMode>true</integerMode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
@@ -2255,6 +2286,7 @@ e
   <objectName2>scope</objectName2>
   <value>0.00000000</value>
   <type>scope</type>
+  <source>named</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>4.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -2294,6 +2326,7 @@ e
   <padding>0</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>notein</objectName>
@@ -2321,5 +2354,6 @@ e
   <padding>0</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
 </bsbPanel>

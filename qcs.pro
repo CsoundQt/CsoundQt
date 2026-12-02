@@ -177,6 +177,10 @@ CONFIG(debug, debug|release):TARGET = $${TARGET}-debug
 # install commands for linux (for make install)
 # use 'sudo make install' for system wide installation
 unix:!macx {
+	# Export the executable's symbols so the crash backtrace in main.cpp can
+	# show function names instead of only raw offsets.
+	QMAKE_LFLAGS += -rdynamic
+
     isEmpty(INSTALL_DIR) {
 		INSTALL_DIR=/usr/local  # ~  #for HOME
     }

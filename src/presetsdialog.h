@@ -24,6 +24,7 @@
 
 #include "widgetpreset.h"
 
+class QCheckBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -44,12 +45,14 @@ public:
     void setExistingNames(const QStringList &names);
     QString presetName() const;
     QString description() const;
+    bool startup() const;
 
 private:
     void validate();
 
     QLineEdit *m_nameEdit = nullptr;
     QLineEdit *m_descriptionEdit = nullptr;
+    QCheckBox *m_startupCheckBox = nullptr;
     QLabel *m_errorLabel = nullptr;
     QPushButton *m_okButton = nullptr;
     QSet<QString> m_existingNames;
@@ -66,6 +69,7 @@ private:
     struct DeletedPreset {
         WidgetPreset preset;
         int position = -1;
+        bool wasStartup = false;
     };
 
     void rebuildTable();
@@ -80,6 +84,7 @@ private:
     void recallPreset(int number);
     void deleteSelectedPreset();
     void undoDelete();
+    void revertPresets();
     void itemEdited(QTableWidgetItem *item);
 
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -92,15 +97,22 @@ private:
     QWidget *m_helpKeyWidget = nullptr;
     QWidget *m_helpUndoWidget = nullptr;
     QPushButton *m_updateButton = nullptr;
+    QPushButton *m_revertButton = nullptr;
     QPushButton *m_addButton = nullptr;
     QPushButton *m_cancelButton = nullptr;
     QTimer *m_editTimer = nullptr;
     QVector<DeletedPreset> m_deleted;
+    QVector<WidgetPreset> m_snapshot;
+    int m_snapshotStartupPreset = -1;
     bool m_rebuilding = false;
     bool m_ignorePresetsChanged = false;
     bool m_showUndoHint = false;
     bool m_pressOnSelectedRow = false;
     bool m_suppressNextClick = false;
+    bool m_dirty = false;
+    bool m_restoringSnapshot = false;
+    int m_sortColumn = 1; // 0 = name, 1 = index (default)
+    Qt::SortOrder m_sortOrder = Qt::AscendingOrder;
     int m_pressRow = -1;
     int m_pendingEditRow = -1;
     int m_pendingEditColumn = -1;

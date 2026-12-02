@@ -193,6 +193,9 @@ public:
 	void setWidgetNameOverlayVisible(bool show);
 	void setWidgetToolTip(QuteWidget *widget, bool show);
 	void setContained(bool contained);
+	// Whether an editor exists for this layout. Without one (a Widget-Only
+	// window) editor-specific context actions are hidden.
+	void setEditorAvailable(bool available);
 	void setCurrentPosition(QPoint pos); // To set the mouse position for new widgets
 	void setWidgetsLocked(bool lock);
 	// The action is owned by the application (so it can be configured in the
@@ -251,6 +254,42 @@ public:
 	// Preset methods
 	bool setPresetName(int num, QString name);
 	bool setPresetDescription(int num, const QString &description);
+	// Change the index of an existing preset. The index must be free and
+	// non-negative. In restricted mode "Original" cannot be renumbered.
+	bool setPresetNumber(int num, int newNumber);
+	bool isOriginalPreset(int num) const;
+	bool hasOriginalPreset() const;
+	bool isPresetReadonly(int num) const;
+	// When enforced (Kiosk/widget-only windows), readonly presets cannot be
+	// updated, renamed, renumbered or removed.
+	void setPresetReadonlyEnforced(bool enforced);
+	bool presetReadonlyEnforced() const { return m_enforceReadonlyPresets; }
+	// Changing the readonly flag is a normal-mode-only operation.
+	bool setPresetReadonly(int num, bool readonly);
+	bool togglePresetReadonly(int num);
+	// Presets shown to the user. In restricted (Kiosk/widget-only) mode the
+	// internal "Original" preset is omitted; in normal editor mode it is shown
+	// and can be edited like any other preset.
+	QVector<WidgetPreset> explicitPresets() const;
+	// Replace the shown presets with a snapshot, keeping "Original" when it is
+	// protected in restricted mode.
+	// Used by the preset manager's Revert button.
+	void restorePresetsSnapshot(const QVector<WidgetPreset> &snapshot,
+	                            int startupNumber);
+	// The preset number marked as startup, or -1.
+	int startupPresetNumber() const;
+	// Mark one explicit preset as the startup preset. At most one can be set.
+	bool setStartupPreset(int num);
+	void clearStartupPreset();
+	// Apply the startup preset, if one is defined. Called while opening a file.
+	void applyStartupPreset();
+	// Create the "Original" preset from the current widget state.
+	// It is saved in the .csd like every other preset. In restricted mode it
+	// is hidden and protected; in normal mode it is editable. Does nothing if
+	// it already exists.
+	void createOriginalPreset();
+	// Restore the widget values of the saved "Original" preset.
+	void resetToOriginalState();
 	QList<int> getPresetNums() const;
 	QString getPresetName(int num) const;
 	QString getPresetDescription(int num) const;
@@ -449,8 +488,14 @@ public slots:
 	// Preset slots
 	void loadPreset(int num);
 	void loadPresetFromIndex(int index);
-	void newPreset();      // Ask for a name/description and store the current state
+	void clearCurrentPreset();
+	// Ask for a name/description and store the current state. Returns the new
+	// preset number, or -1 when the dialog was cancelled or the name was taken.
+	int newPreset();
 	void managePresets();  // Open the presets dialog
+	// Close and delete the dialog immediately. Used when the owning window is
+	// going away, so no top-level preset window outlives its layout.
+	void closePresetsDialog();
 
 	// Editing
 	void copy();
@@ -626,9 +671,13 @@ private:
 	//    QString m_clipboard;
     // Whether contained in another widget (scrollbar in widget panel or widget panel)
     bool m_contained;
+    // Whether the document has an editor. False in Widget-Only windows.
+    bool m_editorAvailable = true;
 
 	QVector<WidgetPreset> presets;
 	int m_currentPreset; // If -1 no current preset
+	int m_startupPreset = -1; // Preset number loaded at startup, or -1
+	bool m_enforceReadonlyPresets = false;
 	int m_nextPresetIndex = 0; // Session counter; new presets get increasing indexes
 
 	QList<RegisteredController> registeredControllers;
@@ -748,6 +797,8 @@ private:
 	// Preset Methods
 	int getPresetIndex(int number) const;
 	int nextPresetIndex() const;
+	static bool isOriginalPresetName(const QString &name);
+	bool isInternalPreset(const WidgetPreset &preset) const;
 	void fillPresetFromWidgets(WidgetPreset &preset);
 
 	//XML helper functions
@@ -782,6 +833,7 @@ signals:
 	void widgetChannelsHighlightRequested(const QStringList &channels);
 	void editingEscapePressed();
 	void presetsChanged();
+	void currentPresetChanged(int number);
 	void editModeChanged(bool active);
 	//    void setWidgetClipboardSignal(QString text);  // To propagate clipboard for sharing between pages
 };

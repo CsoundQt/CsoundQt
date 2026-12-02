@@ -280,8 +280,10 @@ DocumentPage::~DocumentPage()
 	// page that is going away.
 	if (m_scanService != nullptr)
 		m_scanService->forget(this);
-	disconnect(m_console, 0,0,0);
-	disconnect(m_view, 0,0,0);
+	// Do not wildcard-disconnect m_console here: the console is reparented to
+	// the console dock and may already have been destroyed by the time the page
+	// is torn down. Both the console and the view are separate QObjects; Qt
+	// removes their connections when this page is destroyed.
 	//  deleteAllLiveEvents(); // FIXME This is also crashing...
 }
 

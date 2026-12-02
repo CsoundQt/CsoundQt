@@ -27,7 +27,9 @@
 class CsoundQt;
 class DocumentPage;
 class QAction;
+class QComboBox;
 class QDockWidget;
+class QLabel;
 class QScrollArea;
 class QToolBar;
 class WidgetLayout;
@@ -49,6 +51,10 @@ public:
     QString fileName() const { return m_fileName; }
     bool canReturnToNormalMode() const { return m_canReturnToNormalMode; }
     void showWidgets();
+    // Store the current widget values as a preset and write the complete
+    // document back to its file, so the state survives the session. Without
+    // `asNew`, the currently recalled preset is updated when there is one.
+    void saveStateAsPreset(bool asNew = false);
     void setPlaying(bool playing);
     // Keep the detached window's toolbar in sync with the application settings.
     void setToolbarIconSize(int size);
@@ -69,15 +75,28 @@ private slots:
     void widgetWindowStatus(bool visible);
 
 private:
+    // Write the complete document (widgets and presets) back to its file.
+    // Used by File/Save: this changes the state the file opens with.
+    bool writeDocumentToFile(QString *errorString = nullptr);
+    // Update only the <bsbPresets> block in the file. Preset edits must not
+    // touch the widget XML that defines the opening state.
+    bool writePresetsToFile(QString *errorString = nullptr);
+    void updatePresetsCombo();
     CsoundQt *m_mainWindow;
     DocumentPage *m_page = nullptr;
     QString m_fileName;
     bool m_canReturnToNormalMode = false;
+    bool m_closing = false;
+    bool m_suppressPresetAutosave = false;
     QScrollArea *m_scrollArea = nullptr;
     QDockWidget *m_consoleDock = nullptr;
     int m_consoleExtraHeight = 0; // window height added while the console is docked
     QToolBar *m_toolBar = nullptr;
     QAction *m_consoleAction = nullptr;
+    QAction *m_presetsAction = nullptr;
+    QLabel *m_presetsLabel = nullptr;
+    QComboBox *m_presetsCombo = nullptr;
+    QAction *m_presetsSelectorAction = nullptr;
     QAction *m_toggleToolbarAction = nullptr;
     QAction *m_runAction = nullptr;
     QAction *m_pauseAction = nullptr;

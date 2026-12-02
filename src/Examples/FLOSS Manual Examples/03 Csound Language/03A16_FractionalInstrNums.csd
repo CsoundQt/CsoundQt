@@ -1,39 +1,34 @@
 <CsoundSynthesizer>
 <CsOptions>
--odac -m128
+-m128
 </CsOptions>
 <CsInstruments>
-sr = 44100
 nchnls = 2
-0dbfs = 1
-ksmps = 32
-seed 0
+0dbfs  = 1
+seed(0)
 
-giArr[] fillarray 60, 68, 67, 66, 65, 64, 63
+giArr[] = [60, 68, 67, 66, 65, 64, 63]
 
 instr 1
- iMidiNote = p4
- iFreq mtof iMidiNote
- aPluck pluck .1, iFreq, iFreq, 0, 1
- aOut linenr aPluck, 0, 1, .01
- out aOut, aOut
+  iMidiNote = p4
+  iFreq = mtof(iMidiNote)
+  aPluck = pluck(.1, iFreq, iFreq, 0, 1)
+  aOut = linenr(aPluck, 0, 1, .01)
+  out(aOut, aOut)
 endin
 
 instr Trigger
- index = 0
- while index < lenarray(giArr) do
-  iInstrNum = nstrnum("Play")+index/10
-  schedule(iInstrNum,index+random:i(0,.5),5)
-  index += 1
- od
+  for index in [0 ... lenarray(giArr) - 1] do
+    schedule(nstrnum("Play")+index/10, index+random:i(0, .5), 5)
+  od
 endin
 
 instr Play
- iIndx = frac(p1)*10 //index is fractional part of instr number
- iFreq = mtof:i(giArr[round(iIndx)])
- aPluck pluck .1, iFreq, iFreq, 0, 1
- aOut linenr aPluck, 0, 1, .01
- out aOut, aOut
+  iIndx  = frac(p1)*10  // index is fractional part of instr number
+  iFreq  = mtof:i(giArr[round(iIndx)])
+  aPluck = pluck(.1, iFreq, iFreq, 0, 1)
+  aOut   = linenr(aPluck, 0, 1, .01)
+  out(aOut, aOut)
 endin
 
 </CsInstruments>
@@ -59,3 +54,15 @@ i "Trigger" 15 10
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
+<bsbPanel>
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#353535</bgcolor>
+ <foreground>#f0f0f0</foreground>
+</bsbPanel>

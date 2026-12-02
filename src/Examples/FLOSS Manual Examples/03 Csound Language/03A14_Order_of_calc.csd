@@ -1,21 +1,20 @@
 <CsoundSynthesizer>
 <CsInstruments>
-0dbfs = 32768
-sr = 44100
+sr    = 44100
 ksmps = 4410
 
 instr 1
-gkcount   init      0 ;set gkcount to 0 first
-gkcount   =         gkcount + 1 ;increase
+  gkcount = init(0)      ; set gkcount to 0 first
+  gkcount = gkcount + 1  ; increase
 endin
 
 instr 10
-          printk    0, gkcount ;print the value
+  printk(0, gkcount)  ; print the value
 endin
 
 instr 100
-gkcount   init      0 ;set gkcount to 0 first
-gkcount   =         gkcount + 1 ;increase
+  gkcount = init(0)      ; set gkcount to 0 first
+  gkcount = gkcount + 1  ; increase
 endin
 
 

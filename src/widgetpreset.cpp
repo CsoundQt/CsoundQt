@@ -38,6 +38,8 @@ QString WidgetPreset::getXmlText() const
 		out += " created=\"" + m_created.toString(Qt::ISODate) + "\"";
 	if (m_lastRecalled.isValid())
 		out += " recalled=\"" + m_lastRecalled.toString(Qt::ISODate) + "\"";
+	if (m_readonly)
+		out += " readonly=\"true\"";
 	out += " >\n";
 	for (int i = 0; i < m_data.size(); i++) {
 
@@ -94,6 +96,16 @@ QStringList WidgetPreset::getWidgetIds() const
 		list << m_data[i].id;
 	}
 	return list;
+}
+
+bool WidgetPreset::isReadonly() const
+{
+	return m_readonly;
+}
+
+void WidgetPreset::setReadonly(bool readonly)
+{
+	m_readonly = readonly;
 }
 
 //int WidgetPreset::getMode(QString id)

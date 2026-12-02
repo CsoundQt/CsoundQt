@@ -9,8 +9,8 @@ ksmps = 32
 0dbfs = 1
 
 instr 1
- aTone poscil linseg(0,p3/2,.2,p3/2,0), expseg(400,p3/2,800,p3/2,600)
- out aTone
+  aTone = poscil(linseg(0, p3/2, .2, p3/2, 0), expseg(400, p3/2, 800, p3/2, 600))
+  out(aTone)
 endin
 
 </CsInstruments>

@@ -8,13 +8,13 @@ ksmps = 32
 nchnls = 2
 0dbfs = 1
 
-  instr 1; produces a 400 Hz sine
-gaSig     oscils    .1, 400, 0
-  endin
+instr 1  ; produces a 400 Hz sine
+  gaSig = oscils(.1, 400, 0)
+endin
 
-  instr 2; outputs gaSig
-          outs      gaSig, gaSig
-  endin
+instr 2  ; outputs gaSig
+  out(gaSig, gaSig)
+endin
 
 </CsInstruments>
 <CsScore>

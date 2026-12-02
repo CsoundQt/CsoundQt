@@ -3,22 +3,21 @@
 -nd
 </CsOptions>
 <CsInstruments>
-0dbfs = 32768
 
 instr Grain_machine
-prints " Grain_machine\n"
+  prints(" Grain_machine\n")
 endin
 
 instr Fantastic_FM
-prints "  Fantastic_FM\n"
+  prints("  Fantastic_FM\n")
 endin
 
 instr Random_Filter
-prints "   Random_Filter\n"
+  prints("   Random_Filter\n")
 endin
 
 instr Final_Reverb
-prints "    Final_Reverb\n"
+  prints("    Final_Reverb\n")
 endin
 
 </CsInstruments>

@@ -1,13 +1,13 @@
 <CsoundSynthesizer>
 <CsInstruments>
 0dbfs = 32768
-sr = 44100
+sr    = 44100
 ksmps = 4410
 
 instr 1
-kCount    init      0; set kcount to 0 first
-kCount    =         kCount + 1; increase at each k-pass
-          printk    0, kCount; print the value
+  kCount = init(0)     ; set kcount to 0 first
+  kCount = kCount + 1  ; increase at each k-pass
+  printk(0, kCount)    ; print the value
 endin
 
 </CsInstruments>

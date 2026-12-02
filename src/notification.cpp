@@ -37,6 +37,7 @@
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QTimer>
+#include <QToolButton>
 #include <QWidget>
 using namespace Qt::StringLiterals;
 
@@ -135,14 +136,17 @@ protected:
 			dismiss();
 			return true;
 		}
-		if (event->type() == QEvent::KeyPress) {
+		if (event->type() == QEvent::KeyPress
+				|| event->type() == QEvent::ShortcutOverride) {
 			auto *keyEvent = static_cast<QKeyEvent *>(event);
 			if (keyEvent->key() == Qt::Key_Escape
 					&& !m_banner.isNull() && m_banner->isVisible()) {
 				// Close the banner, but let Escape continue to the focused
 				// widget. The banner is a passive overlay: consuming the key
 				// here would make Escape fail to close dialogs and the find
-				// bar whenever a banner happens to be visible.
+				// bar whenever a banner happens to be visible. ShortcutOverride
+				// is included so a shortcut that grabs Escape cannot keep the
+				// banner open.
 				dismiss();
 				return false;
 			}
@@ -239,12 +243,35 @@ private:
 		banner->setCursor(Qt::PointingHandCursor);
 		banner->setAttribute(Qt::WA_DeleteOnClose);
 		banner->installEventFilter(this);
+		// Extra right padding keeps the text clear of the close button.
 		banner->setStyleSheet(QStringLiteral(
 			"QLabel {"
 			" color: #f2f2f2;"
-			" padding: 14px 18px;"
+			" padding: 14px 38px 14px 18px;"
 			" font-size: 13px;"
 			"}"));
+		auto *close = new QToolButton(banner);
+		close->setText(u"\u00d7"_s);
+		close->setToolTip(tr("Close"));
+		close->setCursor(Qt::PointingHandCursor);
+		close->setFocusPolicy(Qt::NoFocus);
+		close->setAutoRaise(true);
+		close->setFixedSize(18, 18);
+		close->setStyleSheet(u"QToolButton {"
+							 " color: rgba(255,255,255,190);"
+							 " background: transparent;"
+							 " border: none;"
+							 " padding: 0px;"
+							 " font-size: 15px;"
+							 " }"
+							 "QToolButton:hover {"
+							 " color: white;"
+							 " background: rgba(255,255,255,45);"
+							 " border-radius: 4px;"
+							 " }"_s);
+		QObject::connect(close, &QToolButton::clicked, this, [this]() {
+			dismiss();
+		});
 		const int margin = 12;
 		const int MINWIDTH = 160;
 		const int MAXWIDTH = 480;
@@ -279,6 +306,8 @@ private:
 			banner->setMaximumWidth(cap);
 			banner->adjustSize();
 		}
+		close->move(banner->width() - close->width() - 6, 6);
+		close->raise();
 		int x;
 		switch (m_horizontal) {
 		case Notification::Horizontal::Left:

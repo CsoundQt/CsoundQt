@@ -10,28 +10,28 @@ nchnls = 2
 
 instr 1
 
- ;a string to be copied at init- and performance-time
- String strcpyk "yes!\n"
+  ; a string to be copied at init- and performance-time
+  String = strcpyk("yes!\n")
 
- ;print it at init-time
- printf_i "INIT 1: %s", 1, String
+  ; print it at init-time
+  printf_i "INIT 1: %s", 1, String
 
- ;a copy assignment that will never become true during performance
- kBla = 0
- if kBla == 1 then
-  String strcpyk "no!\n"
- endif
+  ; a copy assignment that will never become true during performance
+  kBla = 0
+  if kBla == 1 then
+    String = strcpyk("no!\n")
+  endif
 
- ;nevertheless the string variable is initialized by it
- printf_i "INIT 2: %s", 1, String
+  ; nevertheless the string variable is initialized by it
+  prints("INIT 2: %s\n", String)
 
- ;during performance only "yes!" remains
- printf "PERF %d: %s", timeinstk(), timeinstk(), String
+  ; during performance only "yes!" remains
+  printks("PERF %d: %s", timeinstk(), String)
 
- ;turn off after three k-cycles
- if timeinstk() == 3 then
-  turnoff
- endif
+  ; turn off after three k-cycles
+  if timeinstk() == 3 then
+    turnoff()
+  endif
 
 endin
 

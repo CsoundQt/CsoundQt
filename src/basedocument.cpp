@@ -65,8 +65,14 @@ BaseDocument::~BaseDocument()
 	while (!m_widgetLayouts.isEmpty()) {
 		WidgetLayout *wl = m_widgetLayouts.takeLast();
 		wl->hide();
-		wl->deleteLater();
-        // delete wl;
+		wl->blockSignals(true);
+		// A layout that is still parented to a container (a QScrollArea in a
+		// widget-only window, for example) is deleted by that container when
+		// the window goes away. For detached layouts, delete synchronously:
+		// leaving a DeferredDelete event behind can crash later while the
+		// application is already tearing down its posted events.
+		if (wl->parentWidget() == nullptr)
+			delete wl;
     }
 }
 
@@ -236,6 +242,9 @@ int BaseDocument::parseAndRemoveWidgetText(QString &text)
         }
     }
 
+    // A startup preset replaces the widget values stored in the panel.
+    layout->applyStartupPreset();
+
     return panelCount;
 }
 
@@ -347,6 +356,13 @@ WidgetLayout *BaseDocument::getWidgetLayout()
 {
 	//FIXME allow multiple layouts
 	return m_widgetLayouts[0];
+}
+
+QList<WidgetLayout *> BaseDocument::takeWidgetLayouts()
+{
+	const QList<WidgetLayout *> layouts = m_widgetLayouts;
+	m_widgetLayouts.clear();
+	return layouts;
 }
 
 ConsoleWidget *BaseDocument::getConsole()

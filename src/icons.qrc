@@ -31,6 +31,7 @@
         <file>themes/breeze-dark/midi-keyboard.svg</file>
         <file>themes/breeze-dark/object-order-back.svg</file>
         <file>themes/breeze-dark/object-order-front.svg</file>
+        <file>themes/breeze-dark/presets.svg</file>
         <file>themes/breeze-dark/reload.svg</file>
         <file>themes/breeze-dark/render.svg</file>
         <file>themes/breeze-dark/scratchpad.svg</file>
@@ -89,6 +90,7 @@
         <file>themes/breeze/midi-keyboard.svg</file>
         <file>themes/breeze/object-order-back.svg</file>
         <file>themes/breeze/object-order-front.svg</file>
+        <file>themes/breeze/presets.svg</file>
         <file>themes/breeze/reload.svg</file>
         <file>themes/breeze/render.svg</file>
         <file>themes/breeze/scratchpad.svg</file>

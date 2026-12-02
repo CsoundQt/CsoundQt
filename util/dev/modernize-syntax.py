@@ -45,13 +45,18 @@
 #      comment is moved above instead (the ~90 limit wins over alignment).
 #   6. Opt-in (--new-syntax): old-style single-output opcode calls
 #      `kval opcode p1, p2` become `kval = opcode(p1, p2)` (array outputs
-#      like `karr[] init 30` convert as well). Multi-output calls
+#      like `karr[] init 30` convert as well), and statement calls of
+#      opcodes without a return value become `opcode(args)`
+#      (`prints "x", kval` -> `prints("x", kval)`). Multi-output calls
 #      (`a1, a2 opcode ...`, recognizable by the comma) and unknown
 #      opcodes are left alone. Output arity comes from file-local
-#      `opcode Name, outtypes, ...` definitions first, then src/opcodes.xml.
-#      A call whose statement continues on the next line with a trailing
-#      `\\` is left alone as a whole, together with its arguments: moving
-#      the `\\` into the new parentheses would break the statement.
+#      `opcode Name, outtypes, ...` definitions first, then src/opcodes.xml;
+#      `csound --list-opcodes1` marks the opcodes that have no output.
+#      A call whose arguments continue on the next lines (with a trailing
+#      `\\` or, as Csound 7 allows, after a comma/operator) is converted in
+#      place: the first line becomes
+#      `var = op(args... \\` and the closing `)` is appended to the last
+#      line. The continuation lines and their markers are left untouched.
 #   7. Opt-in (--chnget): replace `var invalue "channel"` with
 #      `var chnget "channel"` and `outvalue "channel", value` with
 #      `chnset value, "channel"`. With --new-syntax, the functional forms
@@ -66,6 +71,7 @@
 import argparse
 import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -112,6 +118,47 @@ def code_words(code):
 def nonstring_code(code):
     """Code with double-quoted string literals removed (for `=` checks)."""
     return "".join(STRING_SPLIT_RE.split(code)[0::2])
+
+
+def parse_list_opcodes1(text):
+    """Names of opcodes without outputs from `csound --list-opcodes1`.
+
+    Each line is `name output-types input-types`; `(null)` marks a missing
+    output. An opcode with any value-returning signature is not included.
+    """
+    outputs = {}
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) < 2:
+            continue
+        name, out = fields[0], fields[1]
+        if not (name[0].isalpha() or name[0] == "_"):
+            continue
+        outputs.setdefault(name, set()).add(out)
+    return {name for name, outs in outputs.items() if outs == {"(null)"}}
+
+
+def load_no_output_opcodes(csound=None):
+    """Ask Csound which opcodes return no value.
+
+    Returns an empty set when csound cannot be run; statement-form calls are
+    then left alone, as before.
+    """
+    csound = csound or os.environ.get("CSOUND", "csound")
+    try:
+        done = subprocess.run([csound, "--list-opcodes1"],
+                              capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    text = (done.stdout + done.stderr).decode("utf-8", "replace")
+    return parse_list_opcodes1(text)
+
+
+def apply_no_output_arities(opcode_arities, no_output):
+    """Mark the opcodes Csound reports without outputs as arity 0."""
+    for name in no_output:
+        if name in opcode_arities:
+            opcode_arities[name] = {0}
 
 
 def load_opcode_arities(path):
@@ -230,9 +277,10 @@ def replace_outs_code(code):
     args = match.group(1).strip()
     if not args:
         return None
-    if args.startswith("(") and args.endswith(")"):
-        return "out" + args
-    return "out(%s)" % args
+    # Drop one pair of parentheses only when it wraps the whole argument list
+    # (`outs(a, b)`). Two separate groups, as in `outs (a), (b)`, must keep
+    # their own parentheses and be wrapped as a whole.
+    return "out(%s)" % strip_outer_parens(args)
 
 
 def split_first_argument(text):
@@ -368,6 +416,19 @@ OLD_UDO_RE = re.compile(
 XIN_RE = re.compile(r"^(.*?)\bxin\b\s*$", re.S)
 
 
+def udo_input(name, type_name):
+    """`name:type` for a Csound 7 UDO signature.
+
+    An old `kArr[] xin` declares the array through the variable name; the
+    new syntax puts the brackets on the type instead (`kArr:k[]`).
+    """
+    if name.endswith("[]"):
+        name = name[:-2]
+        if not type_name.endswith("[]"):
+            type_name += "[]"
+    return "%s:%s" % (name, type_name)
+
+
 def new_udo_code(records, index):
     """Convert one old UDO definition to the Csound 7 signature form.
 
@@ -438,7 +499,7 @@ def new_udo_code(records, index):
             return None, None
         input_types = []
 
-    inputs = ", ".join("%s:%s" % (name_, type_)
+    inputs = ", ".join(udo_input(name_, type_)
                        for name_, type_ in zip(names, input_types))
     if not out_types:
         outputs = "()"
@@ -449,29 +510,71 @@ def new_udo_code(records, index):
     return "opcode %s(%s):%s" % (name, inputs, outputs), xin_index
 
 
+STATEMENT_CALL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)(.*)$", re.S)
+
+
+def opcode_has_no_output(name, udo_arities, opcode_arities):
+    """True when `name` is a known opcode that returns no value."""
+    if name in udo_arities:
+        return udo_arities[name] == 0
+    if opcode_arities is not None:
+        return opcode_arities.get(name) == {0}
+    return False
+
+
+def statement_call_code(code, udo_arities, opcode_arities):
+    """Rewrite a no-output statement call as `opcode(args)`.
+
+    Handles forms whose first argument is not an identifier, such as
+    `prints "text", kval`; the CALL_RE form is handled in new_syntax_code.
+    """
+    statement = STATEMENT_CALL_RE.match(code)
+    if not statement:
+        return None
+    name = statement.group(1)
+    rest = statement.group(2).strip()
+    if rest.startswith(":"):
+        # A label (`turnon:`) is not a call, even when it looks like one.
+        return None
+    if name in SKIP_FIRST \
+            or not opcode_has_no_output(name, udo_arities, opcode_arities):
+        return None
+    return "%s(%s)" % (name, strip_outer_parens(rest))
+
+
 def new_syntax_code(code, udo_arities, opcode_arities):
     """Rewrite `kval opcode p1, p2` as `kval = opcode(p1, p2)`.
 
+    Calls of opcodes without a return value are rewritten as statements:
+    `prints "x", kval` becomes `prints("x", kval)` and `out a1, a2`
+    becomes `out(a1, a2)`.
+
     Return the converted code, or None when the line must be left alone:
-    already new syntax (any `=` outside strings), a control keyword,
-    a statement-form call (`outs ...`, decided via the arity tables),
-    a multi-output call (`a1, a2 opcode ...`, which can never match
-    CALL_RE because of the comma), an unknown opcode, or a call whose
-    arguments continue on the next line with a trailing `\\`.
+    already new syntax (any `=` outside strings), a control keyword, a
+    multi-output call (`a1, a2 opcode ...`, which can never match CALL_RE
+    because of the comma), an unknown opcode, a value-returning opcode used
+    as a statement (its functional form needs an output), or a partial line
+    that is continued on the next line.
     """
     if continues_statement(code):
         return None
+    if "=" in nonstring_code(code):
+        return None
     match = CALL_RE.match(code)
     if not match:
-        return None
+        return statement_call_code(code, udo_arities, opcode_arities)
     var, op, args = match.group(1), match.group(2), match.group(3).strip()
     if var in SKIP_FIRST or op in SKIP_FIRST:
         return None
-    if "=" in nonstring_code(code):
-        return None
+    if opcode_has_no_output(var, udo_arities, opcode_arities):
+        # `var` is the opcode, not an output variable: `out a1, a2`,
+        # `printk 0, k1`, ... (CALL_RE matched because the first argument is
+        # an identifier).
+        return "%s(%s)" % (var, strip_outer_parens(code[len(var):].strip()))
     if var in udo_arities or (opcode_arities is not None
                               and var in opcode_arities):
-        # `var` is really the opcode: statement-form call, no outputs.
+        # A statement-form call of an opcode with outputs (or of unknown
+        # arity) cannot be converted to a value assignment.
         return None
     arity = udo_arities.get(op)
     if arity is None and opcode_arities is not None:
@@ -735,15 +838,37 @@ def wrap_comment(comment, indent, marker=";"):
             for chunk in chunks]
 
 
-def raw_record(line):
-    """A record whose line is emitted back byte-for-byte."""
+def raw_record(line, raw_kind=None):
+    """A record whose line is emitted back byte-for-byte.
+
+    `raw_kind` marks the lines of a continued statement (a trailing `\\` or
+    an implicit continuation after a comma or operator), so the new-syntax
+    pass can find the whole block and rewrite its first and last line
+    together.
+    """
     return {"indent": "", "code": "", "comment": None, "tag": None,
-            "comment_marker": None, "protected": True, "raw": line}
+            "comment_marker": None, "protected": True, "raw": line,
+            "raw_kind": raw_kind}
+
+
+# A line that ends with one of these tokens leaves the statement open, so
+# Csound 7 reads the next line as part of it even without a backslash:
+# `gi1 ftgen 0, 0, 8, -2, 0,` is continued by the next line. The classic `\\`
+# marker is included.
+CONTINUATION_END = set(",+-*/^<>&|([{\\")
+# A `=` at the end of a line is not continued by Csound, and `?` is not an
+# operator that can end a continued expression here.
 
 
 def continues_statement(code):
-    """True when `code` ends with a `\\` line-continuation marker."""
-    return code.rstrip().endswith("\\")
+    """True when `code` continues on the next line.
+
+    This covers the explicit `\\` marker and the implicit continuation that
+    Csound 7 accepts while a comma, operator or bracket leaves the statement
+    incomplete.
+    """
+    text = code.rstrip()
+    return bool(text) and text[-1] in CONTINUATION_END
 
 
 def parse_region(lines):
@@ -756,16 +881,21 @@ def parse_region(lines):
             multiline_state, _ = scan_multiline(line, multiline_state)
             continue
         if continuation:
-            # Further lines of a statement extended with a trailing `\\`.
-            # The whole construction keeps its original text.
-            records.append(raw_record(line))
+            # Further lines of a statement that is still open (a trailing
+            # comma, operator, bracket or the classic `\\`).
             code, _comment, _marker = split_comment(line)
             next_state, _marker2 = scan_multiline(code, None)
             if next_state is not None:
+                # The statement runs into a multiline comment or string; it
+                # cannot be rewritten as one call.
+                records.append(raw_record(line, "continuation-incomplete"))
                 multiline_state = next_state
                 continuation = False
+            elif continues_statement(code):
+                records.append(raw_record(line, "continuation"))
             else:
-                continuation = continues_statement(code)
+                records.append(raw_record(line, "continuation-end"))
+                continuation = False
             continue
         if TAG_LINE_RE.match(line):
             records.append({"indent": "", "code": "", "comment": None,
@@ -782,10 +912,11 @@ def parse_region(lines):
             multiline_state = next_state
             continue
         if continues_statement(code):
-            # Do not touch a statement that is continued on the next line:
-            # rewriting only its first line would split the continuation
-            # (e.g. `gi1 ftgen 0, 0, 128, -2, 0, \\`).
-            records.append(raw_record(line))
+            # A statement that continues on the next lines (e.g. a long
+            # ftgen table). The whole block is kept together so the
+            # new-syntax pass can rewrite its first and last line without
+            # splitting it.
+            records.append(raw_record(line, "continuation"))
             continuation = True
             continue
         comment = comment.strip() if comment is not None else None
@@ -797,6 +928,103 @@ def parse_region(lines):
             record["comment"] = sentence_case(record["comment"])
         records.append(record)
     return records
+
+
+def split_code_comment(line):
+    """Return (indent, code, comment, marker) for a raw physical line."""
+    indent = re.match(r"^[ \t]*", line).group(0)
+    code, comment, marker = split_comment(line[len(indent):])
+    return indent, code, comment, marker
+
+
+def convert_continued_calls(records, udo_arities, opcode_arities):
+    """Rewrite single-output calls whose arguments span several lines.
+
+    parse_region keeps each continued statement as a run of raw records, so
+    the first and last physical line can be rewritten together: `var op
+    args, \\` becomes `var = op(args, \\` and the closing `)` is appended to
+    the last line. Everything between the two lines, including implicit or
+    explicit continuation markers, stays byte-for-byte identical.
+    """
+    index = 0
+    while index < len(records):
+        kind = records[index].get("raw_kind") or ""
+        if not kind.startswith("continuation"):
+            index += 1
+            continue
+        end = index
+        while end + 1 < len(records) \
+                and (records[end + 1].get("raw_kind") or "").startswith(
+                    "continuation"):
+            end += 1
+        block = records[index:end + 1]
+        if block[-1].get("raw_kind") == "continuation-end" \
+                and all(record.get("raw_kind") == "continuation"
+                        for record in block[:-1]):
+            convert_continued_block(block, udo_arities, opcode_arities)
+        index = end + 1
+
+
+def convert_continued_block(block, udo_arities, opcode_arities):
+    """Convert one continued single-output call in place, or leave it."""
+    pieces = []
+    for record in block:
+        _indent, code, _comment, _marker = split_code_comment(record["raw"])
+        text = code.rstrip()
+        if text.endswith("\\"):
+            text = text[:-1].rstrip()
+        pieces.append(text.strip())
+    logical = " ".join(piece for piece in pieces if piece)
+    # The arity and statement-form checks use the whole logical statement;
+    # anything the single-line path would not convert stays untouched.
+    converted = new_syntax_code(logical, udo_arities, opcode_arities)
+    if converted is None or converted == logical:
+        # Nothing to do, or the block is already in the converted form (a
+        # later fixpoint pass must not wrap it again).
+        return
+
+    indent, code, comment, marker = split_code_comment(block[0]["raw"])
+    stripped = code.rstrip()
+    if not stripped:
+        return
+    if stripped.endswith("\\"):
+        first_code = stripped[:-1].rstrip()
+    else:
+        first_code = stripped
+    trailing = code[len(first_code):]  # `\\` and/or spaces before a comment
+
+    # The single-line conversion decides the form: an assignment
+    # (`var = op(args)`) or a statement call without outputs (`op(args)`).
+    assignment = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"
+                          r"([A-Za-z_][A-Za-z0-9_]*)\(", converted)
+    statement = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\(", converted)
+    if assignment:
+        var, op = assignment.group(1), assignment.group(2)
+        match = CALL_RE.match(first_code)
+        if not match:
+            return
+        prefix = "%s = %s(" % (var, op)
+        args = first_code[match.end(2):].lstrip()
+    elif statement:
+        name = statement.group(1)
+        if not first_code.startswith(name):
+            return
+        prefix = "%s(" % name
+        args = first_code[len(name):].lstrip()
+    else:
+        return
+    new_code = prefix + args + trailing
+    if comment is not None:
+        new_code += marker + comment
+    block[0]["raw"] = indent + new_code
+
+    indent, code, comment, marker = split_code_comment(block[-1]["raw"])
+    trimmed = code.rstrip()
+    tail = code[len(trimmed):]
+    new_code = trimmed + ")" + tail
+    if comment is not None:
+        new_code += marker + comment
+    block[-1]["raw"] = indent + new_code
 
 
 def align_key(record):
@@ -990,6 +1218,7 @@ def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
                     record["code"] = converted
     if new_syntax:
         udo_arities = collect_udo_arities(text)
+        convert_continued_calls(records, udo_arities, opcode_arities)
         for record in records:
             if not record.get("protected") and record["tag"] is None \
                     and record["code"]:
@@ -1070,7 +1299,9 @@ def main():
                         help="report files needing changes, do not modify")
     parser.add_argument("--new-syntax", action="store_true",
                         help="also rewrite single-output calls "
-                             "kval opcode ... as kval = opcode(...)")
+                             "kval opcode ... as kval = opcode(...) and "
+                             "statement calls without outputs as "
+                             "opcode(...)")
     parser.add_argument("--chnget", action="store_true",
                         help="replace invalue/outvalue with chnget/chnset")
     parser.add_argument("--new-udos", action="store_true",
@@ -1091,6 +1322,7 @@ def main():
     if args.new_syntax:
         try:
             opcode_arities = load_opcode_arities(OPCODES_XML)
+            apply_no_output_arities(opcode_arities, load_no_output_opcodes())
         except (OSError, ET.ParseError) as exc:
             print("error: cannot load %s: %s" % (OPCODES_XML, exc),
                   file=sys.stderr)

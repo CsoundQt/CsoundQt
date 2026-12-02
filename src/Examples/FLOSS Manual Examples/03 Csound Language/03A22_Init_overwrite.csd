@@ -11,17 +11,17 @@ nchnls = 2
 
 instr 1
 
- ;k-variables
- k_var init 20
- k_var linseg 10, 1, 0
+  ; k-variables
+  k_var = init(20)
+  k_var = linseg(10, 1, 0)
 
- ;string variables
- S_var init "goodbye"
- S_var strcpyk "world"
+  ; string variables
+  S_var = init("goodbye")
+  S_var = strcpyk("world")
 
- ;print out at init-time
- prints "k_var -> %d\n", k_var
- printf_i "S_var -> %s\n", 1, S_var
+  ; print out at init-time
+  prints(  "k_var -> %d\n", k_var)
+  printf_i "S_var -> %s\n", 1, S_var
 
 endin
 

@@ -76,7 +76,7 @@ CsoundEngine::CsoundEngine(ConfigLists *configlists) :
 CsoundEngine::~CsoundEngine()
 {
     disconnect(SIGNAL(passMessages(QString)),0,0);
-    disconnect(this, 0,0,0);
+    blockSignals(true); // QObject disconnects the rest on destruction
     ud->runDispatcher = false;
     m_msgUpdateThread.waitForFinished(); // Join the message thread
     stop();
@@ -873,7 +873,10 @@ int CsoundEngine::checkSyntax() {
     CsoundOptions options(m_options);
     options.checkSyntaxOnly = true;
 
-    ud->csound = csoundCreate((void *) ud, nullptr);
+    // Use a private Csound instance. The message dispatcher thread reads
+    // ud->csound; publishing a short-lived syntax-check instance there lets it
+    // call csoundGetMessageCnt() after csoundDestroy(), which crashes.
+    CSOUND *syntaxCsound = csoundCreate((void *) ud, nullptr);
     QDEBUG << "$$$ checkSyntax 2";
 
     eventQueueSize = 0;
@@ -881,14 +884,14 @@ int CsoundEngine::checkSyntax() {
     for (int i = 0; i < consoles.size(); i++) {
         consoles[i]->reset();
     }
-    csoundCreateMessageBuffer(ud->csound, 0);
+    csoundCreateMessageBuffer(syntaxCsound, 0);
 
     char const **argv;// since there was change in Csound API
     argv = (const char **) calloc(33, sizeof(char*));
 
     int argc = options.generateCmdLine((char **)argv);
 
-    ud->result = csoundCompile(ud->csound, argc, argv);
+    ud->result = csoundCompile(syntaxCsound, argc, argv);
 
     for (int i = 0; i < argc; i++) {
         qDebug()  << argv[i];
@@ -896,21 +899,22 @@ int CsoundEngine::checkSyntax() {
     }
     free(argv);
     int out;
-    if (ud->result != 256) {
+    // Csound's syntax-check-only mode reports CSOUND_EXITJMP_SUCCESS rather
+    // than CSOUND_SUCCESS (0) when compilation completes without errors.
+    if (ud->result != CSOUND_EXITJMP_SUCCESS && ud->result != CSOUND_SUCCESS) {
         qDebug()  << "Csound syntax check failed! "  << ud->result;
-        flushQueues();
+        flushQueues(syntaxCsound);
         locker.unlock(); // otherwise csoundStop will freeze
         stop();
         emit errorLines(getErrorLines());
 
         out = -3;  // compilation error
     } else {
-        // this might still have failed...
-        QDEBUG << "Syntax check ok, return code: " << ud->result;
+        QDEBUG << "Syntax check passed";
         out = 0;   // OK
     }
-    csoundDestroyMessageBuffer(ud->csound);
-    csoundDestroy(ud->csound);
+    csoundDestroyMessageBuffer(syntaxCsound);
+    csoundDestroy(syntaxCsound);
     return out;
 }
 
@@ -1108,6 +1112,7 @@ void CsoundEngine::stopCsound()
         // delete pt;
         runBeforeCleanupCallbacks();
         csoundDestroy(ud->csound);
+        ud->csound = nullptr;
         // QDEBUG << "Destroyed ok";
         ud->perfThread = nullptr;
         csoundMutex.unlock();
@@ -1342,65 +1347,82 @@ void CsoundEngine::setupChannels()
 void CsoundEngine::messageListDispatcher(void *data)
 {
     CsoundUserData *ud_local = (CsoundUserData *) data;
+    CsoundEngine *engine = ud_local->csEngine;
     while (ud_local->runDispatcher) {
-        ud_local->playMutex->lock();
-        if (ud_local->perfThread && (ud_local->perfThread->GetStatus() != 0)) {
-            // In case score has ended
-            ud_local->playMutex->unlock();
-            ud_local->csEngine->stop();
-        } else {
-            ud_local->playMutex->unlock();
+        bool scoreEnded = false;
+        {
+            QMutexLocker playLocker(ud_local->playMutex);
+            if (ud_local->perfThread && (ud_local->perfThread->GetStatus() != 0))
+                scoreEnded = true; // In case score has ended
         }
-        CSOUND *csound = ud_local->csEngine->getCsound();
-        if (csound) {
-            if (ud_local->wl) {
-                ud_local->wl->getMouseValues(&ud_local->mouseValues);
+        if (scoreEnded)
+            engine->stop();
+
+        if (ud_local->wl)
+            ud_local->wl->getMouseValues(&ud_local->mouseValues);
+
+        // The Csound pointer can be replaced or destroyed by play/stop. Keep
+        // the same lock used for destruction while reading its message buffer.
+        QStringList newMessages;
+        {
+            QMutexLocker csoundLocker(&engine->csoundMutex);
+            CSOUND *csound = ud_local->csound;
+            if (csound != nullptr) {
+                const int count = csoundGetMessageCnt(csound);
+                newMessages.reserve(count);
+                for (int i = 0; i < count; i++) {
+                    newMessages << QString::fromUtf8(csoundGetFirstMessage(csound));
+                    csoundPopFirstMessage(csound);
+                }
             }
-            int count = csoundGetMessageCnt(csound);
-            ud_local->csEngine->m_messageMutex.lock();
-            for (int i = 0; i< count; i++) {
-                ud_local->csEngine->messageQueue << csoundGetFirstMessage(csound);
-                csoundPopFirstMessage(csound);
-            }
-            ud_local->csEngine->m_messageMutex.unlock();
+        }
+        if (!newMessages.isEmpty()) {
+            QMutexLocker messageLocker(&engine->m_messageMutex);
+            engine->messageQueue += newMessages;
         }
 
         int counter = 0;
-        ud_local->csEngine->m_messageMutex.lock();
-        while ((ud_local->csEngine->m_consoleBufferSize <= 0 ||
-                counter++ < ud_local->csEngine->m_consoleBufferSize)) {
-            if (ud_local->csEngine->messageQueue.isEmpty()) {
+        QMutexLocker messageLocker(&engine->m_messageMutex);
+        while ((engine->m_consoleBufferSize <= 0 ||
+                counter++ < engine->m_consoleBufferSize)) {
+            if (engine->messageQueue.isEmpty())
                 break;
-            }
-            QString msg = ud_local->csEngine->messageQueue.takeFirst();
+            QString msg = engine->messageQueue.takeFirst();
             // Must use signals to make things thread safe
-            emit ud_local->csEngine->passMessages(msg);
+            emit engine->passMessages(msg);
         }
-        if (!ud_local->csEngine->messageQueue.isEmpty()
-                && ud_local->csEngine->m_consoleBufferSize > 0
-                && counter >= ud_local->csEngine->m_consoleBufferSize) {
-            ud_local->csEngine->messageQueue.clear();
-            ud_local->csEngine->messageQueue << "\nCsoundQt: Message buffer overflow. Messages discarded!\n";
+        if (!engine->messageQueue.isEmpty()
+                && engine->m_consoleBufferSize > 0
+                && counter >= engine->m_consoleBufferSize) {
+            engine->messageQueue.clear();
+            engine->messageQueue << "\nCsoundQt: Message buffer overflow. Messages discarded!\n";
         }
-        ud_local->csEngine->m_messageMutex.unlock();
         QThread::usleep(ud_local->msgRefreshTime);
     }
 }
 
 void CsoundEngine::flushQueues()
 {
+    flushQueues(ud->csound);
+}
+
+void CsoundEngine::flushQueues(CSOUND *csound)
+{
     m_messageMutex.lock();
-    int count = csoundGetMessageCnt(ud->csound);
-    for (int i = 0; i < count; i++) {
-        messageQueue << csoundGetFirstMessage(ud->csound);
-        csoundPopFirstMessage(ud->csound);
+    if (csound != nullptr) {
+        int count = csoundGetMessageCnt(csound);
+        for (int i = 0; i < count; i++) {
+            messageQueue << csoundGetFirstMessage(csound);
+            csoundPopFirstMessage(csound);
+        }
     }
 
     while (!messageQueue.isEmpty()) {
         emit passMessages(messageQueue.takeFirst());
     }
     m_messageMutex.unlock();
-    ud->wl->flushGraphBuffer();
+    if (ud->wl != nullptr)
+        ud->wl->flushGraphBuffer();
 }
 
 void CsoundEngine::queueMessage(QString message)

@@ -182,6 +182,8 @@ public:
 
 	void processEventQueue();
 	void flushQueues();
+	// Drain messages from a specific Csound instance (used by syntax checks).
+	void flushQueues(CSOUND *csound);
 	void queueMessage(QString message);
 
 	bool isRunning();

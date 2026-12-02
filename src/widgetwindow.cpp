@@ -27,18 +27,28 @@
 #include "documentpage.h"
 #include "documentview.h"
 #include "midihandler.h"
+#include "notification.h"
 #include "options.h"
 #include "themedicons.h"
 #include "widgetlayout.h"
 
+#include <algorithm>
+
 #include <QAction>
 #include <QCloseEvent>
+#include <QComboBox>
+#include <QCoreApplication>
 #include <QDockWidget>
+#include <QFile>
 #include <QFileInfo>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QScopedValueRollback>
 #include <QScrollArea>
+#include <QTextStream>
 #include <QTimer>
 #include <QToolBar>
 
@@ -118,6 +128,19 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     mainWindow->setCurrentOptionsForPage(m_page);
     QString textCopy = text;
     m_page->loadTextString(textCopy);
+    // A kiosk file always has an internal Original preset. Capture the state
+    // it opens with once; leave an existing one untouched.
+    if (m_mainWindow->isFullKiosk() && !readOnly && !fileName.isEmpty()
+            && !fileName.startsWith(':'_L1)) {
+        WidgetLayout *layout = m_page->getWidgetLayout();
+        if (layout != nullptr && !layout->hasOriginalPreset()) {
+            layout->createOriginalPreset();
+            QString error;
+            if (!writeDocumentToFile(&error)) {
+                qWarning() << "Could not save Original preset:" << error;
+            }
+        }
+    }
     m_page->setModified(false);
 
     mainWindow->midiHandler->addListener(m_page);
@@ -142,13 +165,32 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                     new WidgetLayoutViewportFilter(layout));
         m_scrollArea->viewport()->setAcceptDrops(true);
         layout->setContained(true);
+        layout->setEditorAvailable(false);
+        layout->setPresetReadonlyEnforced(true);
         layout->adjustLayoutSize();
         connect(layout, &WidgetLayout::windowStatus,
                 this, &WidgetWindow::widgetWindowStatus);
+        // Preset changes in a widget-only document have no editor save later,
+        // so persist the preset list immediately without changing the widget
+        // XML that defines the state the file opens with.
+        connect(layout, &WidgetLayout::presetsChanged, this, [this]() {
+            if (m_suppressPresetAutosave || m_page == nullptr
+                    || m_page->readOnly) {
+                return;
+            }
+            QString error;
+            if (!writePresetsToFile(&error)) {
+                Notification::showTransient(
+                            this, tr("Could not save presets: %1").arg(error),
+                            5000);
+            }
+        });
         setWindowTitle(layout->windowTitle());
     } else {
         setWindowTitle(tr("Widgets"));
     }
+    if (m_mainWindow->isFullKiosk() && !fileName.isEmpty())
+        setWindowTitle(QFileInfo(fileName).completeBaseName());
     setCentralWidget(m_scrollArea);
 
     const QString theme = m_mainWindow->m_options->theme;
@@ -169,15 +211,91 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     connect(m_pauseAction, &QAction::triggered, this, &WidgetWindow::pause);
     connect(m_stopAction, &QAction::triggered, this, &WidgetWindow::stop);
 
+    const bool fullKiosk = m_mainWindow->isFullKiosk();
+    if (fullKiosk) {
+        // Application shortcuts of the hidden main window are not active, so
+        // the widget window carries them itself. Copy the configured bindings
+        // from the corresponding main-window actions.
+        const auto copyShortcut = [](QAction *target, QAction *source) {
+            if (target != nullptr && source != nullptr)
+                target->setShortcut(source->shortcut());
+        };
+        copyShortcut(m_runAction, m_mainWindow->runAct);
+        copyShortcut(m_pauseAction, m_mainWindow->pauseAct);
+        copyShortcut(m_stopAction, m_mainWindow->stopAct);
+    }
+
     QMenu *fileMenu = menuBar()->addMenu(tr("File"));
+    if (!m_page->readOnly) {
+        QAction *saveFileAction = fileMenu->addAction(tr("Save"));
+        saveFileAction->setStatusTip(
+                    tr("Save the current widget state as the state this file opens with"));
+        connect(saveFileAction, &QAction::triggered, this, [this]() {
+            QString error;
+            // Save only the current widget state. Original is untouched so it
+            // remains a factory-reset state.
+            const bool saved = writeDocumentToFile(&error);
+            if (saved) {
+                Notification::showTransient(this, tr("Widget state saved"), 3000);
+            } else {
+                QMessageBox::warning(this, tr("Save"),
+                                     tr("Could not save the widget state:\n%1")
+                                     .arg(error));
+            }
+        });
+        if (m_mainWindow->saveAct != nullptr)
+            saveFileAction->setShortcut(m_mainWindow->saveAct->shortcut());
+    }
     if (m_canReturnToNormalMode) {
         QAction *normalModeAction = fileMenu->addAction(tr("Switch to Normal Mode"));
         connect(normalModeAction, &QAction::triggered, this, [this]() {
             m_mainWindow->switchWidgetWindowToEditor(this);
         });
     }
+    // The main window is hidden in full kiosk mode, so the widget window must
+    // offer the way to the settings and carry the shortcut itself.
+    QAction *configureAction = fileMenu->addAction(tr("Configuration..."));
+    connect(configureAction, &QAction::triggered, this, [this]() {
+        m_mainWindow->configure();
+    });
+    QAction *resetWidgetsAction =
+            fileMenu->addAction(tr("Reset Widgets to Original State"));
+    resetWidgetsAction->setStatusTip(
+                tr("Restore the saved Original widget state"));
+    connect(resetWidgetsAction, &QAction::triggered, this, [layout]() {
+        if (layout != nullptr)
+            layout->resetToOriginalState();
+    });
     QAction *closeAction = fileMenu->addAction(tr("Close"));
     connect(closeAction, &QAction::triggered, this, &QWidget::close);
+    if (fullKiosk) {
+        if (m_mainWindow->configureAct != nullptr)
+            configureAction->setShortcut(m_mainWindow->configureAct->shortcut());
+        if (m_mainWindow->exitAct != nullptr)
+            closeAction->setShortcut(m_mainWindow->exitAct->shortcut());
+    }
+
+    QMenu *presetsMenu = menuBar()->addMenu(tr("Presets"));
+    QAction *savePresetAction = presetsMenu->addAction(tr("Save Current State"));
+    savePresetAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_U));
+    savePresetAction->setStatusTip(
+                tr("Update the current preset, or create one, with the current widget values"));
+    connect(savePresetAction, &QAction::triggered, this, [this]() {
+        saveStateAsPreset(false);
+    });
+    QAction *saveNewPresetAction =
+            presetsMenu->addAction(tr("Save Current State as New Preset..."));
+    saveNewPresetAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_U));
+    saveNewPresetAction->setStatusTip(
+                tr("Store the current widget values as a new preset in the .csd file"));
+    connect(saveNewPresetAction, &QAction::triggered, this, [this]() {
+        saveStateAsPreset(true);
+    });
+    QAction *managePresetsAction = presetsMenu->addAction(tr("Manage Presets..."));
+    connect(managePresetsAction, &QAction::triggered, this, [layout]() {
+        if (layout != nullptr)
+            layout->managePresets();
+    });
 
     QMenu *controlMenu = menuBar()->addMenu(tr("Control"));
     controlMenu->addAction(m_runAction);
@@ -203,6 +321,55 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     m_toolBar->addAction(m_stopAction);
     m_toolBar->addSeparator();
     m_toolBar->addAction(m_consoleAction);
+    m_presetsAction = new QAction(themedIcon("presets.svg"), tr("Presets"), this);
+    m_presetsAction->setStatusTip(tr("Open the preset manager"));
+    connect(m_presetsAction, &QAction::triggered, this, [layout]() {
+        if (layout != nullptr)
+            layout->managePresets();
+    });
+    m_toolBar->addAction(m_presetsAction);
+    // Quick preset selector at the far right of the toolbar. The internal
+    // "Original" preset is deliberately not listed.
+    auto *toolbarSpacer = new QWidget(this);
+    toolbarSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(toolbarSpacer);
+    auto *presetSelector = new QWidget(this);
+    auto *presetSelectorLayout = new QHBoxLayout(presetSelector);
+    presetSelectorLayout->setContentsMargins(0, 0, 0, 0);
+    presetSelectorLayout->setSpacing(4);
+    m_presetsLabel = new QLabel(tr("Preset"), presetSelector);
+    m_presetsLabel->setContentsMargins(0, 0, 0, 0);
+    presetSelectorLayout->addWidget(m_presetsLabel);
+    m_presetsCombo = new QComboBox(presetSelector);
+    m_presetsCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_presetsCombo->setMaximumWidth(260);
+    m_presetsCombo->setToolTip(tr("Select a preset"));
+    presetSelectorLayout->addWidget(m_presetsCombo);
+    // QToolBar manages the visibility of widgets added this way through the
+    // returned action. Hiding the child widgets alone is not enough.
+    m_presetsSelectorAction = m_toolBar->addWidget(presetSelector);
+    connect(m_presetsCombo, QOverload<int>::of(&QComboBox::activated),
+            this, [this, layout](int index) {
+        if (layout == nullptr || index < 0)
+            return;
+        const int number = m_presetsCombo->itemData(index).toInt();
+        if (number >= 0)
+            layout->loadPreset(number);
+        else
+            layout->clearCurrentPreset();
+    });
+    if (layout != nullptr) {
+        connect(layout, &WidgetLayout::presetsChanged, this,
+                &WidgetWindow::updatePresetsCombo);
+        connect(layout, &WidgetLayout::currentPresetChanged, this,
+                [this](int number) {
+            if (m_presetsCombo == nullptr)
+                return;
+            const int index = m_presetsCombo->findData(number);
+            m_presetsCombo->setCurrentIndex(index >= 0 ? index : 0);
+        });
+    }
+    updatePresetsCombo();
     setToolbarIconSize(m_mainWindow->m_options->toolbarIconSize);
     applyPaletteToChrome();
 
@@ -212,6 +379,14 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     connect(m_toggleToolbarAction, &QAction::toggled,
             m_toolBar, &QToolBar::setVisible);
     viewMenu->addAction(m_toggleToolbarAction);
+    if (fullKiosk) {
+        // The main window's matching shortcuts are inactive while it is hidden.
+        if (m_mainWindow->showConsoleAct != nullptr)
+            m_consoleAction->setShortcut(m_mainWindow->showConsoleAct->shortcut());
+        if (m_mainWindow->toggleToolbarAct != nullptr)
+            m_toggleToolbarAction->setShortcut(
+                        m_mainWindow->toggleToolbarAct->shortcut());
+    }
 
     if (layout != nullptr) {
         QSize content = layout->size();
@@ -233,14 +408,31 @@ WidgetWindow::~WidgetWindow()
 {
     if (m_page == nullptr)
         return;
-    if (WidgetLayout *layout = m_page->getWidgetLayout())
+    if (WidgetLayout *layout = m_page->getWidgetLayout()) {
+        layout->closePresetsDialog();
         layout->blockSignals(true);
+    }
     m_mainWindow->midiHandler->removeListener(m_page);
     m_page->stop();
     m_mainWindow->removePlaybackTempFile(m_page);
     m_page->hideWidgets();
+    const QList<WidgetLayout *> layouts = m_page->takeWidgetLayouts();
+    // Detach the layout from the scroll area, which would otherwise delete it
+    // as a child. Delete it explicitly after the page so no deleteLater() or
+    // parent/child double deletion can survive into application teardown.
+    if (m_scrollArea != nullptr) {
+        QWidget *contained = m_scrollArea->widget();
+        for (WidgetLayout *layout : layouts) {
+            if (contained == layout)
+                m_scrollArea->takeWidget();
+        }
+    }
     delete m_page;
     m_page = nullptr;
+    for (WidgetLayout *layout : layouts) {
+        layout->hide();
+        delete layout;
+    }
 }
 
 void WidgetWindow::showWidgets()
@@ -286,6 +478,191 @@ void WidgetWindow::render()
                              tr("Rendering is not available for a widget-only document."));
 }
 
+void WidgetWindow::saveStateAsPreset(bool asNew)
+{
+    if (m_page == nullptr)
+        return;
+    WidgetLayout *layout = m_page->getWidgetLayout();
+    if (layout == nullptr)
+        return;
+    if (m_page->readOnly) {
+        QMessageBox::warning(this, tr("Save Preset"),
+                             tr("This document is read-only."));
+        return;
+    }
+
+    int presetNumber = -1;
+    bool updated = false;
+    {
+        // The explicit write below reports errors and rolls a new preset back,
+        // so keep the automatic preset-change writer out of this operation.
+        QScopedValueRollback<bool> guard(m_suppressPresetAutosave, true);
+        if (!asNew) {
+            const int current = layout->currentPresetNumber();
+            if (current >= 0 && layout->presetExists(current)) {
+                updated = layout->updatePreset(current);
+                if (updated)
+                    presetNumber = current;
+            }
+        }
+        if (presetNumber < 0) {
+            presetNumber = layout->newPreset();
+            if (presetNumber < 0)
+                return; // cancelled or the name is already used
+        }
+    }
+
+    QString error;
+    if (!writePresetsToFile(&error)) {
+        // Do not leave a new preset behind that only exists in this session.
+        if (!updated) {
+            QScopedValueRollback<bool> guard(m_suppressPresetAutosave, true);
+            layout->removePreset(presetNumber);
+        }
+        QMessageBox::warning(this, tr("Save Preset"),
+                             tr("Could not save the preset to:\n%1\n\n%2")
+                             .arg(m_fileName, error));
+        return;
+    }
+    Notification::showTransient(
+                this, updated
+                ? tr("Updated preset \"%1\"").arg(layout->getPresetName(presetNumber))
+                : tr("Saved preset \"%1\"").arg(layout->getPresetName(presetNumber)),
+                4000);
+}
+
+bool WidgetWindow::writeDocumentToFile(QString *errorString)
+{
+    const auto fail = [errorString](const QString &message) {
+        if (errorString != nullptr)
+            *errorString = message;
+        return false;
+    };
+
+    if (m_page == nullptr)
+        return fail(tr("No document."));
+    if (m_fileName.isEmpty() || m_fileName.startsWith(':'_L1))
+        return fail(tr("This document has no file on disk."));
+
+    QFile file(m_fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return fail(file.errorString());
+
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << m_page->getFullText();
+    out.flush();
+    if (out.status() != QTextStream::Ok)
+        return fail(file.errorString());
+    if (!file.flush())
+        return fail(file.errorString());
+    file.close();
+
+    m_page->setModified(false);
+    return true;
+}
+
+bool WidgetWindow::writePresetsToFile(QString *errorString)
+{
+    const auto fail = [errorString](const QString &message) {
+        if (errorString != nullptr)
+            *errorString = message;
+        return false;
+    };
+
+    if (m_page == nullptr)
+        return fail(tr("No document."));
+    WidgetLayout *layout = m_page->getWidgetLayout();
+    if (layout == nullptr)
+        return fail(tr("No widget layout."));
+    if (m_fileName.isEmpty() || m_fileName.startsWith(':'_L1))
+        return fail(tr("This document has no file on disk."));
+
+    QFile file(m_fileName);
+    if (!file.open(QIODevice::ReadOnly))
+        return fail(file.errorString());
+    QByteArray bytes = file.readAll();
+    const bool readError = file.error() != QFile::NoError;
+    file.close();
+    if (readError)
+        return fail(tr("Could not read the document."));
+
+    QString text = QString::fromUtf8(bytes);
+    const QString presetsOpen = QStringLiteral("<bsbPresets>");
+    const QString presetsClose = QStringLiteral("</bsbPresets>");
+    const QString presetsText = layout->getPresetsText();
+    const int start = text.indexOf(presetsOpen, Qt::CaseInsensitive);
+    if (start >= 0) {
+        const int close = text.indexOf(presetsClose, start,
+                                       Qt::CaseInsensitive);
+        if (close < 0)
+            return fail(tr("Malformed <bsbPresets> section."));
+        const int end = close + presetsClose.size();
+        text.replace(start, end - start, presetsText);
+    } else if (!presetsText.isEmpty()) {
+        const QString panelClose = QStringLiteral("</bsbPanel>");
+        int insertAt = text.lastIndexOf(panelClose, Qt::CaseInsensitive);
+        if (insertAt >= 0)
+            insertAt += panelClose.size();
+        else
+            insertAt = text.size();
+        text.insert(insertAt, QStringLiteral("\n") + presetsText
+                    + QStringLiteral("\n"));
+    }
+
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return fail(file.errorString());
+    QTextStream out(&file);
+    out.setEncoding(QStringConverter::Utf8);
+    out << text;
+    out.flush();
+    if (out.status() != QTextStream::Ok)
+        return fail(file.errorString());
+    if (!file.flush())
+        return fail(file.errorString());
+    file.close();
+
+    // Only the preset list was saved; leave the document's modified state,
+    // including any runtime widget changes, untouched.
+    layout->setModified(false);
+    return true;
+}
+
+void WidgetWindow::updatePresetsCombo()
+{
+    if (m_presetsCombo == nullptr || m_page == nullptr)
+        return;
+    WidgetLayout *layout = m_page->getWidgetLayout();
+    if (layout == nullptr) {
+        if (m_presetsSelectorAction != nullptr)
+            m_presetsSelectorAction->setVisible(false);
+        return;
+    }
+
+    QVector<WidgetPreset> presets = layout->explicitPresets();
+    std::sort(presets.begin(), presets.end(),
+              [](const WidgetPreset &a, const WidgetPreset &b) {
+        return a.getNumber() < b.getNumber();
+    });
+
+    m_presetsCombo->clear();
+    if (presets.isEmpty()) {
+        if (m_presetsSelectorAction != nullptr)
+            m_presetsSelectorAction->setVisible(false);
+        return;
+    }
+
+    m_presetsCombo->addItem(tr("Unset"), QVariant(-1));
+    for (const WidgetPreset &preset : presets)
+        m_presetsCombo->addItem(preset.getName(), preset.getNumber());
+    if (m_presetsSelectorAction != nullptr)
+        m_presetsSelectorAction->setVisible(true);
+    const int current = layout->currentPresetNumber();
+    const int currentIndex = m_presetsCombo->findData(current);
+    // No explicit preset active: the combo starts at "Unset".
+    m_presetsCombo->setCurrentIndex(currentIndex >= 0 ? currentIndex : 0);
+}
+
 void WidgetWindow::setToolbarIconSize(int size)
 {
     if (m_toolBar != nullptr)
@@ -307,6 +684,8 @@ void WidgetWindow::applyTheme()
         m_stopAction->setIcon(themedIcon("media-stop.svg"));
     if (m_consoleAction != nullptr)
         m_consoleAction->setIcon(themedIcon("terminal.svg"));
+    if (m_presetsAction != nullptr)
+        m_presetsAction->setIcon(themedIcon("presets.svg"));
     if (m_toolBar != nullptr)
         m_toolBar->update();
 }
@@ -333,12 +712,34 @@ void WidgetWindow::applyPaletteToChrome()
 
 void WidgetWindow::closeEvent(QCloseEvent *event)
 {
-    emit closed(this);
+    m_closing = true;
+    const bool quitApplication = m_mainWindow->isFullKiosk();
+    // The preset manager is a separate top-level window owned by the layout.
+    // Close it before the window/page teardown so it cannot outlive its data.
+    if (m_page != nullptr) {
+        if (WidgetLayout *layout = m_page->getWidgetLayout())
+            layout->closePresetsDialog();
+    }
+    if (quitApplication) {
+        // In full kiosk this is the only application window. Leave it in the
+        // main window's list and let CsoundQt::closeEvent delete it
+        // synchronously: a deleteLater() here could be processed after the
+        // event loop has already quit, during QApplication teardown.
+        QTimer::singleShot(0, m_mainWindow, [main = m_mainWindow]() {
+            main->close();
+            QCoreApplication::quit();
+        });
+    } else {
+        emit closed(this);
+    }
     QMainWindow::closeEvent(event);
 }
 
 void WidgetWindow::widgetWindowStatus(bool visible)
 {
-    if (!visible)
+    // Closing/hiding the layout during window teardown must not schedule
+    // another deleteLater(): in full kiosk the window is deleted synchronously
+    // by CsoundQt::closeEvent.
+    if (!visible && !m_closing)
         emit closed(this);
 }

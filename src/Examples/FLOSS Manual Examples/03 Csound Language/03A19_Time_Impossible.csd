@@ -8,10 +8,10 @@ ksmps = 4410
 nchnls = 1
 0dbfs = 1
 
-  instr 1
-aPink poscil .5, 430
-out aPink
-  endin
+instr 1
+  aPink = poscil(.5, 430)
+  out(aPink)
+endin
 </CsInstruments>
 <CsScore>
 i 1 0.05 0.1

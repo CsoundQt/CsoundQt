@@ -676,7 +676,9 @@ DocumentView::DocumentView(QWidget * parent, OpEntryParser *opcodeTree) :
 
 DocumentView::~DocumentView()
 {
-	disconnect(this, 0,0,0);
+	// No more signals while the editor is torn down; QObject removes the
+	// connections itself (a wildcard disconnect here warns during shutdown).
+	blockSignals(true);
 }
 
 void DocumentView::refreshOpcodeNames()

@@ -1249,10 +1249,19 @@ WidgetLayout::~WidgetLayout()
     // widget and dereference that engine (see updateData()).
     updateTimer.stop();
     m_updating = false;
+    // Drop the focus callback before QWidget starts deleting child widgets.
+    // A child's QObject::destroyed signal would otherwise invoke a
+    // WidgetLayout member while this destructor is already running, which is
+    // undefined behaviour and corrupts the heap during kiosk shutdown.
+    setFocusedWidget(nullptr);
+    closePresetsDialog();
     if (m_createOverlay != nullptr)
         delete m_createOverlay;
     clearChannelHighlights();
-    disconnect(this, 0,0,0);
+    // QObject disconnects everything on destruction. A wildcard disconnect
+    // here can run after the object's connections are already gone (notably
+    // during shutdown) and is then unsafe.
+    blockSignals(true);
     layoutMutex.lock();
     closing = 1;
     layoutMutex.unlock();
@@ -1297,6 +1306,7 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
 
     m_unknownWidgetFonts.clear();
     m_label.clear();
+    m_startupPreset = -1;
     clearWidgetLayout();
     QDomDocument doc;
     if (!doc.setContent(xmlWidgets)) {
@@ -1451,6 +1461,9 @@ void WidgetLayout::loadXmlPresets(QString xmlPresets)
             newPreset.setLastRecalled(QDateTime::fromString(
                                           presetElement.attribute("recalled", ""),
                                           Qt::ISODate));
+            newPreset.setReadonly(
+                        presetElement.attribute("readonly", "false").compare(
+                            u"true"_s, Qt::CaseInsensitive) == 0);
             QDomNodeList presetValues = presetElement.elementsByTagName("value");
             for (int i = 0; i < presetValues.size(); i++) {
                 QDomElement valueElement = presetValues.item(i).toElement();
@@ -1477,6 +1490,8 @@ void WidgetLayout::loadXmlPresets(QString xmlPresets)
             qDebug() << "WidgetLayout::loadXmlPresets duplicate number. Ignored. " << newNumber;
         }
     }
+    if (m_startupPreset >= 0 && !presetExists(m_startupPreset))
+        m_startupPreset = -1;
     emit presetsChanged();
 }
 
@@ -1494,6 +1509,10 @@ QString WidgetLayout::getWidgetsText()
          << "<height>" << QString::number(m_h) << "</height>\n"
          << "<visible>" << (m_visible ? QString("true"):QString("false")) << "</visible>\n"
          << "<uuid>" << m_uuid << "</uuid>\n";
+    if (m_startupPreset >= 0) {
+        txts << "<startupPreset>" << QString::number(m_startupPreset)
+             << "</startupPreset>\n";
+    }
 
     QColor bgColor = this->property("CSQT_bgcolor").value<QColor>();
     auto bg = this->property("CSQT_bg").toBool()? QString("background"):QString("nobackground");
@@ -1517,13 +1536,13 @@ QString WidgetLayout::getWidgetsText()
 
 QString WidgetLayout::getPresetsText()
 {
-    if (presets.isEmpty())
-        return QString();
-    QStringList txts = {"<bsbPresets>\n"};
-    for (int i = 0; i < presets.size(); i++) {
+    QStringList txts;
+    for (int i = 0; i < presets.size(); i++)
         txts << presets[i].getXmlText();
-    }
-    txts << "</bsbPresets>";
+    if (txts.isEmpty())
+        return QString();
+    txts.prepend("<bsbPresets>\n");
+    txts.append("</bsbPresets>");
     return txts.join("");
 }
 
@@ -2788,6 +2807,11 @@ void WidgetLayout::setContained(bool contained)
     }
 }
 
+void WidgetLayout::setEditorAvailable(bool available)
+{
+    m_editorAvailable = available;
+}
+
 void WidgetLayout::setCurrentPosition(QPoint pos)
 {
     currentPosition = pos;
@@ -3467,19 +3491,21 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     const bool hasWidgets = !m_widgets.isEmpty();
 
     // The New Widget submenu is available in edit mode, and outside edit mode
-    // when the options allow entering it automatically (see below). The editing
-    // commands that follow only make sense in edit mode.
-    QMenu newMenu(tr("New Widget", "New Widget submenu in widget layout popup"), &menu);
-    auto *newMenuStyle = new LargeMenuIconStyle;
-    newMenuStyle->setParent(&newMenu);
-    newMenu.setStyle(newMenuStyle);
-    // Outside edit mode, creating a widget enters edit mode. That is only
-    // offered when the "Enable Edit Mode while playing" setting allows it.
-    newMenu.setEnabled(editing
-                       || (m_editModeAction != nullptr
-                           && qApp->property("editModeWhilePlaying").toBool()));
-    this->addCreateWidgetActionsToMenu(newMenu);
-    menu.addMenu(&newMenu);
+    // when the options allow entering it automatically (see below). Without an
+    // editor (Widget-Only window) it does not belong in a performance menu at all.
+    if (m_editorAvailable) {
+        QMenu newMenu(tr("New Widget", "New Widget submenu in widget layout popup"), &menu);
+        auto *newMenuStyle = new LargeMenuIconStyle;
+        newMenuStyle->setParent(&newMenu);
+        newMenu.setStyle(newMenuStyle);
+        // Outside edit mode, creating a widget enters edit mode. That is only
+        // offered when the "Enable Edit Mode while playing" setting allows it.
+        newMenu.setEnabled(editing
+                           || (m_editModeAction != nullptr
+                               && qApp->property("editModeWhilePlaying").toBool()));
+        this->addCreateWidgetActionsToMenu(newMenu);
+        menu.addMenu(&newMenu);
+    }
     if (m_editModeAction != nullptr) {
         QAction *toggleEditAct = menu.addAction(tr("Toggle Edit Mode"));
         toggleEditAct->setShortcut(m_editModeAction->shortcut());
@@ -3489,7 +3515,8 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
         connect(toggleEditAct, &QAction::triggered,
                 m_editModeAction, &QAction::trigger);
     }
-    menu.addSeparator();
+    if (!menu.isEmpty())
+        menu.addSeparator();
 
     if (editing) {
         QMenu editMenu(tr("Edit", "Edit menu in widget layout right-click menu"), &menu);
@@ -3513,12 +3540,15 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
         menu.addSeparator();
     }
 
-    // Always available: mark the editor lines that refer to the widget under
-    // the mouse, or to the current selection when there is no hover.
-    QAction *highlightChannelsAct = menu.addAction(tr("Show Channel usages in Editor"));
-    connect(highlightChannelsAct, &QAction::triggered,
-            this, [this]() { highlightWidgetChannels(nullptr); });
-    menu.addSeparator();
+    // Only meaningful with an editor: mark the editor lines that refer to the
+    // widget under the mouse, or to the current selection when there is none.
+    if (m_editorAvailable) {
+        QAction *highlightChannelsAct =
+                menu.addAction(tr("Show Channel usages in Editor"));
+        connect(highlightChannelsAct, &QAction::triggered,
+                this, [this]() { highlightWidgetChannels(nullptr); });
+        menu.addSeparator();
+    }
 
     // Presets are useful both while editing and during performance. Manage
     // opens the preset list, New asks for a name and stores the current state,
@@ -3530,14 +3560,16 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     QAction *newPresetAct = presetMenu.addAction(tr("New"));
     connect(newPresetAct, &QAction::triggered,
             this, &WidgetLayout::newPreset);
-    if (!presets.isEmpty()) {
+    const QVector<WidgetPreset> userPresets = explicitPresets();
+    if (!userPresets.isEmpty()) {
         presetMenu.addSeparator();
-        QVector<WidgetPreset> sortedPresets = presets;
+        QVector<WidgetPreset> sortedPresets = userPresets;
         std::sort(sortedPresets.begin(), sortedPresets.end(),
                   [](const WidgetPreset &a, const WidgetPreset &b) {
-            const int cmp = QString::compare(a.getName(), b.getName(),
-                                             Qt::CaseInsensitive);
-            return cmp == 0 ? a.getNumber() < b.getNumber() : cmp < 0;
+            if (a.getNumber() != b.getNumber())
+                return a.getNumber() < b.getNumber();
+            return QString::compare(a.getName(), b.getName(),
+                                    Qt::CaseInsensitive) < 0;
         });
         for (const WidgetPreset &preset : sortedPresets) {
             QAction *recallAct = presetMenu.addAction(preset.getName());
@@ -5993,6 +6025,9 @@ int WidgetLayout::parseXmlNode(QDomNode node)
     else if (name == "uuid") {
         m_uuid = node.firstChild().nodeValue();
     }
+    else if (name == "startupPreset") {
+        m_startupPreset = node.firstChild().nodeValue().toInt();
+    }
     else if (name == "bgcolor") {
         auto nodeElement = node.toElement();
         // Widget panels always have a background colour; ignore legacy
@@ -6630,6 +6665,14 @@ void WidgetLayout::loadPreset(int num)
     loadPresetFromIndex(getPresetIndex(num));
 }
 
+void WidgetLayout::clearCurrentPreset()
+{
+    if (m_currentPreset == -1)
+        return;
+    m_currentPreset = -1;
+    emit currentPresetChanged(-1);
+}
+
 void WidgetLayout::loadPresetFromIndex(int index)
 {
     if (index < 0 || index >= presets.size()) {
@@ -6698,6 +6741,7 @@ void WidgetLayout::loadPresetFromIndex(int index)
     channelValue2.first = "_GetPresetNumber";
     channelValue2.second = p.getNumber();
     newValue(channelValue2);
+    emit currentPresetChanged(p.getNumber());
 }
 
 int WidgetLayout::currentPresetNumber() const
@@ -6747,10 +6791,198 @@ int WidgetLayout::addPreset(const QString &name, const QString &description)
     return preset.getNumber();
 }
 
+bool WidgetLayout::isOriginalPresetName(const QString &name)
+{
+    return name.compare(u"Original"_s, Qt::CaseInsensitive) == 0;
+}
+
+bool WidgetLayout::isInternalPreset(const WidgetPreset &preset) const
+{
+    return m_enforceReadonlyPresets && isOriginalPresetName(preset.getName());
+}
+
+bool WidgetLayout::isOriginalPreset(int num) const
+{
+    const int index = getPresetIndex(num);
+    return index >= 0 && isOriginalPresetName(presets[index].getName());
+}
+
+bool WidgetLayout::hasOriginalPreset() const
+{
+    for (const WidgetPreset &preset : presets) {
+        if (isOriginalPresetName(preset.getName()))
+            return true;
+    }
+    return false;
+}
+
+bool WidgetLayout::isPresetReadonly(int num) const
+{
+    const int index = getPresetIndex(num);
+    return index >= 0 && presets[index].isReadonly();
+}
+
+void WidgetLayout::setPresetReadonlyEnforced(bool enforced)
+{
+    m_enforceReadonlyPresets = enforced;
+}
+
+bool WidgetLayout::setPresetReadonly(int num, bool readonly)
+{
+    // Changing the readonly flag is not possible in Widget-Only mode.
+    if (m_enforceReadonlyPresets)
+        return false;
+    const int index = getPresetIndex(num);
+    if (index < 0 || isInternalPreset(presets[index]))
+        return false;
+    if (presets[index].isReadonly() == readonly)
+        return true;
+    presets[index].setReadonly(readonly);
+    setModified(true);
+    emit presetsChanged();
+    return true;
+}
+
+bool WidgetLayout::togglePresetReadonly(int num)
+{
+    const int index = getPresetIndex(num);
+    if (index < 0)
+        return false;
+    return setPresetReadonly(num, !presets[index].isReadonly());
+}
+
+QVector<WidgetPreset> WidgetLayout::explicitPresets() const
+{
+    QVector<WidgetPreset> result;
+    for (const WidgetPreset &preset : presets) {
+        if (!isInternalPreset(preset))
+            result.append(preset);
+    }
+    return result;
+}
+
+void WidgetLayout::restorePresetsSnapshot(const QVector<WidgetPreset> &snapshot,
+                                          int startupNumber)
+{
+    const int currentNumber = currentPresetNumber();
+
+    QVector<WidgetPreset> internalPresets;
+    for (const WidgetPreset &preset : presets) {
+        if (isInternalPreset(preset))
+            internalPresets.append(preset);
+    }
+
+    presets = snapshot;
+    presets += internalPresets;
+
+    m_nextPresetIndex = 0;
+    for (const WidgetPreset &preset : presets)
+        m_nextPresetIndex = qMax(m_nextPresetIndex, preset.getNumber() + 1);
+
+    // Keep the active preset if it still exists after the revert.
+    m_currentPreset = -1;
+    if (currentNumber != -1) {
+        const int index = getPresetIndex(currentNumber);
+        if (index >= 0)
+            m_currentPreset = index;
+    }
+
+    m_startupPreset = startupNumber;
+    if (m_startupPreset >= 0 && !presetExists(m_startupPreset))
+        m_startupPreset = -1;
+
+    setModified(true);
+    emit presetsChanged();
+}
+
+int WidgetLayout::startupPresetNumber() const
+{
+    return m_startupPreset;
+}
+
+bool WidgetLayout::setStartupPreset(int num)
+{
+    const int index = getPresetIndex(num);
+    if (index < 0 || isInternalPreset(presets[index]))
+        return false;
+    if (m_startupPreset == num)
+        return true;
+    m_startupPreset = num;
+    setModified(true);
+    emit presetsChanged();
+    return true;
+}
+
+void WidgetLayout::clearStartupPreset()
+{
+    if (m_startupPreset < 0)
+        return;
+    m_startupPreset = -1;
+    setModified(true);
+    emit presetsChanged();
+}
+
+void WidgetLayout::applyStartupPreset()
+{
+    if (m_startupPreset < 0)
+        return;
+    if (!presetExists(m_startupPreset)) {
+        m_startupPreset = -1;
+        return;
+    }
+    loadPreset(m_startupPreset);
+}
+
+bool WidgetLayout::setPresetNumber(int num, int newNumber)
+{
+    const int index = getPresetIndex(num);
+    if (index < 0 || isInternalPreset(presets[index]) || newNumber < 0
+            || (m_enforceReadonlyPresets && presets[index].isReadonly()))
+        return false;
+    if (newNumber == num)
+        return true;
+    if (presetExists(newNumber))
+        return false; // indexes are unique
+    presets[index].setNumber(newNumber);
+    if (m_startupPreset == num)
+        m_startupPreset = newNumber;
+    m_nextPresetIndex = qMax(m_nextPresetIndex, newNumber + 1);
+    setModified(true);
+    emit presetsChanged();
+    return true;
+}
+
+void WidgetLayout::createOriginalPreset()
+{
+    if (hasOriginalPreset())
+        return;
+
+    WidgetPreset preset;
+    preset.setName(u"Original"_s);
+    preset.setNumber(nextPresetIndex());
+    preset.setCreated(QDateTime::currentDateTimeUtc());
+    fillPresetFromWidgets(preset);
+    presets.append(preset);
+    m_nextPresetIndex = preset.getNumber() + 1;
+    setModified(true);
+    emit presetsChanged();
+}
+
+void WidgetLayout::resetToOriginalState()
+{
+    for (const WidgetPreset &preset : std::as_const(presets)) {
+        if (isOriginalPresetName(preset.getName())) {
+            loadPreset(preset.getNumber());
+            return;
+        }
+    }
+}
+
 bool WidgetLayout::updatePreset(int number)
 {
     const int index = getPresetIndex(number);
-    if (index < 0)
+    if (index < 0 || isInternalPreset(presets[index])
+            || (m_enforceReadonlyPresets && presets[index].isReadonly()))
         return false;
 
     WidgetPreset updated;
@@ -6771,10 +7003,14 @@ bool WidgetLayout::updatePreset(int number)
 int WidgetLayout::removePreset(int number)
 {
     const int index = getPresetIndex(number);
-    if (index < 0)
+    if (index < 0 || isInternalPreset(presets[index])
+            || (m_enforceReadonlyPresets && presets[index].isReadonly()))
         return -1;
 
+    const int removedNumber = presets[index].getNumber();
     presets.removeAt(index);
+    if (m_startupPreset == removedNumber)
+        m_startupPreset = -1;
     if (m_currentPreset == index)
         m_currentPreset = -1;
     else if (m_currentPreset > index)
@@ -6806,7 +7042,7 @@ int WidgetLayout::restorePreset(int position, const WidgetPreset &preset)
     return restored.getNumber();
 }
 
-void WidgetLayout::newPreset()
+int WidgetLayout::newPreset()
 {
     QStringList names;
     for (const WidgetPreset &preset : presets)
@@ -6815,8 +7051,11 @@ void WidgetLayout::newPreset()
     PresetNameDialog dialog(this);
     dialog.setExistingNames(names);
     if (dialog.exec() != QDialog::Accepted)
-        return;
-    addPreset(dialog.presetName(), dialog.description());
+        return -1;
+    const int number = addPreset(dialog.presetName(), dialog.description());
+    if (number >= 0 && dialog.startup())
+        setStartupPreset(number);
+    return number;
 }
 
 void WidgetLayout::managePresets()
@@ -6834,11 +7073,23 @@ void WidgetLayout::managePresets()
     dialog->activateWindow();
 }
 
+void WidgetLayout::closePresetsDialog()
+{
+    const QList<PresetsDialog *> dialogs = findChildren<PresetsDialog *>();
+    for (PresetsDialog *dialog : dialogs) {
+        if (dialog == nullptr)
+            continue;
+        dialog->hide();
+        delete dialog;
+    }
+}
+
 bool WidgetLayout::setPresetName(int num, QString name)
 {
     const int index = getPresetIndex(num);
     const QString trimmed = name.trimmed();
-    if (index < 0 || trimmed.isEmpty()
+    if (index < 0 || isInternalPreset(presets[index]) || trimmed.isEmpty()
+            || (m_enforceReadonlyPresets && presets[index].isReadonly())
             || presetNameExists(trimmed, num))
         return false;
     if (presets[index].getName() == trimmed)
@@ -6852,7 +7103,8 @@ bool WidgetLayout::setPresetName(int num, QString name)
 bool WidgetLayout::setPresetDescription(int num, const QString &description)
 {
     const int index = getPresetIndex(num);
-    if (index < 0)
+    if (index < 0 || isInternalPreset(presets[index])
+            || (m_enforceReadonlyPresets && presets[index].isReadonly()))
         return false;
     const QString trimmed = description.trimmed();
     if (presets[index].getDescription() == trimmed)

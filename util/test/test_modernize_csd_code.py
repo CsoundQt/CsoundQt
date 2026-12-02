@@ -86,6 +86,7 @@ class ModernizeCodeTests(unittest.TestCase):
             "outs asig1, asig2": "out(asig1, asig2)",
             "outs(asig1, asig2)": "out(asig1, asig2)",
             "outs (asig1, asig2)": "out(asig1, asig2)",
+            "outs (asig1), (asig2)": "out((asig1), (asig2))",
         }
         for source, expected in cases.items():
             with self.subTest(source=source):
@@ -237,6 +238,22 @@ class ModernizeCodeTests(unittest.TestCase):
         self.assertIn("opcode Foo(arr:i[]):()", fixed)
         self.assertNotIn("xin", fixed)
 
+    def test_new_udos_moves_array_brackets_to_the_type(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "opcode FirstEl, k, k[]\n"
+            "  kArr[] xin\n"
+            "  kOut = kArr[0]\n"
+            "  xout kOut\n"
+            "endop\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, new_udos=True)
+        self.assertIn("opcode FirstEl(kArr:k[]):k", fixed)
+        self.assertNotIn("xin", fixed)
+
     def test_new_udos_is_opt_in(self):
         text = (
             "<CsoundSynthesizer>\n"
@@ -286,13 +303,63 @@ class ModernizeCodeTests(unittest.TestCase):
         self.assertIn("k += 1", fixed)
         self.assertNotIn("+ =", fixed)
 
+    def test_new_syntax_converts_statement_calls_without_outputs(self):
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        # What `apply_no_output_arities()` does from `csound --list-opcodes1`.
+        arities["prints"] = {0}
+        arities["out"] = {0}
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            '  prints "x=%d\\n", 1, 2\n'
+            "  out a1, a2\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn('prints("x=%d\\n", 1, 2)', fixed)
+        self.assertIn("out(a1, a2)", fixed)
+
+    def test_new_syntax_leaves_value_opcodes_used_as_statements(self):
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "  ftgen 1, 0, 8, -2, 0, 1\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        # `ftgen` returns a table number; `ftgen(...)` alone is not a
+        # statement, so this must stay in statement form.
+        self.assertIn("ftgen 1, 0, 8, -2, 0, 1", fixed)
+        self.assertNotIn("ftgen(", fixed)
+
+    def test_parse_list_opcodes1_marks_opcodes_without_output(self):
+        sample = (
+            "prints      (null)      SN\n"
+            "oscili      a           kki[]o\n"
+            "turnoff     (null)      (null)\n"
+            "oscili      k           kk\n"
+            "mixed       (null)      i\n"
+            "mixed       k           k\n"
+        )
+        self.assertEqual(modernize.parse_list_opcodes1(sample),
+                         {"prints", "turnoff"})
+
     def test_new_syntax_skips_continued_statement(self):
         arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
         self.assertIsNone(modernize.new_syntax_code(
             modernize.normalize_code("gifoo ftgen 0, 0, 4096, 10, 1, \\"),
             {}, arities))
 
-    def test_new_syntax_leaves_multiline_ftgen_untouched(self):
+    def test_new_syntax_converts_multiline_ftgen(self):
         table = (
             "gi1 ftgen 0, 0, 128, -2, 0, 1, 0.001, 0, 0, \\\n"
             "    0, 1.25, 0.001, 0, 0, \\\n"
@@ -310,11 +377,110 @@ class ModernizeCodeTests(unittest.TestCase):
         arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
         fixed = modernize.fix_text(text, new_syntax=True,
                                    opcode_arities=arities)
-        self.assertIn(table, fixed)
-        self.assertNotIn("gi1 =", fixed)
+        # The first line gets the assignment and the opening parenthesis ...
+        self.assertIn("gi1 = ftgen(0, 0, 128, -2, 0, 1, 0.001, 0, 0, \\\n",
+                      fixed)
+        # ... the continuation lines keep their text ...
+        self.assertIn("    0, 1.25, 0.001, 0, 0, \\\n", fixed)
+        self.assertIn("       0, 1.5, 0.001, 0, 0, \\\n", fixed)
+        # ... and the closing parenthesis goes to the last line.
+        self.assertIn("  -1, 5, -1, -1, -1)\n", fixed)
         self.assertIn("gi2 = ftgen(0, 0, 128, -2, 0)", fixed)
 
-    def test_continuation_lines_inside_instr_keep_their_text(self):
+    def test_new_syntax_converts_implicit_multiline_ftgen(self):
+        # Csound 7 continues the statement when a line ends with a comma, so
+        # the whole table must be wrapped, not just its first line.
+        table = (
+            "gi1 ftgen 0, 0, 8, -2, 0, 1,\n"
+            "    2, 3, 4,\n"
+            "    5, 6, 7\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            + table +
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn("gi1 = ftgen(0, 0, 8, -2, 0, 1,\n", fixed)
+        self.assertIn("    2, 3, 4,\n", fixed)
+        self.assertIn("    5, 6, 7)\n", fixed)
+
+    def test_implicit_multiline_array_is_wrapped(self):
+        block = (
+            "iarr array 1, 2, 3,\n"
+            "    4, 5, 6\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            + block +
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn("iarr = array(1, 2, 3,\n", fixed)
+        self.assertIn("    4, 5, 6)\n", fixed)
+
+    def test_implicit_operator_continuation_is_left_alone(self):
+        block = "k1 = 1 +\n    2\n"
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            + block +
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn(block, fixed)
+
+    def test_multiline_call_keeps_comment_on_last_line(self):
+        block = (
+            "gi1 ftgen 0, 0, 8, -2, 0, \\\n"
+            "      1, 2, 3 ; table data\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            + block +
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn("gi1 = ftgen(0, 0, 8, -2, 0, \\\n", fixed)
+        self.assertIn("      1, 2, 3) ; table data\n", fixed)
+
+    def test_continued_multi_output_call_is_left_alone(self):
+        block = (
+            "  a1, a2 reverbsc 0.5, \\\n"
+            "        8000, 0.6, 0.4\n"
+        )
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            + block +
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
+        fixed = modernize.fix_text(text, new_syntax=True,
+                                   opcode_arities=arities)
+        self.assertIn(block, fixed)
+
+    def test_continuation_lines_inside_instr_are_converted(self):
         block = (
             "  gifoo ftgen 0, 0, 8, -2, 0, \\\n"
             "        1, 2, 3, \\\n"
@@ -333,7 +499,9 @@ class ModernizeCodeTests(unittest.TestCase):
         arities = modernize.load_opcode_arities(modernize.OPCODES_XML)
         fixed = modernize.fix_text(text, new_syntax=True,
                                    opcode_arities=arities)
-        self.assertIn(block, fixed)
+        self.assertIn("  gifoo = ftgen(0, 0, 8, -2, 0, \\\n", fixed)
+        self.assertIn("        1, 2, 3, \\\n", fixed)
+        self.assertIn("                 4, 5)\n", fixed)
         self.assertIn("k1 = oscili(1, 440, 1)", fixed)
 
 
