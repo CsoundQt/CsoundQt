@@ -1121,11 +1121,11 @@ int main(int argc, char *argv[])
             out << "Options:" << Qt::endl;
             out << "   --play        Autoplay the last file passed via command line" << Qt::endl;
             out << "   --render      Render the last file passed via command line" << Qt::endl;
-            out << "   --no-recent-files  Do not reopen files from the last session" << Qt::endl;
+            out << "   --norecent    Do not reopen files from the last session" << Qt::endl;
             out << "   --readonly    Open command-line files in read-only mode" << Qt::endl;
             out << "   --widgetonly  Open command-line files in Widget-Only mode (no editor)" << Qt::endl;
             out << "   --kiosk       Run one .csd as a widget-only application window (implies\n"
-                   "                 --widgetonly and --no-recent-files; cannot open other files)" << Qt::endl;
+                   "                 --widgetonly and --norecent; cannot open other files)" << Qt::endl;
             out << "   --force-new   Start a new instance even if one is already running" << Qt::endl;
             out << "   --self-test-risset-install  Install risset through the Plugins window and verify detection (network test)" << Qt::endl;
             out << "   --self-test-risset-dependencies FILE  Install risset and detected plugins through CsoundQt, then run FILE (network test)" << Qt::endl;
@@ -1140,7 +1140,9 @@ int main(int argc, char *argv[])
         if(arg == "--render") {
             autorender = true;
         }
-        if(arg == "--no-recent-files") {
+        if(arg == "--norecent" || arg == "--no-recent-files") {
+            // --norecent is the documented flag; the longer spelling is a
+            // hidden compatibility alias.
             noRecentFiles = true;
         }
         if(arg == "--force-new") {

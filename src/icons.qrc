@@ -50,6 +50,7 @@
         <file>themes/breeze-dark/widgets/line-edit.svg</file>
         <file>themes/breeze-dark/widgets/menu.svg</file>
         <file>themes/breeze-dark/widgets/scope.svg</file>
+        <file>themes/breeze-dark/widgets/text-browser.svg</file>
         <file>themes/breeze-dark/widgets/spectrogram.svg</file>
         <file>themes/breeze-dark/widgets/spectrograph.svg</file>
         <file>themes/breeze-dark/widgets/scroll-number.svg</file>
@@ -109,6 +110,7 @@
         <file>themes/breeze/widgets/line-edit.svg</file>
         <file>themes/breeze/widgets/menu.svg</file>
         <file>themes/breeze/widgets/scope.svg</file>
+        <file>themes/breeze/widgets/text-browser.svg</file>
         <file>themes/breeze/widgets/spectrogram.svg</file>
         <file>themes/breeze/widgets/spectrograph.svg</file>
         <file>themes/breeze/widgets/scroll-number.svg</file>

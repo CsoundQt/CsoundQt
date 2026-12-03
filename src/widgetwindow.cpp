@@ -1,5 +1,5 @@
 /*
-    Copyright (C) 2026 CsoundQt contributors
+    Copyright (C) 2026 Eduardo Moguillansky and CsoundQt contributors
 
     This file is part of CsoundQt.
 
@@ -166,6 +166,8 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
         m_scrollArea->viewport()->setAcceptDrops(true);
         layout->setContained(true);
         layout->setEditorAvailable(false);
+        // A Widget-Only window can still be edited; only full kiosk is one-way.
+        layout->setNewWidgetMenuAllowed(!m_mainWindow->isFullKiosk());
         layout->setPresetReadonlyEnforced(true);
         layout->adjustLayoutSize();
         connect(layout, &WidgetLayout::windowStatus,
@@ -702,6 +704,15 @@ void WidgetWindow::applyPaletteToChrome()
     if (m_toolBar != nullptr) {
         m_toolBar->setPalette(pal);
         m_toolBar->setAutoFillBackground(true);
+        // The tool bar carries its own stylesheet (to remove Fusion's border).
+        // Qt then keeps a private palette for the tool button children, so a
+        // later setPalette() on the tool bar alone does not reach them. This
+        // matters in kiosk mode: the window is built before the colour theme is
+        // applied, so its checkable buttons would keep a light checked
+        // background and the light dark-theme icons would be invisible (white
+        // on white). Re-assert the application palette on every child.
+        for (QWidget *child : m_toolBar->findChildren<QWidget *>())
+            child->setPalette(pal);
     }
     if (QMenuBar *bar = menuBar()) {
         bar->setPalette(pal);

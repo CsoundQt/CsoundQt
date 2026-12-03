@@ -1,0 +1,919 @@
+
+/*
+	Copyright (C) 2026 Eduardo Moguillansky and CsoundQt contributors
+
+	This file is part of CsoundQt.
+
+	CsoundQt is free software; you can redistribute it
+	and/or modify it under the terms of the GNU Lesser General Public
+	License as published by the Free Software Foundation; either
+	version 2.1 of the License, or (at your option) any later version.
+
+	CsoundQt is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU Lesser General Public License for more details.
+
+	You should have received a copy of the GNU Lesser General Public
+	License along with Csound; if not, write to the Free Software
+	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA
+	02111-1307 USA
+*/
+
+#include "qutetextbrowser.h"
+
+#include "bundledfonts.h"
+#include "selectcolorbutton.h"
+#include "widgetlayout.h"
+#include "widgetstyle.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDesktopServices>
+#include <QFont>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QEvent>
+#include <QRegularExpression>
+#include <QScrollBar>
+#include <QSettings>
+#include <QSizePolicy>
+#include <QSpacerItem>
+#include <QSpinBox>
+#include <QSyntaxHighlighter>
+#include <QTabWidget>
+#include <QTextBrowser>
+#include <QTextDocument>
+#include <QTextEdit>
+#include <QVBoxLayout>
+#include <QUrl>
+#include <QXmlStreamWriter>
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+// QML strings need the usual C-style escapes.
+QString qmlString(const QString &text)
+{
+	QString out = text;
+	out.replace(u'\\', u"\\\\"_s);
+	out.replace(u'"', u"\\\""_s);
+	out.replace(u'\n', u"\\n"_s);
+	return out;
+}
+
+QString normalizedFormat(const QString &value)
+{
+	// Plain text is a Label's job; a Text Browser is Markdown or HTML.
+	return value.trimmed().toLower() == u"html"_s ? u"html"_s : u"markdown"_s;
+}
+
+// An unset border colour keeps following the text colour, so it is omitted
+// from the file rather than being frozen to the current text colour.
+void writeBorderColor(QXmlStreamWriter &s, const QVariant &value)
+{
+	const QColor color = value.value<QColor>();
+	if (color.isValid())
+		QuteWidget::writeColorElement(s, u"bordercolor"_s, color);
+}
+
+// Starting stylesheet inserted from the CSS tab. Only properties from Qt's
+// documented subset are used.
+const QString cssTemplate = uR"(/* Qt rich text supports a limited CSS subset.
+   Edit the values below and apply to restyle the document. */
+
+h1, h2, h3 {
+    color: #2c3e50;
+    font-weight: bold;
+    margin-top: 12px;
+    margin-bottom: 6px;
+}
+
+p {
+    color: #232627;
+    font-size: 10pt;
+    line-height: 100%;
+    margin-top: 6px;
+    margin-bottom: 6px;
+}
+
+a {
+    color: #2980b9;
+    text-decoration: underline;
+}
+
+/* Inline code and fenced code blocks. */
+code {
+    font-family: monospace;
+    font-size: 12px;
+    background-color: #f4f4f4;
+}
+
+pre {
+    font-size: 10pt;
+}
+
+table {
+    background-color: #ffffff;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+)"_s;
+
+// QTextMarkdownImporter emits one <pre> block per line of a fenced code block,
+// so CSS margins and backgrounds get applied to every line. Merge consecutive
+// <pre> blocks into one with line breaks between them.
+void mergePreBlocks(QString &html)
+{
+	static const QRegularExpression preRx{
+	            uR"(<pre[^>]*>(.*?)</pre>)"_s,
+	            QRegularExpression::DotMatchesEverythingOption};
+
+	QString result;
+	int copiedTo = 0;
+	QStringList lines;
+	int runStart = -1;
+	int runEnd = -1;
+	const auto flush = [&]() {
+		if (lines.isEmpty())
+			return;
+		result += u"<pre>"_s + lines.join(u"<br>"_s) + u"</pre>"_s;
+		lines.clear();
+	};
+
+	auto it = preRx.globalMatch(html);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		const bool consecutive = !lines.isEmpty()
+		        && html.mid(runEnd, match.capturedStart() - runEnd).trimmed().isEmpty();
+		if (!consecutive) {
+			flush();
+			runStart = match.capturedStart();
+			result += html.mid(copiedTo, runStart - copiedTo);
+		}
+		lines << match.captured(1);
+		runEnd = match.capturedEnd();
+		copiedTo = runEnd;
+	}
+	flush();
+	result += html.mid(copiedTo);
+	html = result;
+}
+
+// Relative image paths in Markdown/HTML are resolved against the .csd file,
+// not the application's working directory.
+QString documentDirectory(const QuteWidget *widget)
+{
+	if (auto *layout = qobject_cast<const WidgetLayout *>(widget->parentWidget()))
+		return layout->documentDirectory();
+	return QDir::currentPath();
+}
+
+} // namespace
+
+// The text field in the properties dialog shows the raw Markdown source, so
+// give it a lightweight highlighter: bold, italic, headings, code and links.
+class MarkdownHighlighter : public QSyntaxHighlighter
+{
+public:
+	explicit MarkdownHighlighter(QTextDocument *parent)
+		: QSyntaxHighlighter(parent)
+	{
+		const QPalette pal = qApp->palette();
+		const bool dark = QuteWidget::isDarkTheme();
+
+		m_heading.setForeground(QColor(dark ? u"#7ee0ff"_s : u"#1a5f8a"_s));
+		m_heading.setFontWeight(QFont::Bold);
+		m_bold.setFontWeight(QFont::Bold);
+		m_italic.setFontItalic(true);
+		m_link.setForeground(QColor(dark ? u"#5dade2"_s : u"#2980b9"_s));
+		m_link.setUnderlineStyle(QTextCharFormat::SingleUnderline);
+
+		// Same family as the editor, so Markdown tables line up on screen.
+		const QString family = BundledFonts::resolveFamily(
+		            QSettings(u"csoundqt"_s, u"csoundqt"_s)
+		            .value(u"Options/Editor/font"_s, u"JetBrains Mono"_s).toString());
+		QFont mono(family);
+		mono.setPointSize(10);
+		m_code.setFont(mono);
+		m_code.setBackground(pal.color(QPalette::AlternateBase));
+		m_fenceFormat = m_code;
+	}
+
+	void setMarkdown(bool markdown)
+	{
+		if (m_enabled == markdown)
+			return;
+		m_enabled = markdown;
+		rehighlight();
+	}
+
+protected:
+	void highlightBlock(const QString &text) override
+	{
+		if (!m_enabled)
+			return;
+
+		// Fenced code blocks span lines; while inside one, leave the text alone.
+		if (previousBlockState() == 1) {
+			setFormat(0, text.size(), m_fenceFormat);
+			if (m_fenceRx.match(text).hasMatch())
+				setCurrentBlockState(0);
+			return;
+		}
+		if (m_fenceRx.match(text).hasMatch()) {
+			setFormat(0, text.size(), m_fenceFormat);
+			setCurrentBlockState(1);
+			return;
+		}
+
+		apply(m_heading, text, m_headingRx);
+		apply(m_bold, text, m_boldRx);
+		apply(m_italic, text, m_italicRx);
+		apply(m_code, text, m_codeRx);
+		apply(m_link, text, m_linkRx);
+	}
+
+private:
+	void apply(const QTextCharFormat &format, const QString &text,
+	           const QRegularExpression &rx)
+	{
+		auto it = rx.globalMatch(text);
+		while (it.hasNext()) {
+			const QRegularExpressionMatch match = it.next();
+			setFormat(match.capturedStart(), match.capturedLength(), format);
+		}
+	}
+
+	bool m_enabled = true;
+	QTextCharFormat m_heading, m_bold, m_italic, m_code, m_link, m_fenceFormat;
+	QRegularExpression m_headingRx{u"^#{1,6}\\s+.*$"_s};
+	QRegularExpression m_fenceRx{u"^\\s*```"_s};
+	QRegularExpression m_boldRx{u"(\\*\\*|__).+?\\1"_s};
+	QRegularExpression m_italicRx{u"(?<!\\*)\\*(?!\\*)[^*\\n]+?\\*"_s};
+	QRegularExpression m_codeRx{u"`[^`\\n]+`"_s};
+	QRegularExpression m_linkRx{u"\\[[^\\]\\n]+\\]\\([^)\\n]+\\)"_s};
+};
+
+// Same idea for the HTML source: colour tags, attribute names/values,
+// entities and comments without needing a full HTML parser.
+class HtmlHighlighter : public QSyntaxHighlighter
+{
+public:
+	explicit HtmlHighlighter(QTextDocument *parent)
+		: QSyntaxHighlighter(parent)
+	{
+		const bool dark = QuteWidget::isDarkTheme();
+		m_tag.setForeground(QColor(dark ? u"#7ee0ff"_s : u"#1a5f8a"_s));
+		m_name.setForeground(QColor(dark ? u"#7ee0ff"_s : u"#1a5f8a"_s));
+		m_name.setFontWeight(QFont::Bold);
+		m_attribute.setForeground(QColor(dark ? u"#e0bee8"_s : u"#7d3c98"_s));
+		m_value.setForeground(QColor(dark ? u"#8ce99a"_s : u"#0a7a3d"_s));
+		m_entity.setForeground(QColor(dark ? u"#ffd43b"_s : u"#b8860b"_s));
+		m_comment.setForeground(QColor(dark ? u"#9aa0a6"_s : u"#7f8c8d"_s));
+		m_comment.setFontItalic(true);
+	}
+
+	void setHtml(bool html)
+	{
+		if (m_enabled == html)
+			return;
+		m_enabled = html;
+		rehighlight();
+	}
+
+protected:
+	void highlightBlock(const QString &text) override
+	{
+		if (!m_enabled)
+			return;
+		apply(m_tag, text, m_tagRx);
+		apply(m_name, text, m_nameRx);
+		apply(m_attribute, text, m_attributeRx);
+		apply(m_value, text, m_valueRx);
+		apply(m_entity, text, m_entityRx);
+		apply(m_comment, text, m_commentRx);
+	}
+
+private:
+	void apply(const QTextCharFormat &format, const QString &text,
+	           const QRegularExpression &rx)
+	{
+		auto it = rx.globalMatch(text);
+		while (it.hasNext()) {
+			const QRegularExpressionMatch match = it.next();
+			setFormat(match.capturedStart(), match.capturedLength(), format);
+		}
+	}
+
+	bool m_enabled = false;
+	QTextCharFormat m_tag, m_name, m_attribute, m_value, m_entity, m_comment;
+	QRegularExpression m_tagRx{u"</?[A-Za-z][^>]*>"_s};
+	QRegularExpression m_nameRx{u"</?\\s*([A-Za-z][A-Za-z0-9-]*)"_s};
+	QRegularExpression m_attributeRx{u"\\s([A-Za-z_:][A-Za-z0-9_:.-]*)\\s*="_s};
+	QRegularExpression m_valueRx{u"=\\s*(\"[^\"]*\"|'[^']*')"_s};
+	QRegularExpression m_entityRx{u"&[A-Za-z#][A-Za-z0-9#]*;"_s};
+	QRegularExpression m_commentRx{u"<!--.*?-->"_s};
+};
+
+QuteTextBrowser::QuteTextBrowser(QWidget *parent) : QuteWidget(parent)
+{
+	m_browser = new QTextBrowser(this);
+	m_widget = m_browser;
+	m_browser->setReadOnly(true);
+	// Links are handled explicitly (see anchorClicked()). Disabling Qt's own
+	// navigation keeps a kiosk panel from leaving the application by accident.
+	m_browser->setOpenLinks(false);
+	m_browser->setOpenExternalLinks(false);
+	m_browser->setFocusPolicy(Qt::StrongFocus);
+	m_browser->setContextMenuPolicy(Qt::NoContextMenu);
+	connect(m_browser, &QTextBrowser::anchorClicked,
+	        this, &QuteTextBrowser::anchorClicked);
+
+	// No value channel: the text is static unless changed from Csound with a
+	// method-like property (setmarkdown/sethtml).
+	setProperty("CSQT_objectName", QString());
+	setProperty("CSQT_label", QString());
+	setProperty("CSQT_css", QString());
+	setProperty("CSQT_textformat", u"markdown"_s);
+	setProperty("CSQT_links", u"ignore"_s);
+	// Method-like properties written with outvalue(); see transitoryProperties().
+	setProperty("CSQT_setmarkdown", QString());
+	setProperty("CSQT_sethtml", QString());
+	setProperty("CSQT_font", QApplication::font().family());
+	setProperty("CSQT_fontsize", 10);
+	setProperty("CSQT_color", qApp->palette().color(QPalette::Text));
+	setProperty("CSQT_bgcolor", qApp->palette().color(QPalette::Window));
+	setProperty("CSQT_bgcolormode", false);
+	setProperty("CSQT_bordercolor", QColor());
+	setProperty("CSQT_bordermode", u"noborder"_s);
+	setProperty("CSQT_borderwidth", 0);
+	setProperty("CSQT_borderradius", 0);
+	setProperty("CSQT_padding", 4);
+	setProperty("CSQT_visible", true);
+	setProperty("CSQT_enabled", true);
+}
+
+QuteTextBrowser::~QuteTextBrowser() = default;
+
+QuteWidgetType QuteTextBrowser::getWidgetTypeID()
+{
+	return QuteWidgetType::TEXTBROWSER;
+}
+
+QString QuteTextBrowser::getWidgetType()
+{
+	return u"BSBTextBrowser"_s;
+}
+
+void QuteTextBrowser::applyInternalProperties()
+{
+	QuteWidget::applyInternalProperties();
+	updateContent();
+	updateAppearance();
+}
+
+bool QuteTextBrowser::applyProperty(const QString &name)
+{
+	if (name == u"CSQT_setmarkdown"_s) {
+		setContent(property(name.toUtf8().constData()).toString(), u"markdown"_s);
+		return true;
+	}
+	if (name == u"CSQT_sethtml"_s) {
+		setContent(property(name.toUtf8().constData()).toString(), u"html"_s);
+		return true;
+	}
+	if (name == u"CSQT_label"_s || name == u"CSQT_css"_s
+	        || name == u"CSQT_textformat"_s
+	        || name == u"CSQT_font"_s || name == u"CSQT_fontsize"_s
+	        || name == u"CSQT_color"_s || name == u"CSQT_bgcolor"_s
+	        || name == u"CSQT_bgcolormode"_s || name == u"CSQT_bordercolor"_s
+	        || name == u"CSQT_borderwidth"_s || name == u"CSQT_borderradius"_s
+	        || name == u"CSQT_padding"_s) {
+		updateContent();
+		updateAppearance();
+		return true;
+	}
+	if (name == u"CSQT_links"_s) {
+		updateAppearance();
+		return true;
+	}
+	return QuteWidget::applyProperty(name);
+}
+
+QStringList QuteTextBrowser::transitoryProperties() const
+{
+	// Method-like properties: outvalue("<name>/sethtml", "...") replaces the
+	// document at runtime but is never saved into the widget XML.
+	return { u"setmarkdown"_s, u"sethtml"_s };
+}
+
+QHash<QString, QString> QuteTextBrowser::propertyDescriptions() const
+{
+	return {
+		{ u"textformat"_s, tr("How the text is interpreted: markdown or html.") },
+		{ u"css"_s, tr("Qt rich-text stylesheet applied to the document.") },
+		{ u"links"_s, tr("What a clicked link does: ignore (default) or external.") },
+		{ u"setmarkdown"_s, tr("Method: replace the Markdown source, written with outvalue.") },
+		{ u"sethtml"_s, tr("Method: replace the HTML source, written with outvalue.") },
+	};
+}
+
+void QuteTextBrowser::setContent(const QString &text, const QString &format)
+{
+	setProperty("CSQT_label", text);
+	setProperty("CSQT_textformat", format);
+	updateContent();
+}
+
+void QuteTextBrowser::updateContent()
+{
+	if (m_browser == nullptr)
+		return;
+	const QString text = property("CSQT_label").toString();
+	const QString format = normalizedFormat(property("CSQT_textformat").toString());
+	m_browser->document()->setDefaultStyleSheet(property("CSQT_css").toString());
+	if (format == u"html"_s) {
+		m_browser->setHtml(text);
+	} else {
+		// QTextMarkdownImporter sets formats directly and ignores the document's
+		// default stylesheet, so go through HTML to make CSS work for Markdown too.
+		QTextDocument markdown;
+		markdown.setMarkdown(text);
+		QString html = markdown.toHtml();
+		// The Markdown importer hardcodes an inline monospace font on code
+		// spans instead of emitting <code>. Inline styles beat the document
+		// stylesheet, so emit real <code> elements: CSS can then style them
+		// with the standard "code" selector.
+		static const QRegularExpression codeSpanRx{
+		            uR"(<span style="[^"]*font-family:\s*'?monospace'?[^"]*">(.*?)</span>)"_s};
+		html.replace(codeSpanRx, u"<code>\\1</code>"_s);
+		mergePreBlocks(html);
+		// The importer also hardcodes inline margins on every block. Inline
+		// styles beat the stylesheet, so drop them to let CSS margin rules work.
+		static const QRegularExpression inlineMarginRx{
+		            uR"(\s*margin-(?:top|bottom|left|right):\s*[^;"]+;\s*)"_s};
+		html.remove(inlineMarginRx);
+		m_browser->setHtml(html);
+	}
+	// Set this after the content: setHtml() resets the base URL.
+	m_browser->document()->setBaseUrl(
+	            QUrl::fromLocalFile(documentDirectory(this) + QLatin1Char('/')));
+}
+
+void QuteTextBrowser::updateAppearance()
+{
+	if (m_browser == nullptr)
+		return;
+
+	QFont font(property("CSQT_font").toString());
+	if (!font.family().isEmpty())
+		font.setFamily(BundledFonts::resolveFamily(font.family()));
+	else
+		font = QApplication::font();
+	font.setPixelSize(qMax(1, property("CSQT_fontsize").toInt()));
+	m_browser->setFont(font);
+
+	QColor textColor = property("CSQT_color").value<QColor>();
+	if (!textColor.isValid())
+		textColor = qApp->palette().color(QPalette::Text);
+	QColor disabledText = QuteWidget::disabledColor(textColor);
+
+	QColor bg = property("CSQT_bgcolor").value<QColor>();
+	const bool hasBg = property("CSQT_bgcolormode").toBool();
+	const QString bgCss = hasBg && bg.isValid()
+	        ? (bg.alpha() < 255 ? bg.name(QColor::HexArgb) : bg.name())
+	        : u"transparent"_s;
+
+	QColor border = property("CSQT_bordercolor").value<QColor>();
+	if (!border.isValid())
+		border = textColor;
+	const int borderWidth = qMax(0, property("CSQT_borderwidth").toInt());
+	const int radius = qMax(0, property("CSQT_borderradius").toInt());
+	const int padding = qBound(0, property("CSQT_padding").toInt(), 999);
+
+	const QString css = u"QTextBrowser { color: %1; background-color: %2; "
+	                    u"border: %3px solid %4; border-radius: %5px; "
+	                    u"padding: %6px; } "
+	                    u"QTextBrowser:disabled { color: %7; }"_s
+	        .arg(textColor.name(), bgCss, QString::number(borderWidth),
+	             border.name(), QString::number(radius), QString::number(padding),
+	             disabledText.name());
+	m_browser->setStyleSheet(css);
+
+	// Link handling is a widget property so a kiosk panel can stay self-contained.
+	const QString links = property("CSQT_links").toString().trimmed().toLower();
+	m_browser->setOpenLinks(false);
+	m_browser->setOpenExternalLinks(false);
+	m_browser->viewport()->setCursor(links == u"external"_s
+	                                 ? Qt::PointingHandCursor : Qt::IBeamCursor);
+
+	updateScrollBars();
+}
+
+void QuteTextBrowser::updateScrollBars()
+{
+	if (m_browser == nullptr)
+		return;
+	// Match the editor: flat, arrow-less scrollbars only with Fusion and the
+	// "Flat scrollbars" setting.
+	const bool flat =
+	        currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0
+	        && flatScrollBarsEnabled();
+	QColor background = property("CSQT_bgcolormode").toBool()
+	        ? property("CSQT_bgcolor").value<QColor>()
+	        : qApp->palette().color(QPalette::Window);
+	if (!background.isValid())
+		background = qApp->palette().color(QPalette::Window);
+	const QString sheet = flat ? flatScrollBarStyleSheet(background) : QString();
+	for (QScrollBar *bar : {m_browser->verticalScrollBar(),
+	                        m_browser->horizontalScrollBar()}) {
+		if (bar->styleSheet() != sheet)
+			bar->setStyleSheet(sheet);
+	}
+}
+
+void QuteTextBrowser::changeEvent(QEvent *event)
+{
+	QuteWidget::changeEvent(event);
+	if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange)
+		updateScrollBars();
+}
+
+void QuteTextBrowser::anchorClicked(const QUrl &url)
+{
+	// ignore is the default: clicking a link never leaves the application.
+	if (property("CSQT_links").toString().trimmed().toLower() != u"external"_s)
+		return;
+	// Restrict external activity to web/mail links; a file:// anchor could
+	// otherwise open arbitrary local documents from a kiosk panel.
+	if (url.scheme() != u"http"_s && url.scheme() != u"https"_s
+	        && url.scheme() != u"mailto"_s)
+		return;
+	QDesktopServices::openUrl(url);
+}
+
+QString QuteTextBrowser::getWidgetXmlText()
+{
+	xmlText.clear();
+	QXmlStreamWriter s(&xmlText);
+	createXmlWriter(s);
+
+	s.writeTextElement(u"label"_s, property("CSQT_label").toString());
+	const QString css = property("CSQT_css").toString();
+	if (!css.isEmpty())
+		s.writeTextElement(u"css"_s, css);
+	const QString format = normalizedFormat(property("CSQT_textformat").toString());
+	if (format != u"markdown"_s) // markdown is the default; keep files stable
+		s.writeTextElement(u"textformat"_s, format);
+	const QString links = property("CSQT_links").toString().trimmed().toLower();
+	if (links != u"ignore"_s) // ignore is the default
+		s.writeTextElement(u"links"_s, links);
+	s.writeTextElement(u"font"_s, property("CSQT_font").toString());
+	s.writeTextElement(u"fontsize"_s, QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement(u"padding"_s, QString::number(property("CSQT_padding").toInt()));
+
+	writeColorElement(s, u"color"_s, property("CSQT_color").value<QColor>());
+	s.writeStartElement(u"bgcolor"_s);
+	s.writeAttribute(u"mode"_s, property("CSQT_bgcolormode").toBool()
+	                 ? u"background"_s : u"nobackground"_s);
+	const QColor bg = property("CSQT_bgcolor").value<QColor>();
+	s.writeCharacters(bg.alpha() < 255 ? bg.name(QColor::HexArgb) : bg.name());
+	s.writeEndElement();
+
+	writeBorderColor(s, property("CSQT_bordercolor"));
+	s.writeTextElement(u"bordermode"_s, property("CSQT_bordermode").toString());
+	s.writeTextElement(u"borderradius"_s,
+	                   QString::number(property("CSQT_borderradius").toInt()));
+	s.writeTextElement(u"borderwidth"_s,
+	                   QString::number(property("CSQT_borderwidth").toInt()));
+
+	s.writeEndElement();
+	return xmlText;
+}
+
+QString QuteTextBrowser::getQml()
+{
+	const QString format = normalizedFormat(property("CSQT_textformat").toString());
+	const QString textFormat = format == u"html"_s ? u"RichText"_s
+	                                               : u"MarkdownText"_s;
+	QColor color = property("CSQT_color").value<QColor>();
+	if (!color.isValid())
+		color = qApp->palette().color(QPalette::Text);
+
+	QString qml = u"\n\tTextEdit {\n"_s;
+	qml += u"\t\tx: %1 * scaleItem.scale\n"_s.arg(QString::number(x()));
+	qml += u"\t\ty: %1 * scaleItem.scale\n"_s.arg(QString::number(y()));
+	qml += u"\t\twidth: %1 * scaleItem.scale\n"_s.arg(QString::number(width()));
+	qml += u"\t\theight: %1 * scaleItem.scale\n"_s.arg(QString::number(height()));
+	qml += u"\t\ttext: \"%1\"\n"_s.arg(qmlString(property("CSQT_label").toString()));
+	qml += u"\t\ttextFormat: TextEdit.%1\n"_s.arg(textFormat);
+	qml += u"\t\treadOnly: true\n"_s;
+	qml += u"\t\tcolor: \"%1\"\n"_s.arg(color.name());
+	qml += u"\t\tfont.pixelSize: %1 * scaleItem.scale\n"_s
+	        .arg(QString::number(property("CSQT_fontsize").toInt()));
+	qml += u"\t}\n"_s;
+	return qml;
+}
+
+void QuteTextBrowser::createPropertiesDialog()
+{
+	// One tab widget fills the whole area between Geometry and the shared
+	// Widget/MIDI footer (which therefore starts at row 2).
+	m_footerRow = 2;
+	QuteWidget::createPropertiesDialog();
+	dialog->setWindowTitle(tr("Text Browser"));
+	dialog->resize(560, 570);
+
+	// No value channel. Keep the optional widget Name in the left column.
+	channelLabel->hide();
+	nameLineEdit->hide();
+	if (widgetGroup != nullptr && widgetNameLabel != nullptr
+	        && widgetNameLineEdit != nullptr) {
+		if (auto *groupLayout = qobject_cast<QGridLayout *>(widgetGroup->layout())) {
+			groupLayout->removeWidget(widgetNameLabel);
+			groupLayout->removeWidget(widgetNameLineEdit);
+			groupLayout->addWidget(widgetNameLabel, 0, 0,
+			                       Qt::AlignRight|Qt::AlignVCenter);
+			groupLayout->addWidget(widgetNameLineEdit, 0, 1,
+			                       Qt::AlignLeft|Qt::AlignVCenter);
+			// No value channel and no tooltip description for a document
+			// widget: keep only the Name and put Enabled beside it.
+			if (descriptionLabel != nullptr) {
+				groupLayout->removeWidget(descriptionLabel);
+				descriptionLabel->hide();
+			}
+			if (descriptionLineEdit != nullptr) {
+				groupLayout->removeWidget(descriptionLineEdit);
+				descriptionLineEdit->hide();
+			}
+			if (enabledCheckBox != nullptr) {
+				groupLayout->removeWidget(enabledCheckBox);
+				groupLayout->addWidget(enabledCheckBox, 0, 2, 1, 1,
+				                       Qt::AlignLeft|Qt::AlignVCenter);
+			}
+			m_visibleCheckBox = new QCheckBox(tr("Visible"), widgetGroup);
+			m_visibleCheckBox->setToolTip(tr("Show or hide the widget."));
+			m_visibleCheckBox->setChecked(property("CSQT_visible").toBool());
+			groupLayout->addWidget(m_visibleCheckBox, 0, 3, 1, 2,
+			                       Qt::AlignLeft|Qt::AlignVCenter);
+		}
+	}
+
+	auto *tabs = new QTabWidget(dialog);
+	layout->addWidget(tabs, 1, 0, 1, -1);
+
+	// ---------------------------------------------------------------- Text tab
+	auto *textTab = new QWidget;
+	auto *textLayout = new QVBoxLayout(textTab);
+	textLayout->setContentsMargins(6, 6, 6, 6);
+	textLayout->setSpacing(6);
+
+	m_formatCombo = new QComboBox(textTab);
+	m_formatCombo->setToolTip(tr("How the text is interpreted."));
+	m_formatCombo->addItem(tr("Markdown", "Text format"), u"markdown"_s);
+	m_formatCombo->addItem(tr("HTML", "Text format"), u"html"_s);
+	const int formatIndex = m_formatCombo->findData(normalizedFormat(
+	                            property("CSQT_textformat").toString()));
+	m_formatCombo->setCurrentIndex(qMax(0, formatIndex));
+	textLayout->addWidget(m_formatCombo);
+
+	m_textEdit = new QTextEdit(textTab);
+	m_textEdit->setAcceptRichText(false);
+	// Documents are long: make the editing field large enough to work in.
+	m_textEdit->setMinimumSize(460, 400);
+	m_textEdit->setToolTip(tr("Text shown by this widget."));
+	// Same monospaced family as the editor keeps Markdown tables aligned.
+	const QString editorFamily = BundledFonts::resolveFamily(
+	            QSettings(u"csoundqt"_s, u"csoundqt"_s)
+	            .value(u"Options/Editor/font"_s, u"JetBrains Mono"_s).toString());
+	QFont sourceFont(editorFamily);
+	sourceFont.setPointSize(10);
+	m_textEdit->setFont(sourceFont);
+
+	// A document can only have one effective highlighter: a second one clears
+	// the formats set by the first. Also create it *before* setting the text,
+	// otherwise the initial content is never highlighted. The base class
+	// deletes the dialog on close, so these must never outlive it.
+	const auto attachHighlighter = [this]() {
+		delete m_markdownHighlighter;
+		m_markdownHighlighter = nullptr;
+		delete m_htmlHighlighter;
+		m_htmlHighlighter = nullptr;
+		if (m_formatCombo->currentData().toString() == u"html"_s) {
+			m_htmlHighlighter = new HtmlHighlighter(m_textEdit->document());
+			m_htmlHighlighter->setHtml(true);
+		} else {
+			m_markdownHighlighter = new MarkdownHighlighter(m_textEdit->document());
+			m_markdownHighlighter->setMarkdown(true);
+		}
+	};
+	attachHighlighter();
+	// Always edit the document *source*. setText() would parse HTML and
+	// toPlainText() in applyProperties() would then strip the tags again.
+	m_textEdit->setPlainText(property("CSQT_label").toString());
+	textLayout->addWidget(m_textEdit, 1);
+	tabs->addTab(textTab, tr("Text"));
+
+	connect(m_formatCombo, &QComboBox::currentIndexChanged, this,
+	        [this, attachHighlighter](int) { attachHighlighter(); });
+
+	// ------------------------------------------------------------------ CSS tab
+	auto *cssTab = new QWidget;
+	auto *cssLayout = new QVBoxLayout(cssTab);
+	cssLayout->setContentsMargins(6, 6, 6, 6);
+	m_cssEdit = new QTextEdit(cssTab);
+	m_cssEdit->setAcceptRichText(false);
+	m_cssEdit->setPlainText(property("CSQT_css").toString());
+	m_cssEdit->setFont(sourceFont);
+	m_cssEdit->setToolTip(
+	            tr("Qt rich-text stylesheet (a limited CSS subset) applied to the document."));
+	cssLayout->addWidget(m_cssEdit, 1);
+
+	auto *templateRow = new QHBoxLayout;
+	templateRow->setContentsMargins(0, 0, 0, 0);
+	templateRow->addStretch();
+	auto *templateButton = new QPushButton(tr("Insert Template..."), cssTab);
+	templateButton->setToolTip(tr("Insert a starting stylesheet using Qt's supported properties."));
+	connect(templateButton, &QPushButton::clicked, this,
+	        [this]() { m_cssEdit->insertPlainText(cssTemplate); });
+	templateRow->addWidget(templateButton);
+	cssLayout->addLayout(templateRow);
+
+	// --------------------------------------------------------- Appearance tab
+	auto *appearance = new QWidget;
+	auto *form = new QGridLayout(appearance);
+	form->setContentsMargins(6, 6, 6, 6);
+	form->setHorizontalSpacing(6);
+	form->setVerticalSpacing(8);
+	form->setColumnStretch(3, 1);
+	int row = 0;
+
+	const auto addRightLabel = [form, appearance](int gridRow, int column,
+	                                               const QString &text) {
+		form->addWidget(new QLabel(text, appearance), gridRow, column,
+		                Qt::AlignRight|Qt::AlignVCenter);
+	};
+
+	addRightLabel(row, 0, tr("Links"));
+	m_linksCombo = new QComboBox(appearance);
+	m_linksCombo->addItem(tr("Ignore", "Link action"), u"ignore"_s);
+	m_linksCombo->addItem(tr("External", "Link action"), u"external"_s);
+	m_linksCombo->setToolTip(
+	            tr("Ignore keeps the panel self-contained; External opens web and mail links."));
+	const QString links = property("CSQT_links").toString().trimmed().toLower();
+	m_linksCombo->setCurrentIndex(m_linksCombo->findData(
+	        links == u"external"_s ? u"external"_s : u"ignore"_s));
+	form->addWidget(m_linksCombo, row, 1, 1, 3,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	addRightLabel(row, 0, tr("Font"));
+	m_fontCombo = new QComboBox(appearance);
+	m_fontCombo->setMaximumWidth(200);
+	m_fontCombo->view()->setMinimumWidth(220);
+	auto addFamilyGroup = [this](const QStringList &families) {
+		if (m_fontCombo->count() > 0)
+			m_fontCombo->insertSeparator(m_fontCombo->count());
+		for (const QString &family : families)
+			m_fontCombo->addItem(family);
+	};
+	addFamilyGroup(BundledFonts::sansFamilies());
+	addFamilyGroup(BundledFonts::serifFamilies());
+	addFamilyGroup(BundledFonts::monoFamilies());
+	m_fontCombo->setCurrentText(BundledFonts::resolveFamily(
+	        property("CSQT_font").toString()));
+	m_fontSizeSpin = new QSpinBox(appearance);
+	m_fontSizeSpin->unsetLocale();
+	m_fontSizeSpin->setRange(1, 999);
+	m_fontSizeSpin->setValue(qMax(1, property("CSQT_fontsize").toInt()));
+	m_paddingSpin = new QSpinBox(appearance);
+	m_paddingSpin->unsetLocale();
+	m_paddingSpin->setRange(0, 999);
+	m_paddingSpin->setValue(qBound(0, property("CSQT_padding").toInt(), 999));
+	auto *fontRow = new QHBoxLayout;
+	fontRow->setContentsMargins(0, 0, 0, 0);
+	fontRow->setSpacing(6);
+	fontRow->addWidget(m_fontCombo);
+	fontRow->addWidget(m_fontSizeSpin);
+	fontRow->addSpacing(12);
+	fontRow->addWidget(new QLabel(tr("Padding"), appearance));
+	fontRow->addWidget(m_paddingSpin);
+	fontRow->addStretch();
+	form->addLayout(fontRow, row, 1, 1, 3,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	// Text | colour button
+	addRightLabel(row, 0, tr("Text"));
+	m_textColorButton = new SelectColorButton(appearance);
+	m_textColorButton->setToolTip(tr("Text colour."));
+	form->addWidget(m_textColorButton, row, 1,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	// Background checkbox | colour button
+	m_bgCheckBox = new QCheckBox(tr("Background"), appearance);
+	m_bgCheckBox->setToolTip(tr("Draw the widget background."));
+	form->addWidget(m_bgCheckBox, row, 0,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	m_bgColorButton = new SelectColorButton(appearance);
+	m_bgColorButton->setAlphaEnabled(true);
+	m_bgColorButton->setToolTip(tr("Background colour and opacity."));
+	form->addWidget(m_bgColorButton, row, 1,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	// Border | colour button
+	addRightLabel(row, 0, tr("Border"));
+	m_borderColorButton = new SelectColorButton(appearance);
+	m_borderColorButton->setToolTip(tr("Border colour."));
+	form->addWidget(m_borderColorButton, row, 1,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	// Border Width | spinbox | Radius | spinbox
+	m_borderWidthSpin = new QSpinBox(appearance);
+	m_borderWidthSpin->unsetLocale();
+	m_borderWidthSpin->setRange(0, 99);
+	m_borderWidthSpin->setValue(qMax(0, property("CSQT_borderwidth").toInt()));
+	m_borderRadiusSpin = new QSpinBox(appearance);
+	m_borderRadiusSpin->unsetLocale();
+	m_borderRadiusSpin->setRange(0, 999);
+	m_borderRadiusSpin->setValue(qMax(0, property("CSQT_borderradius").toInt()));
+	addRightLabel(row, 0, tr("Border Width"));
+	form->addWidget(m_borderWidthSpin, row, 1,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	addRightLabel(row, 2, tr("Radius"));
+	form->addWidget(m_borderRadiusSpin, row, 3,
+	                Qt::AlignLeft|Qt::AlignVCenter);
+	++row;
+
+	// Absorb the remaining height below the last row so the controls stay at
+	// the top instead of being spread evenly through the tab.
+	form->addItem(new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding),
+	              row, 0, 1, -1);
+
+	tabs->addTab(appearance, tr("Appearance"));
+	tabs->addTab(cssTab, tr("CSS"));
+
+	const QColor storedText = property("CSQT_color").value<QColor>();
+	m_textColorButton->setColor(storedText.isValid()
+	                            ? storedText
+	                            : qApp->palette().color(QPalette::Text));
+	const QColor storedBg = property("CSQT_bgcolor").value<QColor>();
+	m_bgColorButton->setColor(storedBg.isValid()
+	                          ? storedBg
+	                          : qApp->palette().color(QPalette::Window));
+	m_borderColorSet = property("CSQT_bordercolor").isValid()
+	        && property("CSQT_bordercolor").value<QColor>().isValid();
+	m_borderColorButton->setColor(m_borderColorSet
+	                              ? property("CSQT_bordercolor").value<QColor>()
+	                              : m_textColorButton->getColor());
+	m_bgCheckBox->setChecked(property("CSQT_bgcolormode").toBool());
+}
+
+void QuteTextBrowser::applyProperties()
+{
+	if (m_textEdit != nullptr)
+		setProperty("CSQT_label", m_textEdit->toPlainText());
+	if (m_cssEdit != nullptr)
+		setProperty("CSQT_css", m_cssEdit->toPlainText());
+	if (m_visibleCheckBox != nullptr)
+		setProperty("CSQT_visible", m_visibleCheckBox->isChecked());
+	if (m_formatCombo != nullptr)
+		setProperty("CSQT_textformat", m_formatCombo->currentData().toString());
+	if (m_linksCombo != nullptr)
+		setProperty("CSQT_links", m_linksCombo->currentData().toString());
+	if (m_fontCombo != nullptr)
+		setProperty("CSQT_font", m_fontCombo->currentText());
+	if (m_fontSizeSpin != nullptr)
+		setProperty("CSQT_fontsize", m_fontSizeSpin->value());
+	if (m_textColorButton != nullptr)
+		setProperty("CSQT_color", m_textColorButton->getColor());
+	if (m_bgColorButton != nullptr)
+		setProperty("CSQT_bgcolor", m_bgColorButton->getColor());
+	if (m_bgCheckBox != nullptr)
+		setProperty("CSQT_bgcolormode", m_bgCheckBox->isChecked());
+	if (m_borderColorButton != nullptr) {
+		setProperty("CSQT_bordercolor", m_borderColorSet
+		            ? m_borderColorButton->getColor() : QColor());
+	}
+	if (m_borderWidthSpin != nullptr)
+		setProperty("CSQT_borderwidth", m_borderWidthSpin->value());
+	if (m_borderRadiusSpin != nullptr)
+		setProperty("CSQT_borderradius", m_borderRadiusSpin->value());
+	if (m_paddingSpin != nullptr)
+		setProperty("CSQT_padding", m_paddingSpin->value());
+	setProperty("CSQT_bordermode", m_borderWidthSpin != nullptr
+	            && m_borderWidthSpin->value() > 0 ? u"border"_s : u"noborder"_s);
+
+	updateContent();
+	updateAppearance();
+	QuteWidget::applyProperties(); // must be last so widgetChanged() is last
+}

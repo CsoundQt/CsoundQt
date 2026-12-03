@@ -46,6 +46,7 @@ HEADERS = "src/about.h" \
     "src/externallauncher.h" \
     "src/findbar.h" \
     "src/widgetpropertyinfo.h" \
+    "src/widgettooltipmode.h" \
     "src/framewidget.h" \
     "src/bracketmatcher.h" \
     "src/channeltext.h" \
@@ -81,6 +82,7 @@ HEADERS = "src/about.h" \
     "src/quteslider.h" \
     "src/qutespinbox.h" \
     "src/qutetext.h" \
+    "src/qutetextbrowser.h" \
     "src/qutewidget.h" \
     "src/spectrum.h" \
     "src/texteditor.h" \
@@ -167,6 +169,7 @@ SOURCES = "src/about.cpp" \
     "src/widgetruler.cpp" \
     "src/qutespinbox.cpp" \
     "src/qutetext.cpp" \
+    "src/qutetextbrowser.cpp" \
     "src/qutewidget.cpp" \
     "src/texteditor.cpp" \
     "src/themedicons.cpp" \

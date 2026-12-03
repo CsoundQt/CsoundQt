@@ -57,6 +57,7 @@
 #include "widgetstyle.h"
 #include "quteslider.h"
 #include "qutetext.h"
+#include "qutetextbrowser.h"
 #include "qutespinbox.h"
 #include "qutebutton.h"
 #include "quteknob.h"
@@ -147,17 +148,29 @@ static void applyVUMeterCreationDefaults(QuteWidget *widget, bool darkPanel)
     widget->applyInternalProperties();
 }
 
-// Labels and displays are not interactive in performance mode. Let mouse
-// events pass through them so they can be used as overlays on top of sliders,
-// buttons, etc. In edit mode they must remain clickable/selectable.
+// Labels and images always pass mouse events through in performance mode.
+// A Display is an overlay unless it has a description: a description makes it
+// interactive so its tooltip can be shown. In edit mode everything is
+// clickable/selectable.
 static void setWidgetMouseTransparency(QuteWidget *widget, bool editMode)
 {
     if (widget == nullptr)
         return;
     const QuteWidgetType type = widget->getWidgetTypeID();
-    const bool passThrough = !editMode
-            && (type == QuteWidgetType::LABEL || type == QuteWidgetType::DISPLAY
-                || type == QuteWidgetType::IMAGE);
+    bool passThrough = false;
+    if (!editMode) {
+        switch (type) {
+        case QuteWidgetType::LABEL:
+        case QuteWidgetType::IMAGE:
+            passThrough = true;
+            break;
+        case QuteWidgetType::DISPLAY:
+            passThrough = widget->getDescription().trimmed().isEmpty();
+            break;
+        default:
+            break;
+        }
+    }
     widget->setAttribute(Qt::WA_TransparentForMouseEvents, passThrough);
 }
 
@@ -215,6 +228,7 @@ bool acceptsFocusIndicator(QuteWidgetType type)
     case TABLEDISPLAY:
     case LINEEDIT:
     case WAVEFORM:
+    case TEXTBROWSER:
         return true;
     default:
         return false;
@@ -954,6 +968,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createImageAct = new QAction(tr("Image"), this);
     connect(createImageAct, SIGNAL(triggered()), this, SLOT(createNewImage()));
 
+    createTextBrowserAct = new QAction(tr("Text Browser"), this);
+    connect(createTextBrowserAct, SIGNAL(triggered()),
+            this, SLOT(createNewTextBrowser()));
+
     m_createWidgetIcons = {
         {createSliderAct, u"slider"_s},
         {createLabelAct, u"label"_s},
@@ -975,6 +993,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createWaveformAct, u"waveform"_s},
         {createVUMeterAct, u"vu-meter"_s},
         {createImageAct, u"image"_s},
+        {createTextBrowserAct, u"text-browser"_s},
     };
     updateCreateActionIcons();
 
@@ -999,12 +1018,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createWaveformAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_W));
     createLineEditAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_L));
     createImageAct->setShortcut(QKeySequence(Qt::Key_I));
+    createTextBrowserAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_I));
 
     propertiesAct = new QAction(tr("Properties"),this);
     connect(propertiesAct, SIGNAL(triggered()), this, SLOT(propertiesDialog()));
-
-    reloadWidgetsAct = new QAction(tr("Reload Widgets"), this);
-    connect(reloadWidgetsAct, SIGNAL(triggered()), this, SLOT(reloadWidgets()));
 
     cutAct = new QAction(tr("Cut"), this);
     //  cutAct->setShortcut(tr("Ctrl+X"));
@@ -1158,6 +1175,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBDisplay"] = QuteWidgetType::DISPLAY;
     m_widgetNameToType["BSBLabel"] = QuteWidgetType::LABEL;
     m_widgetNameToType["BSBImage"] = QuteWidgetType::IMAGE;
+    m_widgetNameToType["BSBTextBrowser"] = QuteWidgetType::TEXTBROWSER;
 }
 
 QString WidgetLayout::documentDirectory() const
@@ -1943,6 +1961,9 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         }
         widget = static_cast<QuteWidget *>(w);
     }
+    else if (type == "BSBTextBrowser") {
+        widget = static_cast<QuteWidget *>(new QuteTextBrowser(this));
+    }
     // Widgets report value changes through QuteWidget::newValue(); the signals are
     // connected centrally in registerWidget() so that every creation path (XML
     // loader and programmatic) is wired the same way.
@@ -2391,7 +2412,10 @@ void WidgetLayout::registerWidget(QuteWidget * widget)
     widgetsMutex.unlock();
     adjustLayoutSize();
     setWidgetMouseTransparency(widget, m_editMode);
-	widget->show();
+    // Respect the stored visible flag. XML loading applies CSQT_visible in
+    // applyInternalProperties(), and a plain show() would undo it. In edit
+    // mode the frame represents a hidden widget, so keep the widget hidden.
+    widget->setVisible(widget->property("CSQT_visible").toBool());
 }
 
 void WidgetLayout::publishChannelSnapshotLocked()
@@ -2641,12 +2665,12 @@ void WidgetLayout::engineStopped()
     pruneRetiredWidgets();
 }
 
-void WidgetLayout::showWidgetTooltips(bool show)
+void WidgetLayout::showWidgetTooltips(WidgetTooltipMode mode)
 {
-    m_tooltips = show;
+    m_tooltips = mode;
     widgetsMutex.lock();
     for (int i=0; i < m_widgets.size(); i++) {
-        setWidgetToolTip(m_widgets[i], show);
+        setWidgetToolTip(m_widgets[i], mode);
     }
     widgetsMutex.unlock();
 }
@@ -2665,67 +2689,79 @@ void WidgetLayout::setWidgetNameOverlayVisible(bool show)
     showWidgetTooltips(m_tooltips);
 }
 
-void WidgetLayout::setWidgetToolTip(QuteWidget *widget, bool show)
+void WidgetLayout::setWidgetToolTip(QuteWidget *widget, WidgetTooltipMode mode)
 {
     // This function must be protected/locked by the caller
-    if(!show) {
-        widget->setToolTip("");
-        if (m_editMode && getEditWidget(widget) != nullptr) {
-            getEditWidget(widget)->setToolTip("");
-        }
+    const QString description = widget->getDescription();
+    FrameWidget *frame = getEditWidget(widget);
+
+    // Labels and images are pure decoration: never show a tooltip for them.
+    const QuteWidgetType type = widget->getWidgetTypeID();
+    if (type == QuteWidgetType::LABEL || type == QuteWidgetType::IMAGE) {
+        widget->setToolTip(QString());
+        if (frame != nullptr)
+            frame->setToolTip(QString());
         return;
     }
 
-    // With the name/channel overlay enabled the channel is already visible on
-    // the widget. Only a description adds anything to the tooltip then.
-    if (m_showWidgetNameOverlay) {
-        const QString description = widget->getDescription();
+    // A display without a description is an overlay (click-through), so it
+    // must not show a tooltip either.
+    if (type == QuteWidgetType::DISPLAY && description.trimmed().isEmpty()) {
+        widget->setToolTip(QString());
+        if (frame != nullptr)
+            frame->setToolTip(QString());
+        return;
+    }
+
+    if (mode == WidgetTooltipMode::Disabled) {
+        widget->setToolTip(QString());
+        if (frame != nullptr)
+            frame->setToolTip(QString());
+        return;
+    }
+
+    // With the name/channel overlay enabled those names are already visible
+    // on the widget; only a description adds anything to the tooltip then.
+    if (mode == WidgetTooltipMode::Description || m_showWidgetNameOverlay) {
         widget->setToolTip(description);
-        if (FrameWidget *frame = getEditWidget(widget))
+        if (frame != nullptr)
             frame->setToolTip(description);
         return;
     }
 
     QStringList lines;
-
-    auto description = widget->getDescription();
-    if(!description.isEmpty()) {
+    if (!description.isEmpty()) {
         lines << description;
-        lines << " ";
+        lines << u" "_s;
     }
 
     const QString widgetName = widget->getWidgetName();
-    if (!widgetName.isEmpty()) {
+    if (!widgetName.isEmpty())
         lines << tr("Name: ") + widgetName;
-    }
 
     // Labels and images are static and have no channel, so there is nothing to show.
     if (widget->getWidgetTypeID() != QuteWidgetType::LABEL
             && widget->getWidgetTypeID() != QuteWidgetType::IMAGE) {
-        auto channelName = widget->getChannelName();
-        auto channel2Name = widget->getChannel2Name();
-        if(!channelName.isEmpty() && channel2Name.isEmpty()) {
+        const QString channelName = widget->getChannelName();
+        const QString channel2Name = widget->getChannel2Name();
+        if (!channelName.isEmpty() && channel2Name.isEmpty()) {
             lines << tr("Channel: ") + channelName;
-        }
-        else if(!channel2Name.isEmpty()){
+        } else if (!channel2Name.isEmpty()) {
             lines << tr("ChannelH: ") + channelName + ", "
-                     + tr("ChannelV: ")+ channel2Name;
+                     + tr("ChannelV: ") + channel2Name;
         }
     }
 
-    int midichan = widget->property("CSQT_midichan").toInt();
-    if(midichan > 0) {
-        int midicc = widget->property("CSQT_midicc").toInt();
+    const int midichan = widget->property("CSQT_midichan").toInt();
+    if (midichan > 0) {
+        const int midicc = widget->property("CSQT_midicc").toInt();
         lines << QString(tr("MIDI chan: %1 CC: %2")).arg(midichan).arg(midicc);
     }
 
-    auto tooltip = lines.join("\n");
+    const QString tooltip = lines.join(u'\n');
     widget->setToolTip(tooltip);
-
-    if (getEditWidget(widget) != nullptr) {
-        getEditWidget(widget)->setToolTip(tooltip);
-    }
-
+    if (frame != nullptr)
+        frame->setToolTip(tooltip);
 }
 
 void WidgetLayout::setDocumentFileName(const QString &fileName)
@@ -2810,6 +2846,11 @@ void WidgetLayout::setContained(bool contained)
 void WidgetLayout::setEditorAvailable(bool available)
 {
     m_editorAvailable = available;
+}
+
+void WidgetLayout::setNewWidgetMenuAllowed(bool allowed)
+{
+    m_newWidgetMenuAllowed = allowed;
 }
 
 void WidgetLayout::setCurrentPosition(QPoint pos)
@@ -3240,6 +3281,12 @@ void WidgetLayout::updateScrollBarStyle()
     }
     if (area != nullptr)
         updateFlatScrollBarStyle(area);
+    // Widgets with their own scrollbars (e.g. the Text Browser) follow the
+    // same Fusion + "Flat scrollbars" rule.
+    for (QuteWidget *widget : m_widgets) {
+        if (widget != nullptr)
+            widget->updateWidgetScrollBars();
+    }
 }
 
 QIcon WidgetLayout::iconForPanel(QAction *action) const
@@ -3361,6 +3408,8 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
         return QSize(320, 400);
     if (action == createImageAct)
         return QSize(160, 120);
+    if (action == createTextBrowserAct)
+        return QSize(300, 200);
     return QSize(80, 25);
 }
 
@@ -3455,6 +3504,7 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createLineEditAct,
         createConsoleAct,
         createImageAct,
+        createTextBrowserAct,
     };
 }
 
@@ -3490,21 +3540,22 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     const bool hasSelection = !getSelectedWidgets().isEmpty();
     const bool hasWidgets = !m_widgets.isEmpty();
 
-    // The New Widget submenu is available in edit mode, and outside edit mode
-    // when the options allow entering it automatically (see below). Without an
-    // editor (Widget-Only window) it does not belong in a performance menu at all.
-    if (m_editorAvailable) {
-        QMenu newMenu(tr("New Widget", "New Widget submenu in widget layout popup"), &menu);
+    // New widgets can be added from the panel in every mode except full kiosk.
+    // A Widget-Only window has no editor, but the user can still enter edit mode
+    // and add widgets, so this is independent of m_editorAvailable.
+    if (m_newWidgetMenuAllowed) {
+        // Owned by the popup: a stack local would be destroyed at the end of
+        // this block, which removes its action from the menu before exec().
+        auto *newMenu = new QMenu(
+                    tr("New Widget", "New Widget submenu in widget layout popup"), &menu);
         auto *newMenuStyle = new LargeMenuIconStyle;
-        newMenuStyle->setParent(&newMenu);
-        newMenu.setStyle(newMenuStyle);
-        // Outside edit mode, creating a widget enters edit mode. That is only
-        // offered when the "Enable Edit Mode while playing" setting allows it.
-        newMenu.setEnabled(editing
-                           || (m_editModeAction != nullptr
-                               && qApp->property("editModeWhilePlaying").toBool()));
-        this->addCreateWidgetActionsToMenu(newMenu);
-        menu.addMenu(&newMenu);
+        newMenuStyle->setParent(newMenu);
+        newMenu->setStyle(newMenuStyle);
+        // Creating a widget from the menu enters edit mode when needed
+        // (see addCreateWidgetActionsToMenu()). Keep the submenu enabled in
+        // every mode except full kiosk: Qt hides a disabled submenu entirely.
+        this->addCreateWidgetActionsToMenu(*newMenu);
+        menu.addMenu(newMenu);
     }
     if (m_editModeAction != nullptr) {
         QAction *toggleEditAct = menu.addAction(tr("Toggle Edit Mode"));
@@ -3537,16 +3588,6 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
             editMenu.addAction(toggleLockedAct);
         }
         menu.addMenu(&editMenu);
-        menu.addSeparator();
-    }
-
-    // Only meaningful with an editor: mark the editor lines that refer to the
-    // widget under the mouse, or to the current selection when there is none.
-    if (m_editorAvailable) {
-        QAction *highlightChannelsAct =
-                menu.addAction(tr("Show Channel usages in Editor"));
-        connect(highlightChannelsAct, &QAction::triggered,
-                this, [this]() { highlightWidgetChannels(nullptr); });
         menu.addSeparator();
     }
 
@@ -3586,8 +3627,6 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     menu.addSeparator();
     propertiesAct->setEnabled(true);
     menu.addAction(propertiesAct);
-    if (editing)
-        menu.addAction(reloadWidgetsAct);
 
     // Offer Float/Dock when this layout is contained in a dock widget
     // (the dock title bar is hidden when docked, so this is the way to float it).
@@ -3805,8 +3844,17 @@ QSize WidgetLayout::getUsedSize()
 void WidgetLayout::adjustLayoutSize()
 {
     if (m_contained) {
-        QSize s = this->childrenRect().size();
-        QPoint pos = this->childrenRect().topLeft();
+        // childrenRect() ignores hidden widgets, so a widget with visible=false
+        // could end up outside the panel's area and its edit frame got clipped.
+        // Reserve space for every widget regardless of its visibility.
+        QRect rect = this->childrenRect();
+        for (QuteWidget *widget : m_widgets) {
+            if (widget != nullptr)
+                rect |= QRect(widget->x(), widget->y(),
+                              widget->width(), widget->height());
+        }
+        QSize s = rect.size();
+        QPoint pos = rect.topLeft();
         s.rwidth() += pos.x();
         s.rheight() += pos.y();
         if (this->size() != s) {
@@ -4284,6 +4332,33 @@ QString WidgetLayout::createNewImage(int x, int y, QString channel)
     m_widgets.last()->openProperties();
     markHistory();
     return uuid;
+}
+
+QString WidgetLayout::createNewTextBrowser(int x, int y, QString channel)
+{
+    Q_UNUSED(channel);
+    const int posx = x >= 0 ? x : currentPosition.x();
+    const int posy = y >= 0 ? y : currentPosition.y();
+    deselectAll();
+
+    auto *widget = new QuteTextBrowser(this);
+    widget->setProperty("CSQT_x", posx);
+    widget->setProperty("CSQT_y", posy);
+    widget->setProperty("CSQT_width", 300);
+    widget->setProperty("CSQT_height", 200);
+    QColor fg = property("CSQT_defaultForeground").value<QColor>();
+    if (!fg.isValid())
+        fg = qApp->palette().color(QPalette::Text);
+    widget->setProperty("CSQT_color", fg);
+    widget->setProperty("CSQT_bgcolor", qApp->palette().color(QPalette::Window));
+    widget->setProperty("CSQT_fontsize", 10);
+    widget->applyInternalProperties();
+    registerWidget(widget);
+    widgetChanged();
+    if (getOpenProperties())
+        widget->openProperties();
+    markHistory();
+    return widget->getUuid();
 }
 
 QString WidgetLayout::createNewScope(int x, int y, QString channel)
@@ -5142,6 +5217,7 @@ void WidgetLayout::widgetChanged(QuteWidget* widget)
             editWidgets[index]->update();
         }
         setWidgetToolTip(widget, m_tooltips);
+        setWidgetMouseTransparency(widget, m_editMode);
         //    widgetsMutex.unlock();
         int cc = widget->property("CSQT_midicc").toInt();  // Is it safe to query these here?
         int chan = widget->property("CSQT_midichan").toInt();
@@ -5174,6 +5250,7 @@ void WidgetLayout::widgetPropertyApplied(QuteWidget* widget, const QString &prop
              || property == "CSQT_widgetName"
              || property == "CSQT_description") {
         setWidgetToolTip(widget, m_tooltips);
+        setWidgetMouseTransparency(widget, m_editMode);
         if (editWidgets.size() > index)
             editWidgets[index]->update();
     }
@@ -6640,6 +6717,7 @@ void WidgetLayout::fillPresetFromWidgets(WidgetPreset &preset)
         auto mtype = w->getWidgetTypeID();
         if (mtype != QuteWidgetType::LABEL
                 && mtype != QuteWidgetType::IMAGE
+                && mtype != QuteWidgetType::TEXTBROWSER
                 && mtype != QuteWidgetType::LINEEDIT
                 && mtype != QuteWidgetType::BUTTON
                 && mtype != QuteWidgetType::CONSOLE) {
@@ -7272,6 +7350,9 @@ void WidgetLayout::setEditMode(bool active)
     for (QuteWidget *widget : m_widgets)
         setWidgetMouseTransparency(widget, active);
     widgetsMutex.unlock();
+    // Showing hidden widgets/frames changes childrenRect(); recompute the
+    // contained layout size so their frames are inside the active area.
+    adjustLayoutSize();
     updateCreateOverlayVisibility();
     if (changed)
         emit editModeChanged(active);
@@ -7627,7 +7708,8 @@ void WidgetLayout::newValue(QPair<QString, QString> channelValue)
             if (!matchesName && !matchesChannel)
                 continue;
             const bool isStatic = w->getWidgetTypeID() == QuteWidgetType::LABEL
-                    || w->getWidgetTypeID() == QuteWidgetType::IMAGE;
+                    || w->getWidgetTypeID() == QuteWidgetType::IMAGE
+                    || w->getWidgetTypeID() == QuteWidgetType::TEXTBROWSER;
             if (!hasPath) {
                 // Plain value update: a label or image is not a value widget.
                 if (isStatic)
@@ -7800,12 +7882,6 @@ void WidgetLayout::undo()
     const bool geometryOnly = m_history[m_historyIndex].geometryOnly;
     m_historyIndex--;
     applyHistoryEntry(m_historyIndex, geometryOnly);
-}
-
-void WidgetLayout::reloadWidgets() {
-    if(m_historyIndex <= 0 || m_historyIndex >= m_history.size())
-        return;
-    loadXmlWidgets(m_history[m_historyIndex].xml);
 }
 
 void WidgetLayout::redo()

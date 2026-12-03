@@ -8,7 +8,7 @@ nchnls_i = 2
 
 A4    = 442
 ksmps = 64
-0dbfs = 1
+
 massign 0, 0
 
 gkSpectrumFFTSize = init(4096)
@@ -254,33 +254,12 @@ instr Setup
   chnset "...", "displaycc"
   chnset 0, "notein"
   chnset 0, "ccin"
-
-  chnset 0, "vu1"
-  chnset 0, "vu2"
-  chnset 0, "vu3"
-  chnset 0, "vu4"
-  chnset 0, "vu5"
-  chnset 0, "vu6"
-  chnset 0, "vu7"
-  chnset 0, "vu8"
-
-  chnset -120, "in1"
-  chnset -120, "in2"
-  chnset -120, "in3"
-  chnset -120, "in4"
-  chnset -120, "in5"
-  chnset -120, "in6"
-  chnset -120, "in7"
-  chnset -120, "in8"
-
-  chnset 0, "indb1"
-  chnset 0, "indb2"
-  chnset 0, "indb3"
-  chnset 0, "indb4"
-  chnset 0, "indb5"
-  chnset 0, "indb6"
-  chnset 0, "indb7"
-  chnset 0, "indb8"
+  
+  for idx in [1 ... 8] do
+    chnset 0, sprintf("vu%d", idx)
+    chnset -120, sprintf("in%d", idx)
+    chnset 0, sprintf("indb%d", idx)
+  od
 
   chnset sr, "samplerate"
   chnset nchnls, "nchnls"
@@ -309,14 +288,15 @@ instr Setup
   turnoff
 endin
 
+schedule(AudioTest, 0, -1)
+schedule(MidiIn, 0.02, -1)
+schedule(Setup, 0.02, -1)
+
 </CsInstruments>
-<CsScore>
-i "AudioTest"   0.0  3600
-i "MidiIn"      0.02 3600
-i "Setup"       0.02 -1
-e
-</CsScore>
 </CsoundSynthesizer>
+
+
+
 
 
 
@@ -511,7 +491,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Send out a midi note to any connected port</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -521,7 +501,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>9</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -546,7 +526,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description>FFT size</description>
+  <description>Kind of signal sent to the output</description>
   <bsbDropdownItemList>
    <bsbDropdownItem>
     <name>whitenoise</name>
@@ -569,7 +549,7 @@ e
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -781,7 +761,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -791,7 +771,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -873,7 +853,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -883,7 +863,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -938,7 +918,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -948,7 +928,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1003,7 +983,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -1013,7 +993,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1068,7 +1048,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -1078,7 +1058,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1133,7 +1113,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -1143,7 +1123,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1198,7 +1178,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -1208,7 +1188,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1263,7 +1243,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Turn on to send audio to this channel</description>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
@@ -1273,7 +1253,7 @@ e
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1382,7 +1362,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>MIDI input CC messages</description>
   <label>...</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
@@ -1410,7 +1390,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Sets the volume of the output signal</description>
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.42000000</exponent>
@@ -1552,7 +1532,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description>FFT size</description>
+  <description>Spectrograph channel</description>
   <bsbDropdownItemList>
    <bsbDropdownItem>
     <name>None</name>
@@ -1600,7 +1580,7 @@ e
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -1650,7 +1630,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Frequency of the generated signal (saw, sine)</description>
   <alignment>right</alignment>
   <font>Noto Sans</font>
   <fontsize>10</fontsize>
@@ -1748,7 +1728,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>MIDI input notes</description>
   <label>...</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
@@ -1976,8 +1956,8 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
-  <label>-24</label>
+  <description>Input level in dB</description>
+  <label>-26</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
@@ -2004,8 +1984,8 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
-  <label>-24</label>
+  <description>Input level in dB</description>
+  <label>-25</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
@@ -2032,7 +2012,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2060,7 +2040,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2088,7 +2068,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2116,7 +2096,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2144,7 +2124,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2172,7 +2152,7 @@ e
   <enabled>false</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Input level in dB</description>
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
@@ -2255,7 +2235,8 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Click on the spectrograph to show the 
+frequency and note of the nearest peak</description>
   <fftsize>2048</fftsize>
   <updatefreq>20</updatefreq>
   <windowtype>kaiser</windowtype>
@@ -2282,9 +2263,9 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>Shows the signal sent to the outputs</description>
   <objectName2>scope</objectName2>
-  <value>0.00000000</value>
+  <value>-255.00000000</value>
   <type>scope</type>
   <source>named</source>
   <zoomx>2.00000000</zoomx>
@@ -2312,7 +2293,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Blinks when a CC message is received</description>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
@@ -2340,7 +2321,7 @@ e
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description/>
+  <description>Blinks when a MIDI note is received</description>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>

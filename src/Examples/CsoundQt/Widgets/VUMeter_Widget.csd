@@ -37,6 +37,7 @@ schedule 1, 0, -1
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -47,6 +48,7 @@ schedule 1, 0, -1
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#eaeaea</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
@@ -406,10 +408,13 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#653f19</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>1</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -440,3 +445,16 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
+<bsbPresets>
+<preset name="Original" number="0" created="2026-12-02T07:15:43Z" >
+<value id="{35353dda-5ced-4564-ae81-0319d4e322ea}" mode="1" >-90.00000000</value>
+<value id="{07e60557-2eb3-46df-a978-29b8ca8ec59a}" mode="1" >-90.00000000</value>
+<value id="{2f7b0285-44f9-4a06-a176-82bbdb51de38}" mode="1" >-90.00000000</value>
+<value id="{d00bc45e-f84f-4acb-8bf3-fb835fcfd0f3}" mode="1" >-90.00000000</value>
+<value id="{079f7a97-516f-4131-b4b3-6fb3e25c87f4}" mode="1" >-90.00000000</value>
+<value id="{4cee766b-b444-4b80-8232-fd5cd7844821}" mode="1" >-90.00000000</value>
+<value id="{586b75f6-bb76-460f-9286-534ff87278c1}" mode="1" >-90.00000000</value>
+<value id="{1a6e70d9-0028-41ec-9b37-032640ef5b50}" mode="1" >-90.00000000</value>
+<value id="{e80594ff-d3f5-46e2-ab30-56be434540a9}" mode="1" >-22.01759911</value>
+</preset>
+</bsbPresets>

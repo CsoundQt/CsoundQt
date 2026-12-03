@@ -11,12 +11,18 @@ instr 2                     ; turned on in the score
   kvalue = chnget("value")  ; changes between 0 and 1000
   asig   = oscil(0.1, kvalue) * linsegr:a(0, 0.1, 1, 0.1, 0)
   out(asig, asig)
+  
+  klatch = chnget:k("flatlatch")
+  if changed(klatch) == 1 then
+    outvalue "textbrowser/visible", klatch
+  endif
 endin
 
 schedule(2, 0, -1)
 
 </CsInstruments>
 </CsoundSynthesizer>
+
 
 
 <bsbPanel>
@@ -199,6 +205,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>button1</objectName>
@@ -233,6 +240,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
@@ -267,6 +275,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>value</objectName>
@@ -301,6 +310,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -335,6 +345,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -423,6 +434,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>10</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>flatlatch</objectName>
@@ -457,6 +469,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>17</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -491,6 +504,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -552,6 +566,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -586,6 +601,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -620,6 +636,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>14</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -654,6 +671,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -688,6 +706,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -722,6 +741,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -756,6 +776,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>8</borderRadius>
   <baseline>1</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -790,6 +811,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>8</borderRadius>
   <baseline>1</baseline>
   <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -878,6 +900,7 @@ Buttons can be set to "latch".</label>
   <borderRadius>12</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut>B</keyboardShortcut>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
@@ -912,5 +935,38 @@ Buttons can be set to "latch".</label>
   <borderRadius>12</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut>A</keyboardShortcut>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBTextBrowser" version="2">
+  <objectName/>
+  <x>185</x>
+  <y>270</y>
+  <width>385</width>
+  <height>316</height>
+  <uuid>{48dc9eef-583a-401c-96cc-f03bedfba34c}</uuid>
+  <widgetName>textbrowser</widgetName>
+  <visible>false</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label># H1 Heading
+
+
+This is a paragraph
+
+* It is amazing
+* It is in markdown
+* It has a list of bullet points
+
+</label>
+  <font>Noto Sans</font>
+  <fontsize>10</fontsize>
+  <padding>4</padding>
+  <color>#e6e6e6</color>
+  <bgcolor mode="background">#d2221f11</bgcolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>7</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

@@ -35,6 +35,7 @@
 #include "channelhighlightmode.h"
 #include "codescan.h"
 #include "widgetpropertyinfo.h"
+#include "widgettooltipmode.h"
 
 class OpEntryParser;
 class ScanService;
@@ -218,7 +219,7 @@ public:
 	void getToIn();
 	void inToGet();
 	// Widget Layout properties
-	void showWidgetTooltips(bool visible);
+	void showWidgetTooltips(WidgetTooltipMode mode);
 	void setWidgetNameOverlayVisible(bool visible);
 	void setKeyRepeatMode(bool keyRepeat);  // Also for console widget
 	void setOpenProperties(bool open);

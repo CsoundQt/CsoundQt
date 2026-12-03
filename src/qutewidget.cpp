@@ -988,7 +988,11 @@ bool QuteWidget::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_visible") {
+		// In edit mode only the editing frame is shown for a hidden widget, so
+		// leave the widget itself hidden.
 		setVisible(property(cname).toBool());
+		if (WidgetLayout *layout = qobject_cast<WidgetLayout *>(parentWidget()))
+			layout->adjustLayoutSize();
 		return true;
 	}
 	if (name == "CSQT_enabled") {

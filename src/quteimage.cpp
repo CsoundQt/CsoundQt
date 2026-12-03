@@ -1,5 +1,5 @@
 /*
-	Copyright (C) 2026 CsoundQt contributors
+	Copyright (C) 2026 Eduardo Moguillansky and CsoundQt contributors
 
 	This file is part of CsoundQt.
 
@@ -569,6 +569,11 @@ void QuteImage::createPropertiesDialog()
 	// let the optional widget Name use the free left column.
 	channelLabel->hide();
 	nameLineEdit->hide();
+	// Images never show tooltips, so the description has no effect.
+	if (descriptionLabel != nullptr)
+		descriptionLabel->hide();
+	if (descriptionLineEdit != nullptr)
+		descriptionLineEdit->hide();
 	if (widgetGroup != nullptr && widgetNameLabel != nullptr
 	        && widgetNameLineEdit != nullptr) {
 		auto *groupLayout = qobject_cast<QGridLayout *>(widgetGroup->layout());

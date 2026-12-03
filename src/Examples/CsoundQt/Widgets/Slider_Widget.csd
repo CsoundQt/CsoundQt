@@ -62,6 +62,7 @@ schedule(1, 0, -1)
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -171,7 +172,7 @@ schedule(1, 0, -1)
   <maximum>0.50000000</maximum>
   <exponent>2.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.17405000</value>
+  <value>0.16820000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -208,8 +209,8 @@ schedule(1, 0, -1)
   <minimum>100.00000000</minimum>
   <maximum>1000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>0.00000000</step>
-  <value>799.00000000</value>
+  <step>100.00000000</step>
+  <value>700.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -232,10 +233,10 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>87</x>
-  <y>156</y>
-  <width>331</width>
-  <height>26</height>
+  <x>122</x>
+  <y>148</y>
+  <width>260</width>
+  <height>39</height>
   <uuid>{6b918bc4-f76f-460e-8f7b-5054495f2143}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -243,7 +244,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Frequency - from 100 to 1000 on channel 'freq'</label>
+  <label>Frequency - from 100 to 1000 on channel 'freq', in steps of 100 Hz</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -369,15 +370,15 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.40666667</value>
+  <value>0.86000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">true</randomizable>
   <flatStyle>true</flatStyle>
-  <bgcolor>#efefef</bgcolor>
+  <bgcolor>#f7f7f7</bgcolor>
   <foreground>#747474</foreground>
-  <fillcolor>#a8a8a8</fillcolor>
+  <fillcolor>#b9b9b9</fillcolor>
   <bordercolor>#8c8c8c</bordercolor>
   <borderWidth>1</borderWidth>
   <borderRadius>0</borderRadius>
@@ -406,7 +407,7 @@ schedule(1, 0, -1)
   <foreground>#ffc103</foreground>
   <background>#303030</background>
   <gridcolor>#48a0a0a0</gridcolor>
-  <axiscolor>#bebebe</axiscolor>
+  <axiscolor>#afafaf</axiscolor>
   <samplerate>1</samplerate>
   <range>0.00</range>
   <linewidth>1</linewidth>
@@ -758,7 +759,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.174</label>
+  <label>0.168</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -769,6 +770,35 @@ schedule(1, 0, -1)
   <padding>4</padding>
   <color>#fdff90</color>
   <bgcolor mode="background">#50939394</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>4</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>v1</objectName>
+  <x>102</x>
+  <y>513</y>
+  <width>24</width>
+  <height>54</height>
+  <uuid>{241c4d98-9333-4d4a-aa9e-bbcf3e61f13a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>0.860</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <textorientation>vertical-up</textorientation>
+  <precision>3</precision>
+  <format/>
+  <padding>4</padding>
+  <color>#34393a</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
   <bordercolor>#aebdc2</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>4</borderradius>

@@ -98,7 +98,7 @@ Options::Options(ConfigLists *configlists) :
 
     showWidgetsOnRun = true;
     showWidgetToolbar = true;
-    showTooltips = false;
+    widgetTooltips = WidgetTooltipMode::Description;
     showWidgetNameOverlay = false;
     defaultWidgetFont = u"Liberation Sans"_s;
     flatStyleNewWidgets = true;

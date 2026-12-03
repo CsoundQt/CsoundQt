@@ -32,6 +32,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -48,7 +50,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <x>6</x>
   <y>11</y>
   <width>418</width>
-  <height>106</height>
+  <height>122</height>
   <uuid>{fc076c62-215e-488d-bcf5-138b70a1746f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -56,26 +58,27 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Some channel names are reserved for special operations inside CsoundQt. These channel names send information to CsoundQt instead of to Csound allowing you to control certain aspects of CsoundQt from the Widget Panel.
-
-NOTE: Buttons must be of "value" type for this to work!</label>
+  <label>Some channel names are reserved for special operations inside **CsoundQt**. These channel names **send information to CsoundQt instead of to csound** allowing to control CsoundQt from the Widget Panel.  
+\
+**NOTE**: Buttons must be of `value` type for this to work</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>10</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#1e4d09</color>
   <bgcolor mode="background">#f4f8c8</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
+  <bordercolor>#74a37b</bordercolor>
+  <bordermode>true</bordermode>
   <borderradius>5</borderradius>
-  <borderwidth>0</borderwidth>
+  <borderwidth>1</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>7</x>
-  <y>315</y>
+  <y>333</y>
   <width>418</width>
   <height>234</height>
   <uuid>{399dce6a-681a-4961-8ae8-7b8fb6d03fdf}</uuid>
@@ -102,7 +105,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Browse1</objectName>
   <x>327</x>
-  <y>325</y>
+  <y>343</y>
   <width>80</width>
   <height>25</height>
   <uuid>{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}</uuid>
@@ -137,7 +140,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>204</x>
-  <y>326</y>
+  <y>344</y>
   <width>118</width>
   <height>24</height>
   <uuid>{4f643090-f06a-4ea7-8f4d-771e6a7b3a36}</uuid>
@@ -164,7 +167,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Browse2</objectName>
   <x>327</x>
-  <y>359</y>
+  <y>377</y>
   <width>80</width>
   <height>25</height>
   <uuid>{43808bcd-4a67-4a87-89e1-3001c45a33c3}</uuid>
@@ -199,7 +202,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>204</x>
-  <y>360</y>
+  <y>378</y>
   <width>118</width>
   <height>24</height>
   <uuid>{09e70074-0e92-426b-ba43-bbf301d6ae94}</uuid>
@@ -226,7 +229,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_Browse1</objectName>
   <x>22</x>
-  <y>390</y>
+  <y>408</y>
   <width>387</width>
   <height>25</height>
   <uuid>{42da76ac-45e4-4f72-98be-6362be9ea398}</uuid>
@@ -253,7 +256,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_Browse2</objectName>
   <x>22</x>
-  <y>445</y>
+  <y>463</y>
   <width>387</width>
   <height>25</height>
   <uuid>{04667b55-26f5-4e76-9849-7fdbf28a49dd}</uuid>
@@ -280,7 +283,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>22</x>
-  <y>362</y>
+  <y>380</y>
   <width>118</width>
   <height>24</height>
   <uuid>{c251528e-0c77-480c-a88f-dcf672ab3bb8}</uuid>
@@ -307,7 +310,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>22</x>
-  <y>419</y>
+  <y>437</y>
   <width>118</width>
   <height>24</height>
   <uuid>{b63de630-9bb9-4897-b5e6-153e703aea6e}</uuid>
@@ -334,7 +337,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>6</x>
-  <y>122</y>
+  <y>140</y>
   <width>418</width>
   <height>184</height>
   <uuid>{474ddc50-8726-482c-a758-b314f7a5acde}</uuid>
@@ -361,7 +364,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
   <x>315</x>
-  <y>140</y>
+  <y>158</y>
   <width>78</width>
   <height>26</height>
   <uuid>{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}</uuid>
@@ -371,11 +374,11 @@ NOTE: Buttons must be of "value" type for this to work!</label>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>1</stringvalue>
   <text>Play</text>
-  <eventLine>i1 0 10</eventLine>
+  <eventLine/>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
@@ -387,7 +390,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
   <borderColor>#adadad</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
   <keyboardShortcut/>
@@ -396,7 +399,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
   <x>315</x>
-  <y>205</y>
+  <y>223</y>
   <width>80</width>
   <height>26</height>
   <uuid>{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}</uuid>
@@ -431,7 +434,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>210</x>
-  <y>140</y>
+  <y>158</y>
   <width>101</width>
   <height>24</height>
   <uuid>{e8e89a83-2bb8-4a66-a4f9-2b21a9229b54}</uuid>
@@ -458,7 +461,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>210</x>
-  <y>205</y>
+  <y>223</y>
   <width>101</width>
   <height>24</height>
   <uuid>{c2b21ba5-15a9-4a20-a2eb-415285fdac1f}</uuid>
@@ -485,7 +488,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Render</objectName>
   <x>315</x>
-  <y>250</y>
+  <y>268</y>
   <width>80</width>
   <height>25</height>
   <uuid>{24796cb7-0ffe-49bf-8f77-277e8ea029d2}</uuid>
@@ -520,7 +523,7 @@ NOTE: Buttons must be of "value" type for this to work!</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>186</x>
-  <y>237</y>
+  <y>255</y>
   <width>126</width>
   <height>53</height>
   <uuid>{8fe255b4-f448-4fa1-babb-902a789dcd1f}</uuid>
@@ -549,7 +552,7 @@ Run offline
  <bsbObject type="BSBDisplay" version="2">
   <objectName>counter</objectName>
   <x>21</x>
-  <y>175</y>
+  <y>193</y>
   <width>161</width>
   <height>115</height>
   <uuid>{0c8d4057-e2b8-4655-ae97-4d8f55af0aec}</uuid>
@@ -577,7 +580,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>43</x>
-  <y>149</y>
+  <y>167</y>
   <width>115</width>
   <height>23</height>
   <uuid>{8fb95296-1497-43e8-b493-9bfd10bd1972}</uuid>
@@ -604,7 +607,7 @@ Run offline
  <bsbObject type="BSBButton" version="2">
   <objectName>_Pause</objectName>
   <x>315</x>
-  <y>170</y>
+  <y>189</y>
   <width>78</width>
   <height>26</height>
   <uuid>{e4765922-06cc-4238-8ee7-c748f3ebfcec}</uuid>
@@ -612,18 +615,18 @@ Run offline
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>1</stringvalue>
   <text>Pause</text>
-  <eventLine>i1 0 10</eventLine>
+  <eventLine/>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
@@ -639,7 +642,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>210</x>
-  <y>170</y>
+  <y>188</y>
   <width>101</width>
   <height>24</height>
   <uuid>{1396d5e8-585a-46c9-bd76-b12d218261bf}</uuid>
@@ -667,7 +670,7 @@ Run offline
  <bsbObject type="BSBButton" version="2">
   <objectName>_MBrowse</objectName>
   <x>284</x>
-  <y>483</y>
+  <y>501</y>
   <width>124</width>
   <height>25</height>
   <uuid>{77158a8c-3e82-49c6-93b4-0b6609df4451}</uuid>
@@ -702,7 +705,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>156</x>
-  <y>484</y>
+  <y>502</y>
   <width>123</width>
   <height>24</height>
   <uuid>{91b7ceb5-d03d-460b-ac07-dc07d712410b}</uuid>
@@ -729,7 +732,7 @@ Run offline
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_MBrowse</objectName>
   <x>22</x>
-  <y>512</y>
+  <y>530</y>
   <width>387</width>
   <height>25</height>
   <uuid>{b8e0ccf4-85f9-4796-9daf-ed969397268f}</uuid>
@@ -739,7 +742,7 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Files From Preset 1</label>
+  <label/>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -756,7 +759,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>7</x>
-  <y>556</y>
+  <y>574</y>
   <width>418</width>
   <height>113</height>
   <uuid>{b2673d42-3f27-4ff2-87c6-2aad0e0cb943}</uuid>
@@ -783,7 +786,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
-  <y>633</y>
+  <y>651</y>
   <width>155</width>
   <height>24</height>
   <uuid>{7801bc93-343b-4de3-82cd-3ae912a1855d}</uuid>
@@ -810,7 +813,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
-  <y>605</y>
+  <y>623</y>
   <width>155</width>
   <height>24</height>
   <uuid>{04543569-031c-4aba-bff8-10a0fe3cebbd}</uuid>
@@ -837,7 +840,7 @@ Run offline
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>_GetPresetNumber</objectName>
   <x>169</x>
-  <y>633</y>
+  <y>651</y>
   <width>66</width>
   <height>25</height>
   <uuid>{68a4de7a-92b1-4778-b644-a9f9e516abe4}</uuid>
@@ -867,7 +870,7 @@ Run offline
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>_SetPreset</objectName>
   <x>293</x>
-  <y>589</y>
+  <y>607</y>
   <width>65</width>
   <height>25</height>
   <uuid>{20d9fb5d-ca06-4568-a17f-9edf28ff2d2a}</uuid>
@@ -892,7 +895,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>272</x>
-  <y>566</y>
+  <y>584</y>
   <width>105</width>
   <height>24</height>
   <uuid>{2e7090d7-317c-4364-8f34-8671b3cd3fed}</uuid>
@@ -919,7 +922,7 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>249</x>
-  <y>615</y>
+  <y>633</y>
   <width>152</width>
   <height>24</height>
   <uuid>{a4407b84-550a-4096-a377-a369d31885bd}</uuid>
@@ -946,7 +949,7 @@ Run offline
  <bsbObject type="BSBDropdown" version="2">
   <objectName>_SetPresetIndex</objectName>
   <x>270</x>
-  <y>637</y>
+  <y>655</y>
   <width>112</width>
   <height>25</height>
   <uuid>{45dfd95c-441a-4feb-9f87-4bb41c90e896}</uuid>
@@ -992,7 +995,7 @@ Run offline
  <bsbObject type="BSBDisplay" version="2">
   <objectName>_GetPresetName</objectName>
   <x>172</x>
-  <y>606</y>
+  <y>624</y>
   <width>60</width>
   <height>25</height>
   <uuid>{95339516-1766-4c98-b283-af952eb58970}</uuid>

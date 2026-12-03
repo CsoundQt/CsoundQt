@@ -873,6 +873,11 @@ void QuteText::createPropertiesDialog()
 		dialog->setWindowTitle("Label");
 		channelLabel->hide();
 		nameLineEdit->hide();
+		// Labels never show tooltips, so the description has no effect.
+		if (descriptionLabel != nullptr)
+			descriptionLabel->hide();
+		if (descriptionLineEdit != nullptr)
+			descriptionLineEdit->hide();
 		// Labels have no channel, so let the Name field use the left column.
 		if (widgetGroup != nullptr && widgetNameLabel != nullptr
 		        && widgetNameLineEdit != nullptr) {

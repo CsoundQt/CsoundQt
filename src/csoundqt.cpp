@@ -1577,7 +1577,8 @@ void CsoundQt::pageRight()
 
 void CsoundQt::setWidgetTooltipsVisible(bool visible)
 {
-    documentPages[curPage]->showWidgetTooltips(visible);
+    documentPages[curPage]->showWidgetTooltips(visible ? WidgetTooltipMode::Full
+                                                       : WidgetTooltipMode::Disabled);
 }
 
 void CsoundQt::closeExtraPanels()
@@ -6786,6 +6787,11 @@ void CsoundQt::applySettings()
             page->updateWidgetScrollBars();
         }
     }
+    // Detached Widget-Only windows keep their page outside documentPages.
+    for (WidgetWindow *window : m_widgetWindows) {
+        if (window != nullptr && window->page() != nullptr)
+            window->page()->updateWidgetScrollBars();
+    }
     DialogButtonStyle::setToolTipWakeUpDelay(m_options->tooltipWakeUpDelay);
 
     // Document tabs: use the application font plus the configured relative
@@ -7112,7 +7118,7 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setWidgetEnabled(true);
     p->setChannelHighlightMode(m_options->channelHighlightMode);
     p->setChannelReferenceHighlightMode(m_options->channelReferenceHighlightMode);
-    p->showWidgetTooltips(m_options->showTooltips);
+    p->showWidgetTooltips(m_options->widgetTooltips);
     p->setWidgetNameOverlayVisible(m_options->showWidgetNameOverlay);
     p->setWidgetFrameColors(m_options->widgetFrameColorUnselected,
                             m_options->widgetFrameColorSelected);
@@ -9711,7 +9717,17 @@ void CsoundQt::readSettings()
             settings.value("invertVerticalScroll", true).toBool();
     m_options->showWidgetsOnRun = settings.value("showWidgetsOnRun", true).toBool();
     m_options->showWidgetToolbar = settings.value("showWidgetToolbar", true).toBool();
-    m_options->showTooltips = settings.value("showTooltips", true).toBool();
+    // Migrate the old Show Tooltips checkbox: unchecked -> Disabled, checked
+    // -> Full. Otherwise use the three-way mode, defaulting to Description.
+    if (settings.contains(u"widgetTooltips"_s)) {
+        m_options->widgetTooltips = static_cast<WidgetTooltipMode>(
+                    qBound(0, settings.value(u"widgetTooltips"_s, 1).toInt(), 2));
+    } else if (settings.contains(u"showTooltips"_s)) {
+        m_options->widgetTooltips = settings.value(u"showTooltips"_s, true).toBool()
+                ? WidgetTooltipMode::Full : WidgetTooltipMode::Disabled;
+    } else {
+        m_options->widgetTooltips = WidgetTooltipMode::Description;
+    }
     m_options->showWidgetNameOverlay =
             settings.value("showWidgetNameOverlay", false).toBool();
     m_options->defaultWidgetFont =
@@ -10032,7 +10048,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("showWidgetsOnRun", m_options->showWidgetsOnRun);
     settings.setValue("showWidgetToolbar", m_options->showWidgetToolbar);
     settings.setValue("graphUpdateRate", m_options->graphUpdateRate);
-    settings.setValue("showTooltips", m_options->showTooltips);
+    settings.setValue("widgetTooltips", static_cast<int>(m_options->widgetTooltips));
     settings.setValue("showWidgetNameOverlay", m_options->showWidgetNameOverlay);
     settings.setValue("defaultWidgetFont", m_options->defaultWidgetFont);
     settings.setValue("flatStyleNewWidgets", m_options->flatStyleNewWidgets);

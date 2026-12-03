@@ -148,6 +148,9 @@ schedule(2, 0, -1)
 
 
 
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -435,7 +438,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>100.00000000</minimum>
   <maximum>2000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>277.27000000</value>
+  <value>419.77000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -552,7 +555,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>-90.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.70000000</exponent>
-  <value>-51.25395584</value>
+  <value>-50.13079970</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -791,3 +794,17 @@ Clicking on a Scope widget freezes it.</label>
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
+<bsbPresets>
+<preset name="Original" number="0" created="2026-12-02T01:10:31Z" >
+<value id="{14105eb1-daf6-406d-845b-f4f1895cb1f3}" mode="1" >1.00000000</value>
+<value id="{09dd2a94-dcc8-49cc-b819-890da8bd1506}" mode="1" >2.00000000</value>
+<value id="{41f59e5e-61e3-445d-833a-7b9624803ad9}" mode="1" >-255.00000000</value>
+<value id="{b65d33f6-9d4a-4330-acdb-a097f4ca52b2}" mode="1" >-255.00000000</value>
+<value id="{edce6d38-8f7b-435e-8ced-a81d92e1af20}" mode="1" >-255.00000000</value>
+<value id="{a8e7f48f-cdfd-4b90-8620-34b479088dc6}" mode="1" >277.26998901</value>
+<value id="{cbbb5b65-37c5-4e81-805d-4a8c03736e1f}" mode="1" >0.00000000</value>
+<value id="{306097e3-bce9-4931-bb48-f487c50cac65}" mode="1" >-51.25395584</value>
+<value id="{725edd4c-6d71-4094-b7fa-801d13b8ea16}" mode="1" >0.00000000</value>
+<value id="{4f3644f8-2a3b-4810-849f-2a6308daa6c5}" mode="1" >1.00000000</value>
+</preset>
+</bsbPresets>

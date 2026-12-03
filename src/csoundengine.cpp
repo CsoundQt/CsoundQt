@@ -1237,6 +1237,7 @@ void CsoundEngine::setupChannels()
         if ((channel.size() > 0 && channel[0] == '_' && reservedChannels.contains(channel))
                 || wtype == QuteWidgetType::LABEL
                 || wtype == QuteWidgetType::IMAGE
+                || wtype == QuteWidgetType::TEXTBROWSER
                 // || type == "BSBGraph"
                 || wtype == QuteWidgetType::SCOPE)
             continue;
@@ -1381,22 +1382,31 @@ void CsoundEngine::messageListDispatcher(void *data)
             engine->messageQueue += newMessages;
         }
 
+        // Take the messages to deliver under the lock, then release it before
+        // emitting and sleeping. Holding m_messageMutex across the signals or
+        // the refresh sleep starves the GUI thread: widget buttons enqueue
+        // events from the GUI thread, and with several engines running their
+        // dispatchers keep re-acquiring the lock with almost no gap.
+        QStringList pending;
         int counter = 0;
-        QMutexLocker messageLocker(&engine->m_messageMutex);
-        while ((engine->m_consoleBufferSize <= 0 ||
-                counter++ < engine->m_consoleBufferSize)) {
-            if (engine->messageQueue.isEmpty())
-                break;
-            QString msg = engine->messageQueue.takeFirst();
-            // Must use signals to make things thread safe
+        {
+            QMutexLocker messageLocker(&engine->m_messageMutex);
+            while ((engine->m_consoleBufferSize <= 0 ||
+                    counter++ < engine->m_consoleBufferSize)) {
+                if (engine->messageQueue.isEmpty())
+                    break;
+                pending << engine->messageQueue.takeFirst();
+            }
+            if (!engine->messageQueue.isEmpty()
+                    && engine->m_consoleBufferSize > 0
+                    && counter >= engine->m_consoleBufferSize) {
+                engine->messageQueue.clear();
+                engine->messageQueue << "\nCsoundQt: Message buffer overflow. Messages discarded!\n";
+            }
+        }
+        // Must use signals to make things thread safe
+        for (const QString &msg : pending)
             emit engine->passMessages(msg);
-        }
-        if (!engine->messageQueue.isEmpty()
-                && engine->m_consoleBufferSize > 0
-                && counter >= engine->m_consoleBufferSize) {
-            engine->messageQueue.clear();
-            engine->messageQueue << "\nCsoundQt: Message buffer overflow. Messages discarded!\n";
-        }
         QThread::usleep(ud_local->msgRefreshTime);
     }
 }

@@ -1,6 +1,6 @@
 
 /*
-	Copyright (C) 2026 CsoundQt contributors
+	Copyright (C) 2026 Eduardo Moguillansky and CsoundQt contributors
 
 	This file is part of CsoundQt.
 

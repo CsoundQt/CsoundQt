@@ -28,6 +28,7 @@
 
 #include "csoundoptions.h"
 #include "channelhighlightmode.h"
+#include "widgettooltipmode.h"
 
 // Editor font size limits, shared by the settings dialog and the zoom actions.
 constexpr double MIN_EDITOR_FONT_POINT_SIZE = 6.0;
@@ -116,7 +117,7 @@ public:
 
 	bool showWidgetsOnRun;
 	bool showWidgetToolbar;
-	bool showTooltips;
+	WidgetTooltipMode widgetTooltips; // contents of widget tooltips
 	// Draw each widget's name and channel on top of it while editing.
 	bool showWidgetNameOverlay;
 	// Font family assigned to new widgets that carry a font.

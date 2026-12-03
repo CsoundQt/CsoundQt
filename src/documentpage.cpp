@@ -1031,10 +1031,10 @@ void DocumentPage::inToGet()
 	m_view->inToGet();
 }
 
-void DocumentPage::showWidgetTooltips(bool visible)
+void DocumentPage::showWidgetTooltips(WidgetTooltipMode mode)
 {
 	foreach (WidgetLayout *wl, m_widgetLayouts) {
-		wl->showWidgetTooltips(visible);
+		wl->showWidgetTooltips(mode);
 	}
 }
 

@@ -26,6 +26,11 @@ schedule(1, 0, -1)
 
 
 
+
+
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -77,7 +82,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Scroll Number Widgets are just like display widgets but their values can be changed by dragging with the mouse. The number of decimal places used and the size of the step for each mouse pixel is set by the resolution in the properties.</label>
+  <label>Scroll Number Widgets are similar to display widgets but their values can be changed by dragging with the mouse. The number of decimal places used and the size of the step for each mouse pixel is set by the resolution in the properties.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -136,7 +141,7 @@ schedule(1, 0, -1)
   <fontsize>12</fontsize>
   <color>#1e1e1e</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
-  <value>3.38200000</value>
+  <value>3.32900000</value>
   <resolution>0.00100000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -166,7 +171,7 @@ schedule(1, 0, -1)
   <fontsize>12</fontsize>
   <color>#1e1e1e</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
-  <value>11.10000000</value>
+  <value>19.20000000</value>
   <resolution>0.10000000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -264,8 +269,8 @@ schedule(1, 0, -1)
   <objectName>midi</objectName>
   <x>55</x>
   <y>193</y>
-  <width>87</width>
-  <height>25</height>
+  <width>88</width>
+  <height>27</height>
   <uuid>{ae8f1ea4-e737-4ace-ba33-16f1b5c32b32}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -274,8 +279,8 @@ schedule(1, 0, -1)
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
-  <font>Source Serif 4</font>
-  <fontsize>16</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
   <color>#ffffff</color>
   <bgcolor mode="background">#363f45</bgcolor>
   <value>37.00000000</value>
@@ -296,7 +301,7 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>52</x>
+  <x>50</x>
   <y>218</y>
   <width>110</width>
   <height>24</height>
@@ -377,3 +382,14 @@ schedule(1, 0, -1)
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
+<bsbPresets>
+<preset name="Original" number="0" created="2026-12-02T08:02:57Z" >
+<value id="{d46c4956-ab0b-4024-987f-e277c708d41a}" mode="1" >3.38199997</value>
+<value id="{81904718-714a-4157-a559-e688b0c0205c}" mode="1" >11.10000038</value>
+<value id="{73266aa0-0ae3-4bcd-bbaf-911453733b6c}" mode="1" >0.00000000</value>
+<value id="{73266aa0-0ae3-4bcd-bbaf-911453733b6c}" mode="4" >is 37.540</value>
+<value id="{ae8f1ea4-e737-4ace-ba33-16f1b5c32b32}" mode="1" >37.00000000</value>
+<value id="{566a8d25-ee1d-4705-ba26-c36c772cd35f}" mode="1" >0.00000000</value>
+<value id="{566a8d25-ee1d-4705-ba26-c36c772cd35f}" mode="4" >69.6 Hz</value>
+</preset>
+</bsbPresets>

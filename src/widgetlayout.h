@@ -33,6 +33,7 @@
 #include "curve.h"
 #include "embeddedfiles.h"
 #include "widgetpreset.h"
+#include "widgettooltipmode.h"
 
 // Single-producer / single-consumer lock free ring buffer.
 // Used to hand values from Csound's performance thread to the GUI thread
@@ -188,14 +189,18 @@ public:
 
 	// Behavior
 	void setKeyRepeatMode(bool repeat);
-	void showWidgetTooltips(bool show);
+	void showWidgetTooltips(WidgetTooltipMode mode);
 	// Draw widget names/channels on top of widgets while editing.
 	void setWidgetNameOverlayVisible(bool show);
-	void setWidgetToolTip(QuteWidget *widget, bool show);
+	void setWidgetToolTip(QuteWidget *widget, WidgetTooltipMode mode);
 	void setContained(bool contained);
 	// Whether an editor exists for this layout. Without one (a Widget-Only
 	// window) editor-specific context actions are hidden.
 	void setEditorAvailable(bool available);
+	// New widgets may be added from the panel except in full kiosk mode.
+	// This is separate from editor availability: a Widget-Only window has no
+	// editor, but the user can still enter edit mode and add widgets.
+	void setNewWidgetMenuAllowed(bool allowed);
 	void setCurrentPosition(QPoint pos); // To set the mouse position for new widgets
 	void setWidgetsLocked(bool lock);
 	// The action is owned by the application (so it can be configured in the
@@ -336,7 +341,6 @@ public:
 	QAction *cutAct;
 	QAction *copyAct;
 	QAction *pasteAct;
-    QAction *reloadWidgetsAct;
 	QAction *clearAct;
 	QAction *selectAllAct;
 	QAction *duplicateAct;
@@ -363,6 +367,7 @@ public:
 	QAction *createWaveformAct;
 	QAction *createVUMeterAct;
 	QAction *createImageAct;
+	QAction *createTextBrowserAct;
 	QList<QPair<QAction *, QString>> m_createWidgetIcons;
 
 	// Alignment Actions
@@ -436,6 +441,7 @@ public slots:
     QString createNewWaveform(int x = -1, int y = -1, QString channel = QString());
     QString createNewVUMeter(int x = -1, int y = -1, QString channel = QString());
     QString createNewImage(int x = -1, int y = -1, QString channel = QString());
+    QString createNewTextBrowser(int x = -1, int y = -1, QString channel = QString());
 
 	void clearWidgets();
 	void clearWidgetLayout();
@@ -508,7 +514,6 @@ public slots:
 	void toggleSelectedWidgetsLocked();
 	void undo();
 	void redo();
-    void reloadWidgets();
 
 	// Alignment
 	void alignLeft();
@@ -628,7 +633,7 @@ private:
 	bool m_enableEdit; // Enable editing and properties dialog
 	QAction *m_editModeAction = nullptr;
 	QPointer<QAction> m_widgetNameOverlayAction;
-	bool m_tooltips;  // Show widget tooltips
+	WidgetTooltipMode m_tooltips = WidgetTooltipMode::Description;
 	bool m_showWidgetNameOverlay = false; // Edit-mode widget name/channel overlay
 	int mouseX, mouseY, mouseRelX, mouseRelY, mouseBut1, mouseBut2;
 	int xOffset, yOffset;
@@ -673,6 +678,8 @@ private:
     bool m_contained;
     // Whether the document has an editor. False in Widget-Only windows.
     bool m_editorAvailable = true;
+    // False only in full kiosk mode, which is one-way and cannot be edited.
+    bool m_newWidgetMenuAllowed = true;
 
 	QVector<WidgetPreset> presets;
 	int m_currentPreset; // If -1 no current preset

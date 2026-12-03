@@ -474,7 +474,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	defaultFontComboBox->setCurrentText(
 	            BundledFonts::resolveFamily(m_options->defaultWidgetFont));
 	showWidgetsOnRunCheckBox->setChecked(m_options->showWidgetsOnRun);
-	showTooltipsCheckBox->setChecked(m_options->showTooltips);
+	tooltipsComboBox->setCurrentIndex(static_cast<int>(m_options->widgetTooltips));
 	showWidgetNameOverlayCheckBox->setChecked(m_options->showWidgetNameOverlay);
 	flatStyleNewWidgetsCheckBox->setChecked(m_options->flatStyleNewWidgets);
 	editModeWhilePlayingCheckBox->setChecked(m_options->editModeWhilePlaying);
@@ -1148,7 +1148,7 @@ void ConfigDialog::apply()
 	m_options->widgetFocusColor = focusUseForegroundCheckBox->isChecked()
 	        ? QColor() : m_options->widgetFocusColor;
 	m_options->showWidgetsOnRun = showWidgetsOnRunCheckBox->isChecked();
-	m_options->showTooltips = showTooltipsCheckBox->isChecked();
+	m_options->widgetTooltips = static_cast<WidgetTooltipMode>(tooltipsComboBox->currentIndex());
 	m_options->showWidgetNameOverlay = showWidgetNameOverlayCheckBox->isChecked();
 	m_options->defaultWidgetFont = defaultFontComboBox->currentText();
 	m_options->flatStyleNewWidgets = flatStyleNewWidgetsCheckBox->isChecked();
