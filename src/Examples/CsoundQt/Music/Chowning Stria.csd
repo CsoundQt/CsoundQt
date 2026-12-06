@@ -1,39 +1,38 @@
 <CsoundSynthesizer>
 <CsOptions>
 -odac
+--omacro:RENDERQUAD=0
 
 </CsOptions>
 <CsInstruments>
 
+;; ---------------------------------------------------------------------
+;; Stria
+;; by John Chowning
+;; Reconstruction - ORChestra csound code
+;; Kevin Dahan 2007-20010
+;; kevin.dahan@wanadoo.fr
+;; ---------------------------------------------------------------------
+;; The basis for this code was the original MUS10 orchestra file
+;; with modifications by John Chowning and Kevin Dahan
+;; ---------------------------------------------------------------------
+;; - Initial release : 2007
+;; - 11/2009: sco modifications for correcting END
+;; - 08/2010: orc modifications (butlp filters)
+;; ---------------------------------------------------------------------
 
-; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; ;; Stria
-; ;; by John Chowning
-; ;; Reconstruction - ORChestra csound code
-; ;; Kevin Dahan 2007-20010
-; ;; kevin.dahan@wanadoo.fr
-; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; ;; The basis for this code was the original MUS10 orchestra file
-; ;; with modifications by John Chowning and Kevin Dahan
-; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; ;; - Initial release : 2007
-; ;; - 11/2009: sco modifications for correcting END
-; ;; - 08/2010: orc modifications (butlp filters)
-; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-
-
-sr     = 48000
-ksmps  = 16
+sr = 48000
+ksmps = 16
 nchnls = 2
-0dbfs  = 32768
+0dbfs = 32768
 
-gaudio init 0
-ga1    init 0
-ga2    init 0
-ga3    init 0
-ga4    init 0
+gaudio = init(0)
+ga1    = init(0)
+ga2    = init(0)
+ga3    = init(0)
+ga4    = init(0)
 
-
+isRealtime@global:i = strcmp(getcfg(4), "1") == 0 ? 1 : 0
 
 instr 1  ; vlna
 
@@ -63,34 +62,34 @@ instr 1  ; vlna
   ifactor = (p3-(p12+p13))/2
 
   ; generate global envelop pointer
-  kndx linseg 0, p12, 0.25, ifactor, 0.5, ifactor, 0.75, p13, 1
+  kndx = linseg(0, p12, 0.25, ifactor, 0.5, ifactor, 0.75, p13, 1)
 
   ; generate first envelop (env)
   ifn1   = p28
   ixmode = 1
-  ktable table kndx, ifn1, ixmode
-  kenv = ktable*iamp
+  ktable = table(kndx, ifn1, ixmode)
+  kenv   = ktable*iamp
 
   ; generate second envelop (skew)
   ifn2 = p29
-  ktable2 table kndx, ifn2, ixmode
-  ksk   = ktable2*isk
+  ktable2 = table(kndx, ifn2, ixmode)
+  ksk = ktable2*isk
   kskew = 1+ksk
 
   ; generate third envelop (fda)
-  ifn3 = p30
-  ktable3 table kndx, ifn3, ixmode
-  kfda = ktable3*(ifma*idifa*imag)
+  ifn3    = p30
+  ktable3 = table(kndx, ifn3, ixmode)
+  kfda    = ktable3*(ifma*idifa*imag)
 
   ; generate            fourth      envelop(fdb)
-  ifn4 = p31
-  ktable4 table kndx, ifn4, ixmode
-  kfdb = ktable4*(ifmb*idifb*imag)
+  ifn4    = p31
+  ktable4 = table(kndx, ifn4, ixmode)
+  kfdb    = ktable4*(ifmb*idifb*imag)
 
 
-  amoda oscil (ifma*indxa1*imag)+kfda, (ifma*imag)*kskew, 1
-  amodb oscil (ifma*indxb1*imag)+kfdb, (ifmb*imag)*kskew, 1
-  asig  oscil kenv, ((ifc*imag)*kskew)+amoda+amodb, 1
+  amoda = oscil((ifma*indxa1*imag)+kfda, (ifma*imag)*kskew, 1)
+  amodb = oscil((ifma*indxb1*imag)+kfdb, (ifmb*imag)*kskew, 1)
+  asig  = oscil(kenv, ((ifc*imag)*kskew)+amoda+amodb, 1)
 
   gaudio = gaudio+(asig*p16)  ; sends reverb signal
   asig   = asig*idis          ; adjust distance
@@ -124,58 +123,58 @@ endin
 
 instr 99  ; reverb unit
 
-  a1 init 0
-  a2 init 0
-  a3 init 0
-  a4 init 0
-  a5 init 0
-  a6 init 0
-  a7 init 0
+  a1 = init(0)
+  a2 = init(0)
+  a3 = init(0)
+  a4 = init(0)
+  a5 = init(0)
+  a6 = init(0)
+  a7 = init(0)
 
   ; factor to compensate changing rate (1 to disable)
   ifactor = 2
   imag    = 1
 
 
-  a1 alpass gaudio, 20*(647/25600)*ifactor, 647/25600*ifactor
-  a2 alpass a1, 20*(213/25600)*ifactor, 213/25600*ifactor
-  a3 alpass a2, 20*(67/25600)*ifactor, 67/25600*ifactor
+  a1 = alpass(gaudio, 20*(647/25600)*ifactor, 647/25600*ifactor)
+  a2 = alpass(a1, 20*(213/25600)*ifactor, 213/25600*ifactor)
+  a3 = alpass(a2, 20*(67/25600)*ifactor, 67/25600*ifactor)
 
-  a4 comb a3, 32*(3201/25600)*ifactor, 3201/25600*ifactor
-  a5 comb a3, 27*(3667/25600)*ifactor, 3667/25600*ifactor
-  a6 comb a3, 25*(4053/25600)*ifactor, 4053/25600*ifactor
-  a7 comb a3, 25*(4451/25600)*ifactor, 4451/25600*ifactor
+  a4 = comb(a3, 32*(3201/25600)*ifactor, 3201/25600*ifactor)
+  a5 = comb(a3, 27*(3667/25600)*ifactor, 3667/25600*ifactor)
+  a6 = comb(a3, 25*(4053/25600)*ifactor, 4053/25600*ifactor)
+  a7 = comb(a3, 25*(4451/25600)*ifactor, 4451/25600*ifactor)
 
   afirstline  = a4-a5+a6-a7
   asecondline = a4+a5+a6+a7
   athirdline  = a4-a5-a6-a7
   afourthline = a4+a5-a6-a7
 
-  arev1 poscil p5-p4, imag/p3, 9
-  arevsc line p4, p3, p5
+  arev1  = poscil(p5-p4, imag/p3, 9)
+  arevsc = line(p4, p3, p5)
 
-  aos1 oscili 1000*p6, 0.0089*arevsc, 1, 0.75  ; 0.013
+  aos1  = oscili(1000*p6, 0.0089*arevsc, 1, 0.75)  ; 0.013
   amod1 = 1000+aos1
-  az1 vdelay afirstline, (amod1/25.600)*ifactor, 10000
+  az1   = vdelay(afirstline, (amod1/25.600)*ifactor, 10000)
 
-  aos2 oscili 1000*p6, 0.0083*arevsc, 1, 0.75  ; 0.011
+  aos2  = oscili(1000*p6, 0.0083*arevsc, 1, 0.75)  ; 0.011
   amod2 = 1000+aos2
-  az2 vdelay asecondline, (amod2/25.600)*ifactor, 10000
+  az2   = vdelay(asecondline, (amod2/25.600)*ifactor, 10000)
 
-  aos3 oscili 1000*p6, 0.0097*arevsc, 1  ; 0.017
+  aos3  = oscili(1000*p6, 0.0097*arevsc, 1)  ; 0.017
   amod3 = 1000+aos3
-  az3 vdelay athirdline, (amod3/25.600)*ifactor, 10000
+  az3   = vdelay(athirdline, (amod3/25.600)*ifactor, 10000)
 
-  aos4 oscili 1000*p6, 0.0101*arevsc, 1  ; 0.019
+  aos4  = oscili(1000*p6, 0.0101*arevsc, 1)  ; 0.019
   amod4 = 1000+aos4
-  az4 vdelay afourthline, (amod4/25.600)*ifactor, 10000
+  az4   = vdelay(afourthline, (amod4/25.600)*ifactor, 10000)
 
   ; get correct scaling for multiple reverb instances
-  kenv linseg 1, p3-2, 1, 2, 0
-  az1 = az1*kenv
-  az2 = az2*kenv
-  az3 = az3*kenv
-  az4 = az4*kenv
+  kenv = linseg(1, p3-2, 1, 2, 0)
+  az1  = az1*kenv
+  az2  = az2*kenv
+  az3  = az3*kenv
+  az4  = az4*kenv
 
   ga1 = ga1+az1
   ga2 = ga2+az2
@@ -188,29 +187,30 @@ endin
 
 
 instr 999  ; global amplitude shaping envelope
+  renderQuad:i = chnget("quad") 
+
   ; filter banks
 
-
   ; ; filter banks
-  alpa1 butterlp ga1, 11500
-  alpa2 butterlp alpa1, 11500
-  alpa3 butterlp alpa2, 11500
-  aout1 butterlp alpa3, 11500
+  alpa1 = butterlp(ga1, 11500)
+  alpa2 = butterlp(alpa1, 11500)
+  alpa3 = butterlp(alpa2, 11500)
+  aout1 = butterlp(alpa3, 11500)
   ; ;;
-  alpb1 butterlp ga2, 11500
-  alpb2 butterlp alpb1, 11500
-  alpb3 butterlp alpb2, 11500
-  aout2 butterlp alpb3, 11500
+  alpb1 = butterlp(ga2, 11500)
+  alpb2 = butterlp(alpb1, 11500)
+  alpb3 = butterlp(alpb2, 11500)
+  aout2 = butterlp(alpb3, 11500)
   ; ;;
-  alpc1 butterlp ga3, 11500
-  alpc2 butterlp alpc1, 11500
-  alpc3 butterlp alpc2, 11500
-  aout3 butterlp alpc3, 11500
+  alpc1 = butterlp(ga3, 11500)
+  alpc2 = butterlp(alpc1, 11500)
+  alpc3 = butterlp(alpc2, 11500)
+  aout3 = butterlp(alpc3, 11500)
   ; ;;
-  alpd1 butterlp ga4, 11500
-  alpd2 butterlp alpd1, 11500
-  alpd3 butterlp alpd2, 11500
-  aout4 butterlp alpd3, 11500
+  alpd1 = butterlp(ga4, 11500)
+  alpd2 = butterlp(alpd1, 11500)
+  alpd3 = butterlp(alpd2, 11500)
+  aout4 = butterlp(alpd3, 11500)
 
   ga1 = aout1
   ga2 = aout2
@@ -218,9 +218,9 @@ instr 999  ; global amplitude shaping envelope
   ga4 = aout4
   ; end filters
 
-
-  kpointer linseg 0, 427, 0.1, 77, 0.35, 1, 0.45, 33, 0.45, 1, 0.35, 4, 0.45, 9, 0.5, 15, 0.5, 26, 0.8, 43, 0.8, 27, 0.9, 1, 0.8, 294, 0.95
-  kv tablei kpointer, 2, 1
+  kpointer = linseg(0, 427, 0.1, 77, 0.35, 1, 0.45, 33, 0.45, 1, 0.35, 4, 0.45, 
+                    9, 0.5, 15, 0.5, 26, 0.8, 43, 0.8, 27, 0.9, 1, 0.8, 294, 0.95)
+  kv   = tablei(kpointer, 2, 1)
   kenv = 1+(kv*18)
 
   ga1 = ga1*kenv
@@ -228,55 +228,55 @@ instr 999  ; global amplitude shaping envelope
   ga3 = ga3*kenv
   ga4 = ga4*kenv
 
-
   out(ga2+ga3, ga1+ga4)
 
-  ; uncomment below to generate
-  ; the quadraphonic version files
-  ; fout "stria-FL.wav", 8, ga1
-  ; fout "stria-FR.wav", 8, ga2
-  ; fout "stria-RR.wav", 8, ga3
-  ; fout "stria-RL.wav", 8, ga4
+  if renderQuad > 0 then
+    ; the quadraphonic version files
+    Sout = "stria"
+    Sout1 = strcat(Sout, "-FL.wav")
+    Sout2 = strcat(Sout, "-FR.wav")
+    Sout3 = strcat(Sout, "-RR.wav")
+    Sout4 = strcat(Sout, "-RL.wav")
+    prints("Rendering to %s, %s %s %s\n", Sout1, Sout2, Sout3, Sout4)
+    fout(Sout1, 8, ga1)
+    fout(Sout2, 8, ga2)
+    fout(Sout3, 8, ga3)
+    fout(Sout4, 8, ga4)
+  endif
 
   ga1 = 0
   ga2 = 0
   ga3 = 0
   ga4 = 0
 
-
-endin
-
-; spectrogram for gui display in csoundqt
-instr setup
-  outvalue "graph1/findfft", "amon"
-  turnoff
 endin
 
 instr 2000
-  amon1, amon2 monitor
-  chnset amon1, "spec"
+  amon[] = monitor()
+  chnset(amon[0], "spec")
 endin
 
 
-alwayson 2000
-schedule "setup", 0.1, -1
+if isRealtime == 1 then
+  schedule(2000, 0, -1)
+endif
 
 </CsInstruments>
 <CsScore>
 
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; Stria
-;;; Reconstruction - SCOre csound code
-;;; Kevin Dahan 2007-2010
-;;; kevin.dahan@wanadoo.fr
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; The sections files were generated by the Stria Editor
-;;; Scripts were used to get this unified score file
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;; - Initial release : 2007
-;;; - 11/2009: sco modifications for correcting END
-;;; - 08/2010: orc modifications (butlp filters)
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; ------------------------------------------------------
+;; Stria
+;; Reconstruction - SCOre csound code
+;; Kevin Dahan 2007-2010
+;; kevin.dahan@wanadoo.fr
+;; ------------------------------------------------------
+;; The sections files were generated by the Stria Editor
+;; Scripts were used to get this unified score file
+;; ------------------------------------------------------
+;; - Initial release : 2007
+;; - 11/2009: sco modifications for correcting END
+;; - 08/2010: orc modifications (butlp filters)
+;; ------------------------------------------------------
 
 
 f1      0       16385   10      1
@@ -723,6 +723,8 @@ e
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -794,5 +796,60 @@ The basis for this code was the original MUS10 orchestra file with modifications
   <colormap>magma</colormap>
   <minamp>-120</minamp>
   <maxamp>-18</maxamp>
+ </bsbObject>
+ <bsbObject type="BSBCheckBox" version="2">
+  <objectName>quad</objectName>
+  <x>5</x>
+  <y>597</y>
+  <width>24</width>
+  <height>24</height>
+  <uuid>{476cfd48-654e-4cdb-9c71-d7a57b435e1b}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <selected>false</selected>
+  <label/>
+  <pressedValue>1</pressedValue>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#303030</textColor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <padding>5</padding>
+  <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>30</x>
+  <y>595</y>
+  <width>139</width>
+  <height>28</height>
+  <uuid>{f0cb0a30-403f-4f38-8645-eb234e3be194}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Render Quadrophonic</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

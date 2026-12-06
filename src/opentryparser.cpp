@@ -286,6 +286,28 @@ Opcode OpEntryParser::findOpcode(QString opcodeName) {
     return Opcode("");
 }
 
+Opcode OpEntryParser::findOpcodeForOutput(const QString &opcodeName,
+                                          QChar outputType)
+{
+    // UDOs have a single definition, so there is no overload to choose from.
+    if (m_udosMap != nullptr && m_udosMap->contains(opcodeName))
+        return m_udosMap->value(opcodeName);
+    // Overloaded opcodes (oscili: ares and kres, ...) share a name. Pick the
+    // variant whose first output has the type of the variable the result is
+    // assigned to. findOpcode() alone returns the last variant in the file,
+    // which is not necessarily the one in use.
+    if (!outputType.isNull()) {
+        for (const Opcode &opc : opcodeList) {
+            if (opc.opcodeName == opcodeName && !opc.isFlag
+                    && !opc.outArgs.isEmpty()
+                    && opc.outArgs.at(0) == outputType) {
+                return opc;
+            }
+        }
+    }
+    return findOpcode(opcodeName);
+}
+
 namespace {
 
 // The call of an opcode as the manual writes it, without its description.
@@ -317,12 +339,84 @@ QString opcodeCallSyntax(const Opcode &opc)
     return syntax;
 }
 
+// Whether a [...] group is only repetition/array notation rather than a list
+// of optional arguments. opcodes.xml uses the same brackets for both: "k[]"
+// is an array type and "[…]" (or "[,…]") means "and so on". Neither is an
+// optional argument, so neither should be shown as one.
+bool isNotationGroup(const QString &content)
+{
+    QString rest = content;
+    rest.remove(','_L1);
+    rest.remove(u'…');
+    rest.remove('.'_L1);
+    return rest.trimmed().isEmpty();
+}
+
+// Wrap each top-level [...] optional argument group in a span of the given
+// colour. Nested brackets stay inside the same span.
+QString colorizeOptionalArgs(const QString &text, const QString &color)
+{
+    if (color.isEmpty())
+        return text;
+    const QString spanOpen = u"<span style=\"color:%1\">"_s.arg(color);
+    QString result;
+    result.reserve(text.size() + 64);
+    int i = 0;
+    while (i < text.size()) {
+        if (text.at(i) != '['_L1) {
+            result += text.at(i);
+            ++i;
+            continue;
+        }
+        // Find the bracket that closes this group.
+        int depth = 0;
+        int end = -1;
+        for (int j = i; j < text.size(); ++j) {
+            if (text.at(j) == '['_L1)
+                ++depth;
+            else if (text.at(j) == ']'_L1 && --depth == 0) {
+                end = j;
+                break;
+            }
+        }
+        if (end < 0) {
+            // Unterminated group: leave the rest as it is.
+            result += text.mid(i);
+            break;
+        }
+        const QString group = text.mid(i, end - i + 1);
+        const QString content = group.mid(1, group.size() - 2);
+        if (isNotationGroup(content))
+            result += group;
+        else
+            result += spanOpen + group + u"</span>"_s;
+        i = end + 1;
+    }
+    return result;
+}
+
 } // namespace
 
-QString opcodeSyntax(Opcode opc) {
-    QString syntax = opcodeCallSyntax(opc);
-    if(!opc.desc.isEmpty()) {
-        syntax += "<br />[ " + opc.desc + " ]";
+QString OpEntryParser::getSyntax(const QString &opcodeName, QChar outputType,
+                                 const QString &subduedColor)
+{
+    if (opcodeName.size() < 2)
+        return {};
+    const Opcode opc = findOpcodeForOutput(opcodeName, outputType);
+    if (opc.opcodeName.isEmpty())
+        return {};
+    // Escape the call syntax: a few entries (the comparison operators) contain
+    // angle brackets. The description is left alone because opcodes.xml stores
+    // typographic characters as HTML entities (&#8220; etc.) that must survive.
+    QString syntax = colorizeOptionalArgs(opcodeCallSyntax(opc).toHtmlEscaped(),
+                                          subduedColor);
+    if (!opc.desc.isEmpty()) {
+        QString desc = opc.desc;
+        if (!subduedColor.isEmpty()) {
+            desc = u"<span style=\"color:%1\">%2</span>"_s.arg(subduedColor,
+                                                              desc);
+        }
+        syntax += u"<br />| "_s + desc;
     }
     return syntax;
 }
@@ -357,19 +451,6 @@ QString OpEntryParser::quickReferenceHtml(const QString &opcodeName) const
         html += u"<p>%1</p>\n"_s.arg(description.toHtmlEscaped());
     }
     return html;
-}
-
-QString OpEntryParser::getSyntax(QString opcodeName)
-{
-    if (opcodeName.size() < 2) {
-        return "";
-	}
-    Opcode opc = findOpcode(opcodeName);
-    if(!opc.opcodeName.isEmpty()) {
-        QString syntax = opcodeSyntax(opc);
-        return syntax;
-    }
-    return "";
 }
 
 QVector<Opcode> OpEntryParser::getMatchingOpcodes(QString word, int maxsize)

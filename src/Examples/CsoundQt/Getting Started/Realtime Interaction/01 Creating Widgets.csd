@@ -1,29 +1,23 @@
 /* Getting Started .. Realtime Interaction: Widgets
 
-CsoundQt's Widgets provide a quick and easy way to build your customised GUI to communicate with csound's synthesis engine in realtime. 
-To make the Widgets-Panel visible, click the Widgets symbol in the menu or press Cmd+1 for Mac or Ctrl+1 for Windows and Linux.
+CsoundQt's Widgets provide a quick and easy way to build 
+a customised GUI to communicate with csound's synthesis 
+engine in realtime. 
+
+To make the Widgets-Panel visible, click the Widgets symbol 
+in the menu or press Cmd+1 for Mac or Ctrl+1 for Windows and Linux.
 
 */
 
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-
-sr     = 44100
-ksmps  = 64
-nchnls = 2
-0dbfs  = 1
 
 instr 1
   ; Nothing here...
 endin
 </CsInstruments>
-<CsScore>
-;nothing here as well ...
-</CsScore>
 </CsoundSynthesizer>
-; written by Andres Cabrera
+
 
 <bsbPanel>
  <label>Widgets</label>
@@ -34,11 +28,8 @@ endin
  <height>467</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>7</r>
-  <g>95</g>
-  <b>162</b>
- </bgcolor>
+ <bgcolor mode="background">#075fa2</bgcolor>
+ <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>14</x>
@@ -59,21 +50,9 @@ endin
   <fontsize>26</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -81,7 +60,7 @@ endin
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>11</x>
-  <y>45</y>
+  <y>54</y>
   <width>392</width>
   <height>75</height>
   <uuid>{7300709a-a337-4357-8292-f78e20b003b4}</uuid>
@@ -98,21 +77,9 @@ endin
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -137,21 +104,9 @@ endin
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>true</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
@@ -176,21 +131,9 @@ endin
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>true</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>

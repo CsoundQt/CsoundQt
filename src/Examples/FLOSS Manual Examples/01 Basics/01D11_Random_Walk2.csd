@@ -5,39 +5,39 @@
 <CsInstruments>
 
 nchnls = 1
-0dbfs = 1
+0dbfs  = 1
 
 ; random frequency
 instr 1
-  kx    = random(-p6, p6)
-  kfreq = p5*2^kx
-  aout  = oscil(p4, kfreq, 1)
-  out aout
+  x:k    = random(-p6, p6)
+  freq:k = p5*2^x
+  aout   = oscil(p4, freq, 1)
+  out(aout)
 endin
 
 ; random change of frequency
 instr 2
-  kx    = init(.5)
-  kfreq = p5*2^kx
-  kv    = random(-p6, p6)
-  kv    = kv*(1 - p7)
-  kx    = kx + kv
-  aout  = oscil(p4, kfreq, 1)
-  out aout
+  x:k    = init(.5)
+  freq:k = p5*2^x
+  v:k    = random(-p6, p6)
+  v:k    = v*(1 - p7)
+  x:k    = x + v
+  aout   = oscil(p4, freq, 1)
+  out(aout)
 endin
 
 ; random change of change of frequency
 instr 3
-  kv    = init(0)
-  kx    = init(.5)
-  kfreq = p5*2^kx
-  ka    = random(-p7, p7)
-  kv    = kv + ka
-  kv    = kv*(1 - p8)
-  kx    = kx + kv
-  kv    = (kx < -p6 || kx > p6?-kv : kv)
-  aout  = oscili(p4, kfreq, 1)
-  out aout
+  v:k    = init(0)
+  x:k    = init(.5)
+  freq:k = p5*2^x
+  a:k    = random(-p7, p7)
+  v:k    = v + a
+  v:k    = v*(1 - p8)
+  x:k    = x + v
+  v:k    = (x < -p6 || x > p6?-v : v)
+  aout   = oscili(p4, freq, 1)
+  out(aout)
 
 endin
 

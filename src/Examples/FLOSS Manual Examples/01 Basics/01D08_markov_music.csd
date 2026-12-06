@@ -4,37 +4,37 @@
 </CsOptions>
 <CsInstruments>
 
-seed 0
+seed(0)
 
 ; ****User defined opcodes for markov chains****
 opcode Markov, i, i[][]i
-  iMarkovTable[][], iPrevEl xin
-  iRandom = random(0, 1)
-  iNextEl = 0
-  iAccum  = iMarkovTable[iPrevEl][iNextEl]
-  while iAccum < iRandom do
-    iNextEl += 1
-    iAccum  += iMarkovTable[iPrevEl][iNextEl]
+  iMarkovTable[][], prevEl:i xin
+  iRandom  = random(0, 1)
+  nextEl:i = 0
+  accum:i  = iMarkovTable[prevEl][nextEl]
+  while accum < iRandom do
+    nextEl += 1
+    accum  += iMarkovTable[prevEl][nextEl]
   od
-  xout iNextEl
+  xout(nextEl)
 endop
 
 opcode Markovk, k, k[][]k
-  kMarkovTable[][], kPrevEl xin
-  kRandom = random(0, 1)
-  kNextEl = 0
-  kAccum  = kMarkovTable[kPrevEl][kNextEl]
-  while kAccum < kRandom do
-    kNextEl += 1
-    kAccum  += kMarkovTable[kPrevEl][kNextEl]
+  kMarkovTable[][], prevEl:k xin
+  kRandom  = random(0, 1)
+  nextEl:k = 0
+  accum:k  = kMarkovTable[prevEl][nextEl]
+  while accum < kRandom do
+    nextEl += 1
+    accum  += kMarkovTable[prevEl][nextEl]
   od
-  xout kNextEl
+  xout(nextEl)
 endop
 
 ; ****Definitions for notes****
 ; notes as proportions and a base frequency
-giNotes[] = array(1, 9/8, 6/5, 5/4, 4/3, 3/2, 5/3)
-giBasFreq = 330
+notes@global:i[] = array(1, 9/8, 6/5, 5/4, 4/3, 3/2, 5/3)
+basFreq@global:i = 330
 ; probability of notes as markov matrix:
 ; first -> only to third and fourth
 ; second -> anywhere without self
@@ -54,7 +54,7 @@ giProbNotes = fillarray(0.0, 0.0, 0.5, 0.5, 0.0, 0.0, 0.0,
 
 ; ****Definitions for durations****
 ; possible durations
-gkDurs[] = array(1, 1/2, 1/3)
+durs@global:k[] = array(1, 1/2, 1/3)
 ; probability of durations as markov matrix:
 ; first -> anything
 ; second -> mostly self
@@ -65,14 +65,14 @@ gkProbDurs = [1/3, 1/3, 1/3,
               0.1, 0.5, 0.4]
 
 ; ****Set first note and duration for markov process****
-giPrevNote = init(1)
-gkPrevDur  = init(1)
+prevNote@global:i = init(1)
+prevDur@global:k  = init(1)
 
 ; ****Instrument for durations****
 instr trigger_note
-  if metro(1/gkDurs[gkPrevDur]) == 1 then
-    schedulek select_note, 0, 1
-    gkPrevDur = Markovk(gkProbDurs, gkPrevDur)
+  if metro(1/durs[revDur]) == 1 then
+    schedulek(select_note, 0, 1)
+    revDur:p = Markovk(gkProbDurs, revDur)
   endif
 endin
 
@@ -80,24 +80,24 @@ endin
 instr select_note
   ; choose next note according to markov matrix and previous note
   ; and write it to the global variable for (next) previous note
-  giPrevNote = Markov(giProbNotes, giPrevNote)
+  revNote:p = Markov(giProbNotes, revNote)
   ; call instr to play this note
-  schedule play_note, 0, 2, giPrevNote
-  turnoff
+  schedule play_note, 0, 2, revNote
+  turnoff()
 endin
 
 ; ****Instrument to perform one note****
 instr play_note
   ; get note as index in ginotes array and calculate frequency
-  iNote = p4
-  iFreq = giBasFreq * giNotes[iNote]
+  note:i = p4
+  freq:i = basFreq * notes[note]
   ; random choice for mode filter quality and panning
-  iQ   = random(10, 200)
-  iPan = random(0.1, .9)
+  q:i   = random(10, 200)
+  pan:i = random(0.1, .9)
   ; generate tone and put out
-  aImp = mpulse(1, p3)
-  aOut = mode(aImp, iFreq, iQ)
-  aL, aR pan2 aOut, iPan
+  imp:a = mpulse(1, p3)
+  aOut  = mode(imp, freq, q)
+  aL, aR pan2 aOut, pan
   out(aL, aR)
 endin
 

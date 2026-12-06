@@ -10,15 +10,15 @@ in the toolbar or pressing Cmd+1 for Mac or Ctrl+1 for Windows and Linux.
 </CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
+sr = 44100
+ksmps = 64
 nchnls = 2
-0dbfs  = 1
+0dbfs = 1
 
 instr 1
-  kfreq = chnget("freq")
-  asig  = oscil(0.1, kfreq, 1)
-  out(asig, asig)
+  freq:k = chnget:k("freq")
+  sig:a  = oscil(0.1, freq, 1)
+  out(sig, sig)
 endin
 </CsInstruments>
 <CsScore>

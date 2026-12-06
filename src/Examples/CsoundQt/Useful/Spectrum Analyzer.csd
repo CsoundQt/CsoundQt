@@ -3,21 +3,19 @@
 
 A4 = 442
 
-gi_fftSizes[] = [2048, 4096, 8192, 16384]
-gk_fftSize    = init(4096)
-gk_peakFreq   = init(0)
-gk_peakGain   = init(0)
+fftSizes@global:i[] = [2048, 4096, 8192]
+peakFreq@global:k   = init(0)
+peakGain@global:k   = init(0)
 
-gi_refreshRates[] = [10, 12, 15, 18, 20, 24, 30]
-gk_refreshRate    = init(20)
+refreshRates@global:i[] = [10, 12, 15, 18, 20, 24, 30]
 
 
 instr PlayPeak
   ; play the detected peak frequency
-  kamp  = ampdb(gk_peakGain)
-  apeak = oscili(kamp, sc_lag(gk_peakFreq, 0.1))
-  apeak *= linsegr:a(0, 0.1, 1, 0.1, 0)
-  outch 1, apeak
+  amp:k  = ampdb(peakGain)
+  peak:a = oscili(amp, lag:k(peakFreq, 0.1))
+  peak *= linsegr:a(0, 0.1, 1, 0.1, 0)
+  outch(1, peak)
 endin
 
 instr Spectrum
@@ -25,37 +23,37 @@ instr Spectrum
   k1 = chnget("ch2")
   k2 = chnget("ch3")
   k3 = chnget("ch4")
-  kplayPeak   = chnget("playpeak")
-  kfilterlow  = chnget("filterlow")
-  kinGain     = chnget("ingain")
-  gk_peakGain = chnget("peakgain")
-  krefreshRateIdx = chnget("refreshrateidx")
-  kfftSizeIndex   = chnget("fftsize")
-  
-  ; We need to use chnget to receive the peak information
-  kpeak = chnget("peak")
-  khasPeak = kpeak > 0 ? 1:0
-  gk_peakFreq = samphold(kpeak, khasPeak)
+  playPeak:k = chnget("playpeak")
+  filterlow:k = chnget("filterlow")
+  inGain:k = chnget("ingain")
+  peakGain = chnget("peakgain")
+  refreshRateIdx:k = chnget("refreshrateidx")
+  fftSizeIndex:k = chnget("fftsize")
 
-  if kplayPeak == 1 && changed(khasPeak) == 1 then
-    if khasPeak == 1 then
+  ; We need to use chnget to receive the peak information
+  peak:k    = chnget:k("peak")
+  hasPeak:k = peak > 0 ? 1:0
+  peakFreq = samphold(peak, hasPeak)
+
+  if playPeak == 1 && changed(hasPeak) == 1 then
+    if hasPeak == 1 then
       schedulek(PlayPeak, 0, -1)
     else
       turnoff2(PlayPeak, 0, 1)
     endif
   endif
 
-  kfftSize = gi_fftSizes[kfftSizeIndex]
-  krefreshRate = gi_refreshRates[krefreshRateIdx]
+  fftSize:k = fftSizes[fftSizeIndex]
+  refreshRate:k = refreshRates[refreshRateIdx]
 
-  if kfftSize != gk_fftSize || krefreshRate != gk_refreshRate then
-    gk_fftSize = kfftSize
-    gk_refreshRate = krefreshRate
-    reinit dispReset
+  if changed(fftSize) || changed(refreshRate) then
+    outvalue("spectrograph/fftsize", fftSize)
+    outvalue("spectrograph/updatefreq", refreshRate)
+    println("Refresh rate: %d", refreshRate)
   endif
 
-  a0 inch 1
-  a1 inch 2
+  a0 = inch(1)
+  a1 = inch(2)
   a2 = init(0)
   a3 = init(0)
   a0 *= k0
@@ -69,51 +67,43 @@ instr Spectrum
     endif
   endif
 
-  amix = sum(a0, a1, a2, a3)
-  amix *= ampdb(kinGain)
+  mix:a = sum(a0, a1, a2, a3)
+  mix *= ampdb(inGain)
 
   ; filter low frequencies from spectrum
-  if kfilterlow == 1 then
-    aspectrum = pareq(amix, 30, 0, 0.05, 1)
+  if filterlow == 1 then
+    spectrum:a = pareq(mix, 30, 0, 0.05, 1)
   else
-    aspectrum = amix
+    spectrum = mix
   endif
 
-  denorm aspectrum
-
-dispReset:
-  iperiod = 1/i(gk_refreshRate)
-  print iperiod
-  dispfft aspectrum, iperiod, i(gk_fftSize)
+  denorm(spectrum)
+  chnset(spectrum, "spectrograph")
 
 endin
 
 instr PostInit
   ; this needs to run at a point where the fft curve already
-  ; exists, which, depending on gk_fftSize, is, at the latest,
+  ; exists, which, depending on gkfftSize, is, at the latest,
   ; 16384 / sr (16384 / 44100 = 0.37...)
-  outvalue "spectrum/findfft", "aspectrum"
-  outvalue "spectrum/peakchannel", "peak"
   for idx in [1 ... nchnls] do
-    outvalue sprintfk("ch%d/enabled", idx), 1
+    outvalue(sprintfk("ch%d/enabled", idx), 1)
   od
   if nchnls < 4 then
     for idx in [nchnls+1 ... 4] do
-      outvalue sprintfk("ch%d/enabled", idx), 0
+      outvalue(sprintfk("ch%d/enabled", idx), 0)
     od
   endif
-  turnoff
+  turnoff()
 endin
 
-
-schedule "Spectrum", 0, -1
-schedule "PostInit", 16384/sr + 0.01, -1
+schedule(Spectrum, 0, -1)
+schedule(PostInit", 16384/sr + 0.01, -1)
 
 </CsInstruments>
-<CsScore>
-
-</CsScore>
 </CsoundSynthesizer>
+
+
 
 
 
@@ -158,37 +148,6 @@ schedule "PostInit", 16384/sr + 0.01, -1
  <uuid/>
  <bgcolor mode="background">#212121</bgcolor>
  <foreground>#f0f0f0</foreground>
- <bsbObject type="BSBGraph" version="2">
-  <objectName>spectrum</objectName>
-  <x>10</x>
-  <y>58</y>
-  <width>1000</width>
-  <height>500</height>
-  <uuid>{ae3dee92-fc91-44c4-9b0f-b8656a7eb4f3}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description>Spectrum - Press mouse to show/play peak</description>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>8.00000000</zoomx>
-  <zoomx>8.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>false</showTableInfo>
-  <showScrollbars>false</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
- </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ch1</objectName>
   <x>11</x>
@@ -215,6 +174,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ch2</objectName>
@@ -229,7 +189,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Enable Channel 1</description>
-  <selected>true</selected>
+  <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>
@@ -242,6 +202,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ch3</objectName>
@@ -269,6 +230,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ch4</objectName>
@@ -296,6 +258,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>fftsize</objectName>
@@ -326,13 +289,8 @@ schedule "PostInit", 16384/sr + 0.01, -1
     <value>2</value>
     <stringvalue/>
    </bsbDropdownItem>
-   <bsbDropdownItem>
-    <name>16384</name>
-    <value>3</value>
-    <stringvalue/>
-   </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>2</selectedIndex>
+  <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <flatStyle>true</flatStyle>
@@ -423,6 +381,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -467,7 +426,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <minimum>-24.00000000</minimum>
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>2.66400000</value>
+  <value>1.80480000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -480,6 +439,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <borderColor>#000000</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>int</format>
   <integerMode>true</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -525,7 +485,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <minimum>-80.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>0.00000000</value>
+  <value>-4.29600000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -538,6 +498,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>int</format>
   <integerMode>true</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -620,6 +581,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <padding>5</padding>
   <checkstyle>x</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>refreshrateidx</objectName>
@@ -711,8 +673,8 @@ schedule "PostInit", 16384/sr + 0.01, -1
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>795</x>
-  <y>570</y>
+  <x>792</x>
+  <y>565</y>
   <width>196</width>
   <height>48</height>
   <uuid>{13da7982-27d8-46ae-a425-3aecf9e1c34c}</uuid>
@@ -722,7 +684,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Press mouse in spectrum display to show nearest  peak</label>
+  <label>Press mouse in spectrum to show nearest  peak</label>
   <alignment>left</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
@@ -740,7 +702,7 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <objectName/>
   <x>10</x>
   <y>10</y>
-  <width>1000</width>
+  <width>980</width>
   <height>50</height>
   <uuid>{272ab196-d807-4b5f-a506-2f391cf651f5}</uuid>
   <widgetName/>
@@ -762,5 +724,32 @@ schedule "PostInit", 16384/sr + 0.01, -1
   <bordermode>false</bordermode>
   <borderradius>3</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>spectrograph</objectName>
+  <x>10</x>
+  <y>63</y>
+  <width>980</width>
+  <height>498</height>
+  <uuid>{b68b949a-b1e1-4827-b337-728a1d9d8b58}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>2048</fftsize>
+  <updatefreq>20</updatefreq>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>0</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <peakchannel>peak</peakchannel>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#7aff78</foreground>
+  <gridcolor>#44cc00</gridcolor>
  </bsbObject>
 </bsbPanel>

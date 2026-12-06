@@ -1,164 +1,289 @@
-/*Getting started.. 1.7 Realtime Instrument Control
+/* Getting started 1.7 - Realtime instrument control
 
-This instrument provides two control possibilities to a sine oscillator from the graphical user interface (GUI). 
-
-Open the widget window, press 'Run' and move the sliders!
-
-You can set the channel on which widgets receive by right-clicking on the widget and choosing 'Properties'
+Two sliders send amplitude and frequency to a running instrument. lag()
+smooths the values to avoid jumps. Press Run and move the sliders.
 */
 
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
-nchnls = 2
-0dbfs  = 1
-
 instr 1
-  kFreq invalue "freq"   ; userdefined channel: freq
-  kAmp  invalue "amp"    ; userdefined channel: amp
-  kAmp  port kAmp, .02   ; this smoothes the incoming slider values
-  kFreq port kFreq, .02  ; smoothing is usually required to avoid 'zipper noise'
-  aSine poscil3 kAmp, kFreq, 1
-  outs aSine, aSine
+  freq:k = chnget("freq")
+  amp:k = chnget("amp")
+  ; lag smooths control values 
+  freq = lag(freq, 0.1)
+  ; a function can be placed inside of another function
+  sig:a = poscil3(lag(amp, 0.1), freq)
+  out(sig, sig)
 endin
 
-</CsInstruments>
+schedule(1, 0, -1)
 
-<CsScore>
-f 1 0 1024 10 1
-i 1 0 3600 			;calls the instrument, and plays for 3600 seconds
-e
-</CsScore>
+</CsInstruments>
 </CsoundSynthesizer>
-; written by Alex Hofmann (Nov. 2009) - Incontri HMT-Hannover
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
- <x>1013</x>
- <y>279</y>
- <width>563</width>
- <height>397</height>
+ <x>100</x>
+ <y>80</y>
+ <width>620</width>
+ <height>500</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>160</r>
-  <g>158</g>
-  <b>162</b>
- </bgcolor>
- <bsbObject type="BSBScope" version="2">
+ <bgcolor mode="background">#eef2f5</bgcolor>
+ <foreground>#20282e</foreground>
+ <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
-  <x>16</x>
-  <y>234</y>
-  <width>266</width>
-  <height>147</height>
-  <uuid>{546018a6-f10c-4f00-b707-593b7713dd57}</uuid>
+  <x>11</x>
+  <y>12</y>
+  <width>600</width>
+  <height>200</height>
+  <uuid>{facf658d-f92b-408a-815a-681e356dfb41}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
+  <description>Widgets controlling a live instrument</description>
+  <label># Realtime control
+
+Press **Run**, then move the two sliders.
+
+```csound
+kFreq = chnget("freq")
+kAmp = chnget("amp")
+kFreq = port(kFreq, 0.02)
+```
+
+`chnget()` reads values sent by the widgets; `port()` smooths them.</label>
+  <font>JetBrains Mono</font>
+  <fontsize>11</fontsize>
+  <padding>10</padding>
+  <color>#20282e</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
+  <bordercolor>#b8c6d1</bordercolor>
+  <bordermode>border</bordermode>
+  <borderradius>6</borderradius>
+  <borderwidth>1</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>freq</objectName>
+  <x>11</x>
+  <y>261</y>
+  <width>600</width>
+  <height>25</height>
+  <uuid>{91ad71fc-9a96-4ef2-9128-f4ede7d9ff0a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Sine frequency in Hz</description>
+  <minimum>200.00000000</minimum>
+  <maximum>1000.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>604.00000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dce6ed</bgcolor>
+  <foreground>#648aa3</foreground>
+  <fillcolor>#7aa7c7</fillcolor>
+  <bordercolor>#7aa7c7</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>5</borderRadius>
+  <thumbWidth>2</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcc2</rulercolor>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>11</x>
+  <y>231</y>
+  <width>600</width>
+  <height>26</height>
+  <uuid>{27fce7f3-758d-4d6d-bbbe-d1db9c12535e}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Frequency: 200 - 1000 Hz</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>4</padding>
+  <locked>false</locked>
+  <color>#20282e</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>amp</objectName>
+  <x>11</x>
+  <y>346</y>
+  <width>600</width>
+  <height>25</height>
+  <uuid>{6c4a1c65-d3ed-431c-8ef6-8739e1a68601}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Sine frequency in Hz</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>2.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.37210000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dce6ed</bgcolor>
+  <foreground>#648aa3</foreground>
+  <fillcolor>#7aa7c7</fillcolor>
+  <bordercolor>#7aa7c7</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>5</borderRadius>
+  <thumbWidth>2</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcc2</rulercolor>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>11</x>
+  <y>316</y>
+  <width>600</width>
+  <height>26</height>
+  <uuid>{a0e562b0-b075-4ce5-be8c-ecc1e98302fa}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Amplitude: 0 - 1</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>4</padding>
+  <locked>false</locked>
+  <color>#20282e</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBScope" version="2">
+  <objectName/>
+  <x>11</x>
+  <y>411</y>
+  <width>600</width>
+  <height>150</height>
+  <uuid>{ad2c1ec1-0e37-4db9-aa25-d44f084e4d9d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description>Output waveform, including overlapping notes</description>
+  <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
+  <triggermode>TriggerUp</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#a3ff65</foreground>
+  <gridcolor>#7caf4f</gridcolor>
+  <showoverlay>false</showoverlay>
+  <showruler>true</showruler>
  </bsbObject>
- <bsbObject type="BSBHSlider" version="2">
+ <bsbObject type="BSBDisplay" version="2">
   <objectName>freq</objectName>
-  <x>16</x>
-  <y>45</y>
-  <width>257</width>
-  <height>38</height>
-  <uuid>{40fda0db-fe7a-4e5e-83b7-efb1aa9fdd7e}</uuid>
+  <x>281</x>
+  <y>261</y>
+  <width>60</width>
+  <height>25</height>
+  <uuid>{037148ad-cf90-4694-b5ac-08deb307a0fb}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <minimum>200.00000000</minimum>
-  <maximum>1000.00000000</maximum>
-  <value>433.46303500</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <description/>
+  <label>604.000</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
+  <precision>3</precision>
+  <format/>
+  <bold>true</bold>
+  <padding>4</padding>
+  <color>#34393a</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>4</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBHSlider" version="2">
+ <bsbObject type="BSBDisplay" version="2">
   <objectName>amp</objectName>
-  <x>17</x>
-  <y>149</y>
-  <width>267</width>
-  <height>43</height>
-  <uuid>{923df544-20e6-4881-a63e-e1d5cbacb793}</uuid>
+  <x>279</x>
+  <y>346</y>
+  <width>60</width>
+  <height>25</height>
+  <uuid>{27499911-bc34-4daf-8b79-e4e1c7876bc3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <minimum>0.00000000</minimum>
-  <maximum>1.00000000</maximum>
-  <value>0.17603000</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>16</x>
-  <y>12</y>
-  <width>231</width>
-  <height>31</height>
-  <uuid>{2f6e0bb1-0572-4de2-a4a7-f0cff14be5e6}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Frequency: 200-1000 Hz</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
+  <description/>
+  <label>0.372</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>16</x>
-  <y>118</y>
-  <width>231</width>
-  <height>31</height>
-  <uuid>{248a601f-2231-437b-bd55-306f2dd67c1a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Amplitude: 0-1</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <format/>
+  <bold>true</bold>
+  <padding>4</padding>
+  <color>#34393a</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>4</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

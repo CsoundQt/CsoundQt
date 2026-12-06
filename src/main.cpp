@@ -1109,8 +1109,10 @@ int main(int argc, char *argv[])
     bool kiosk = false;
     bool rissetSelfTest = false;
     bool rissetDependencySelfTest = false;
+    bool debugRenderWidgets = false;
     QString rissetDependencyCsd;
     QString rissetSelfTestReport;
+    QString debugRenderCsd;
     QStringList args = qapp.arguments();
     args.removeAt(0); // Remove program name
     for(int i=0; i < args.size(); i++) {
@@ -1127,6 +1129,8 @@ int main(int argc, char *argv[])
             out << "   --kiosk       Run one .csd as a widget-only application window (implies\n"
                    "                 --widgetonly and --norecent; cannot open other files)" << Qt::endl;
             out << "   --force-new   Start a new instance even if one is already running" << Qt::endl;
+            out << "   --debug-render-widgets-as-png FILE  Render FILE's widget panel to\n"
+                   "                 FILE-without-extension.png and exit (implies --force-new)" << Qt::endl;
             out << "   --self-test-risset-install  Install risset through the Plugins window and verify detection (network test)" << Qt::endl;
             out << "   --self-test-risset-dependencies FILE  Install risset and detected plugins through CsoundQt, then run FILE (network test)" << Qt::endl;
             out << "   --self-test-risset-report FILE  Write the self-test JSON report to FILE" << Qt::endl;
@@ -1158,6 +1162,14 @@ int main(int argc, char *argv[])
         }
         if(arg == "--kiosk") {
             kiosk = true;
+        }
+        if(arg == "--debug-render-widgets-as-png" && i + 1 < args.size()) {
+            debugRenderWidgets = true;
+            debugRenderCsd = args[++i];
+        }
+        else if(arg.startsWith("--debug-render-widgets-as-png=")) {
+            debugRenderWidgets = true;
+            debugRenderCsd = arg.section('=', 1);
         }
         if(arg == "--self-test-risset-install") {
             rissetSelfTest = true;
@@ -1195,6 +1207,25 @@ int main(int argc, char *argv[])
         }
     }
 
+    if (debugRenderWidgets) {
+        // A debug render is a self-contained widget-only run: one file, no
+        // session restore and no hand-over to a running instance.
+        kiosk = false;
+        forceNew = true;
+        widgetOnly = true;
+        noRecentFiles = true;
+        if (debugRenderCsd.isEmpty()) {
+            qWarning() << "--debug-render-widgets-as-png needs a CSD path";
+            return 1;
+        }
+        if (!QFile::exists(debugRenderCsd)) {
+            qWarning() << "--debug-render-widgets-as-png: file not found:"
+                       << debugRenderCsd;
+            return 1;
+        }
+        fileNames = QStringList{debugRenderCsd};
+    }
+
     if (kiosk) {
         // Full kiosk mode is a widget-only application for exactly one CSD. It
         // must not depend on - or interfere with - a normal running instance.
@@ -1229,7 +1260,7 @@ int main(int argc, char *argv[])
 
 #ifndef CSQT_NO_SPLASH
     QSplashScreen *splash = nullptr;
-    if (!anyRissetSelfTest && !kiosk) {
+    if (!anyRissetSelfTest && !kiosk && !debugRenderWidgets) {
         QPixmap pixmap(":/images/splashscreen.png");
 
         splash = new QSplashScreen(pixmap);
@@ -1274,8 +1305,9 @@ int main(int argc, char *argv[])
 #endif
 
     // In full kiosk mode only the widget window may be visible. The hidden main
-    // window still owns the settings, actions and application shutdown.
-    if (!kiosk)
+    // window still owns the settings, actions and application shutdown. A
+    // debug render also only needs the widget window.
+    if (!kiosk && !debugRenderWidgets)
         csoundQt->show();
 
     if (rissetSelfTest) {
@@ -1308,7 +1340,24 @@ int main(int argc, char *argv[])
     if(autorender && !fileNames.isEmpty())
         csoundQt->renderWithoutDialog();
 
-    
+    if (debugRenderWidgets) {
+        const QFileInfo info(debugRenderCsd);
+        const QString pngPath = info.absolutePath() + u"/"_s
+                + info.completeBaseName() + u".png"_s;
+        // Give the widget window a moment to appear and let QML-backed widgets
+        // paint before grabbing the panel.
+        QTimer::singleShot(300, &qapp,
+                           [&qapp, csoundQt, debugRenderCsd, pngPath]() {
+            const bool ok = csoundQt->renderWidgetsToPng(debugRenderCsd,
+                                                         pngPath);
+            // The CSD's engine and the widget windows are still alive here;
+            // skip their teardown so a failing Csound cleanup cannot keep a
+            // debug render from terminating.
+            std::fflush(nullptr);
+            std::_Exit(ok ? 0 : 1);
+        });
+    }
+
     filterObj.setMainWindow(csoundQt);
     // QDEBUG << "Starting qapp exec";
     

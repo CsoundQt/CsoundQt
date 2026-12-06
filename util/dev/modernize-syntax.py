@@ -67,6 +67,13 @@
 #      `opcode Name(input:type, ...):outtypes` and remove their `xin` line.
 #   9. Opt-in (--ksmps N): set the orchestra header assignment to
 #      `ksmps = N`, adding it after the `sr` line when missing.
+#  10. Opt-in (--vars): switch old prefix-typed variable names to Csound 7
+#      suffix types, `kFoo` -> `foo:k`, `aSignal` -> `signal:a`,
+#      `Sname` -> `name:S`, `gkLevel` -> `level@global:k`. All uses in the same
+#      instrument (or UDO) become the untyped base name. Globals are converted
+#      consistently across the whole file. This option implies --new-syntax
+#      and --chnget. Polymorphic calls use the type where it is needed, e.g.
+#      `foo:k = chnget:k("freq")`.
 #
 import argparse
 import os
@@ -96,6 +103,12 @@ SKIP_FIRST = {"instr", "endin", "opcode", "endop", "if", "then", "else",
               "endif", "elseif", "for", "od", "do", "while", "until",
               "switch", "case", "default", "endsw", "break", "continue",
               "return", "goto", "igoto", "kgoto"}
+
+# Built-in Csound variables that must never be used as a converted base.
+# `ksr` -> `sr:k` would shadow the sample rate, for example.
+RESERVED_VARIABLES = {
+    "sr", "kr", "ksmps", "nchnls", "nchnls_i", "0dbfs", "a4", "time",
+}
 
 # Keywords that close one block level (counted per occurrence).
 CLOSERS = {"endin", "endop", "endif", "od", "endsw"}
@@ -238,6 +251,11 @@ def collect_udo_arities(text):
 CALL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:\[\])*)\s+"
                      r"([A-Za-z_][A-Za-z0-9_]*)\b(.*)$", re.S)
 
+# Old-style multi-output call: `a1, a2 opcode ...`.
+MULTI_OUTPUT_CALL_RE = re.compile(
+    r"^([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)+)\s+"
+    r"([A-Za-z_][A-Za-z0-9_]*)\b")
+
 
 def strip_outer_parens(args):
     """Drop one redundant surrounding paren pair: `(a+b)` -> `a+b`."""
@@ -350,6 +368,10 @@ def replace_chnget_code(code, new_syntax):
 
 
 TYPE_CHARS = set("akiSpfxbwBOo")
+# Only these are prefixes/types of actual Csound variables.  The remaining
+# TYPE_CHARS are UDO signature types (`p`, `f`, `x`, ...), not variable
+# prefixes: `plain` must not become `lain:p`.
+VARIABLE_TYPE_CHARS = set("kaiS")
 
 
 def parse_type_text(text):
@@ -381,11 +403,112 @@ def type_from_name(name):
         suffix = "[]"
     if not base:
         return None
-    if base[0] == "g" and len(base) > 1 and base[1] in TYPE_CHARS:
+    if base[0] == "g" and len(base) > 1 and base[1] in VARIABLE_TYPE_CHARS:
         return base[1] + suffix
-    if base[0] in TYPE_CHARS:
+    if base[0] in VARIABLE_TYPE_CHARS:
         return base[0] + suffix
     return None
+
+
+TYPED_NAME_RE = re.compile(
+    r"^(?P<global>g)?(?P<type>[%s])(?P<base>[A-Za-z_][A-Za-z0-9_]*)"
+    r"(?P<array>\[\])?$"
+    % re.escape("".join(sorted(VARIABLE_TYPE_CHARS))))
+
+NEW_TYPED_NAME_RE = re.compile(
+    r"^(?P<base>[A-Za-z_][A-Za-z0-9_]*)"
+    r"(?P<array>\[\])?"
+    r"(?P<global>@global)?"
+    r":(?P<type>[%s](?:\[\])?)$"
+    % re.escape("".join(sorted(VARIABLE_TYPE_CHARS))))
+
+
+def typed_name_info(name):
+    """Return (old, declaration, base, type, is_global) for a prefixed name."""
+    match = TYPED_NAME_RE.match(name)
+    if not match:
+        return None
+    base = match.group("base")
+    base = base[0].lower() + base[1:]
+    type_name = match.group("type") + (match.group("array") or "")
+    is_global = bool(match.group("global"))
+    declaration = "%s%s:%s" % (base, "@global" if is_global else "", type_name)
+    return name, declaration, base, type_name, is_global
+
+
+def base_is_reserved(base, reserved):
+    """True if `base` would shadow a built-in or a score parameter."""
+    return base in reserved or re.fullmatch(r"p\d+", base) is not None
+
+
+def modern_typed_info(name):
+    """Parse an already-modern `base:k`, `base@global:k` or `base:k[]`."""
+    match = NEW_TYPED_NAME_RE.match(name)
+    if not match:
+        return None
+    base = match.group("base")
+    type_name = match.group("type")
+    if match.group("array") and not type_name.endswith("[]"):
+        type_name += "[]"
+    return base, type_name, bool(match.group("global"))
+
+
+def plain_base(name):
+    """Return (base, is_global) for an untyped/suffixed name, or None."""
+    base = name
+    is_global = False
+    if base.endswith("@global"):
+        base = base[:-len("@global")]
+        is_global = True
+    if base.endswith("[]"):
+        base = base[:-2]
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", base):
+        return None
+    return base, is_global
+
+
+def unique_base(base, used, reserved):
+    """First free `base`, `base2`, `base3`, ... not in `used` or reserved."""
+    candidate = base
+    index = 2
+    while candidate in used or base_is_reserved(candidate, reserved):
+        candidate = "%s%d" % (base, index)
+        index += 1
+    return candidate
+
+
+def mask_strings(code):
+    """Return (masked_code, strings) with double-quoted literals hidden."""
+    strings = []
+
+    def hide(match):
+        strings.append(match.group(0))
+        return "\x02%d\x03" % (len(strings) - 1)
+
+    masked = STRING_SPLIT_RE.sub(hide, code)
+    return masked, strings
+
+
+def unmask_strings(code, strings):
+    for index, string in enumerate(strings):
+        code = code.replace("\x02%d\x03" % index, string)
+    return code
+
+
+def assignment_lhs(code):
+    """Leading output list of an assignment or old-style opcode call."""
+    masked, _strings = mask_strings(code)
+    if "=" in nonstring_code(code):
+        pos = masked.find("=")
+        if pos > 0:
+            lhs = masked[:pos]
+            if re.fullmatch(r"[A-Za-z0-9_\[\], \t]+", lhs):
+                return [token.strip() for token in lhs.split(",")
+                        if token.strip()]
+    match = CALL_RE.match(masked)
+    if match and match.group(1) not in SKIP_FIRST:
+        return [match.group(1)]
+    return []
 
 
 def parse_xin_variables(text):
@@ -584,6 +707,267 @@ def new_syntax_code(code, udo_arities, opcode_arities):
         return None
     return "%s = %s(%s)" % (var, op, strip_outer_parens(args))
 
+
+def variable_scopes(records):
+    """Unique scope id per instr/opcode block; 0 is global/header."""
+    ids = []
+    scope = 0
+    next_scope = 1
+    for record in records:
+        if record.get("tag") is not None or record.get("protected"):
+            ids.append(scope)
+            continue
+        words = code_words(record["code"]) if record["code"] else []
+        first = words[0] if words else None
+        if first in TOP_OPEN:
+            scope = next_scope
+            next_scope += 1
+            ids.append(scope)
+        elif first in ("endin", "endop"):
+            ids.append(scope)
+            scope = 0
+        else:
+            ids.append(scope)
+    return ids
+
+
+def declaration_names(code):
+    """Old-typed output names declared on a line, or [] for other lines."""
+    masked, _strings = mask_strings(code)
+    xin = XIN_RE.match(code)
+    if xin:
+        parsed = parse_xin_variables(xin.group(1))
+        return ([name for name, type_name in parsed if type_name is None]
+                if parsed else [])
+    if "=" not in nonstring_code(code):
+        # Old-style multi-output call: `a1, a2 opcode ...`.
+        multi = MULTI_OUTPUT_CALL_RE.match(masked)
+        if multi:
+            return [token.strip() for token in multi.group(1).split(",")
+                    if token.strip()]
+        # `kArr[] init 3` and `kVal init 0` are declarations too, but other
+        # statement calls are not: their first word can be an opcode whose
+        # name happens to start with a type letter.
+        words = masked.split()
+        if len(words) >= 2 and words[1] in ("init", "fillarray") \
+                and typed_name_info(words[0]):
+            return [words[0]]
+        return []
+    pos = masked.find("=")
+    if pos <= 0 or (pos + 1 < len(masked) and masked[pos + 1] == "=") \
+            or masked[pos - 1] in "=!<>":
+        return []
+    lhs = masked[:pos]
+    if not re.fullmatch(r"[A-Za-z0-9_\[\],@: \t]+", lhs):
+        return []
+    return [token.strip() for token in lhs.split(",") if token.strip()]
+
+
+def opcode_names_in_use(records):
+    """Opcode names actually called (functionally or as a statement)."""
+    used = set()
+    for record in records:
+        if record.get("protected") or record["tag"] is not None \
+                or not record["code"]:
+            continue
+        masked, _strings = mask_strings(record["code"])
+        for match in re.finditer(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(",
+                                 masked):
+            used.add(match.group(1))
+        words = code_words(masked)
+        if words and "=" not in nonstring_code(record["code"]):
+            used.add(words[0])
+    return used
+
+
+def convert_variables(records, reserved=()):
+    """Rule 10: rewrite prefix-typed variables to Csound 7 suffix types.
+
+    Only the first declaration of a name carries the type; later
+    assignments use the bare base. Colliding bases get a numeric suffix,
+    existing modern declarations are respected, and built-in names such as
+    `sr` are left unchanged.
+    """
+    ids = variable_scopes(records)
+    old_info = {}
+    old_order = []
+    first_decl = set()
+    first_keys = set()
+    existing_types = {}
+    existing_plain = {}
+    global_types = {}
+    global_plain = set()
+
+    for index, (record, scope) in enumerate(zip(records, ids)):
+        if record.get("protected") or record["tag"] is not None \
+                or not record["code"]:
+            continue
+        for token in declaration_names(record["code"]):
+            old = typed_name_info(token)
+            if old:
+                old_name, declaration, base, type_name, is_global = old
+                if not is_global and scope == 0:
+                    continue  # header variables such as ksmps are not names
+                if base_is_reserved(base, reserved):
+                    # `ksr` -> `sr:k` would shadow the sample rate.
+                    continue
+                key = (0 if is_global else scope, old_name)
+                if key not in old_info:
+                    old_info[key] = {
+                        "old": old_name,
+                        "base": base,
+                        "type": type_name,
+                        "is_global": is_global,
+                        "scope": scope,
+                        "first_index": index,
+                        "merge": False,
+                        "declaration": declaration,
+                    }
+                    old_order.append(key)
+                if key not in first_keys:
+                    first_keys.add(key)
+                    first_decl.add((index, old_name))
+                continue
+
+            modern = modern_typed_info(token)
+            if modern:
+                base, type_name, is_global = modern
+                if is_global:
+                    global_types.setdefault(base, type_name)
+                else:
+                    existing_types.setdefault(scope, {}).setdefault(
+                        base, type_name)
+                continue
+
+            plain = plain_base(token)
+            if plain:
+                base, is_global = plain
+                if is_global:
+                    global_plain.add(base)
+                else:
+                    existing_plain.setdefault(scope, set()).add(base)
+
+    all_existing = set(global_plain) | set(global_types)
+    for bases in existing_plain.values():
+        all_existing |= bases
+    for bases in existing_types.values():
+        all_existing |= set(bases)
+
+    # Globals first: their names are visible in every scope.
+    used_global = set(reserved) | all_existing
+    assigned_globals = set()
+    for key in old_order:
+        info = old_info[key]
+        if not info["is_global"]:
+            continue
+        base = info["base"]
+        if base in global_types and global_types[base] == info["type"]:
+            info["merge"] = True
+            new_base = base
+            first_decl.discard((info["first_index"], info["old"]))
+        elif base in used_global or base in global_types:
+            new_base = unique_base(base, used_global, reserved)
+        else:
+            new_base = base
+        info["base"] = new_base
+        used_global.add(new_base)
+        assigned_globals.add(new_base)
+
+    # Locals, per scope. A local may collide with a global, an existing
+    # modern declaration, or another old name in the same scope.
+    assigned_local = {}
+    for key in old_order:
+        info = old_info[key]
+        if info["is_global"]:
+            continue
+        scope = info["scope"]
+        etypes = existing_types.get(scope, {})
+        used = (set(reserved) | assigned_globals | set(global_types)
+                | global_plain | existing_plain.get(scope, set())
+                | set(etypes) | assigned_local.get(scope, set()))
+        base = info["base"]
+        if base in etypes and etypes[base] == info["type"]:
+            info["merge"] = True
+            new_base = base
+            first_decl.discard((info["first_index"], info["old"]))
+        elif base in used or base in etypes:
+            new_base = unique_base(base, used, reserved)
+        else:
+            new_base = base
+        info["base"] = new_base
+        assigned_local.setdefault(scope, set()).add(new_base)
+
+    for info in old_info.values():
+        info["declaration"] = "%s%s:%s" % (
+            info["base"], "@global" if info["is_global"] else "",
+            info["type"])
+
+    globals_map = {}
+    scopes = {}
+    for key in old_order:
+        info = old_info[key]
+        if info["is_global"]:
+            target = globals_map
+        else:
+            target = scopes.setdefault(info["scope"], {})
+        target[info["old"]] = info
+        if info["old"].endswith("[]"):
+            target.setdefault(info["old"][:-2], info)
+
+    for index, (record, scope) in enumerate(zip(records, ids)):
+        if record.get("protected") or record["tag"] is not None \
+                or not record["code"]:
+            continue
+        mapping = dict(globals_map)
+        mapping.update(scopes.get(scope, {}))
+        if not mapping:
+            continue
+        code = record["code"]
+        masked, strings = mask_strings(code)
+        for old in sorted(mapping, key=len, reverse=True):
+            masked = re.sub(r"\b%s\b" % re.escape(old),
+                            mapping[old]["base"], masked)
+
+        names = declaration_names(record["code"])
+        if any((index, token) in first_decl for token in names):
+            patched = []
+            types = []
+            for token in names:
+                info = mapping.get(token)
+                if info:
+                    if (index, token) in first_decl:
+                        patched.append(info["declaration"])
+                        types.append(info["type"])
+                    else:
+                        patched.append(info["base"])
+                        types.append(None)
+                else:
+                    patched.append(token)
+                    types.append(None)
+            pos = masked.find("=")
+            if pos > 0:
+                masked = ", ".join(patched) + " " + masked[pos:].lstrip()
+            else:
+                if XIN_RE.match(record["code"]):
+                    masked = ", ".join(patched) + " xin"
+                else:
+                    multi = MULTI_OUTPUT_CALL_RE.match(masked)
+                    if multi:
+                        masked = ", ".join(patched) + " " + \
+                            masked[multi.end(1):].lstrip()
+                    else:
+                        parts = masked.split(None, 1)
+                        if parts:
+                            masked = ", ".join(patched) + (
+                                " " + parts[1] if len(parts) > 1 else "")
+            if "chnget(" in masked:
+                type_name = next((item for item in types if item), None)
+                if type_name:
+                    scalar = type_name[:-2] if type_name.endswith("[]") \
+                        else type_name
+                    masked = re.sub(r"\bchnget\(", "chnget:%s(" % scalar,
+                                    masked, count=1)
+        record["code"] = unmask_strings(masked, strings)
 
 def reindent(records):
     """Rule 0: recompute indentation from block structure.
@@ -1185,7 +1569,7 @@ def build_line(record):
 
 
 def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
-             chnget=False, new_udos=False):
+             chnget=False, new_udos=False, vars=False):
     """A single modernization pass over the <CsInstruments> body.
 
     Everything outside <CsInstruments>...</CsInstruments> -- header prose,
@@ -1244,6 +1628,16 @@ def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
                         xin_record["remove"] = True
         records[:] = [record for record in records
                       if not record.get("remove")]
+    if vars:
+        reserved = set(SKIP_FIRST)
+        used = opcode_names_in_use(records)
+        if opcode_arities is not None:
+            reserved.update(used.intersection(opcode_arities))
+        reserved.update(collect_udo_arities(text))
+        reserved.update(RESERVED_VARIABLES)
+        reserved.update(("out", "in", "xin", "xout", "return", "endin",
+                         "endop", "prints", "init", "chnget", "chnset"))
+        convert_variables(records, reserved)
     move_overlong_comments(records)
     align_variable_columns(records)
     for _ in range(10):
@@ -1262,7 +1656,7 @@ def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
 
 
 def fix_text(text, new_syntax=False, opcode_arities=None, ksmps=None,
-             chnget=False, new_udos=False):
+             chnget=False, new_udos=False, vars=False):
     """Return the modernized file text (only the code region changes).
 
     Passes run until a fixpoint: moving a long comment above its line can
@@ -1272,7 +1666,7 @@ def fix_text(text, new_syntax=False, opcode_arities=None, ksmps=None,
     for _ in range(10):
         fixed = fix_once(text, new_syntax=new_syntax,
                          opcode_arities=opcode_arities, ksmps=ksmps,
-                         chnget=chnget, new_udos=new_udos)
+                         chnget=chnget, new_udos=new_udos, vars=vars)
         if fixed == text:
             return fixed
         text = fixed
@@ -1306,6 +1700,9 @@ def main():
                         help="replace invalue/outvalue with chnget/chnset")
     parser.add_argument("--new-udos", action="store_true",
                         help="rewrite old UDO declarations in Csound 7 form")
+    parser.add_argument("--vars", action="store_true",
+                        help="rewrite prefix-typed variable names to Csound 7 "
+                             "suffix types; implies --new-syntax and --chnget")
     parser.add_argument("--ksmps", type=int, default=None, metavar="N",
                         help="set `ksmps = N` in the orchestra header")
     parser.add_argument("paths", nargs="*", default=None,
@@ -1315,6 +1712,9 @@ def main():
 
     if args.ksmps is not None and args.ksmps <= 0:
         parser.error("--ksmps needs a positive integer")
+    if args.vars:
+        args.new_syntax = True
+        args.chnget = True
 
     paths = args.paths if args.paths else DEFAULT_PATHS
 
@@ -1336,7 +1736,8 @@ def main():
         scanned += 1
         fixed = fix_text(text, new_syntax=args.new_syntax,
                          opcode_arities=opcode_arities, ksmps=args.ksmps,
-                         chnget=args.chnget, new_udos=args.new_udos)
+                         chnget=args.chnget, new_udos=args.new_udos,
+                         vars=args.vars)
         if fixed == text:
             continue
         changed += 1

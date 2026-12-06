@@ -1607,6 +1607,20 @@ void CsoundQt::statusBarMessage(QString message)
     statusBar()->showMessage(message.replace("<br />", " "));
 }
 
+void CsoundQt::showOpcodeSyntax(const QString &html)
+{
+    if (m_statusMessageLabel == nullptr)
+        return;
+    // A transient message (menu help, syntax check result, ...) hides the
+    // normal widgets. Clear it so the signature becomes visible again.
+    statusBar()->clearMessage();
+    // The signature and the description share one status bar line.
+    QString text = html;
+    text.replace("<br />", " ");
+    m_statusMessageLabel->setText(text);
+    m_statusMessageLabel->show();
+}
+
 void CsoundQt::updateInspectorScope(int scopeLine)
 {
     if (curPage < 0 || curPage >= documentPages.size())
@@ -2456,6 +2470,52 @@ void CsoundQt::playWidgetWindows()
         playDetached(window->page());
 }
 
+bool CsoundQt::renderWidgetsToPng(const QString &csdPath, const QString &pngPath)
+{
+    const QString key = documentPathKey(csdPath);
+    WidgetWindow *window = nullptr;
+    for (WidgetWindow *candidate : std::as_const(m_widgetWindows)) {
+        if (candidate != nullptr
+                && documentPathKey(candidate->fileName()) == key) {
+            window = candidate;
+            break;
+        }
+    }
+    if (window == nullptr)
+        window = openWidgetWindow(csdPath, true);
+    if (window == nullptr || window->page() == nullptr)
+        return false;
+    WidgetLayout *layout = window->page()->getWidgetLayout();
+    if (layout == nullptr)
+        return false;
+
+    // The panel must be shown for QML-backed widgets to paint. Only the widget
+    // window is needed; the main editor window stays hidden for this debug run.
+    window->showWidgets();
+    layout->show();
+    QCoreApplication::processEvents();
+
+    // Render the panel at the size stored in the <bsbPanel> block, not the
+    // smaller area that adjustLayoutSize() derives from the visible widgets.
+    const QRect outer = layout->getOuterGeometry();
+    if (outer.width() > 0 && outer.height() > 0)
+        layout->resize(outer.size());
+    layout->update();
+    QCoreApplication::processEvents();
+
+    const QPixmap pixmap = layout->grab();
+    if (pixmap.isNull()) {
+        qWarning() << "Could not render widget panel of" << csdPath;
+        return false;
+    }
+    if (!pixmap.save(pngPath, "PNG")) {
+        qWarning() << "Could not write widget panel image" << pngPath;
+        return false;
+    }
+    qInfo().noquote() << "Rendered widget panel to" << pngPath;
+    return true;
+}
+
 void CsoundQt::checkSyntaxMenuAction()
 {
     bool prev = m_options->checkSyntaxOnly;
@@ -2583,12 +2643,20 @@ QString CsoundQt::getSaveFileName()
     bool inspectorVisible = m_inspector->isVisible();
     if (inspectorVisible && m_inspector->isFloating())
         m_inspector->hide(); // Necessary for Mac, as widget Panel covers open dialog
-    QString dir = lastUsedDir;
     QString name = documentPages[curPage]->getFileName();
+    // A resource path (":/...") is not a writable location, and a recovered
+    // document only has a bare temporary name. Both fall back to the last used
+    // directory below.
+    const bool hasRealPath = !name.isEmpty() && !name.startsWith(":/"_L1);
     // A recovered document has no file on disk, but its old temporary name is
     // a useful default for Save As.
     if (name.isEmpty())
         name = documentPages[curPage]->getTemporaryName();
+    // Start next to the file being saved, not in whatever directory was used
+    // last. Otherwise switching back to an older tab would propose the wrong
+    // directory.
+    QString dir = hasRealPath ? QFileInfo(name).absolutePath() + '/'_L1
+                              : lastUsedDir;
     dir += name.mid(name.lastIndexOf("/") + 1);
     QString fileName = QFileDialog::getSaveFileName(
                 this, tr("Save File As"), dir,
@@ -7103,7 +7171,8 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
 {
     p->setColorVariables(m_options->colorVariables);
     p->setOverriddenHeaderLines(m_options->overridesSampleRate(),
-                                m_options->overridesKsmps());
+                                m_options->overridesKsmps(),
+                                m_options->overridesChannels());
     // The tab size (in spaces) is shared by tab rendering and by the number of
     // spaces the Tab key inserts (see setTabSpaces below).
     p->setTabSize(m_options->tabSpaces);
@@ -8852,7 +8921,7 @@ void CsoundQt::connectActions()
     });
 
     connect(doc->getView(), SIGNAL(opcodeSyntaxSignal(QString)),
-            this, SLOT(statusBarMessage(QString)));
+            this, SLOT(showOpcodeSyntax(QString)));
     connect(doc->getView(), &DocumentView::statusMessageRequested,
             this, &CsoundQt::statusBarMessage, Qt::UniqueConnection);
     // The inspector marks the instrument/opcode containing the editor cursor.
@@ -9425,6 +9494,21 @@ void CsoundQt::createStatusBar()
     m_renderProgressTimer->setInterval(50);
     connect(m_renderProgressTimer, &QTimer::timeout,
             this, &CsoundQt::updateRenderProgress);
+
+    // The opcode signature needs a subdued colour for optional arguments and
+    // the description, but QStatusBar paints its temporary message as plain
+    // text. Use a rich-text label on the left instead. Transient messages
+    // (menu help, syntax check results, ...) still use showMessage(), which
+    // hides this label while they are visible.
+    m_statusMessageLabel = new QLabel(statusbar);
+    m_statusMessageLabel->setTextFormat(Qt::RichText);
+    m_statusMessageLabel->setTextInteractionFlags(Qt::NoTextInteraction);
+    m_statusMessageLabel->setWordWrap(false);
+    m_statusMessageLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_statusMessageLabel->setSizePolicy(QSizePolicy::Ignored,
+                                        QSizePolicy::Preferred);
+    m_statusMessageLabel->setContentsMargins(0, 0, 0, 0);
+    statusbar->addWidget(m_statusMessageLabel, 1);
 
     readonlyLabel = new QLabel(tr("Readonly"), statusbar);
     readonlyLabel->setToolTip(tr("This document is read-only"));

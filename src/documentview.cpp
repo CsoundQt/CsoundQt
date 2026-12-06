@@ -35,11 +35,13 @@
 
 #include <QDir>
 #include <QCursor>
+#include <QApplication>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QHash>
 #include <QListWidget>
 #include <QPainter>
+#include <QPalette>
 #include <QScreen>
 #include <QStyle>
 #include <QStyledItemDelegate>
@@ -75,6 +77,66 @@ static bool isIdentifierInput(const QString &text)
 			return false;
 	}
 	return true;
+}
+
+// A list of output variables, with optional array brackets, @annotation and
+// :type suffixes: "a1", "signal:a", "ares, kres", "x@global:i[]", "kArr[]".
+static const QRegularExpression outputVariableListRx(
+            uR"(^\s*[A-Za-z_][A-Za-z0-9_]*(?:\[\])?(?:@[A-Za-z_][A-Za-z0-9_]*)?(?:\s*:\s*[A-Za-z_][A-Za-z0-9_]*(?:\[\])?)?(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*(?:\[\])?(?:@[A-Za-z_][A-Za-z0-9_]*)?(?:\s*:\s*[A-Za-z_][A-Za-z0-9_]*(?:\[\])?)?)*\s*$)"_s);
+
+// Guess the type of the variable an opcode result is assigned to, from the
+// text before the opcode name. "signal:a = oscili(...)" -> 'a',
+// "kres oscili ..." -> 'k', "ga = ..." -> 'a'. Returns a null QChar when the
+// prefix is not a plain output variable list (a nested call, a condition, ...).
+static QChar outputTypeBeforeOpcode(const QString &beforeOpcode)
+{
+    const QString text = beforeOpcode.trimmed();
+    if (text.isEmpty())
+        return {};
+
+    QString lhs;
+    const int eq = text.lastIndexOf('='_L1);
+    if (eq >= 0) {
+        lhs = text.left(eq);
+        // Keep only the statement that contains the assignment: drop a
+        // preceding "if (x) " or similar.
+        const int paren = lhs.lastIndexOf(')'_L1);
+        if (paren >= 0)
+            lhs = lhs.mid(paren + 1);
+    } else {
+        // Classic syntax: the output variables precede the opcode.
+        lhs = text;
+    }
+    lhs = lhs.trimmed();
+    if (!outputVariableListRx.match(lhs).hasMatch())
+        return {};
+
+    // Only the first output selects the overload.
+    lhs = lhs.section(','_L1, 0, 0).trimmed();
+    const int colon = lhs.lastIndexOf(':'_L1);
+    if (colon >= 0) {
+        const QString type = lhs.mid(colon + 1).trimmed();
+        if (!type.isEmpty())
+            return type.at(0);
+    }
+    // Infer from the variable name. Globals start with 'g' followed by the
+    // type letter: ga, gk, gi, gS, gf.
+    if (lhs.size() >= 2 && lhs.at(0) == 'g'_L1)
+        return lhs.at(1);
+    return lhs.at(0);
+}
+
+// A colour for secondary status bar text: 80% of the palette foreground mixed
+// with 20% of the background.
+static QString subduedStatusColor()
+{
+    const QPalette pal = QApplication::palette();
+    const QColor fg = pal.color(QPalette::WindowText);
+    const QColor bg = pal.color(QPalette::Window);
+    const auto mix = [](int f, int b) { return (f * 4 + b) / 5; };
+    return QColor(mix(fg.red(), bg.red()),
+                  mix(fg.green(), bg.green()),
+                  mix(fg.blue(), bg.blue())).name();
 }
 
 // The editor gutter is not part of the text document, so a plain
@@ -1591,16 +1653,27 @@ void DocumentView::syntaxCheck()
 	cursor.movePosition(QTextCursor::StartOfLine, QTextCursor::KeepAnchor);
 
     static const QRegularExpression wordBoundary(uR"(\b)"_s);
-    auto words = cursor.selectedText().split(wordBoundary,
+    const QString lineText = cursor.selectedText();
+    auto words = lineText.split(wordBoundary,
                                              SKIP_EMPTY_PARTS);
 	QString opcodeSyntax;
+    const QString subduedColor = subduedStatusColor();
 	for(int i = 0; i < words.size(); i++) {
         auto word = words[words.size() - i - 1];
 		if (m_opcodeTree->isOpcode(word)) {
-            const QString syntax = m_opcodeTree->getSyntax(word);
+            // Choose the overload that matches the variable the result is
+            // assigned to: "signal:a = oscili(...)" shows the a-rate variant.
+            const int opcodePos = lineText.lastIndexOf(word);
+            const QChar outputType = opcodePos >= 0
+                    ? outputTypeBeforeOpcode(lineText.left(opcodePos))
+                    : QChar();
+            const QString syntax = m_opcodeTree->getSyntax(word, outputType);
 			if(!syntax.isEmpty()) {
-				opcodeSyntax = syntax;
 				m_currentOpcodeText = syntax; // used by the parameter-mode hover
+                // The status bar uses its palette; the hover keeps the plain
+                // syntax because it has its own (light) colours.
+                opcodeSyntax = m_opcodeTree->getSyntax(word, outputType,
+                                                       subduedColor);
                 break;
 			}
 		}

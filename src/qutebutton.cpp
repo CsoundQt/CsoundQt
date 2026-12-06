@@ -55,9 +55,12 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 		if (!isEnabled())
 			textColor = QuteWidget::disabledColor(textColor);
 		painter.setPen(textColor);
+		const bool pushed = isChecked() || isDown();
+		const QString caption = (pushed && !m_pressedText.isEmpty())
+		        ? m_pressedText : text();
 		QRect textRect = rect();
 		textRect.translate(0, -m_baseline);
-		painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, text());
+		painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, caption);
 		return;
 	}
 
@@ -100,9 +103,11 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 	painter.drawRoundedRect(r, m_borderradius, m_borderradius);
 
 	painter.setPen(textColor);
+	const QString caption = (pushed && !m_pressedText.isEmpty())
+	        ? m_pressedText : text();
 	QRect textRect = rect();
 	textRect.translate(0, -m_baseline);
-	painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, text());
+	painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, caption);
 }
 
 // Older files may still contain pictorial button types. Images are no longer
@@ -175,6 +180,7 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_pressedValue", 1.0);
 	setProperty("CSQT_stringvalue", "");
 	setProperty("CSQT_text", "");
+	setProperty("CSQT_pressedText", QString()); // empty = normal text
 	setProperty("CSQT_eventLine", "");
 	setProperty("CSQT_latch", false);
 	setProperty("CSQT_momentaryMidiButton", false); // used for latched button if bound to MIDI controller
@@ -381,6 +387,9 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("pressedValue", QString::number(m_value,'f', 8));
 	s.writeTextElement("stringvalue", m_stringValue);
 	s.writeTextElement("text", property("CSQT_text").toString());
+	const QString pressedText = property("CSQT_pressedText").toString();
+	if (!pressedText.isEmpty())
+		s.writeTextElement("pressedText", pressedText);
 	s.writeTextElement("eventLine", property("CSQT_eventLine").toString());
 	s.writeTextElement("latch", property("CSQT_latch").toString());
 	s.writeTextElement("momentaryMidiButton", property("CSQT_momentaryMidiButton").toString());
@@ -410,6 +419,8 @@ QString QuteButton::getWidgetXmlText()
 QHash<QString, QString> QuteButton::propertyDescriptions() const
 {
 	return {
+		{u"pressedText"_s, tr("Caption while the button is pressed or latched. "
+		                     "Empty uses the normal text.")},
 		{u"baseline"_s, tr("Vertical offset of the button text in pixels. "
 		                 "Positive values move it up, negative values down.")},
 		{u"keyboardShortcut"_s, tr("Letter, number, function key or Shift+letter "
@@ -432,6 +443,8 @@ void QuteButton::applyProperties()
 	}
 	setProperty("CSQT_eventLine", eventLine);
     setProperty("CSQT_text", text->toPlainText());
+	setProperty("CSQT_pressedText", pressedTextEdit && !pressedTextEdit->text().isEmpty()
+	            ? pressedTextEdit->text() : QString());
 	setProperty("CSQT_type", typeComboBox->currentData().toString());
 	setProperty("CSQT_pressedValue", valueBox->value());
 	setProperty("CSQT_latch", latchCheckBox->isChecked());
@@ -591,6 +604,16 @@ void QuteButton::createPropertiesDialog()
 	                     + 2 * text->frameWidth() + 8);
 	textLayout->addWidget(text, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
+	auto *pressedLabel = new QLabel(tr("Pressed Text"), textGroup);
+	pressedLabel->setToolTip(tr("Caption while the button is pressed or latched. "
+	                            "Leave empty to use the normal text."));
+	textLayout->addWidget(pressedLabel, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
+	pressedTextEdit = new QLineEdit(textGroup);
+	pressedTextEdit->setPlaceholderText(tr("Same as text"));
+	pressedTextEdit->setText(property("CSQT_pressedText").toString());
+	pressedTextEdit->setToolTip(pressedLabel->toolTip());
+	textLayout->addWidget(pressedTextEdit, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
 	m_flatControls.clear();
 
 	fontSizeSpinBox = new QSpinBox(textGroup);
@@ -601,36 +624,36 @@ void QuteButton::createPropertiesDialog()
 
 	QLabel *fontFamilyLabel = new QLabel(tr("Font"), textGroup);
 	fontFamilyLabel->setToolTip(tr("Font family used by the flat button."));
-	textLayout->addWidget(fontFamilyLabel, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
+	textLayout->addWidget(fontFamilyLabel, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
 
 	fontComboBox = new QComboBox(textGroup);
 	populateFontFamilyComboBox(fontComboBox);
 	fontComboBox->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
 	fontComboBox->setToolTip(fontFamilyLabel->toolTip());
 
-	// Font family and size sit together; the size field has no separate label.
+	// Font family, size and baseline share one row: the size and baseline
+	// fields have no separate labels.
 	auto *fontRow = new QHBoxLayout;
 	fontRow->setContentsMargins(0, 0, 0, 0);
 	fontRow->setSpacing(6);
 	fontRow->addWidget(fontComboBox);
 	fontRow->addWidget(fontSizeSpinBox);
-	fontRow->addStretch();
-	textLayout->addLayout(fontRow, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
-	// The font family only applies to the self-painted (flat) button.
-	m_flatControls << fontFamilyLabel << fontComboBox;
-
-	label = new QLabel(tr("Baseline"), textGroup);
+	auto *baselineLabel = new QLabel(tr("Baseline"), textGroup);
 	const QString baselineTip = tr("Vertical offset of the button text in pixels. "
 	                               "Positive values move it up, negative values down.");
-	label->setToolTip(baselineTip);
-	textLayout->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+	baselineLabel->setToolTip(baselineTip);
+	fontRow->addWidget(baselineLabel);
 	baselineSpinBox = new QSpinBox(textGroup);
 	baselineSpinBox->unsetLocale();
 	baselineSpinBox->setRange(-24, 24);
 	baselineSpinBox->setFixedWidth(52);
 	baselineSpinBox->setValue(property("CSQT_baseline").toInt());
 	baselineSpinBox->setToolTip(baselineTip);
-	textLayout->addWidget(baselineSpinBox, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	fontRow->addWidget(baselineSpinBox);
+	fontRow->addStretch();
+	textLayout->addLayout(fontRow, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	// The font family only applies to the self-painted (flat) button.
+	m_flatControls << fontFamilyLabel << fontComboBox;
 	layout->addWidget(textGroup, 5, 0, 1, -1);
 
 	// ------------------------------------------------------------------
@@ -996,6 +1019,10 @@ bool QuteButton::applyProperty(const QString &name)
 		button()->setBorderRadius(property("CSQT_borderRadius").toInt());
 		return true;
 	}
+	if (name == "CSQT_pressedText") {
+		button()->setPressedText(property("CSQT_pressedText").toString());
+		return true;
+	}
 	if (name == "CSQT_baseline") {
 		button()->setBaseline(property("CSQT_baseline").toInt());
 		return true;
@@ -1027,6 +1054,7 @@ void QuteButton::applyInternalProperties()
 	b->setBorderColor(QColor(property("CSQT_borderColor").toString()));
 	b->setTextColor(QColor(property("CSQT_textColor").toString()));
 	b->setPressedTextColor(QColor(property("CSQT_pressedTextColor").toString()));
+	b->setPressedText(property("CSQT_pressedText").toString());
 	b->setBorderWidth(property("CSQT_borderWidth").toInt());
 	b->setBorderRadius(property("CSQT_borderRadius").toInt());
 	b->setBaseline(property("CSQT_baseline").toInt());

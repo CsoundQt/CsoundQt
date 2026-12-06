@@ -25,6 +25,8 @@ schedule(2, 0, -1)
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -447,18 +449,19 @@ Buttons can be set to "latch".</label>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description>Latched flat button: shows the pressed colour while latched</description>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>Flat Latched</text>
+  <text>Flat Latched OFF</text>
+  <pressedText>Flat Latched ON</pressedText>
   <eventLine>i1 0 -10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>12</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e8e8e8</color>
   <pressedColor>#4caf50</pressedColor>
@@ -488,6 +491,7 @@ Buttons can be set to "latch".</label>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>button</text>
+  <pressedText>pressed!</pressedText>
   <eventLine/>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
@@ -939,8 +943,8 @@ Buttons can be set to "latch".</label>
  </bsbObject>
  <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
-  <x>185</x>
-  <y>270</y>
+  <x>195</x>
+  <y>333</y>
   <width>385</width>
   <height>316</height>
   <uuid>{48dc9eef-583a-401c-96cc-f03bedfba34c}</uuid>

@@ -1,35 +1,50 @@
 /*Getting started.. Realtime Interaction: MIDI Notes
 
-Select the MIDI input port in CsoundQts "Configuration" panel under the tab "run" -> "RT MIDI Module". Then you can choose between "portmidi" or "virtual". "portmidi" with option "a", enables all available midi-devices. "Virtual" enables the virtual midikeyboard, which you can play with your alphabetic computer keyboard.
+Configure MIDI in Settings/Audio or use the virtual MIDI Keyboard
 
-Without modification, the MIDI-Channel-Number selects the Csound Instrument Number.  (MIDI Ch 1 = instr 1, MIDI Ch 2 = instr 2, ...)
-To route the desired MIDI-information (note-number and velocity) to the p-arguments (4 and 5), it will be defined in CsOptions:
---midi-key-cps=4 --midi-velocity=5
-Each instrument can be played polyphonic, and every voice has independent velocity.
+The opcode 'massign' can be used to make new connections between MIDI 
+and csound instruments. In this case, "massign 0, 1" assigns all channels 
+to instrument 1.
 
-The opcode 'massign' can be used, to make new connections between MIDI-Ch. and Csound Instruments. In this case, "massign 0, 1" assigns all MIDI-Channels to instrument 1.
+The options midi-key-cps and midi-velocity-map place the
+frequency and amplitude of each MIDI note event as the p4 and p5
+arguments passed to the instrument selected by massign
+
 
 */
 <CsoundSynthesizer>
 <CsOptions>
  --midi-key-cps=4 --midi-velocity-amp=5
 </CsOptions>
+
 <CsInstruments>
-0dbfs = 32768
-ksmps = 64
-massign 0, 1  ; assign all midi-channels to instr 1
+
+massign(0, 1)  ; assign all midi-channels to instr 1
 
 instr 1
-  anote = oscils(p5, p4, 0)
-  kenv  = madsr(0.01, 0.1, 0.9, 0.01)  ; defining the envelope
-  out anote * kenv                     ; scaling the source-signal with the envelope
+  gain:i = 0.2
+  note:a = oscili(p5*gain, p4) + oscili(p5*gain, p4+4)*cossegr:a(0, 1, 1, 1, 0)
+  env:a  = madsr(0.01, 0.1, 0.9, 0.01)  
+  note *= env
+  out(note)
 endin
+
+instr monitor
+  ; read the signals being sent to the outputs
+  outsigs:a[] = monitor()
+  
+  ; send the dB value of the first channel to the vu widget
+  rmsval:k = rms(outsigs[0])
+  chnset(dbamp(lagud(rmsval, 0.1, 0.4)), "vu1")
+endin
+
+schedule(monitor, 0, -1)
+
 </CsInstruments>
-<CsScore>
-e 3600
-</CsScore>
 </CsoundSynthesizer>
 ; written by Alex Hofmann & Joachim Heintz (Dec. 2009) - Incontri HMT-Hannover 
+; modernized 2026
+
 
 
 <bsbPanel>
@@ -41,40 +56,31 @@ e 3600
  <height>397</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>7</r>
-  <g>95</g>
-  <b>162</b>
- </bgcolor>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>25</x>
-  <y>24</y>
-  <width>137</width>
-  <height>53</height>
-  <uuid>{9bdfe824-cf72-4d54-ad73-95b589534259}</uuid>
+ <bgcolor mode="background">#075fa2</bgcolor>
+ <foreground>#f0f0f0</foreground>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu1</objectName>
+  <x>13</x>
+  <y>19</y>
+  <width>39</width>
+  <height>280</height>
+  <uuid>{2c1bbd6c-a5af-4f94-aa02-7261701e2cfe}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>..nothing here!</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#bcbdbe</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#bcbdbe</bordercolor>
  </bsbObject>
 </bsbPanel>

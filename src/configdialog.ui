@@ -90,7 +90,7 @@
           <string/>
          </property>
          <property name="currentIndex">
-          <number>0</number>
+          <number>1</number>
          </property>
          <widget class="QWidget" name="tab_audio">
           <attribute name="title">
@@ -1118,7 +1118,7 @@
                  </size>
                 </property>
                 <property name="toolTip">
-                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Useful flags&lt;/span&gt;:&lt;/p&gt;&lt;p&gt;--dither → dither&lt;br/&gt;--ksmps → Override number of samples per cycle&lt;br/&gt;--env:NAME=VALUE → Set environment veriable NAME to VALUE&lt;br/&gt;--omacro:XXX=YYY → set orchestra macro XXX to value YYY&lt;br/&gt;--smacro:XXX=YYY → Set score macro XXX to value YYY&lt;br/&gt;--port=N → liston to UDP port N for code (implies --daemon) &lt;br/&gt;--udp-echo → Echo UDP commands on terminal&lt;br/&gt;--sched → set real-time scheduling priority and lock memory&lt;br/&gt;--messagelevel=N → tty message level (use 0 to hide messages)&lt;br/&gt;--sinesize=N → length of internal sine table&lt;br/&gt;--suppress-version → do not print version details&lt;br/&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;Useful flags&lt;/span&gt;:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;-m&amp;lt;N&amp;gt;&lt;/span&gt; or &lt;span style=&quot; font-weight:700;&quot;&gt;--messagelevel=N &lt;/span&gt;→ tty message level (use &lt;span style=&quot; font-weight:700;&quot;&gt;-m0&lt;/span&gt; to hide messages, )&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;--suppress-version&lt;/span&gt; → Do not print version details&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;--env:NAME=VALUE&lt;/span&gt; → Set environment variable. Useful variables: SSDIR, INCDIR, SADIR&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;--midi-key=N&lt;/span&gt; → Route MIDI key number to pfield N&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;--midi-velocity=N&lt;/span&gt; → Route MIDI velocity to pfield N&lt;br/&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;--opcode-dir=DIR&lt;/span&gt; → Load all plugins from DIR&lt;br/&gt;--port=N → Listen to UDP port N for code (implies --daemon) &lt;br/&gt;--udp-echo → Echo UDP commands on terminal&lt;br/&gt;--omacro:XXX=YYY → Set orchestra macro XXX to value YYY&lt;br/&gt;--sinesize=N → Length of internal sine table&lt;br/&gt;--ksmps → Override number of samples per cycle&lt;br/&gt;--dither → Apply dithering (when rendering)&lt;br/&gt;--smacro:XXX=YYY → Set score macro XXX to value YYY&lt;br/&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                 </property>
                 <property name="maxLength">
                  <number>32760</number>

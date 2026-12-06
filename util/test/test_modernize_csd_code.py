@@ -505,5 +505,142 @@ class ModernizeCodeTests(unittest.TestCase):
         self.assertIn("k1 = oscili(1, 440, 1)", fixed)
 
 
+    def test_vars_renames_declarations_and_uses(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kFoo = chnget(\"freq\")\n"
+            "aSignal = oscili(0.2, kFoo)\n"
+            "out(aSignal, aSignal)\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertIn("foo:k", fixed)
+        self.assertIn("chnget:k(\"freq\")", fixed)
+        self.assertIn("signal:a = oscili(0.2, foo)", fixed)
+        self.assertIn("out(signal, signal)", fixed)
+
+    def test_vars_is_scoped_per_instrument(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kFoo = 1\n"
+            "endin\n"
+            "instr 2\n"
+            "kFoo = 2\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("foo:k ="), 2)
+        self.assertNotIn("kFoo", fixed)
+
+    def test_vars_converts_globals_file_wide(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "gkLevel = chnget(\"level\")\n"
+            "instr 1\n"
+            "gkLevel = 1\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertIn("level@global:k = chnget:k(\"level\")", fixed)
+        self.assertIn("level = 1", fixed)
+        self.assertNotIn("gkLevel", fixed)
+
+    def test_vars_converts_strings_and_arrays(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "Sname = \"hello\"\n"
+            "kArr[] init 3\n"
+            "kVal = kArr[0]\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertIn("name:S = \"hello\"", fixed)
+        self.assertIn("arr:k[]", fixed)
+        self.assertIn("val:k = arr[0]", fixed)
+
+    def test_vars_leaves_header_settings_and_opcode_names_alone(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "sr = 44100\n"
+            "ksmps = 64\n"
+            "instr 1\n"
+            "kOut = init(0)\n"
+            "out(kOut, kOut)\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertIn("sr", fixed)
+        self.assertIn("44100", fixed)
+        self.assertIn("ksmps = 64", fixed)
+        self.assertIn("kOut = init(0)", fixed)
+        self.assertIn("out(kOut, kOut)", fixed)
+
+    def test_vars_updates_xin_declarations_without_duplication(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "opcode Foo, k, kk\n"
+            "  kLeft, kRight xin\n"
+            "  kSum = kLeft + kRight\n"
+            "  xout kSum\n"
+            "endop\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertIn("left:k, right:k xin", fixed)
+        self.assertIn("sum:k = left + right", fixed)
+        self.assertNotIn("kLeft", fixed)
+
+    def test_vars_allows_name_of_unused_opcode(self):
+        # `lfo` is an opcode, but it is not called here, so `kLfo` is safe.
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kLfo = oscili(50, 3)\n"
+            "aSaw = vco2(0.2, 150 + kLfo)\n"
+            "out(aSaw, aSaw)\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True,
+                                   opcode_arities=modernize.load_opcode_arities(
+                                       modernize.OPCODES_XML))
+        self.assertIn("lfo:k = oscili(50, 3)", fixed)
+        self.assertIn("saw:a = vco2(0.2, 150 + lfo)", fixed)
+
+    def test_vars_is_opt_in(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kFoo = 1\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        self.assertIn("kFoo = 1", modernize.fix_text(text))
+
+
 if __name__ == "__main__":
     unittest.main()

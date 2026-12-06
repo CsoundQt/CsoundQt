@@ -1,70 +1,56 @@
 /* Getting Started .. Realtime Interaction: Widgets-Checkbox
 
-Open the Widgets-Panel. 
+The controller window is a two dimensional fader, so it sends values 
+on two different channels.
 
-It contains an arrangement of checkboxes and a controller-window.
+Checkboxes work similar to buttons, but keep their last state. 
+They work very well, to turn on/off parts of an instrument. 
+The checkbox condition can be verified while the instrument runs. 
+This is made with the "if .. then .. endif" construct.
 
-The controller window is a two dimensional fader, so it sends values on two different channels.
-
-Checkboxes work similar to buttons, but keep their last state. They work very well, to turn on/off parts of an instrument. 
-The checkbox condition can be verified while the instrument runs. This is made with the "if .. then .. endif" construct.
-The "if" part checks the condition. If it is <true>, then the "then" part will be executed, if it is <false>, it jumps directly to the endif.
-
-To find out more about the possibilities and usage of widgets, have a look into the widgets reference. (Examples->Widgets) 
+To find out more about the possibilities and usage of widgets, 
+have a look into the widgets reference. (Examples->Widgets) 
 */
 
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
-nchnls = 1
-0dbfs  = 1
 
 instr 1
   ; read checkboxes
-  kRead  = chnget("read")
-  kSound = chnget("sound")
-  kDance = chnget("dance")
-
-
-  if kRead == 1 then
+  read:k  = chnget:k("read")
+  sound:k = chnget:k("sound")
+  dance:k = chnget:k("dance")
+  point_x:k = chnget:k("point_x")
+  point_y:k = chnget:k("point_y")
+    
+  if read == 1 && metro(10) == 1 then
     ; Read Point values
-    kpoint_x = chnget("point_x")
-    kpoint_y = chnget("point_y")
-    printks "(x: %f, y: %f)%n", 0.2, kpoint_x, kpoint_y
+    printsk("(x: %f, y: %f)\n", point_x, point_y)
   endif
 
-  if kSound == 1 then
+  if sound == 1 then
     ; Sound Point
-    kpoint_x = chnget("point_x")
-    kpoint_y = chnget("point_y")
-    apoint_x = interp(kpoint_x)  ; casts both k-signals ...
-    apoint_y = interp(kpoint_y)  ; ... to audiorate
-    aOut     = oscili(apoint_y, apoint_x*1000, 1)
-    out aOut
+    amp:a = interp(lag:k(point_y, 0.1))
+    sig:a = oscili:a(1, lag(point_x, 0.1) * 1000) * amp
+    out(sig)
   endif
 
-  if kDance == 1 then
+  if dance == 1 then
     ; Dance Point
-    knew_x = randomh(0, 1, 15)  ; change here for the
-    knew_y = randomh(0, 1, 15)  ; speed of the changes
-    chnset(knew_x, "point_x")
-    chnset(knew_y, "point_y")
+    new_x:k = randomh(0, 1, 15)  ; change here for the
+    new_y:k = randomh(0, 1, 15)  ; speed of the changes
+    chnset(lag(new_x, 1), "point_x")
+    chnset(lag(new_y, 1), "point_y")
   endif
 endin
 
+schedule(1, 0, -1)
 
 </CsInstruments>
-<CsScore>
-f 1 0 1024 10 1
-i 1 0 3600
-e
-</CsScore>
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Dec. 2009) - Incontri HMT-Hannover 
+; modernized 2026
 
 
 
@@ -77,11 +63,8 @@ e
  <height>568</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>132</r>
-  <g>162</g>
-  <b>8</b>
- </bgcolor>
+ <bgcolor mode="background">#84a208</bgcolor>
+ <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBController" version="2">
   <objectName>point_y</objectName>
   <x>30</x>
@@ -93,34 +76,24 @@ e
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <objectName2>point_x</objectName2>
   <xMin>0.00000000</xMin>
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.53011989</xValue>
-  <yValue>0.71456583</yValue>
+  <xValue>0.45312612</xValue>
+  <yValue>0.47480076</yValue>
   <type>point</type>
   <pointsize>7</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
+  <bordermode>border</bordermode>
+  <borderColor>#00ff00</borderColor>
+  <borderWidth>0</borderWidth>
+  <color>#00ea00</color>
   <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <bgcolor>#383838</bgcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -142,29 +115,17 @@ e
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>31</x>
-  <y>123</y>
+  <x>26</x>
+  <y>124</y>
   <width>135</width>
   <height>73</height>
   <uuid>{a61ce639-4796-4143-9d31-67e36f6ce9d5}</uuid>
@@ -174,35 +135,23 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Read out the point position and print it to the console.</label>
+  <label>Print the position</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>361</x>
+  <x>357</x>
   <y>123</y>
   <width>120</width>
   <height>70</height>
@@ -216,32 +165,20 @@ e
   <label>Send random position data to the point.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>182</x>
+  <x>178</x>
   <y>124</y>
   <width>161</width>
   <height>64</height>
@@ -255,54 +192,16 @@ e
   <label>Use point position data to control an oscils amplitude and frequency.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBConsole" version="2">
-  <objectName/>
-  <x>361</x>
-  <y>195</y>
-  <width>183</width>
-  <height>252</height>
-  <uuid>{a75f9ef6-a277-4f6b-bcf7-4b3d0ddfc6fe}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <font>Liberation Mono</font>
-  <fontsize>8</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -324,21 +223,9 @@ e
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -360,24 +247,23 @@ e
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Run Csound</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
+  <font/>
   <flatStyle>true</flatStyle>
-  <color>
-   <r>188</r>
-   <g>227</g>
-   <b>12</b>
-  </color>
+  <color>#bce30c</color>
   <pressedColor>#00aa00</pressedColor>
   <borderColor>#00a100</borderColor>
   <textColor>#2d2d2d</textColor>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>read</objectName>
@@ -392,10 +278,20 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <selected>true</selected>
+  <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#303030</textColor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <padding>3</padding>
+  <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>sound</objectName>
@@ -414,6 +310,16 @@ e
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#303030</textColor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <padding>3</padding>
+  <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>dance</objectName>
@@ -428,10 +334,20 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <selected>false</selected>
+  <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#303030</textColor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <padding>3</padding>
+  <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
@@ -450,23 +366,22 @@ e
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Stop Csound</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
+  <font/>
   <flatStyle>true</flatStyle>
-  <color>
-   <r>188</r>
-   <g>227</g>
-   <b>12</b>
-  </color>
+  <color>#bce30c</color>
   <pressedColor>#00aa00</pressedColor>
   <borderColor>#00a100</borderColor>
   <textColor>#2d2d2d</textColor>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
 </bsbPanel>

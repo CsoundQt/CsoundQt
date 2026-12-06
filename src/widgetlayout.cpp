@@ -7869,6 +7869,9 @@ void WidgetLayout::moveSelected(int horiz, int vert, int grid) {
         widgetsMutex.lock();
     }
     widgetsMutex.unlock();
+    // Moving a widget past the current extent must grow the panel, just as a
+    // mouse drag does (see widgetMoved()).
+    adjustLayoutSize();
     markHistoryGeometry();
     setModified(true);
 }

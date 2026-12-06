@@ -222,6 +222,9 @@ public slots:
 	// Render without the Render dialog, using the last remembered choices.
 	// Used by --render on the command line.
 	void renderWithoutDialog();
+	// Development helper: render the widget panel of csdPath to a PNG.
+	// Used by --debug-render-widgets-as-png.
+	bool renderWidgetsToPng(const QString &csdPath, const QString &pngPath);
 	void showRenderHistory();
 	void updateRenderProgress();
 	void record(bool);
@@ -244,6 +247,10 @@ public slots:
 	// Write a .csd wrapper around the current .orc (and its companion score).
 	void convertToCsd();
     void statusBarMessage(QString message);
+    // Show the opcode signature as rich text (optional arguments and the
+    // description use a subdued colour). QStatusBar's own temporary message
+    // is painted as plain text, so this uses a label instead.
+    void showOpcodeSyntax(const QString &html);
 	//    void registerLiveEvent(QWidget *e);
 	void evaluateCsound(QString code = QString());
 	void breakpointReached();
@@ -628,6 +635,7 @@ public: CsoundHtmlView *csoundHtmlView;
     void stopRender(DocumentPage *page);
     QTimer *m_renderProgressTimer = nullptr;
     QWidget *m_renderStatusWidget = nullptr;
+    QLabel *m_statusMessageLabel = nullptr;  // rich-text opcode signature
     QLabel *m_renderPercentLabel = nullptr;
     QLabel *m_renderInfoLabel = nullptr;   // elapsed time and file size
     QPushButton *m_renderFileButton = nullptr;

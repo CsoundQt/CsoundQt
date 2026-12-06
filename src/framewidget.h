@@ -69,6 +69,12 @@ protected:
 private:
 	void paintNameOverlay(QPainter &painter);
 	void paintShortcutOverlay(QPainter &painter);
+	// Start a rubber-band selection driven by the parent layout. Used by a
+	// Shift+press and by a press anywhere inside a locked widget.
+	void beginRubberBand(const QPoint &globalPos, Qt::KeyboardModifiers modifiers);
+	// Resolve a press/release gesture as a click (no drag): plain click selects
+	// this widget, Ctrl toggles it, Shift adds it to the selection.
+	void applyClickSelection();
 
 	int startx, starty, oldx, oldy;
 	// Transparent children that only provide the diagonal resize cursor for the
@@ -82,14 +88,21 @@ private:
 	bool m_resizeTopLeft;
 	bool m_moving;
 	bool m_selecting;
-	// True once a Shift+drag rubber-band selection actually moved; a bare
-	// Shift+click adds the clicked widget to the selection instead.
+	// True once a rubber-band drag actually moved; a bare click resolves to a
+	// normal selection change instead.
 	bool m_selectionDragged = false;
 	QPoint m_selectionPressGlobal;
+	// State captured at press so a click can be resolved on release, not on
+	// press. A locked widget needs this: pressing it starts a rubber band, and
+	// only a release without dragging should select it.
+	Qt::KeyboardModifiers m_pressModifiers = Qt::NoModifier;
+	bool m_wasSelectedAtPress = false;
+	// True after a normal press so its release can resolve a click. Alt+press
+	// and the rubber-band paths handle their own release instead.
+	bool m_clickPending = false;
 	bool m_selected;
 	bool m_showNameOverlay = false;
 	bool m_changed;
-	bool m_ctrlPress;
 	bool m_dragStarted;
 	QPoint m_lastGlobal;
 

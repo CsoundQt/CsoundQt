@@ -22,10 +22,10 @@ SAW -> LP -> Output
 <CsInstruments>
 
 
-sr     = 44100
-ksmps  = 64
+sr = 44100
+ksmps = 64
 nchnls = 2
-0dbfs  = 1
+0dbfs = 1
 
 #define SAWFREQ #150#  ; freq in Hz
 /*
@@ -42,28 +42,28 @@ Findout more about macro usage in the Csound Manual:
 
 
 instr 1
-  aSaw = oscili(0.2, $SAWFREQ, 1)  ; $-sign calls the defined macro
-  out(aSaw, aSaw)
+  saw:a = oscili(0.2, $SAWFREQ, 1)  ; $-sign calls the defined macro
+  out(saw, saw)
 endin
 
 instr 2
-  aSaw      = oscili(0.2, $SAWFREQ, 1)
-  aFiltered = lowpass2(aSaw, 200, 5)
-  out(aFiltered, aFiltered)
+  saw:a = oscili(0.2, $SAWFREQ, 1)
+  filtered:a = lowpass2(saw, 200, 5)
+  out(filtered, filtered)
 endin
 
 instr 3
-  kSinLFO   = oscili(50, 3, 2)
-  aSaw      = oscili(0.2, $SAWFREQ+kSinLFO, 1)
-  aFiltered = lowpass2(aSaw, 200, 5)
-  out(aFiltered, aFiltered)
+  sinLFO:k = oscili(50, 3, 2)
+  saw:a = oscili(0.2, $SAWFREQ+sinLFO, 1)
+  filtered:a = lowpass2(saw, 200, 5)
+  out(filtered, filtered)
 endin
 
 instr 4
-  kSinLFO   = oscili(50, 3, 2)
-  aSaw      = oscili(0.2, $SAWFREQ, 1)
-  aFiltered = lowpass2(aSaw, 200+kSinLFO, 5)
-  out(aFiltered, aFiltered)
+  sinLFO:k = oscili(50, 3, 2)
+  saw:a = oscili(0.2, $SAWFREQ, 1)
+  filtered:a = lowpass2(saw, 200+sinLFO, 5)
+  out(filtered, filtered)
 endin
 
 </CsInstruments>

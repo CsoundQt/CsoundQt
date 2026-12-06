@@ -1,92 +1,59 @@
-/* Getting started.. Console Output
+/* Printing in Csound 7
 
-Csound offers opcodes to print out values and strings to the console. This can be done by using one of the opcodes starting with the word "print".
-
-'print ' - displays values at i-rate. See instr 1.
-
-'printf ' - prints various data with formatted output. The usage is quite similar to the C-Language expression "printf". This might sound complicated for beginners, but isn't! There are just a few things to know, and you get a very flexible tool, for formated data-output. See description below, and usage in "instr 2".
-
-'printf_i ' - same like printf, but prints only at init-time
-
-'prints ' - same like printf_i, but %s is not allowed
-'printks ' - same at k-rate
-
-'printk ' - prints values from control variables at specific time intervalls (instr 3)
-'printk2 ' - prints a new value every time a control variable changes (this can crash with continous changes)
-
-To write the output into a file use:
-
-'fprints ' - similar to 'prints' but prints to a file
-'fprintks ' - similar to 'printks' but prints to a file
-
-To write the output into a string-variable use: (instr 4)
-'sprintf ' - printf-style formatted output to a string variable
-'sprintfk ' - printf-style formatted output to a string variable at k-rate
-'puts ' - print a string constant or variable  to the console
-
-Value specifier:
-%i - integer number
-%f - floating point number
-%s - prints a character sting
-%e - prints a float in standard form ([-]d.ddd e[+/-]ddd)
-
-Output modification:
-%n or \n - new line
-%t or \t - write a tab character
-
-For more information concerning the C value specifiers, go into the terminal, and read the C-Programming Languge 'printf' manual page. Type: "man -s3 printf"
-Or see:
-http://en.wikipedia.org/wiki/Printf#printf_format_placeholders
-In the Csound Manual you will also find some information under: printks 
+This example demonstrates the printing opcodes: prints (initialisation),
+printsk and println (performance), the historic print and printk, printarray
+and ftprint for arrays/tables, and sprintf for building a string first.
 */
+
 <CsoundSynthesizer>
-<CsOptions>
--m0
-</CsOptions>
 <CsInstruments>
-0dbfs = 32768
-ksmps = 64
 
-instr 1
-  print p4
-endin
+table@global:i = ftgen(1, 0, 8, -2, 0, 1, 2, 3, 4, 5, 6, 7)
 
-instr 2
-  iNumber = 21.234512
-  prints "number: %i \n", iNumber       ; print as integer, add new line
-  prints "number: %f \n", iNumber       ; print as float value
-  prints "number: %.3f \n", iNumber     ; print with 3 digits after the point
-  prints "number: %t %.3f \n", iNumber  ; insert a tab
-  ; insert to tabs print value, put a tab and again
-  prints "number: \t %.3f \t %.2f \n ", iNumber, iNumber
-endin
+instr PrintDemo
+  ; ---- init time: prints(), print() and sprintf() ----
+  count:i = 5
+  freq:i  = 440.5
+  iName:S = "sine"
+  
+  ; Print at init time
+  prints("prints: %s, count=%d, freq=%.2f Hz\n", iName, count, freq)
+  prints("specifiers: %%d=%d  %%05d=%05d  %%f=%f  %%.2f=%.2f  %%e=%e  %%g=%g  %%s=%s\n",
+         count, count, freq, freq, freq, freq, iName)
+  
+  
+  print(count, freq)
+  msg:S = sprintf("sprintf: %s at %.1f Hz (count %d)", iName, freq, count)
+  prints("%s\n", msg)
 
-instr 3
-  kLine = line(0, 2, 100)
-  printk 0.2, kLine
-endin
+  array:i[] = [1, 2, 3, 4]
+  printarray(array, "%d", "i-array:")
 
+  ; ---- performance time ----
+  phase:k = phasor:k(1)
+  value:k = 100 + 900 * phase
+  trig:k  = metro(2)
+  chnset(value, "value")
 
-instr 4
-  Scity = "Hannover"
-  iPopulation = 516000
-  Sname = sprintf("The name is: '%s' and has around %i inhabitants.", Scity, iPopulation)
-  puts Sname, 1
+  if trig == 1 then
+    printsk("printsk: phase=%.3f  value=%d\n", phase, value)
+    println("println: phase=%.3f  value=%d", phase, value)
+    array:k[] = [value, value / 2, value / 4]
+    printarray(array, trig, "%.1f", "k-array:")
+    ftprint(table,    trig, 0, 8, 1, 8)
+  endif
+  printk(0.5, value)
 endin
 
 </CsInstruments>
-
 <CsScore>
-f 1 0 1024 10 1
-
-i 1 0 2 9999				; print will printout p4
-i 2 2 2
-i 3 4 2
-i 4 6 2
+i 1 0 3
 e
 </CsScore>
 </CsoundSynthesizer>
-; written by Alex Hofmann (Mar. 2010) - Incontri HMT-Hannover 
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -96,11 +63,8 @@ e
  <height>769</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>255</r>
-  <g>255</g>
-  <b>255</b>
- </bgcolor>
+ <bgcolor mode="background">#ffffff</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>12</x>
@@ -158,21 +122,9 @@ In the Csound Manual you find some information under: printks </label>
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>

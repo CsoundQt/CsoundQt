@@ -1,56 +1,59 @@
 /* Getting started..  Control structures
 
-Let's add tones, the same way, as we've put T-Shirts into the bag!
+Let's add tones
 
 */
+; written by Alex Hofmann (Mar. 2010) - Incontri HMT-Hannover 
+; modernized 2026
+
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
-nchnls = 2
-0dbfs  = 1
-
-seed 0  ; makes the random choice each time different
+seed(0)  ; makes the random choice each time different
 
 instr 100  ; Oscillator
-  irand = random(0, p4)
-  kEnv  = madsr(0.1, 0.1, 0.9, 0.1)
+  threshold:i = p4
+  env:a = madsr(0.1, 0.1, 0.9, 0.1)
+  pitch:i = 60 + random(0, threshold)
+
   ; Sine-Osc, producing random freqs between 440 and 1760 hz
-  a1 = oscils(0.1, 440*(2^(irand/12)), 0)
-  out(a1*kEnv, a1*kEnv)
+  sig:a = oscili(0.1, mtof(pitch), -1, random(0, 1)) * env
+  out(sig, sig)
 endin
 
-; A range loop, counting from 1 to 5 (the end is inclusive)..
+; A range loop, counting from 1 to num (the end is inclusive)..
 instr 1
-  iLimit = p4
-  for idx in [1 ... 5] do
-    event_i "i", 100, 0, 1, iLimit  ; this generates a scoreline from the instrument..
-    prints  "Instance of instr 100 by loop1_%d created!\n", idx
+  threshold:i = p4
+  num:i = p5
+  for idx:i in [1 ... num] do
+    schedule(100, 0, 1, threshold)
   od
 endin
 
-; The same five iterations, with the range starting at zero..
+; The same iterations, with the range starting at zero..
 instr 2
-  iLimit = p4
-  for idx in [0 ... 4] do
-    event_i "i", 100, 0, 1, iLimit  ; this generates a scoreline from the instrument..
-    prints  "Instance of instr 100 by loop2_%d created!\n", idx+1
+  threshold:i = p4
+  num:i = p5
+  for idx:i in [0 ... num - 1] do
+    schedule(100, 0, 1, threshold)
   od
 endin
-</CsInstruments>
 
-<CsScore>
-i 1 0 2 24
-i 2 3 2 24
-i 2 5 2 12
-i 2 7 2 2
-e
-</CsScore>
+
+schedule(1, 0, 0., 24, 11)
+schedule(2, 3, 0., 24, 5)
+schedule(2, 5, 0., 12, 5)
+schedule(2, 7, 0., 2, 5)
+schedule(1, 10, 0., 24, 11)
+schedule(2, 13, 0., 24, 5)
+schedule(2, 15, 0., 12, 5)
+schedule(2, 17, 0., 2, 5)
+
+
+</CsInstruments>
 </CsoundSynthesizer>
-; written by Alex Hofmann (Mar. 2010) - Incontri HMT-Hannover 
+
+
 
 
 
@@ -63,11 +66,8 @@ e
  <height>397</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>255</r>
-  <g>255</g>
-  <b>255</b>
- </bgcolor>
+ <bgcolor mode="background">#ffffff</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>24</x>
@@ -84,11 +84,18 @@ e
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
   <triggermode>TriggerUp</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>true</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
 </bsbPanel>

@@ -115,7 +115,7 @@ FrameWidget::FrameWidget(QWidget* parent) : QFrame(parent)
 	m_changed = false;
 	m_moving = false;
 	m_resizeTopLeft = false;
-	m_ctrlPress = false;
+	m_clickPending = false;
 	m_dragStarted = false;
 }
 
@@ -366,6 +366,35 @@ void FrameWidget::contextMenuEvent(QContextMenuEvent *event)
 	emit(popUpMenu(event->globalPos()));
 }
 
+void FrameWidget::beginRubberBand(const QPoint &globalPos,
+                                  Qt::KeyboardModifiers modifiers)
+{
+	m_selecting = true;
+	m_selectionDragged = false;
+	m_pressModifiers = modifiers;
+	m_wasSelectedAtPress = isSelected();
+	m_selectionPressGlobal = globalPos;
+	emit selectionStarted(globalPos);
+}
+
+void FrameWidget::applyClickSelection()
+{
+	if (m_pressModifiers & Qt::ControlModifier) {
+		// Plain Ctrl-click: toggle this widget, leaving the others untouched.
+		this->setSelected(!this->isSelected());
+	}
+	else if (m_pressModifiers & Qt::ShiftModifier) {
+		// Shift-click without dragging: add this widget to the selection.
+		this->select();
+	}
+	else if (!m_wasSelectedAtPress) {
+		// A plain click on an unselected widget replaces the selection.
+		// Clicking a widget that is already selected keeps the group untouched.
+		emit deselectAllSignal();
+		this->select();
+	}
+}
+
 void FrameWidget::mousePressEvent ( QMouseEvent * event )
 {
 	if ((event->button() & Qt::LeftButton)
@@ -382,28 +411,27 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 		// parent layout. The frame keeps the mouse grab (accepts the event) so
 		// it receives the move events and forwards them. A press that is
 		// released without dragging adds this widget to the selection instead.
-		m_selecting = true;
-		m_selectionDragged = false;
-		m_selectionPressGlobal = event->globalPosition().toPoint();
-		emit selectionStarted(m_selectionPressGlobal);
+		beginRubberBand(event->globalPosition().toPoint(), event->modifiers());
 		event->accept();
 		return;
 	}
 	QFrame::mousePressEvent(event);
 	this->setFocus(Qt::MouseFocusReason);
 	if (event->button() & Qt::LeftButton) {
-		startx = event->x();
-		starty = event->y();
-		oldx = event->x();
-		oldy = event->y();
-        // Ctrl-drag works like a normal drag outside the resize corners, and
-        // constrains a resize to one axis on them. Selection is resolved later
-        // (see mouseMoveEvent/mouseReleaseEvent) so that a Ctrl-drag does not
-        // unselect.
-        const bool ctrl = event->modifiers() & Qt::ControlModifier;
-        m_ctrlPress = ctrl;
-        m_dragStarted = false;
-        if (inResizeHitZoneBR(this, startx, starty)) {
+		const QPoint localPos = event->position().toPoint();
+		startx = localPos.x();
+		starty = localPos.y();
+		oldx = localPos.x();
+		oldy = localPos.y();
+		// Ctrl-drag works like a normal drag outside the resize corners, and
+		// constrains a resize to one axis on them. Selection is resolved later
+		// (see mouseMoveEvent/mouseReleaseEvent) so that a Ctrl-drag does not
+		// unselect.
+		m_pressModifiers = event->modifiers();
+		m_wasSelectedAtPress = isSelected();
+		m_clickPending = true;
+		m_dragStarted = false;
+		if (inResizeHitZoneBR(this, startx, starty)) {
 			m_resize = true;
 			m_resizeTopLeft = false;
 		}
@@ -415,39 +443,47 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 			m_resize = false;
 			m_resizeTopLeft = false;
 		}
-        m_moving = !m_resize;
-        m_lastGlobal = event->globalPosition().toPoint();
-        m_resizeStartGlobal = m_lastGlobal;
-        m_resizeAxis = ResizeAxis::None;
-        if (!ctrl && !isSelected()) {
-            emit deselectAllSignal();
-            this->select();
-        }
-    }
+		m_moving = !m_resize;
+		m_lastGlobal = event->globalPosition().toPoint();
+		m_resizeStartGlobal = m_lastGlobal;
+		m_resizeAxis = ResizeAxis::None;
+		// A locked widget cannot be moved. A press away from the resize corners
+		// starts a rubber-band selection so a drag inside it still selects the
+		// surrounding widgets. The locked widget itself is selected only on
+		// release, and only if the gesture was a click rather than a drag.
+		if (m_locked && !m_resize) {
+			m_moving = false;
+			m_clickPending = false;
+			beginRubberBand(event->globalPosition().toPoint(),
+			                event->modifiers());
+			event->accept();
+			return;
+		}
+	}
 	event->accept(); //to avoid propagation of the event to parent widgets
 }
 
 void FrameWidget::mouseReleaseEvent ( QMouseEvent * event )
 {
 	if (m_selecting && (event->button() & Qt::LeftButton)) {
+		const bool dragged = m_selectionDragged;
 		m_selecting = false;
-		const bool addToSelection = !m_selectionDragged
-		        && (event->modifiers() & Qt::ShiftModifier);
+		m_selectionDragged = false;
 		emit selectionFinished();
-		if (addToSelection) {
-			// Shift+click without dragging: add this widget to the selection,
-			// keeping the widgets that were already selected.
-			this->select();
+		if (!dragged) {
+			// The rubber band never moved, so this was a click. Resolve it on
+			// release instead of having selected the widget on press.
+			applyClickSelection();
 		}
 		event->accept();
 		return;
 	}
 	QFrame::mouseReleaseEvent(event);
-	if (m_ctrlPress && !m_dragStarted && !m_resize) {
-		// Plain Ctrl-click: toggle this widget, leaving the others untouched.
-		this->setSelected(!this->isSelected());
+	if (m_clickPending && !m_dragStarted) {
+		// The press did not turn into a drag or a resize: resolve the click now.
+		applyClickSelection();
 	}
-	m_ctrlPress = false;
+	m_clickPending = false;
 	m_dragStarted = false;
 	m_resize = false;
 	m_moving = false;
@@ -479,6 +515,17 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
     }
     if (!leftDown || (!m_resize && !m_moving)) {
         return;
+    }
+    if (!m_dragStarted) {
+        // The press is now a drag rather than a click. Bring the widget into
+        // the selection before moving/resizing it, so dragging an unselected
+        // widget still moves it. Locked non-resize drags never get here: they
+        // are handled as a rubber band above.
+        m_dragStarted = true;
+        if (!isSelected()) {
+            emit deselectAllSignal();
+            this->select();
+        }
     }
     if (m_resize) {
         // Use global coordinates: when resizing from the top-left the frame
@@ -517,20 +564,12 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
 		if (m_widget->property("CSQT_locked").toBool()) {
 			return;
 		}
-		if (m_ctrlPress && !m_dragStarted) {
-			// Ctrl-drag works like a normal drag: bring the widget into the
-			// selection if needed, but never unselect what was already selected.
-			m_dragStarted = true;
-			if (!isSelected()) {
-				emit deselectAllSignal();
-				this->select();
-			}
-		}
-		QPair<int, int> pair(event->x()- startx, event->y()- starty);
+		const QPoint localPos = event->position().toPoint();
+		QPair<int, int> pair(localPos.x() - startx, localPos.y() - starty);
 		emit moved(pair);
 	}
-	oldx = event->x();
-	oldy = event->y();
+	oldx = event->position().x();
+	oldy = event->position().y();
 	m_widget->markChanged();
 	m_changed = true;
 }

@@ -1,412 +1,432 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
+
 <CsInstruments>
 
-/*****AUDIO LATENCY TEST*****/
+/***** AUDIO LATENCY TEST (DSP only) *****/
 
-/* example for CsoundQt
-written by joachim heintz
-jan 2009 / jun 2018 / aug 2025 */
+/*  Round-trip latency measurement.
 
-sr = 44100
-ksmps = 64
-nchnls = 2  // increase for more IO channels
-0dbfs = 1
+    - instr 1 plays a 0.5 s linear sweep (100 Hz - 10 kHz)
+      and stores the exact same signal in table 1.
+    - instr 2 records the loopback input into table 2.
+    - instr 3 computes the matched-filter cross-correlation
+          corr = IFFT( FFT(input) * conj(FFT(sweep)) )
+      The position of the first strong correlation peak is the round-trip
+      latency. Unlike plain deconvolution this does NOT divide by the
+      sweep spectrum, so noise and non-loopback audio cannot blow up into
+      random "peaks".
 
-// UDO for displaying an audio signal in widgets
-; see https://github.com/csudo/csudo/blob/master/csqt/CsQtMeter.csd
-opcode CsQtMeter(S_chan_sig:S, S_chan_over:S, aSig:a, kTrig:k):()
-  iDbRange = 60  ; shows 60 dB
-  iHoldTim = 1   ; seconds to "hold the red light"
-  kOn = init(0)
-  kTim = init(0)
-  kStart = init(0)
-  kEnd = init(0)
-  kMax max_k aSig, kTrig, 1
-  if kTrig == 1 then
-    chnset (iDbRange + dbfsamp(kMax)) / iDbRange, S_chan_sig
-    if kOn == 0 && kMax > 1 then
-      kTim = 0
-      kEnd = iHoldTim
-      chnset k(1), S_chan_over
-      kOn = 1
-    endif
-    if kOn == 1 && kTim > kEnd then
-      chnset k(0), S_chan_over
-      kOn = 0
-    endif
-  endif
-  kTim += ksmps/sr
+    Setup: connect the selected output channel to the selected input
+    channel (cable, or a software loopback), then run. The result is
+    printed on the Csound console. */
+
+
+opcode nextpow2(num:i):(i)
+  xout(2^ceil(log(2*num)/log(2)))
 endop
 
+; ---- measurement parameters ---------------------------------------
+sweepDur@global:i = 0.8   ; sweep length (s)
+ifade@global:i    = 0.01  ; fade in/out (s)
 
-// declare software channels
-chn_k( "input", 1)
-chn_k( "output", 1)
-chn_k( "in", 2)
-chn_k( "in-clip", 2)
-chn_k( "out", 2)
-chn_k( "out-clip", 2)
+; capture window: next power of two >= 2 s (required by the FFT)
+totalLen@global:i = nextpow2(sr)
+totalDur@global:i = totalLen / sr
 
+; ---- tables -------------------------------------------------------
+; table 1: reference sweep, table 2: recorded loopback
+tabref@global:i   = ftgen(0, 0, totalLen, 2, 0)
+tabinput@global:i = ftgen(0, 0, totalLen, 2, 0)
 
-instr Latency
+prints("total length: %d\n", totalLen)
 
-  kInChn = chnget("input")
-  kOutChn = chnget("output")
-  aIn = inch(kInChn)
-  outch(kOutChn, aIn)
+; ------------------------------------------------------------------
+; emit the sweep and store it as the reference
+; ------------------------------------------------------------------
 
-  kTrigDisp = metro(10)
-  CsQtMeter "in", "in_clip", aIn, kTrigDisp
+instr Sweep
+  freq:k  = linseg(100, sweepDur, 10000)
+  sweep:a = oscili(0.5, freq)
+  env:a   = linseg:a(0, ifade, 1, sweepDur - 2*ifade, 1, ifade, 0)
+  sweep:a = sweep * env
 
+  ; sequential write, same signal that is played
+  k0 = tablewa(tabref, sweep, 0, 0)
+  outch(chnget:k("output"), sweep)
+  chnset(sweep, "specout")
 endin
-schedule("Latency", 0, -1)
+
+; ------------------------------------------------------------------
+; Record the loopback input
+; ------------------------------------------------------------------
+instr RecordSweep
+  sig:a = inch(chnget:k("input"))
+  k0    = tablewa(tabinput, sig, 0, 0)
+  chnset(sig, "specin")
+endin
+
+; ------------------------------------------------------------------
+; Measure latency via cross-correlation
+; ------------------------------------------------------------------
+instr Measure
+  sweep:k[] = init(totalLen)
+  input:k[] = init(totalLen)
+  copyf2array(sweep, tabref)
+  copyf2array(input, tabinput)
+  n:i = totalLen
+
+  ; matched filter: IFFT( FFT(input) * conj(FFT(sweep)) )
+  kSf:Complex[] = rfft(sweep)
+  kXf:Complex[] = rfft(input)
+  kProd:Complex[] = kXf * conj(kSf)
+  corr:k[] = rifft(kProd)
+  corrAbs:k[] = abs(corr)
+  cmax:k, cidx:k = maxarray(corrAbs)
+  es:k   = dot(sweep, sweep)
+  ex:k   = dot(input, input)
+  xpk:k  = maxarray(abs(input))
+  conf:k = cmax / (sqrt(es*ex) + 1e-12)
+
+  ; first arrival, refined to the local maximum
+  lat:k  = cidx
+  arr:k  = -1
+  kThr:k = 0.5 * cmax
+  dx:k   = 0
+  while dx < n do
+    if corrAbs[dx] >= kThr then
+      arr = dx
+      dx = n
+    else
+      dx += 1
+    endif
+  od
+  if arr >= 0 then
+    kEnd:k = min(arr + 256, n)
+    loc:k = corrAbs[arr]
+    lat = arr
+    dx = arr
+    while dx < kEnd do
+      corrVal:k = corrAbs[dx]
+      if corrVal > loc then
+        loc = corrVal
+        lat = dx
+      endif
+      dx += 1
+    od
+  endif
+
+  ; sidelobe: zero the main-lobe, then use maxarray
+  lo:k = max(0, cidx - 128)
+  hi:k = min(n, cidx + 129)
+  dx = lo
+  while dx < hi do
+    corrAbs[dx] = 0
+    dx += 1
+  od
+  second:k = maxarray(corrAbs)
+  ratio:k = cmax / (second + 1e-12)
+
+  println("\n--- LATENCY TEST ---")
+  println("capture %.2f s | input peak %.3f | correlation %.3f | peak/sidelobe %.1f", totalDur, xpk, conf, ratio)
+  if ex < 1e-9 then
+    println("NO SIGNAL: input is silent. Enable audio input and select the right channel.")
+  elseif xpk >= 0.995 then
+    println("WARNING: input is clipping (peak %.3f). Lower the input gain.", xpk)
+  endif
+  if ratio < 2.0 || conf < 0.02 then
+    println("NO LOOPBACK DETECTED: the input does not contain the test sweep.")
+    println("Connect output to input, then check channel and gain.")
+  else
+    latMs:k = (lat / sr) * 1000
+    println("\n>>> ROUND-TRIP LATENCY = %d samples / sr = %dHz = %.2f ms <<<", lat, sr, latMs)
+  endif
+  turnoff
+endin
 
 
+instr Start
+  ; do not allow a second measurement while one is recording
+  if active(2) == 0 then
+    schedule(Sweep, 0, sweepDur)
+    schedule(RecordSweep, 0, totalDur)
+    schedule(Measure, totalDur + 0.05, 10)
+  else
+    prints("Measurement already running - please wait\n")
+  endif
+  turnoff()
+endin
 
 </CsInstruments>
-<CsScore>
-</CsScore>
 </CsoundSynthesizer>
+
+
+
+
+
+
+
 
 
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
- <x>344</x>
- <y>245</y>
- <width>405</width>
- <height>651</height>
+ <x>0</x>
+ <y>0</y>
+ <width>898</width>
+ <height>620</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>170</r>
-  <g>170</g>
-  <b>127</b>
- </bgcolor>
+ <bgcolor mode="background">#f7f2e8</bgcolor>
+ <foreground>#313131</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>14</x>
-  <y>19</y>
+  <x>21</x>
+  <y>20</y>
   <width>355</width>
   <height>44</height>
   <uuid>{a1344146-bffd-4838-8ac0-55b71aa9d1f0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <label>AUDIO LATENCY TEST</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>26</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <font>Noto Sans</font>
+  <fontsize>24</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>15</x>
-  <y>65</y>
-  <width>350</width>
-  <height>38</height>
-  <uuid>{2049480b-bcf4-4276-811c-4e2b6373d978}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>(Be careful - feedback is likely!)</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>20</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>172</g>
-   <b>56</b>
-  </bgcolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>10</x>
-  <y>255</y>
-  <width>349</width>
-  <height>83</height>
-  <uuid>{fa4ee6ae-88ef-4397-be58-61d8c617f6ee}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>This example connects one input of your audio device to one output, to measure the latency.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>10</x>
-  <y>340</y>
-  <width>354</width>
-  <height>200</height>
+  <x>13</x>
+  <y>171</y>
+  <width>376</width>
+  <height>249</height>
   <uuid>{347c7284-0293-4759-a480-3bb703ae762b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>If you need to REDUCE the latency:
-1. Go to Configure > Advanced
-2. Click "Buffer Size (-b) and set to 256.
-3. Click "HW Buffer Size (-B)" and set to 1024.
+  <label>This example connects one input of your audio device to one output, to measure the latency.
+&lt;br>&lt;/br>
+
+If you need to REDUCE the latency:
+&lt;br>&lt;/br>
+
+1. Go to **Configure/Advanced**
+2. Click *Buffer Size (-b)* and set to 256 or lower
+3. Click *HW Buffer Size (-B)* and set to 1024 or lower
 4. Restart this example to hear the difference.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <padding>12</padding>
+  <textformat>markdown</textformat>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="background">#f7ebd0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
+  <borderradius>8</borderradius>
   <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>in</objectName>
-  <x>15</x>
-  <y>120</y>
-  <width>320</width>
-  <height>21</height>
-  <uuid>{6bc87aca-c59c-402d-9d69-0f567840a6e5}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>in</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.40777685</xValue>
-  <yValue>0.40777685</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>in-clip</objectName>
-  <x>335</x>
-  <y>120</y>
-  <width>21</width>
-  <height>21</height>
-  <uuid>{a8341d8c-9781-45ef-94d5-3fa26267783f}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>in-clip</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>10</x>
-  <y>205</y>
-  <width>275</width>
+  <x>45</x>
+  <y>121</y>
+  <width>180</width>
   <height>40</height>
   <uuid>{47f4a4fa-3be2-44be-a6e4-94862f4594ad}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Select Output Channel</label>
-  <alignment>center</alignment>
+  <label>Output Channel</label>
+  <alignment>right</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>22</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <font>Noto Sans</font>
+  <fontsize>18</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>0</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>input</objectName>
-  <x>285</x>
-  <y>160</y>
+  <x>233</x>
+  <y>79</y>
   <width>69</width>
   <height>33</height>
   <uuid>{2bad2879-b557-4aa0-9d34-7ae09440b16f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <alignment>right</alignment>
-  <font>Liberation Sans</font>
+  <alignment>left</alignment>
+  <font>Noto Sans</font>
   <fontsize>20</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
-  <maximum>1e+12</maximum>
+  <maximum>32</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>output</objectName>
-  <x>288</x>
-  <y>208</y>
+  <x>233</x>
+  <y>123</y>
   <width>69</width>
   <height>33</height>
   <uuid>{ebabca49-b3e9-46ea-b0bf-53674b5b632a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <alignment>right</alignment>
-  <font>Liberation Sans</font>
+  <alignment>left</alignment>
+  <font>Noto Sans</font>
   <fontsize>20</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
-  <maximum>1e+12</maximum>
+  <maximum>32</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>10</x>
-  <y>160</y>
-  <width>275</width>
+  <x>45</x>
+  <y>76</y>
+  <width>180</width>
   <height>40</height>
   <uuid>{1cc9ba95-0c05-4580-859f-6bfca02a4bb3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Select Input Channel</label>
-  <alignment>center</alignment>
+  <label>Input Channel</label>
+  <alignment>right</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>22</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <font>Noto Sans</font>
+  <fontsize>18</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>0</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>96</x>
+  <y>437</y>
+  <width>219</width>
+  <height>70</height>
+  <uuid>{ceae40bf-f9b7-4c1b-9ee5-734af4c223fb}</uuid>
+  <widgetName>start</widgetName>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Start Measurement</text>
+  <eventLine>i "Start" 0 1</eventLine>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>Noto Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#a8ff83</color>
+  <pressedColor>#c3c3c3</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#202020</textColor>
+  <pressedTextColor/>
+  <borderWidth>3</borderWidth>
+  <borderRadius>8</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBSpectrogram" version="2">
+  <objectName>specout</objectName>
+  <x>398</x>
+  <y>17</y>
+  <width>500</width>
+  <height>300</height>
+  <uuid>{73f0096a-fccf-444b-b14a-223bdc6c23d1}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>4096</fftsize>
+  <updatefreq>20</updatefreq>
+  <history>2</history>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>10000</maxfreq>
+  <colormap>viridis</colormap>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+ </bsbObject>
+ <bsbObject type="BSBSpectrogram" version="2">
+  <objectName>specin</objectName>
+  <x>398</x>
+  <y>320</y>
+  <width>500</width>
+  <height>300</height>
+  <uuid>{acc55604-a40f-4f11-b939-2e4d937aba68}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>4096</fftsize>
+  <updatefreq>20</updatefreq>
+  <history>2</history>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>10000</maxfreq>
+  <colormap>viridis</colormap>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
  </bsbObject>
 </bsbPanel>

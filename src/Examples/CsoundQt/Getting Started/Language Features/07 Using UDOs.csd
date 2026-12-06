@@ -1,7 +1,11 @@
 /* Getting started.. Writing User Defined Opcodes (UDO)
 
-As described before, opcodes can be seen as little programs. So their usefulness can be exploited in a different way.
-If you've build a structure which you like to use often, it may be convenient to pack it into an "User Defined Opcode". This way you can use your own constructions later by just one keyword.
+As described before, opcodes can be seen as little programs. 
+So their usefulness can be exploited in a different way.
+If you've build a structure which you like to use often, 
+  
+endifit may be convenient to pack it into an "User Defined Opcode". 
+This way you can use your own constructions later by just one keyword.
 
 The main advantages are:
 - the project has a better structure
@@ -10,57 +14,63 @@ The main advantages are:
 - it can be re-used in other contextes
 - a correction in one place fixes 
 
-The keyword "opcode" opens the part for an user defined opcode, "endop" closes the part. Then you give your opcode it's name and define outputs and inputs.
+The keyword "opcode" opens the part for an user defined opcode, 
+"endop" closes the part. Then you give your opcode it's name and 
+define outputs and inputs.
 
-In the following example, the Feedback-Delay used in Chapter 2 (MIDI Synth), is wrapped into an UDO. When this Echo effect is used in an Instrument, it is necessary to extend the duration by the time of echos. This extension is put into the UDO as well.
+In the following example, the Feedback-Delay used in Chapter 2 (MIDI Synth), 
+is wrapped into an UDO. When this Echo effect is used in an Instrument, it 
+is necessary to extend the duration by the time of echos. This extension is 
+put into the UDO as well.
 
-See: (OrchUDO SHIFT+F1), (opcode SHIFT+F1)
 */
  
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-
-sr     = 44100
-ksmps  = 64
-nchnls = 2
-0dbfs  = 1
-
-; Feedback Delay which forces the instrument stay active as long as the delay plays.
-; Csound 7 declares the inputs and the output type in the opcode signature.
-opcode MyFeedbackDelay(ain:a, kDryWet:k, kDelTime:k, iFeedback:i):a
-  iFeedback = (iFeedback > 0.95 ? 0.95 : iFeedback)  ; limiting Feedback maximum to 0.95
+; Feedback Delay which forces the instrument stay active 
+; as long as the delay plays.
+opcode MyFeedbackDelay(ain:a, dryWet:k, delTime:k, feedback:i):a
+  ; limiting Feedback maximum to 0.95
+  feedback = (feedback > 0.95 ? 0.95 : feedback)  
+  
   ; a delayline, with 1 second maximum delay-time is initialised
-  aDelay = delayr(1)
+  delay:a = delayr(1)
+  
   ; data at a flexible position is read from the delayline
-  aWet = deltapi(kDelTime)
-  delayw ain+ aWet*iFeedback
+  wet:a = deltapi(delTime)
+  delayw(ain+ wet*feedback)
+  
   ; the amount of pure-signal and delayed-signal
-  xout (1-kDryWet) * ain + kDryWet*aWet
-  iNumberOfDelays = log(0.0004) / log(iFeedback)  ; num. repeats louder than 0.0004
+  xout((1-dryWet) * ain + dryWet*wet)
+  
+  ; num. repeats louder than 0.0004
+  numdelays:i = log(0.0004) / log(feedback)  
+  
   ; forces the instrument to wait for X Delays
-  xtratim p7*iNumberOfDelays
+  xtratim(p7 * numdelays)
 endop
 
 
 instr 1  ; Sine Instrument
-  icps = p4
-  iamp = p5
-  aSrc = oscili(iamp, icps, 1)
-  aEnv = madsr(0.01, 0.1, 0.0, 0.01)  ; percussive envelope
-  aDelayed = init(0.0)
-  kDryWet = p6
-  kDelTime = p7
-  iFeedback = p8
-  aDelayed MyFeedbackDelay aSrc*aEnv, kDryWet, kDelTime, iFeedback
-  out(aDelayed, aDelayed)
+  cps:i = p4
+  amp:i = p5
+  dryWet:i = p6
+  delTime:i = p7
+  feedback:i = p8
+  
+  src:a = oscili(amp, cps)
+  
+  ; percussive envelope
+  env:a = madsr(0.01, 0.1, 0.0, 0.01)  
+  
+  delayed:a = MyFeedbackDelay(src*env, dryWet, delTime, feedback)
+  
+  out(delayed, delayed)
 endin
 </CsInstruments>
 
 <CsScore>
-f 1 0 1024 10 1
 ; nr st dur freq amp d/w  d-time   Fdbk
 i 1  0  1   400  0.5  0.5   0.2     0.5
 i 1  2  1   600  0.6  0.8   0.1     0.8
@@ -72,6 +82,7 @@ e
 </CsScore>
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Mar. 2010) - Incontri HMT-Hannover 
+; modernized 2026
 
 
 
@@ -84,11 +95,8 @@ e
  <height>397</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>7</r>
-  <g>95</g>
-  <b>162</b>
- </bgcolor>
+ <bgcolor mode="background">#075fa2</bgcolor>
+ <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>56</x>
@@ -105,11 +113,18 @@ e
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
   <triggermode>NoTrigger</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>true</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
 </bsbPanel>

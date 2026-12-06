@@ -1,106 +1,104 @@
-/* Getting started.. 1.2 Basic Document Structure
+/* Getting started 1.2 - Document structure
 
-This file explains the "Document Structure". If you press run, you won't hear anything!
+A .csd file has three main sections, some of which are optional: 
 
-A Csound document is structured in four main sections. Each sections is opened with a <xyz> tag and closed with </xyz> tag. Every Csound file starts with a <CsoundSynthesizer> tag, and ends with </CsoundSynthesizer>, only text that is inbetween, will be compiled by Csound.
+* CsOptions (optional)
+* CsInstruments
+* CsScore   (optional)
 
+User-interface elements (Widgets) are also saved in the .csd file
+but are not shown as code, the widgets appear in the widgets panel
 */
 
-<CsoundSynthesizer> 	
+<CsoundSynthesizer>
+<CsOptions>
+--suppress-version  ; Do not print csound version
+</CsOptions>
 
-; START OF A CSOUND FILE
+<CsInstruments>
 
-<CsOptions> 		
-; OPTIONS
-; If you run Csound from CsoundQt, you can set options in the 'Preferences' 
-; menu more comfortably.
-</CsOptions> 		   ; close OPTIONS
+; This is the header, it is not neded when running in csoundqt
 
+sr     = 44100  ; samplerate, set directly in Edit/Configuration/Audio
+ksmps  = 64     ; samples per cycle, same as sr
+nchnls = 2      ; number of channels, also set in the configuration
+0dbfs  = 1      ; amplitude maximum, not needed defaults to 1 in csoundqt
 
-<CsInstruments> 	; INSTRUMENT SECTION
-
-; The instrument header section, specifies global 
-; options for instrument performance.
-
-sr     = 44100  ; the samplerate for audiosignals 
-ksmps  = 64  		; the number of samples per control-block
-nchnls = 2 			; the number of output channels is set to 2 (stereo)
-0dbfs  = 1 			; the max. output level (0dB FS), so the amplitude range is 0-1
-
-; Now you can define your instruments
-
-instr 1 			  ; first instrument
-  prints ">>> First instrument! \n"
+instr First
+  prints(">>> First instrument!\n")
 endin
 
-instr 2 			  ; second instrument
-	prints ">>> Second instrument \n"
+instr Second
+  prints(">>> Second instrument!\n")
 endin
-</CsInstruments> 		  ; <------ end if INSTRUMENT SECTION
 
+instr Third
+  prints(">>> Third instrument!\n")
+endin
 
+; An instrument can also be started from the orchestra
+; This starts the "Third" instrument at time=1 for 0.01 seconds
+schedule(Third, 1, 0.01)
+
+</CsInstruments>
 <CsScore>
-i 1 0 0
-i 2 1 0
+i "First"  0 0.01
+i "Second" 1 0.01
+e
+</CsScore>
+</CsoundSynthesizer>
 
-</CsScore> 			      ; <------- end of SCORE
-</CsoundSynthesizer> 	; <------- end of CSOUND FILE
-
-this will not become compiled :-), so I don't need the comment sign
-; written by Alex Hofmann (Nov. 2009) - Incontri HMT-Hannover 
 
 
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
- <x>1013</x>
- <y>279</y>
- <width>563</width>
- <height>397</height>
+ <x>100</x>
+ <y>80</y>
+ <width>620</width>
+ <height>420</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>160</r>
-  <g>158</g>
-  <b>162</b>
- </bgcolor>
- <bsbObject type="BSBDisplay" version="2">
+ <bgcolor mode="background">#eef2f5</bgcolor>
+ <foreground>#20282e</foreground>
+ <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
-  <x>51</x>
-  <y>30</y>
-  <width>80</width>
-  <height>25</height>
-  <uuid>{12de81e4-fac6-4001-b773-b19de1632c09}</uuid>
+  <x>10</x>
+  <y>10</y>
+  <width>600</width>
+  <height>400</height>
+  <uuid>{ccd6f9ba-0f7f-4aee-9f23-e2f33a188351}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
-  <label>empty :-)</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <padding>5</padding>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <description>The four sections of a Csound document</description>
+  <label># Document structure
+
+A Csound file has the following structure:
+
+```xml
+&lt;CsoundSynthesizer>
+  &lt;CsOptions>...&lt;/CsOptions>
+  &lt;CsInstruments>...&lt;/CsInstruments>
+  &lt;CsScore>...&lt;/CsScore>
+  &lt;bsbPanel>...&lt;/bsbPanel>
+&lt;/CsoundSynthesizer>
+```
+
+- **CsOptions**: command line flags (optional)
+- **CsInstruments**: header settings and instrument code.
+- **CsScore**: when notes are playe (optional)
+- **bsbPanel**: the CsoundQt widget layout, not shown to the user</label>
+  <font>JetBrains Mono</font>
+  <fontsize>11</fontsize>
+  <padding>10</padding>
+  <color>#20282e</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
+  <bordercolor>#b8c6d1</bordercolor>
   <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
+  <borderradius>6</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
 </bsbPanel>

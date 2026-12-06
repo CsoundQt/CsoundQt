@@ -1455,10 +1455,10 @@ void DocumentPage::applyEditorActions(const QList<QAction *> &actions)
 	m_view->applyEditorActions(actions);
 }
 
-void DocumentPage::setOverriddenHeaderLines(bool sr, bool ksmps)
+void DocumentPage::setOverriddenHeaderLines(bool sr, bool ksmps, bool channels)
 {
     if (m_view != nullptr)
-        m_view->setOverriddenHeaderLines(sr, ksmps);
+        m_view->setOverriddenHeaderLines(sr, ksmps, channels);
 }
 
 void DocumentPage::gotoLine(int line)

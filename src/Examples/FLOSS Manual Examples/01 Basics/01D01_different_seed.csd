@@ -9,25 +9,25 @@ nchnls = 2
 0dbfs = 1
 
 instr generate
- ;get seed: 0 = seeding from system clock
- ;          otherwise = fixed seed
-           seed       p4
- ;generate four notes to be played from subinstrument
-iNoteCount =          0
- while iNoteCount < 4 do
-iFreq      random     400, 800
-           schedule   "play", iNoteCount, 2, iFreq
-iNoteCount +=         1 ;increase note count
- od
+  ; get seed: 0 = seeding from system clock
+  ; otherwise = fixed seed
+  seed(p4)
+  ; generate four notes to be played from subinstrument
+  noteCount:i = 0
+  while noteCount < 4 do
+    freq:i = random(400, 800)
+    schedule "play", noteCount, 2, freq
+    noteCount += 1  ; increase note count
+  od
 endin
 
 instr play
-iFreq      =          p4
-           print      iFreq
-aImp       mpulse     .5, p3
-aMode      mode       aImp, iFreq, 1000
-aEnv       linen      aMode, 0.01, p3, p3-0.01
-           outs       aEnv, aEnv
+  freq:i = p4
+  print(freq)
+  imp:a = mpulse(.5, p3)
+  aMode = mode(imp, freq, 1000)
+  env:a = linen(aMode, 0.01, p3, p3-0.01)
+  out(env, env)
 endin
 </CsInstruments>
 <CsScore>

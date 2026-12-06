@@ -1143,11 +1143,27 @@ void Highlighter::highlightBlock(const QString &text)
         static const QRegularExpression krRx(
                     uR"(^\s*kr\s*=)"_s,
                     QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression nchnlsRx(
+                    uR"(^\s*nchnls\s*=)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression nchnlsIRx(
+                    uR"(^\s*nchnls_i\s*=)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
+        // "0dbfs = 1" (or 1.0, 1.00, ...) matches the fallback value that
+        // CsoundQt passes anyway, so the line is shown deactivated. Any other
+        // value keeps the normal header highlighting.
+        static const QRegularExpression dbfsOneRx(
+                    uR"(^\s*0dbfs\s*=\s*1(?:\.0*)?\s*(?:;.*)?$)"_s,
+                    QRegularExpression::CaseInsensitiveOption);
         if (krRx.match(text).hasMatch()) {
             // kr is a built-in control-rate variable; assigning to it is an error.
             setFormat(0, text.length(), errorFormat);
         } else if ((m_srOverridden && srRx.match(text).hasMatch())
-                   || (m_ksmpsOverridden && ksmpsRx.match(text).hasMatch())) {
+                   || (m_ksmpsOverridden && ksmpsRx.match(text).hasMatch())
+                   || (m_channelsOverridden
+                       && (nchnlsRx.match(text).hasMatch()
+                           || nchnlsIRx.match(text).hasMatch()))
+                   || dbfsOneRx.match(text).hasMatch()) {
             setFormat(0, text.length(), overriddenFormat);
         }
     }
@@ -1881,12 +1897,14 @@ int Highlighter::findOpcode(QString opcodeName, int start, int end)
 	return -1;
 }
 
-void Highlighter::setOverriddenHeaderLines(bool sr, bool ksmps)
+void Highlighter::setOverriddenHeaderLines(bool sr, bool ksmps, bool channels)
 {
-    if (m_srOverridden == sr && m_ksmpsOverridden == ksmps)
+    if (m_srOverridden == sr && m_ksmpsOverridden == ksmps
+            && m_channelsOverridden == channels)
         return;
     m_srOverridden = sr;
     m_ksmpsOverridden = ksmps;
+    m_channelsOverridden = channels;
     rehighlight();
 }
 

@@ -9,10 +9,10 @@ nchnls = 2
 0dbfs = 1
 
 instr white_noise
-iBit       =          p4 ;0 = 16 bit, 1 = 31 bit
- ;input of rand: amplitude, fixed seed (0.5), bit size
-aNoise     rand       .1, 0.5, iBit
-           outs       aNoise, aNoise
+  bit:i = p4  ; 0 = 16 bit, 1 = 31 bit
+  ; input of rand: amplitude, fixed seed (0.5), bit size
+  noise:a = rand(.1, 0.5, bit)
+  out(noise, noise)
 endin
 
 </CsInstruments>

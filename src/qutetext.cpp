@@ -396,6 +396,18 @@ void QuteText::setType(QString type)
             setProperty("CSQT_textorientation", "horizontal");
         }
     }
+    // The programmatic creation helpers use the short widget names. Keep
+    // their real type instead of turning them into UNKNOWN: the property
+    // dialogs rely on it to decide which fields to create.
+    else if (type == "scroll") {
+        m_typeid = QuteWidgetType::SCROLLNUMBER;
+    }
+    else if (type == "edit") {
+        m_typeid = QuteWidgetType::LINEEDIT;
+    }
+    else if (type == "editnum") {
+        m_typeid = QuteWidgetType::SPINBOX;
+    }
     else {
         qWarning() << "Unknown text widget: " << type;
         m_typeid = QuteWidgetType::UNKNOWN;
@@ -1992,6 +2004,11 @@ void QuteScrollNumber::configureColorButtons()
 void QuteScrollNumber::createPropertiesDialog()
 {
 	//   qDebug("QuteScrollNumber::createPropertiesDialog()");
+	// openProperties() deletes the previous dialog together with all its
+	// children, but the member pointers are not reset. paddingSpinBox is the
+	// only control that is reused conditionally, so drop the stale pointer
+	// before the base dialog can create a fresh one.
+	paddingSpinBox = nullptr;
 	QuteText::createPropertiesDialog();
 
 	text->setText(QString::number(m_value, 'f', 8));
@@ -2021,9 +2038,14 @@ void QuteScrollNumber::createPropertiesDialog()
 		oldLabel->hide();
 	}
 
+	// Find the button bar by the Apply button's text in the QuteWidget
+	// translation context. Matching tr("Apply") here would use the
+	// QuteScrollNumber context and could miss a translated button.
 	QWidget *buttonBar = nullptr;
+	const QString applyText =
+	        QCoreApplication::translate("QuteWidget", "Apply");
 	for (QPushButton *button : dialog->findChildren<QPushButton *>()) {
-		if (button->text() == tr("Apply")) {
+		if (button->text() == applyText) {
 			buttonBar = button->parentWidget();
 			break;
 		}
@@ -2220,7 +2242,8 @@ void QuteScrollNumber::createPropertiesDialog()
 	if (midiGroup != nullptr)
 		layout->addWidget(midiGroup, nextRow++, 0, 1, 4);
 
-	layout->addWidget(buttonBar, nextRow, 0, 1, 4);
+	if (buttonBar != nullptr)
+		layout->addWidget(buttonBar, nextRow, 0, 1, 4);
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();

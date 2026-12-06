@@ -51,6 +51,9 @@ public:
 	// the values in the orchestra header.
 	bool overridesSampleRate() const;
 	bool overridesKsmps() const;
+	// True when realtime performance passes --nchnls / --nchnls_i, overriding
+	// the channel counts in the orchestra header.
+	bool overridesChannels() const;
 
 	void setJackNameSize(int size);
 

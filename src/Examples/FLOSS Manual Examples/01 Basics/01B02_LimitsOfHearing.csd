@@ -9,9 +9,9 @@ nchnls = 2
 0dbfs = 1
 
 instr 1
- prints  "Playing %d Hertz!\n", p4
- asig    poscil  .2, p4
- outs    asig, asig
+  prints("Playing %d Hertz!\n", p4)
+  sig:a = poscil(.2, p4)
+  out(sig, sig)
 endin
 
 </CsInstruments>

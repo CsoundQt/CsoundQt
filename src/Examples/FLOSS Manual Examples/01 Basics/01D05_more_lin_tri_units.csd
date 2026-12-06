@@ -7,159 +7,159 @@ sr = 44100
 ksmps = 32
 nchnls = 2
 0dbfs = 1
-seed 0
+seed(0)
 
-;****SEQUENCE OF UNITS AS ARRAY****/
-giSequence[] array 0, 1.2, 1.4, 2.2, 2.4, 3.2, 3.6
-giSeqIndx = 0 ;startindex
+; ****Sequence of units as array****/
+sequence@global:i[] = array(0, 1.2, 1.4, 2.2, 2.4, 3.2, 3.6)
+seqIndx@global:i    = 0  ; startindex
 
-;****UDO DEFINITIONS****
+; ****Udo definitions****
 opcode linrnd_low, i, iii
- ;linear random with precedence of lower values
-iMin, iMax, iMaxCount xin
- ;set counter and initial (absurd) result
-iCount     =          0
-iRnd       =          iMax
- ;loop and reset iRnd
- until iCount == iMaxCount do
-iUniRnd    random     iMin, iMax
-iRnd       =          iUniRnd < iRnd ? iUniRnd : iRnd
-iCount     +=         1
- enduntil
-           xout       iRnd
+  ; linear random with precedence of lower values
+  min:i, max:i, maxCount:i xin
+  ; set counter and initial (absurd) result
+  count:i = 0
+  rnd:i   = max
+  ; loop and reset iRnd
+  until count == maxCount do
+    uniRnd:i = random(min, max)
+    rnd:i    = uniRnd < rnd ? uniRnd : rnd
+    count += 1
+    enduntil
+    xout(rnd)
 endop
 
 opcode linrnd_high, i, iii
- ;linear random with precedence of higher values
-iMin, iMax, iMaxCount xin
- ;set counter and initial (absurd) result
-iCount     =          0
-iRnd       =          iMin
- ;loop and reset iRnd
- until iCount == iMaxCount do
-iUniRnd    random     iMin, iMax
-iRnd       =          iUniRnd > iRnd ? iUniRnd : iRnd
-iCount     +=         1
- enduntil
-           xout       iRnd
+  ; linear random with precedence of higher values
+  min:i, max:i, maxCount:i xin
+  ; set counter and initial (absurd) result
+  count:i = 0
+  rnd:i   = min
+  ; loop and reset iRnd
+  until count == maxCount do
+    uniRnd:i = random(min, max)
+    rnd:i    = uniRnd > rnd ? uniRnd : rnd
+    count += 1
+    enduntil
+    xout(rnd)
 endop
 
 opcode trirnd, i, iii
-iMin, iMax, iMaxCount xin
- ;set a counter and accumulator
-iCount     =          0
-iAccum     =          0
- ;perform loop and accumulate
- until iCount == iMaxCount do
-iUniRnd    random     iMin, iMax
-iAccum     +=         iUniRnd
-iCount     +=         1
- enduntil
- ;get the mean and output
-iRnd       =          iAccum / iMaxCount
-           xout       iRnd
+  min:i, max:i, maxCount:i xin
+  ; set a counter and accumulator
+  count:i = 0
+  accum:i = 0
+  ; perform loop and accumulate
+  until count == maxCount do
+    uniRnd:i = random(min, max)
+    accum += uniRnd
+    count += 1
+    enduntil
+    ; get the mean and output
+    rnd:i = accum / maxCount
+    xout(rnd)
 endop
 
-;****ONE INSTRUMENT TO PERFORM ALL DISTRIBUTIONS****
-;0 = uniform, 1 = linrnd_low, 2 = linrnd_high, 3 = trirnd
-;the fractional part denotes the number of units, e.g.
-;3.4 = triangular distribution with four sub-units
+; ****One instrument to perform all distributions****
+; 0 = uniform, 1 = linrnd_low, 2 = linrnd_high, 3 = trirnd
+; the fractional part denotes the number of units, e.g.
+; 3.4 = triangular distribution with four sub-units
 
 instr notes
- ;how many notes to be played
-iHowMany   =          p4
- ;by which distribution with how many units
-iWhich     =          giSequence[giSeqIndx]
-iDistrib   =          int(iWhich)
-iUnits     =          round(frac(iWhich) * 10)
- ;set min and max duration
-iMinDur    =          .1
-iMaxDur    =          2
- ;set min and max pitch
-iMinPch    =          36
-iMaxPch    =          84
+  ; how many notes to be played
+  howMany:i = p4
+  ; by which distribution with how many units
+  which:i   = sequence[seqIndx]
+  distrib:i = int(which)
+  units:i   = round(frac(which) * 10)
+  ; set min and max duration
+  minDur:i = .1
+  maxDur:i = 2
+  ; set min and max pitch
+  minPch:i = 36
+  maxPch:i = 84
 
- ;trigger as many instances of instr play as needed
-iThisNote  =          0
-iStart     =          0
-iPrint     =          1
+  ; trigger as many instances of instr play as needed
+  thisNote:i = 0
+  start:i    = 0
+  print:i    = 1
 
- ;for each note to be played
- until iThisNote == iHowMany do
+  ; for each note to be played
+  until thisNote == howMany do
 
-  ;calculate iMidiPch and iDur depending on type
-  if iDistrib == 0 then
-printf_i   "%s", iPrint, "... uniform distribution:\n"
-printf_i   "%s", iPrint, "EQUAL LIKELIHOOD OF ALL PITCHES AND DURATIONS\n"
-iMidiPch   random     iMinPch, iMaxPch ;midi note
-iDur       random     iMinDur, iMaxDur ;duration
-  elseif iDistrib == 1 then
-printf_i    "... linear low distribution with %d units:\n", iPrint, iUnits
-printf_i    "%s", iPrint, "LOWER NOTES AND LONGER DURATIONS PREFERRED\n"
-iMidiPch   linrnd_low iMinPch, iMaxPch, iUnits
-iDur       linrnd_high iMinDur, iMaxDur, iUnits
-  elseif iDistrib == 2 then
-printf_i    "... linear high distribution with %d units:\n", iPrint, iUnits
-printf_i    "%s", iPrint, "HIGHER NOTES AND SHORTER DURATIONS PREFERRED\n"
-iMidiPch   linrnd_high iMinPch, iMaxPch, iUnits
-iDur       linrnd_low iMinDur, iMaxDur, iUnits
-  else
-printf_i    "... triangular distribution with %d units:\n", iPrint, iUnits
-printf_i    "%s", iPrint, "MEDIUM NOTES AND DURATIONS PREFERRED\n"
-iMidiPch   trirnd     iMinPch, iMaxPch, iUnits
-iDur       trirnd     iMinDur, iMaxDur, iUnits
-  endif
+    ; calculate iMidiPch and iDur depending on type
+    if distrib == 0 then
+      printf_i "%s", print, "... uniform distribution:\n"
+      printf_i "%s", print, "EQUAL LIKELIHOOD OF ALL PITCHES AND DURATIONS\n"
+      midiPch:i = random(minPch, maxPch)  ; midi note
+      dur:i = random(minDur, maxDur)      ; duration
+    elseif distrib == 1 then
+      printf_i "... linear low distribution with %d units:\n", print, units
+      printf_i "%s", print, "LOWER NOTES AND LONGER DURATIONS PREFERRED\n"
+      midiPch:i = linrnd_low(minPch, maxPch, units)
+      dur:i = linrnd_high(minDur, maxDur, units)
+    elseif distrib == 2 then
+      printf_i "... linear high distribution with %d units:\n", print, units
+      printf_i "%s", print, "HIGHER NOTES AND SHORTER DURATIONS PREFERRED\n"
+      midiPch:i = linrnd_high(minPch, maxPch, units)
+      dur:i = linrnd_low(minDur, maxDur, units)
+    else
+      printf_i "... triangular distribution with %d units:\n", print, units
+      printf_i "%s", print, "MEDIUM NOTES AND DURATIONS PREFERRED\n"
+      midiPch:i = trirnd(minPch, maxPch, units)
+      dur:i = trirnd(minDur, maxDur, units)
+    endif
 
- ;call subinstrument to play note
-           event_i    "i", "play", iStart, iDur, int(iMidiPch)
+    ; call subinstrument to play note
+    event_i "i", "play", start, dur, int(midiPch)
 
- ;increase start tim and counter
-iStart     +=         iDur
-iThisNote  +=         1
- ;avoid continuous printing
-iPrint     =          0
- enduntil
+    ; increase start tim and counter
+    start    += dur
+    thisNote += 1
+    ; avoid continuous printing
+    print:i = 0
+    enduntil
 
- ;reset the duration of this instr to make all events happen
-p3         =          iStart + 2
+    ; reset the duration of this instr to make all events happen
+    p3 = start + 2
 
- ;increase index for sequence
-giSeqIndx  +=         1
- ;call instr again if sequence has not been ended
- if giSeqIndx < lenarray(giSequence) then
-           event_i    "i", "notes", p3, 1, iHowMany
- ;or exit
- else
-           event_i    "i", "exit", p3, 1
- endif
+    ; increase index for sequence
+    seqIndx += 1
+    ; call instr again if sequence has not been ended
+    if seqIndx < lenarray(sequence) then
+      event_i "i", "notes", p3, 1, howMany
+      ; or exit
+    else
+      event_i "i", "exit", p3, 1
+    endif
 endin
 
 
-;****INSTRUMENTS TO PLAY THE SOUNDS AND EXIT CSOUND****
+; ****Instruments to play the sounds and exit csound****
 instr play
- ;increase duration in random range
-iDur       random     p3, p3*1.5
-p3         =          iDur
- ;get midi note and convert to frequency
-iMidiNote  =          p4
-iFreq      cpsmidinn  iMidiNote
- ;generate note with karplus-strong algorithm
-aPluck     pluck      .2, iFreq, iFreq, 0, 1
-aPluck     linen      aPluck, 0, p3, p3
- ;filter
-aFilter    mode       aPluck, iFreq, .1
- ;mix aPluck and aFilter according to MidiNote
- ;(high notes will be filtered more)
-aMix       ntrpol     aPluck, aFilter, iMidiNote, 36, 84
- ;panning also according to MidiNote
- ;(low = left, high = right)
-iPan       =          (iMidiNote-36) / 48
-aL, aR     pan2       aMix, iPan
-           outs       aL, aR
+  ; increase duration in random range
+  dur:i = random(p3, p3*1.5)
+  p3    = dur
+  ; get midi note and convert to frequency
+  midiNote:i = p4
+  freq:i = cpsmidinn(midiNote)
+  ; generate note with karplus-strong algorithm
+  aPluck = pluck(.2, freq, freq, 0, 1)
+  aPluck = linen(aPluck, 0, p3, p3)
+  ; filter
+  filter:a = mode(aPluck, freq, .1)
+  ; mix aPluck and aFilter according to MidiNote
+  ; (high notes will be filtered more)
+  mix:a = ntrpol(aPluck, filter, midiNote, 36, 84)
+  ; panning also according to MidiNote
+  ; (low = left, high = right)
+  pan:i = (midiNote-36) / 48
+  aL, aR pan2 mix, pan
+  out(aL, aR)
 endin
 
 instr exit
-           exitnow
+  exitnow()
 endin
 
 </CsInstruments>

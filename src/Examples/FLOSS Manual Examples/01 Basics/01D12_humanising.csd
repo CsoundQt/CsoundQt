@@ -1,35 +1,35 @@
 <CsoundSynthesizer>
 <CsInstruments>
 
-seed 0
+seed(0)
 
-giWave = ftgen(0, 0, 2^10, 10, 1, 0, 1/4, 0, 1/16, 0, 1/64, 0, 1/256, 0, 1/1024)
+wave@global:i = ftgen(0, 0, 2^10, 10, 1, 0, 1/4, 0, 1/16, 0, 1/64, 0, 1/256, 0, 1/1024)
 
 instr 1  ; an instrument with no 'humanising'
-  inote = p4
-  aEnv  = linen(0.1, 0.01, p3, 0.01)
-  aSig  = poscil(aEnv, cpsmidinn(inote), giWave)
-  out(aSig, aSig)
+  note:i = p4
+  env:a  = linen(0.1, 0.01, p3, 0.01)
+  sig:a  = poscil(env, cpsmidinn(note), wave)
+  out(sig, sig)
 endin
 
 instr 2  ; an instrument with 'humanising'
-  inote = p4
+  note:i = p4
 
   ; generate some i-time 'static' random paramters
-  iRndAmp = random(-3, 3)  ; amp. will be offset by a random number of decibels
-  iRndNte = random(-5, 5)  ; note will be offset by a random number of cents
+  rndAmp:i = random(-3, 3)  ; amp. will be offset by a random number of decibels
+  rndNte:i = random(-5, 5)  ; note will be offset by a random number of cents
 
   ; generate some k-rate random functions
-  kAmpWob = rspline(-1, 1, 1, 10)    ; amplitude 'wobble' (in decibels)
-  kNteWob = rspline(-5, 5, 0.3, 10)  ; note 'wobble' (in cents)
+  ampWob:k = rspline(-1, 1, 1, 10)    ; amplitude 'wobble' (in decibels)
+  nteWob:k = rspline(-5, 5, 0.3, 10)  ; note 'wobble' (in cents)
 
   ; calculate final note function (in CPS)
-  kcps = cpsmidinn(inote+(iRndNte*0.01)+(kNteWob*0.01))
+  cps:k = cpsmidinn(note+(rndNte*0.01)+(nteWob*0.01))
 
   ; amplitude envelope (randomisation of attack time)
-  aEnv = linen(0.1*ampdb(iRndAmp+kAmpWob), 0.01+rnd(0.03), p3, 0.01)
-  aSig = poscil(aEnv, kcps, giWave)
-  out(aSig, aSig)
+  env:a = linen(0.1*ampdb(rndAmp+ampWob), 0.01+rnd(0.03), p3, 0.01)
+  sig:a = poscil(env, cps, wave)
+  out(sig, sig)
 endin
 
 </CsInstruments>

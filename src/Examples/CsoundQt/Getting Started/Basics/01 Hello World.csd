@@ -1,132 +1,99 @@
-/* Getting started.. 1.1 Hello World
-
-The 'Basics Chapter' of the Tutorials, will explain the root functionality of CsoundQt.
-You will find the descriptions as comments directly in the code. 
-
-This first example is focused on the different comment-types and shows a simple program, which outputs a "Hello World - 440Hz beep" to the computer's audio output and the "Hello World" string to the console.
-
-To start it, press the RUN Button in the CsoundQt-toolbar, or choose "Control->Run Csound" from the menu. 
-*/
-
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-ksmps = 64
-0dbfs = 0
-; This is a comment!
-; Comments describe how things are done, and help to explain the code.
-; They are shown in green in CsoundQt.
-; Anything after a semicolon will be ignored by Csound, so you can use it for human
-; readable information.
+/* Getting started 1.1 - Hello World
 
-/*
-If you need more space than one line,
-it's
-no
-problem, with those comment signs used here.
+The smallest useful Csound instrument: print a greeting, then play a short
+sine tone. Press Run, or click
+
+This is a multi-line comment
+
 */
 
-instr 123
-  ; instr starts an instrument block and refers it to a number.
-  ; In this case, it is 123.
-  ; You can put comments everywhere, they will not become compiled.
-  ; 'prints' will print a string to the Csound console.
-  prints "Hello World!\n"
-  ; the opcode 'oscils' here generates a 440 Hz sinetone signal at -12dB FS
-  aSin oscils 0dbfs/4, 440, 0
-  ; here the signal is assigned to the computer audio output
-  out aSin
+; An instrument is a named block of code. This one is a simple sine tone.
+instr 1
+  ; Writes a string to the Csound console. \n prints a new line 
+  prints("Hello World!\n")
+    
+  ; generates a 440 Hz sine wave at one quarter of full scale.
+  ; This is an audio signal, declared as such by the ":a" suffix
+  signal:a = oscils(0.25, 440, 0)
+  
+  ; sends the audio signal to both output channels. Notice that
+  ; here signal does not need the suffix
+  out(signal, signal)
 endin
 
 </CsInstruments>
+
 <CsScore>
-i 123 0 1 					; the instrument is called by its number (123) to be played
-e 							    ; e - ends the score
+; Score
+; Call instrument 1 at time 0 for 1 seconds
+i 1 0 1
+
 </CsScore>
+
 </CsoundSynthesizer>
-; written by Alex Hofmann (Nov. 2009) - Incontri HMT-Hannover 
-
-
 
 
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
- <x>1013</x>
- <y>279</y>
- <width>563</width>
- <height>397</height>
+ <x>100</x>
+ <y>80</y>
+ <width>620</width>
+ <height>460</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>160</r>
-  <g>158</g>
-  <b>162</b>
- </bgcolor>
+ <bgcolor mode="background">#eef2f5</bgcolor>
+ <foreground>#20282e</foreground>
+ <bsbObject type="BSBTextBrowser" version="2">
+  <objectName/>
+  <x>10</x>
+  <y>10</y>
+  <width>601</width>
+  <height>205</height>
+  <uuid>{3313e6cd-5971-4fd5-9538-184fa44ba154}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description>Introduction to the basic structure of an instrument</description>
+  <label># Hello World
+
+This is the smallest complete Csound example.
+
+- `prints()` writes text to the console.
+- `oscils()` creates a sine wave.
+- `out()` sends audio to the speakers.
+
+Lines beginning with `;` are comments, they are ignored by Csound.</label>
+  <font>JetBrains Mono</font>
+  <fontsize>11</fontsize>
+  <padding>10</padding>
+  <color>#20282e</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
+  <bordercolor>#b8c6d1</bordercolor>
+  <bordermode>border</bordermode>
+  <borderradius>6</borderradius>
+  <borderwidth>1</borderwidth>
+ </bsbObject>
  <bsbObject type="BSBConsole" version="2">
   <objectName/>
-  <x>12</x>
-  <y>9</y>
-  <width>411</width>
-  <height>179</height>
-  <uuid>{1802f52a-87e1-4b4e-8d07-4995b2f04435}</uuid>
+  <x>10</x>
+  <y>219</y>
+  <width>600</width>
+  <height>187</height>
+  <uuid>{f5110231-cdd7-4e10-9b34-694f0f0b7f40}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
-  <font>Liberation Mono</font>
-  <fontsize>8</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>13</x>
-  <y>195</y>
-  <width>410</width>
-  <height>153</height>
-  <uuid>{7f895e8a-7492-42e7-ac81-27023be7ff44}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>This is a widget window. In this case, the Console Output is also visible here. More information about widgets can be found in the menu: Examples/Widgets</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <description>Csound messages appear here</description>
+  <font>JetBrains Mono</font>
+  <fontsize>10</fontsize>
+  <color>#20282e</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
  </bsbObject>
 </bsbPanel>

@@ -9,11 +9,11 @@ nchnls = 2
 0dbfs = 1
 
 instr 1
- kfreq     expseg    p4, p3, p5
-           printk    1, kfreq ;prints the frequencies once a second
- asin      poscil    .2, kfreq
- aout      linen     asin, .01, p3, .01
-           outs      aout, aout
+  freq:k = expseg(p4, p3, p5)
+  printk(1, freq)  ; prints the frequencies once a second
+  sin:a = poscil(.2, freq)
+  aout  = linen(sin, .01, p3, .01)
+  out(aout, aout)
 endin
 </CsInstruments>
 <CsScore>

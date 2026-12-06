@@ -313,6 +313,16 @@ bool CsoundOptions::overridesKsmps() const
                 && !ksmpsUseOrchestra);
 }
 
+bool CsoundOptions::overridesChannels() const
+{
+    // Mirrors generateCmdLineFlagsList(): "Device" only passes the channel
+    // flags when there is a real audio backend, while "Override" always does.
+    if (channelsSetupMethod == ChannelsSetupMethod::Override)
+        return true;
+    return channelsSetupMethod == ChannelsSetupMethod::Device
+            && rtAudioModule != "null"_L1;
+}
+
 int CsoundOptions::generateCmdLine(char **argv)
 {
 	int index = 0;

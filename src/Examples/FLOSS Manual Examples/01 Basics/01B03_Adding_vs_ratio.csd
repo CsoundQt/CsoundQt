@@ -9,25 +9,25 @@ nchnls = 2
 0dbfs = 1
 
 instr 1
- prints "Playing %d Hertz!\n", p4
- asig poscil .2, p4
- aout linen asig, 0, p3, p3
- outs aout, aout
+  prints("Playing %d Hertz!\n", p4)
+  sig:a = poscil(.2, p4)
+  aout  = linen(sig, 0, p3, p3)
+  out(aout, aout)
 endin
 
 instr 2
- prints  "Adding %d Hertz to %d Hertz!\n", p5, p4
- asig    poscil  .2, p4+p5
- aout linen asig, 0, p3, p3
- outs aout, aout
+  prints("Adding %d Hertz to %d Hertz!\n", p5, p4)
+  sig:a = poscil(.2, p4+p5)
+  aout  = linen(sig, 0, p3, p3)
+  out(aout, aout)
 endin
 
 instr 3
- prints  "Applying the ratio of %f (adding %d Hertz) to %d Hertz!\n",
-         p5, p4*p5, p4
- asig    poscil  .2, p4*p5
- aout linen asig, 0, p3, p3
- outs aout, aout
+ prints("Applying the ratio of %f (adding %d Hertz) to %d Hertz!\n",
+         p5, p4*p5, p4)
+  sig:a = poscil(.2, p4*p5)
+  aout  = linen(sig, 0, p3, p3)
+  out(aout, aout)
 endin
 
 </CsInstruments>

@@ -1,69 +1,67 @@
 /*Getting started.. Realtime Interaction: Open Sound Control
 
-Open Sound Control (OSC) is a network protocol format for musical control data communication. A few of its advantages compared to MIDI are, that it's more accurate, quicker and much more flexible. With OSC you can easily send messages to other software like Max/Msp, Chuck or SuperCollider.
+Open Sound Control (OSC) is a network protocol format for communication. 
+With OSC you can easily send messages to other software.
 
-In this example, two instruments are built, which show OSC usage with CsoundQt. 
+In this example, two instruments are built, which show OSC usage with csound 
 
-Instrument 1000 will send OSC messages to an IP-adress. You can generate values on two different channels, on the yellow side of the Widget-Panel.
-Instrument 1001 will receive the OSC data from an this IP-adress. When Csound is running, you can see the reactions on the blue side of the Widget-Panel.
+Instrument 1000 sends OSC messages to an IP-adress. You can generate values 
+on two different channels, on the yellow side of the Widget Panel.
+Instrument 1001 receives the OSC data from this IP-adress. When csound is 
+running, you can see the reactions on the blue side
 
-Macros are used, to define the send and receive ports, so you can change them at the top of the example-file.
-
-1. open the widget panel
-2. press run, to start csound and its OSC responders
-3. change the left slider value 
-
+The port number is set via a widget
 
 */
+
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-0dbfs = 32768
-ksmps = 64
 
-#define IPADDRESS # "localhost" #
-#define S_PORT # 47120 #
-#define R_PORT # 47120 #
+; Define the IP adress, in this case it runs locally
+#define IPADDRESS #"localhost"#
 
-turnon 1000  ; starts instrument 1000 immediately
-turnon 1001  ; starts instrument 1001 immediately
-
-
-instr 1000
-  kNumber = chnget("sendNumber")  ; receive data from the Widget
-  kSlider = chnget("sendSlider")
-  Stext   = sprintf("%i", $S_PORT)
-  chnset(Stext, "sndPortNum")  ; show the macro defined send-port-number on the Widget
+instr Send
+  oscport:i = chnget("oscport")
+  
+  ; receive data from the Widget
+  number:k  = chnget:k("sendNumber")  
+  slider:k  = chnget:k("sendSlider")
+  
   ; send data to the IP-adress, and port, when slider or number change
-  OSCsend kNumber+kSlider, $IPADDRESS, $S_PORT, "/CsoundQt", "ff", kNumber, kSlider
+  oscsend number+slider, $IPADDRESS, oscport, "/blue", "ff", number, slider
 endin
 
 
-instr 1001
-  kNumRcv = init(0)
-  kSldRcv = init(0)
-  Stext   = sprintf("%i", $R_PORT)
-  chnset(Stext, "rcvPortNum")  ; show the macro defined receive-port-number on the Widget
-  ; ; start the listening process for OSC messages on the defined receive port
-  ihandle OSCinit $R_PORT
-  ; you must define the kind of data to receive, in this case (ff) both are floating point
-  ; numbers
-  kAction OSClisten ihandle, "/CsoundQt", "ff", kNumRcv, kSldRcv
-  if (kAction == 1) then  ; if data is received, then...
-    ; send the value to the channel, to update the Widgets right side
-    chnset(kNumRcv, "rcvNumber")
-    chnset(kSldRcv, "rcvSlider")
-  endif  ; ends the "if" part
+instr Receive
+  ; Initialize the variables where the data will be placed
+  numRcv:k, sldRcv:k = init(0)
+  
+  ; OSC port and handler
+  oscport:i = chnget("oscport")
+  handle:i = oscinit(oscport)
+  
+  ; "ff" defines the kind of data to receive, here two floating point numbers
+  status:k = osclisten(handle, "/blue", "ff", numRcv, sldRcv)
+  if (status == 1) then  
+    ; Recieved some data, send the value to update the widgets
+    chnset(numRcv, "rcvNumber")
+    chnset(sldRcv, "rcvSlider")
+  endif  
 endin
 
+schedule(Send, 0, -1)
+schedule(Receive, 0, -1)
 
 </CsInstruments>
-<CsScore>
-e 3600
-</CsScore>
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Dec. 2009) - Incontri HMT-Hannover 
+; modernized 2026
+
+
+
+
+
+
 
 <bsbPanel>
  <label>Widgets</label>
@@ -74,575 +72,317 @@ e 3600
  <height>397</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>125</r>
-  <g>162</g>
-  <b>160</b>
- </bgcolor>
+ <bgcolor mode="background">#7da2a0</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>320</x>
-  <y>9</y>
+  <x>15</x>
+  <y>15</y>
+  <width>149</width>
+  <height>78</height>
+  <uuid>{251e6b18-3cfc-4b47-8bf4-27722dd3fb37}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>**OSC Port**</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>5</padding>
+  <textformat>markdown</textformat>
+  <locked>false</locked>
+  <color>#2a2a2a</color>
+  <bgcolor mode="background">#dbffe1</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>310</x>
+  <y>100</y>
   <width>286</width>
   <height>407</height>
   <uuid>{954fadd5-cce1-413e-8112-89e726e598da}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <label>Instr 1001 receives OSC messages from port:</label>
+  <description/>
+  <label>**Receive**</label>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>96</r>
-   <g>219</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>3</borderradius>
-  <borderwidth>1</borderwidth>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <padding>12</padding>
+  <textformat>markdown</textformat>
+  <locked>true</locked>
+  <color>#f4f4f4</color>
+  <bgcolor mode="background">#1a63ff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>14</x>
-  <y>8</y>
+  <x>15</x>
+  <y>100</y>
   <width>286</width>
   <height>407</height>
   <uuid>{0e2ba158-c297-43ef-a8c0-97ee46884040}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <label>Instr 1000 send values via OSC to port:</label>
+  <description/>
+  <label>**Send**</label>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>246</r>
-   <g>255</g>
-   <b>17</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>3</borderradius>
-  <borderwidth>1</borderwidth>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <padding>12</padding>
+  <textformat>markdown</textformat>
+  <locked>true</locked>
+  <color>#000000</color>
+  <bgcolor mode="background">#f6ff11</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>sendNumber</objectName>
-  <x>16</x>
-  <y>154</y>
-  <width>80</width>
-  <height>25</height>
+  <x>122</x>
+  <y>165</y>
+  <width>72</width>
+  <height>30</height>
   <uuid>{054cd8e1-4a4f-44a5-9668-70e87bff0d9b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <value>7.80000000</value>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
+  <value>41.60000000</value>
   <resolution>0.10000000</resolution>
   <minimum>-999999999999.00000000</minimum>
-  <maximum>99999999999999.00000000</maximum>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <maximum>999999999999.00000000</maximum>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
+  <padding>4</padding>
+  <showTriangle>true</showTriangle>
+  <prefixBaseline>0</prefixBaseline>
+  <prefixVSize>80</prefixVSize>
+  <prefixHSize>68</prefixHSize>
   <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>sendSlider</objectName>
-  <x>22</x>
-  <y>245</y>
+  <x>148</x>
+  <y>225</y>
   <width>20</width>
-  <height>100</height>
+  <height>200</height>
   <uuid>{10bd35db-21e2-4728-9b72-49ccd89f4343}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
-  <value>0.48000000</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.61500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>16</x>
-  <y>128</y>
-  <width>104</width>
-  <height>25</height>
-  <uuid>{0ce4364a-da5a-4e7a-ba83-1557f1fb9857}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Send this value</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#e1e2bf</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#588dff</fillcolor>
+  <bordercolor>#588dff</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>rcvNumber</objectName>
-  <x>329</x>
-  <y>143</y>
-  <width>80</width>
-  <height>25</height>
+  <x>417</x>
+  <y>165</y>
+  <width>72</width>
+  <height>30</height>
   <uuid>{c548dd30-0a6b-4914-ab04-38fcedf9b1da}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <value>7.80000019</value>
-  <resolution>0.00100000</resolution>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
+  <value>41.59999847</value>
+  <resolution>0.10000000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>99999999999999.00000000</maximum>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
+  <padding>4</padding>
+  <showTriangle>true</showTriangle>
+  <prefixBaseline>0</prefixBaseline>
+  <prefixVSize>80</prefixVSize>
+  <prefixHSize>68</prefixHSize>
   <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>325</x>
-  <y>113</y>
-  <width>108</width>
-  <height>24</height>
-  <uuid>{f90b1400-53b9-4b93-b88d-09ab8f2bf22a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Receive the value</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>17</x>
-  <y>217</y>
-  <width>80</width>
-  <height>25</height>
-  <uuid>{32dde0b5-87c9-4230-bb82-453cc2cce1bd}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Send this value</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>329</x>
-  <y>225</y>
-  <width>109</width>
-  <height>25</height>
-  <uuid>{b77c687c-f1e7-4a12-99d6-3cb8db6ac855}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Receive the value</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName>sndPortNum</objectName>
-  <x>219</x>
-  <y>10</y>
-  <width>58</width>
-  <height>24</height>
-  <uuid>{31b2e623-6866-4939-a2ce-6d0057dfbe8a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>47120</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>3</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName>rcvPortNum</objectName>
-  <x>548</x>
-  <y>11</y>
-  <width>51</width>
-  <height>24</height>
-  <uuid>{daa3b24a-6504-4f71-b8c1-adc5b21f5ae9}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>47120</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>3</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>16</x>
-  <y>32</y>
-  <width>281</width>
-  <height>70</height>
-  <uuid>{4569ab26-f769-4f4a-8519-1b075ec54720}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>You can set the send port in the orc, by changing the macro S_PORT. The messages can be received by other OSC software like Pd, Max/Msp or SuperCollider, if Csound is not receiving the same port.</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>321</x>
-  <y>33</y>
-  <width>281</width>
-  <height>70</height>
-  <uuid>{a1f95929-e6b8-4062-8eeb-0f95cb1c26c4}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>You can set the receive port in the orc by the macro R_PORT. Pay attention that no other software (like Pd or SuperCollider) is already bound to the same Port, otherwhise Csound will crash.</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName>sendSlider</objectName>
-  <x>17</x>
-  <y>350</y>
-  <width>80</width>
-  <height>25</height>
-  <uuid>{98463a56-ef4a-4b20-b396-a8a64441ae16}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>0.480</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
+ <bsbObject type="BSBHSlider" version="2">
   <objectName>rcvSlider</objectName>
-  <x>325</x>
-  <y>359</y>
-  <width>80</width>
-  <height>25</height>
-  <uuid>{b123860f-78bb-4fdf-a8c2-318cd7ce69ea}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>0.480</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBVSlider" version="2">
-  <objectName>rcvSlider</objectName>
-  <x>332</x>
-  <y>253</y>
-  <width>22</width>
-  <height>99</height>
+  <x>360</x>
+  <y>295</y>
+  <width>200</width>
+  <height>20</height>
   <uuid>{17bc5558-e8b2-4705-9b4c-417fe548d1d5}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
-  <value>0.47999999</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.61500001</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#e1f0ff</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#f6ff11</fillcolor>
+  <bordercolor>#f6ff11</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>95</x>
-  <y>155</y>
-  <width>151</width>
-  <height>24</height>
-  <uuid>{23b1c772-14d1-4112-ae09-010b4f8c51de}</uuid>
+ <bsbObject type="BSBSpinBox" version="2">
+  <objectName>oscport</objectName>
+  <x>55</x>
+  <y>45</y>
+  <width>72</width>
+  <height>30</height>
+  <uuid>{23b7f431-445d-46b4-b1f0-547ba27afc62}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <alignment>left</alignment>
+  <font>JetBrains Mono</font>
+  <fontsize>13</fontsize>
+  <color>#303030</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <resolution>1.00000000</resolution>
+  <minimum>8000</minimum>
+  <maximum>70000</maximum>
+  <showArrows>true</showArrows>
+  <randomizable group="0">false</randomizable>
+  <value>47120</value>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>sendSlider</objectName>
+  <x>120</x>
+  <y>421</y>
+  <width>80</width>
+  <height>25</height>
+  <uuid>{98463a56-ef4a-4b20-b396-a8a64441ae16}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <label>-> Channel "sendNumber"</label>
-  <alignment>left</alignment>
+  <description/>
+  <label>0.615</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <format/>
+  <bold>true</bold>
+  <padding>5</padding>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>92</x>
-  <y>278</y>
-  <width>151</width>
-  <height>24</height>
-  <uuid>{f79c35f4-b208-4337-9c1b-7d98e98c8a3f}</uuid>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>rcvSlider</objectName>
+  <x>421</x>
+  <y>294</y>
+  <width>80</width>
+  <height>25</height>
+  <uuid>{2a06fabc-dac3-4307-9699-13e99f3d5e66}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <label>-> Channel "sendSlider"</label>
-  <alignment>left</alignment>
+  <description/>
+  <label>0.615</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <format/>
+  <bold>true</bold>
+  <padding>5</padding>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>413</x>
-  <y>296</y>
-  <width>151</width>
-  <height>24</height>
-  <uuid>{375a1727-8231-45e4-bd40-8896b0c9fbe7}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Channel "rcvSlider"</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>415</x>
-  <y>144</y>
-  <width>151</width>
-  <height>24</height>
-  <uuid>{8ba9eac0-f85d-4121-8bbd-d31bb788f056}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <label>Channel "rcvNumber"</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

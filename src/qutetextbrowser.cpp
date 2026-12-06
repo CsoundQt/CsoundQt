@@ -29,6 +29,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QPair>
+#include <QVector>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -163,6 +165,110 @@ void mergePreBlocks(QString &html)
 	flush();
 	result += html.mid(copiedTo);
 	html = result;
+}
+
+// Qt's Markdown importer drops the language tag of fenced code blocks, so
+// csound blocks are temporarily replaced by a one-line token. After the HTML
+// has been generated the token is swapped for colourised source code.
+using CodeBlocks = QVector<QPair<QString, QString>>; // token, source
+
+CodeBlocks takeCsoundBlocks(QString &markdown)
+{
+	static const QRegularExpression fenceRx{
+	            uR"(^```[ \t]*csound[ \t]*\r?\n(.*?)^```[ \t\r]*$)"_s,
+	            QRegularExpression::MultilineOption
+	            | QRegularExpression::DotMatchesEverythingOption};
+
+	CodeBlocks blocks;
+	QString result;
+	int copiedTo = 0;
+	auto it = fenceRx.globalMatch(markdown);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		result += markdown.mid(copiedTo, match.capturedStart() - copiedTo);
+		const QString token = u"CSQTCB%1"_s.arg(blocks.size());
+		result += u"```csound\n"_s + token + u"\n```"_s;
+		blocks.append({token, match.captured(1)});
+		copiedTo = match.capturedEnd();
+	}
+	result += markdown.mid(copiedTo);
+	markdown = result;
+	return blocks;
+}
+
+// Minimal Csound token colouring: enough to make short examples in a Text
+// Browser readable without pulling in the editor's full theme/opcode machinery.
+QString highlightCsound(const QString &code)
+{
+	static const QStringList keywords{
+		u"instr"_s, u"endin"_s, u"opcode"_s, u"endop"_s,
+		u"if"_s, u"then"_s, u"elseif"_s, u"else"_s, u"endif"_s,
+		u"while"_s, u"do"_s, u"od"_s, u"until"_s, u"return"_s,
+		u"goto"_s, u"igoto"_s, u"kgoto"_s, u"schedule"_s};
+	static const QRegularExpression tokenRx{
+	            uR"((?:;|//)[^\n]*|"(?:[^"\\]|\\.)*"|\b\d+(?:\.\d+)?\b|:\w+|@\w+|\b[A-Za-z_]\w*\b)"_s};
+
+	const bool dark = QuteWidget::isDarkTheme();
+	const QString commentColor = dark ? u"#9aa0a6"_s : u"#7f8c8d"_s;
+	const QString stringColor = dark ? u"#ffd43b"_s : u"#b8860b"_s;
+	const QString numberColor = dark ? u"#8ce99a"_s : u"#0a7a3d"_s;
+	const QString typeColor = dark ? u"#e0bee8"_s : u"#7d3c98"_s;
+	const QString keywordColor = dark ? u"#7ee0ff"_s : u"#1a5f8a"_s;
+	const QString opcodeColor = dark ? u"#d2a8ff"_s : u"#6c3aa0"_s;
+
+	const auto styled = [](const QString &text, const QString &color,
+	                       bool bold = false) {
+		return u"<span style=\"color:"_s + color
+		       + (bold ? u"; font-weight:bold"_s : QString())
+		       + u";\">"_s + text.toHtmlEscaped() + u"</span>"_s;
+	};
+
+	const QStringList lines = code.split(u'\n');
+	QStringList highlighted;
+	highlighted.reserve(lines.size());
+	for (const QString &line : lines) {
+		QString html;
+		int copiedTo = 0;
+		auto it = tokenRx.globalMatch(line);
+		while (it.hasNext()) {
+			const QRegularExpressionMatch match = it.next();
+			html += line.mid(copiedTo, match.capturedStart() - copiedTo).toHtmlEscaped();
+			const QString token = match.captured();
+			QString color;
+			bool bold = false;
+			if (token.startsWith(u';') || token.startsWith(u"//"_s)) {
+				color = commentColor;
+			} else if (token.startsWith(u'"')) {
+				color = stringColor;
+			} else if (token.startsWith(u':') || token.startsWith(u'@')) {
+				color = typeColor;
+			} else if (token.at(0).isDigit()) {
+				color = numberColor;
+			} else if (keywords.contains(token)) {
+				color = keywordColor;
+				bold = true;
+			} else if (match.capturedEnd() < line.size()
+			           && line.at(match.capturedEnd()) == u'(') {
+				color = opcodeColor;
+			}
+			if (!color.isEmpty())
+				html += styled(token, color, bold);
+			else
+				html += token.toHtmlEscaped();
+			copiedTo = match.capturedEnd();
+		}
+		html += line.mid(copiedTo).toHtmlEscaped();
+		highlighted << html;
+	}
+	return highlighted.join(u"<br>"_s);
+}
+
+void insertHighlightedBlocks(QString &html, const CodeBlocks &blocks)
+{
+	for (const auto &[token, source] : blocks) {
+		const QString needle = u"<code>"_s + token + u"</code>"_s;
+		html.replace(needle, u"<code>"_s + highlightCsound(source) + u"</code>"_s);
+	}
 }
 
 // Relative image paths in Markdown/HTML are resolved against the .csd file,
@@ -443,15 +549,20 @@ void QuteTextBrowser::updateContent()
 	} else {
 		// QTextMarkdownImporter sets formats directly and ignores the document's
 		// default stylesheet, so go through HTML to make CSS work for Markdown too.
+		QString source = text;
+		const CodeBlocks blocks = takeCsoundBlocks(source);
 		QTextDocument markdown;
-		markdown.setMarkdown(text);
+		markdown.setMarkdown(source);
 		QString html = markdown.toHtml();
 		// The Markdown importer hardcodes an inline monospace font on code
 		// spans instead of emitting <code>. Inline styles beat the document
 		// stylesheet, so emit real <code> elements: CSS can then style them
 		// with the standard "code" selector.
+		// The importer writes the application's fixed font family here, which
+		// is not necessarily the literal name "monospace" (it follows the
+		// editor font setting), so match any font-family span.
 		static const QRegularExpression codeSpanRx{
-		            uR"(<span style="[^"]*font-family:\s*'?monospace'?[^"]*">(.*?)</span>)"_s};
+		            uR"(<span style="[^"]*font-family:[^"]*">(.*?)</span>)"_s};
 		html.replace(codeSpanRx, u"<code>\\1</code>"_s);
 		mergePreBlocks(html);
 		// The importer also hardcodes inline margins on every block. Inline
@@ -459,6 +570,7 @@ void QuteTextBrowser::updateContent()
 		static const QRegularExpression inlineMarginRx{
 		            uR"(\s*margin-(?:top|bottom|left|right):\s*[^;"]+;\s*)"_s};
 		html.remove(inlineMarginRx);
+		insertHighlightedBlocks(html, blocks);
 		m_browser->setHtml(html);
 	}
 	// Set this after the content: setHtml() resets the base URL.

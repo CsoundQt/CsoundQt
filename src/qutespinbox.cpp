@@ -240,9 +240,24 @@ void QuteSpinBox::applyInternalProperties()
 	widgetLock.lockForWrite();
 #endif
     auto w = static_cast<QDoubleSpinBox*>(m_widget);
+    // Read the saved value before setRange() can clamp the widget's current
+    // value (0 by default) into [minimum, maximum]. The clamp emits
+    // valueChanged(), whose slot writes the clamped value back into
+    // CSQT_value. Without this, any saved value above a positive minimum
+    // (e.g. an OSC port of 47120) was replaced by the minimum on load.
+    const double storedValue = property("CSQT_value").toDouble();
+    const bool signalsWereBlocked = w->signalsBlocked();
+    w->blockSignals(true);
     w->setRange(property("CSQT_minimum").toDouble(),property("CSQT_maximum").toDouble());
-	m_value = property("CSQT_value").toDouble();
+	m_value = storedValue;
 	double resolution = property("CSQT_resolution").toDouble();
+	// A zero step would make the arrow buttons and the wheel do nothing.
+	// Older files (and the default dialog value) can contain it, so fall
+	// back to an integer step instead of creating a read-only-looking box.
+	if (resolution <= 0.0) {
+		resolution = 1.0;
+		setProperty("CSQT_resolution", resolution);
+	}
 	m_valueChanged = true;
 	int i;
     for (i=0; i < 8; i++) {//     Check for used decimal places.
@@ -255,6 +270,8 @@ void QuteSpinBox::applyInternalProperties()
 
     w->setDecimals(i);
     w->setSingleStep(resolution);
+    w->setValue(storedValue);
+    w->blockSignals(signalsWereBlocked);
     Qt::Alignment align;
 	QString alignText = property("CSQT_alignment").toString();
 	if (alignText == "left") {

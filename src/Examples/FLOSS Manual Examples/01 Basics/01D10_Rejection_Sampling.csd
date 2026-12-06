@@ -11,14 +11,14 @@ nchnls = 1
 ; random number generator to a given density function
 ; kout  random number; k_minimum,k_maximum,i_fn for a density function
 
-opcode  rand_density, k, kki
-kmin,kmax,ifn   xin
+opcode rand_density, k, kki
+  min:k, max:k, fn:i xin
 loop:
-krnd1           random          0,1
-krnd2           random          0,1
-k2              table           krnd1,ifn,1
-                if      krnd2 > k2   kgoto loop
-                xout            kmin+krnd1*(kmax-kmin)
+  rnd1:k = random(0, 1)
+  rnd2:k = random(0, 1)
+  k2 = table(rnd1, fn, 1)
+  if rnd2 > k2 kgoto loop
+  xout(min+rnd1*(max-min))
 endop
 
 ; random number generator to a given probability function
@@ -28,27 +28,27 @@ endop
 ; i_fn2 probability functionExponential: Generate a uniformly distributed
 ; number between 0 and 1 and take its natural logarithm.
 
-opcode  rand_probability, k, iii
-inr,ifn1,ifn2   xin
+opcode rand_probability, k, iii
+  nr:i, fn1:i, fn2:i xin
 loop:
-krnd1           random          0,inr
-krnd2           random          0,1
-k2              table           int(krnd1),ifn2,0
-                if      krnd2 > k2   kgoto loop
-kout            table           krnd1,ifn1,0
-                xout            kout
+  rnd1:k = random(0, nr)
+  rnd2:k = random(0, 1)
+  k2 = table(int(rnd1), fn2, 0)
+  if rnd2 > k2 kgoto loop
+  kout = table(rnd1, fn1, 0)
+  xout(kout)
 endop
 
 instr 1
-krnd            rand_density    400,800,2
-aout            poscil          .1,krnd,1
-                out             aout
+  rnd:k = rand_density(400, 800, 2)
+  aout  = poscil(.1, rnd, 1)
+  out(aout)
 endin
 
 instr 2
-krnd            rand_probability p4,p5,p6
-aout            poscil          .1,krnd,1
-                out             aout
+  rnd:k = rand_probability(p4, p5, p6)
+  aout  = poscil(.1, rnd, 1)
+  out(aout)
 endin
 
 </CsInstruments>

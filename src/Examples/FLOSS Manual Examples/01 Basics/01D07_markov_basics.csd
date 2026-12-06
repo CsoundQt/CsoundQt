@@ -3,19 +3,19 @@
 -m0
 </CsOptions>
 <CsInstruments>
-  
-seed 0
+
+seed(0)
 
 instr 1
-  iLine[] = [.2, .5, .3]
-  iVal    = random(0, 1)
-  iAccum  = iLine[0]
-  iIndex  = 0
-  while iAccum < iVal do
-    iIndex += 1
-    iAccum += iLine[iIndex]
-  od 
-  prints "Random number = %.3f, next element = %f!\n", 1, iVal, iIndex+97
+  line:i[] = [.2, .5, .3]
+  val:i    = random(0, 1)
+  accum:i  = line[0]
+  index:i  = 0
+  while accum < val do
+    index += 1
+    accum += line[index]
+  od
+  prints("Random number = %.3f, next element = %f!\n", 1, val, index+97)
 endin
 </CsInstruments>
 <CsScore>

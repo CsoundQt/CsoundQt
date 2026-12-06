@@ -54,9 +54,9 @@ public:
 	virtual void setFont(QFont font);
 	void setFontPointSize(float size);
 	void setTabSize(int tabSize);
-    // Gray out sr / ksmps lines overridden by the audio settings.
-    void setOverriddenHeaderLines(bool sr, bool ksmps) {
-        m_highlighter.setOverriddenHeaderLines(sr, ksmps);
+    // Gray out sr / ksmps / nchnls lines overridden by the audio settings.
+    void setOverriddenHeaderLines(bool sr, bool ksmps, bool channels) {
+        m_highlighter.setOverriddenHeaderLines(sr, ksmps, channels);
     }
 	void setTabUseSpaces(bool useSpaces);
 	void setTabSpaces(int spaces);

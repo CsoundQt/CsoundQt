@@ -2,35 +2,30 @@
 
 This example concentrates on the different button-types. 
 
-Buttons send momentary values (0 or 1) to a channel. There are some reserved Channel names in CsoundQt, which enable to control functionality of CsoundQt from the Widgets Panel. In this example we use Channel "_Play", to run Csound. Therefor button has to be in "value" mode! 
+Buttons send momentary values (0 or 1) to a channel. There are some reserved 
+Channel names in CsoundQt, which enable to control functionality of CsoundQt 
+from the Widgets Panel. In this example we use Channel "_Play", to run Csound
+(notice that the button is in "value" mode, see the properties). 
+
 Read more about reserved channels in: (Examples-> Widgets->Reserved Channels)
 
-The "Move Fader!" button is in "event" mode, so it sends a "scoreline-event", when pressed.
+The "Move Fader!" button is in "event" mode, so it sends a score event when pressed
 
-1. Open the Widgets-Panel. 
 */
 
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
-nchnls = 1
-0dbfs  = 1
 
 instr 1  ; Move Fader
-  kMoveUp = linseg(0, 3, 1, 1, 1, 0.5, 0)
-  chnset(kMoveUp, "movefader")
+  moveUp:k = linseg(0, 3, 1, 1, 1, 0.5, 0)
+  chnset(moveUp, "movefader")
 endin
 
 </CsInstruments>
-<CsScore>
-e 3600
-</CsScore>
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Dec. 2009) - Incontri HMT-Hannover 
+
 
 
 
@@ -51,11 +46,8 @@ e 3600
  <height>397</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>4</r>
-  <g>62</g>
-  <b>103</b>
- </bgcolor>
+ <bgcolor mode="background">#043e67</bgcolor>
+ <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>34</x>
@@ -76,21 +68,9 @@ e 3600
   <fontsize>18</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -110,11 +90,28 @@ e 3600
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#daeff3</foreground>
+  <fillcolor>#828282</fillcolor>
+  <bordercolor>#a1a1a1</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a1a1a1</rulercolor>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>movefader</objectName>
@@ -135,22 +132,11 @@ e 3600
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="background">
-   <r>3</r>
-   <g>43</g>
-   <b>70</b>
-  </bgcolor>
-  <bordercolor>
-   <r>7</r>
-   <g>106</g>
-   <b>172</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="background">#032b46</bgcolor>
+  <bordercolor>#076aac</bordercolor>
   <bordermode>true</bordermode>
   <borderradius>3</borderradius>
   <borderwidth>1</borderwidth>
@@ -175,21 +161,9 @@ e 3600
   <fontsize>10</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -211,24 +185,23 @@ e 3600
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Run Csound</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
+  <font/>
   <flatStyle>false</flatStyle>
-  <color>
-   <r>12</r>
-   <g>12</g>
-   <b>12</b>
-  </color>
+  <color>#0c0c0c</color>
   <pressedColor>#3c3c3c</pressedColor>
   <borderColor>#525252</borderColor>
   <textColor>#dfdfdf</textColor>
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -249,22 +222,11 @@ e 3600
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -286,24 +248,23 @@ e 3600
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Move Fader!</text>
-  <image>/</image>
   <eventLine>i1 0 5</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
+  <font/>
   <flatStyle>false</flatStyle>
-  <color>
-   <r>12</r>
-   <g>12</g>
-   <b>12</b>
-  </color>
+  <color>#0c0c0c</color>
   <pressedColor>#3c3c3c</pressedColor>
   <borderColor>#525252</borderColor>
   <textColor>#dfdfdf</textColor>
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -324,22 +285,11 @@ e 3600
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -361,24 +311,23 @@ e 3600
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Stop Csound</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>10</fontsize>
+  <font/>
   <flatStyle>false</flatStyle>
-  <color>
-   <r>12</r>
-   <g>12</g>
-   <b>12</b>
-  </color>
+  <color>#0c0c0c</color>
   <pressedColor>#3c3c3c</pressedColor>
   <borderColor>#525252</borderColor>
   <textColor>#dfdfdf</textColor>
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName/>
@@ -399,22 +348,11 @@ e 3600
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -439,21 +377,9 @@ e 3600
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>

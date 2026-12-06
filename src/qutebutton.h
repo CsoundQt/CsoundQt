@@ -44,6 +44,8 @@ public:
 	void setBorderColor(const QColor &c) { m_bordercolor = c; update(); }
 	void setTextColor(const QColor &c) { m_textcolor = c; update(); }
 	void setPressedTextColor(const QColor &c) { m_pressedtextcolor = c; update(); }
+	// Empty means the normal caption is used while pressed/latched.
+	void setPressedText(const QString &text) { m_pressedText = text; update(); }
 	void setBorderWidth(int width) { m_borderwidth = width; update(); }
 	void setBorderRadius(int radius) { m_borderradius = radius; update(); }
 	// Positive values move the caption up, negative values move it down.
@@ -59,6 +61,7 @@ private:
 	QColor m_bordercolor = QColor(128, 128, 128);
 	QColor m_textcolor = QColor(0, 0, 0);
 	QColor m_pressedtextcolor;     // invalid = use text color
+	QString m_pressedText;         // empty = use the normal caption
 	int m_borderwidth = 0;
 	int m_borderradius = 3;
 	int m_baseline = 0;
@@ -111,6 +114,7 @@ private:
 	QCheckBox *latchCheckBox;
 	QDoubleSpinBox *valueBox;
 	QTextEdit *text;
+	QLineEdit *pressedTextEdit = nullptr;
 	QLineEdit *line;
     QSpinBox  *fontSizeSpinBox;
     QComboBox *fontComboBox = nullptr;

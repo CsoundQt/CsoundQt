@@ -48,7 +48,14 @@ public:
     // plugin opcodes parsed from risset's opcodes.xml).
     void clearOpcodeNameCache();
     QStringList opcodeNameList(bool includeDisabled=false);
-	QString getSyntax(QString opcodeName);
+	// The call syntax and description of an opcode as HTML, for the status bar
+	// and the parameter-mode hover. outputType is the type of the variable the
+	// result is assigned to ('a', 'k', ...): it selects the matching overload
+	// when the opcode has several syntax variants. When subduedColor is not
+	// empty, optional argument groups and the description are wrapped in a
+	// span of that colour.
+	QString getSyntax(const QString &opcodeName, QChar outputType = QChar(),
+	                  const QString &subduedColor = QString());
     // The body of a quick-reference page for an opcode, built from what was
     // parsed from opcodes.xml: every syntax variant and the description, as
     // simple HTML. Empty when the name is not in the list.
@@ -69,6 +76,8 @@ public:
 private:
 	QString m_opcodeFile;
     QHash<QString, Opcode> opcodeMap;
+    // The variant of an overloaded opcode whose first output matches outputType.
+    Opcode findOpcodeForOutput(const QString &opcodeName, QChar outputType);
 	QList< QPair<QString, QList<Opcode> > > opcodeCategoryList;
 	QVector<QList<Opcode> > opcodeListCategory;
 	QStringList categoryList;

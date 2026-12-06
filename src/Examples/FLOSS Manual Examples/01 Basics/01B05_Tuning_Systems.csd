@@ -10,43 +10,43 @@ nchnls = 2
 ksmps = 32
 
 instr Pythagorean
- giScale[] fillarray 1, 9/8, 81/64, 4/3, 3/2
- schedule("LetPlay",0,0)
- puts "Pythagorean scale",1
+  scale@global:i[] = fillarray(1, 9/8, 81/64, 4/3, 3/2)
+  schedule( "LetPlay", 0, 0)
+  puts(     "Pythagorean scale", 1)
 endin
 
 instr Meantone
- giScale[] fillarray 1, 10/9, 5/4, 4/3, 3/2
- schedule("LetPlay",0,0)
- puts "Meantone scale",1
+  scale[] = fillarray(1, 10/9, 5/4, 4/3, 3/2)
+  schedule( "LetPlay", 0, 0)
+  puts(     "Meantone scale", 1)
 endin
 
 instr Quatertone
- giScale[] fillarray 1, 2^(1/24), 2^(2/24), 2^(3/24), 2^(4/24)
- schedule("LetPlay",0,0)
- puts "Quatertone scale",1
+  scale[] = fillarray(1, 2^(1/24), 2^(2/24), 2^(3/24), 2^(4/24))
+  schedule( "LetPlay", 0, 0)
+  puts(     "Quatertone scale", 1)
 endin
 
 instr Partials
- giScale[] fillarray 1, 2, 3, 4, 5
- schedule("LetPlay",0,0)
- puts "Partials scale",1
+  scale[] = fillarray(1, 2, 3, 4, 5)
+  schedule( "LetPlay", 0, 0)
+  puts(     "Partials scale", 1)
 endin
 
 instr LetPlay
- indx = 0
- while indx < 5 do
-  schedule("Play",indx,2,giScale[indx])
-  indx += 1
- od
+  ndx:i = 0
+  while ndx < 5 do
+    schedule("Play", ndx, 2, scale[ndx])
+    ndx += 1
+  od
 endin
 
 instr Play
- iFreq = mtof:i(60) * p4
- print iFreq
- aSnd vco2 .2, iFreq, 8
- aOut linen aSnd, .1, p3, p3/2
- out aOut, aOut
+  freq:i = mtof:i(60) * p4
+  print(freq)
+  snd:a = vco2(.2, freq, 8)
+  aOut  = linen(snd, .1, p3, p3/2)
+  out(aOut, aOut)
 endin
 
 </CsInstruments>

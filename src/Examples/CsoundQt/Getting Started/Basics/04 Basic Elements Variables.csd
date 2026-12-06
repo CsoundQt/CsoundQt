@@ -1,454 +1,227 @@
-/*Getting started.. 1.4 Basic Elements: Constants and Variables
-
-Variables are named 'cells' or 'slots' which contain data. They may be updated at one of the available update rates: i, k and a, which stand for initialization, control and audio.
-The type of variable is determined by the first letter of its name (i,k,a). The names can be easier to read, if you start new words with big letters.
-
-For example:
-aMyAudioVariable
-kMyControlVariable
-iThisIsTheInitVariable
-
-Numeric Value types: (From: An Overview of Csound Variable Types by Andres Cabrera (Csound Journal Issue 10 on https://csoundjournal.com/issue10/CsoundRates.html)) 
-	a-type: These variables hold audio samples, or control signals that are 
-		calculated and updated every audio sample.
-
-	k-type: These variables hold scalar values which are updated only 
-		once per control period. 
-
-	i-type: Initialization variables are only updated on every note's 
-		initialization pass.
-
-More detailed information can be found here:
--Constants and Variables (Menu: Help->Csound Manual->1. Overview - Syntax of the orchestra->Constants and Variables)
--An Overview of Csound Variable Types by Andres Cabrera (Csound Journal Issue 10 on https://csoundjournal.com/issue10/CsoundRates.html)
-*/
-
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
 
-sr     = 44100
-ksmps  = 64
-nchnls = 2
-0dbfs  = 1
+/* Getting started 1.4 - Variables and rates
 
-instr 2
-  kFreq expon 100, 5, 1000     ; kFreq is used to carry the 'expon' output as k-type
-  aOut oscili 0.2, kFreq, 1    ; aOut carries the 'oscil' output as a-type
-  outvalue "freqsweep", kFreq  ; k-type values can be displayed on widgets
-  outs aOut, aOut              ; a-type values can be played by the computers audio output
+Csound variables are typed by a suffix at declaration
+In earlier versions of csound, variables were typed by 
+their first letter: i (init), k (control) and a
+(audio). This is still supported for compatibility reasons,
+*/
+
+instr NewSyntax
+  ; i-rate: calculated once, when the note starts.
+  start:i = 100
+  end:i   = 1000 
+  
+  ; k-rate: updated once per control block.
+  freq:k = expon(start, 5, end)
+  
+  ; a-rate: one new value for every audio sample.
+  signal:a  = oscili(0.2, freq)
+  
+  ; Update the user-interface
+  chnset(freq, "freqsweep")
+  
+  ; Send audio to the outputs
+  out(signal, signal)
+  
 endin
 
+instr OldSyntax
+  ; i-rate: calculated once, when the note starts.
+  iStart = 100
+  iEnd = 1000
+  ; k-rate: updated once per control block.
+  kFreq = expon(iStart, 5, iEnd)
+  ; a-rate: one new value for every audio sample.
+  aSignal = oscili(0.2, kFreq)
+  chnset(kFreq, "freqsweep")
+  out(aSignal, aSignal)
+endin
+
+instr ui
+  info:k = chnget("info")
+  if changed(info) == 1 then
+    outvalue "doc/visible", info
+  endif
+endin
+
+schedule(ui, 0, -1)
 
 </CsInstruments>
+
 <CsScore>
-f 1 0 1024 10 1 			; this function table contains the sine information
-i 2 0 5 				      ; the instrument is called and plays for 5 seconds
-e
+i "NewSyntax" 0 5
+i "OldSyntax" 5 5
+
 </CsScore>
 </CsoundSynthesizer>
-; written by Alex Hofmann (Nov. 2009) - Incontri HMT-Hannover 
+
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
- <x>1013</x>
- <y>279</y>
- <width>625</width>
- <height>598</height>
+ <x>100</x>
+ <y>80</y>
+ <width>620</width>
+ <height>470</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>162</r>
-  <g>143</g>
-  <b>151</b>
- </bgcolor>
+ <bgcolor mode="background">#eef2f5</bgcolor>
+ <foreground>#20282e</foreground>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>freqsweep</objectName>
-  <x>108</x>
-  <y>37</y>
-  <width>144</width>
-  <height>29</height>
-  <uuid>{e0798988-168d-430b-a9b7-b8f2313ca7bf}</uuid>
+  <x>14</x>
+  <y>58</y>
+  <width>200</width>
+  <height>60</height>
+  <uuid>{c278006b-314b-4f5a-bcf9-f1506e47abb6}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description>The k-rate frequency</description>
+  <label>999.4</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>18</fontsize>
+  <precision>1</precision>
+  <format/>
+  <padding>4</padding>
+  <color>#ffffff</color>
+  <bgcolor mode="background">#1a5f8b</bgcolor>
+  <bordercolor>#1a5f8b</bordercolor>
+  <bordermode>border</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>1</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>229</x>
+  <y>64</y>
+  <width>380</width>
+  <height>50</height>
+  <uuid>{b91ad3c7-35ba-44e6-baa3-a8a34f033500}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>999.1507</label>
-  <alignment>center</alignment>
+  <label>k-rate value, displayed while the note plays.</label>
+  <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <padding>5</padding>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>182</r>
-   <g>109</g>
-   <b>0</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>border</bordermode>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>4</padding>
+  <locked>false</locked>
+  <color>#20282e</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
-  <x>22</x>
-  <y>365</y>
-  <width>255</width>
-  <height>150</height>
-  <uuid>{98a4c895-a461-408e-9ab2-543b97475130}</uuid>
+  <x>14</x>
+  <y>133</y>
+  <width>600</width>
+  <height>165</height>
+  <uuid>{3c673e2a-c05d-448d-97e6-2bca6ef057a1}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description/>
+  <description>The a-rate audio signal</description>
   <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
-  <triggermode>NoTrigger</triggermode>
+  <triggermode>TriggerUp</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>true</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>21</x>
-  <y>7</y>
-  <width>248</width>
-  <height>71</height>
-  <uuid>{6b72ecb9-3089-4674-b08a-8adc73a46b3e}</uuid>
+ <bsbObject type="BSBButton" version="2">
+  <objectName>info</objectName>
+  <x>14</x>
+  <y>19</y>
+  <width>60</width>
+  <height>30</height>
+  <uuid>{5339fa37-7514-4f52-81e8-7e79cb96c137}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <label>This label displays the current frequency:</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
+  <type>value</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Info   ⏷</text>
+  <eventLine/>
+  <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <pressedColor>#c3c3c3</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#202020</textColor>
+  <pressedTextColor/>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBTextBrowser" version="2">
+  <objectName/>
+  <x>13</x>
+  <y>302</y>
+  <width>483</width>
+  <height>298</height>
+  <uuid>{9058ad02-b399-456c-b983-5ba440e4b26c}</uuid>
+  <widgetName>doc</widgetName>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description>The three Csound variable rates</description>
+  <label># Variables and rates
+
+| Prefix | Rate | Updated |
+|--------|------|---------|
+| `i` | initialisation | once per note |
+| `k` | control | once per control block |
+| `a` | audio | every sample |
+
+Here `iStart`/`iEnd` set the sweep range, `kFreq` follows the exponential
+curve, and `aSignal` is the audio generated from it.</label>
+  <font>JetBrains Mono</font>
+  <fontsize>11</fontsize>
+  <padding>10</padding>
+  <color>#20282e</color>
+  <bgcolor mode="nobackground">#e6eeeeee</bgcolor>
+  <bordercolor>#b8c6d1</bordercolor>
   <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>22</x>
-  <y>313</y>
-  <width>254</width>
-  <height>53</height>
-  <uuid>{5f31db51-4df9-4b43-8f7d-340609938c13}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>The scope shows the current output-waveform.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
-  <x>23</x>
-  <y>166</y>
-  <width>251</width>
-  <height>109</height>
-  <uuid>{8ca94d8e-b7f1-42ea-8842-6971bea7aa46}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>auto</modex>
-  <modey>auto</modey>
-  <showSelector>true</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>21</x>
-  <y>105</y>
-  <width>251</width>
-  <height>61</height>
-  <uuid>{78869346-10bb-48e9-91c8-84e4b7e3e2f1}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>The pure waveform used by the oscillator is visable in the Graph display.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName>freqsweep</objectName>
-  <x>108</x>
-  <y>37</y>
-  <width>144</width>
-  <height>29</height>
-  <uuid>{2a0e9cca-d3b3-4fbc-8e24-374c23d39941}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>999.1507</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <padding>5</padding>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>182</r>
-   <g>109</g>
-   <b>0</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBScope" version="2">
-  <objectName/>
-  <x>22</x>
-  <y>365</y>
-  <width>255</width>
-  <height>150</height>
-  <uuid>{a1a2b99b-4f02-465a-8725-e03da3c9c551}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2/>
-  <value>-255.00000000</value>
-  <type>scope</type>
-  <zoomx>2.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <mode>0.00000000</mode>
-  <triggermode>NoTrigger</triggermode>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>21</x>
-  <y>7</y>
-  <width>248</width>
-  <height>71</height>
-  <uuid>{17ce6c00-b473-4ea4-9bf4-44a0304a85a6}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>This label displays the current frequency:</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>22</x>
-  <y>313</y>
-  <width>254</width>
-  <height>53</height>
-  <uuid>{ee5ec7fb-9af7-44f6-b84e-3a7d91d19d68}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>The scope shows the current output-waveform.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>21</x>
-  <y>105</y>
-  <width>251</width>
-  <height>61</height>
-  <uuid>{8ac76c90-0fcc-4387-a913-ee6318a09765}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>The pure waveform used by the oscillator is visable in the Graph display.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
+  <borderradius>6</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
