@@ -124,15 +124,18 @@ a {
     text-decoration: underline;
 }
 
-/* Inline code and fenced code blocks. */
+/* Inline code. */
 code {
     font-family: monospace;
     font-size: 12px;
     background-color: #f4f4f4;
 }
 
+/* Fenced code blocks. */
 pre {
+    font-family: monospace;
     font-size: 10pt;
+    background-color: #f4f4f4;
 }
 
 table {
@@ -223,15 +226,18 @@ a {
     text-decoration: underline;
 }
 
-/* Inline code and fenced code blocks. */
+/* Inline code. */
 code {
     font-family: monospace;
     font-size: 12px;
     background-color: #f4f4f4;
 }
 
+/* Fenced code blocks. */
 pre {
+    font-family: monospace;
     font-size: 10pt;
+    background-color: #f4f4f4;
 }
 
 table {

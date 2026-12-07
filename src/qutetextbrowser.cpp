@@ -109,15 +109,18 @@ a {
     text-decoration: underline;
 }
 
-/* Inline code and fenced code blocks. */
+/* Inline code. */
 code {
     font-family: monospace;
     font-size: 12px;
     background-color: #f4f4f4;
 }
 
+/* Fenced code blocks. */
 pre {
+    font-family: monospace;
     font-size: 10pt;
+    background-color: #f4f4f4;
 }
 
 table {
@@ -266,8 +269,10 @@ QString highlightCsound(const QString &code)
 void insertHighlightedBlocks(QString &html, const CodeBlocks &blocks)
 {
 	for (const auto &[token, source] : blocks) {
-		const QString needle = u"<code>"_s + token + u"</code>"_s;
-		html.replace(needle, u"<code>"_s + highlightCsound(source) + u"</code>"_s);
+		// The token sits inside the <pre> block. Replace only the token, so the
+		// surrounding <pre> keeps its own styling and the "code" rules stay
+		// reserved for inline code.
+		html.replace(token, highlightCsound(source));
 	}
 }
 
@@ -554,15 +559,17 @@ void QuteTextBrowser::updateContent()
 		QTextDocument markdown;
 		markdown.setMarkdown(source);
 		QString html = markdown.toHtml();
-		// The Markdown importer hardcodes an inline monospace font on code
-		// spans instead of emitting <code>. Inline styles beat the document
-		// stylesheet, so emit real <code> elements: CSS can then style them
-		// with the standard "code" selector.
+		// The Markdown importer hardcodes an inline fixed font on code spans
+		// instead of emitting <code>. Inline styles beat the document
+		// stylesheet, so emit real <code> elements for *inline* code: CSS can
+		// then style them with the standard "code" selector. Spans inside a
+		// <pre> block are left alone, so fenced code blocks are styled by the
+		// "pre" rules and the two selectors do not interfere.
 		// The importer writes the application's fixed font family here, which
 		// is not necessarily the literal name "monospace" (it follows the
 		// editor font setting), so match any font-family span.
 		static const QRegularExpression codeSpanRx{
-		            uR"(<span style="[^"]*font-family:[^"]*">(.*?)</span>)"_s};
+		            uR"(<span style="[^"]*font-family:[^"]*">(.*?)</span>(?!\s*</pre>))"_s};
 		html.replace(codeSpanRx, u"<code>\\1</code>"_s);
 		mergePreBlocks(html);
 		// The importer also hardcodes inline margins on every block. Inline
