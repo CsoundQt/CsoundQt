@@ -82,8 +82,7 @@ void QuteMeter::setMidiValue(int value)
     const ValueMapping mapping = vertical ? meter->yMapping() : meter->xMapping();
     double newval = mapping.toValue(value / 127.0);
     setValue(newval);
-    QPair<QString, double> channelValue(m_channel, newval);
-    emit newValue(channelValue);
+    emitNewValue(newval);
 }
 
 QString QuteMeter::getWidgetXmlText()

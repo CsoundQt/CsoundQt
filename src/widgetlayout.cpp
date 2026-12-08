@@ -58,6 +58,7 @@
 #include "quteslider.h"
 #include "qutetext.h"
 #include "qutetextbrowser.h"
+#include "qutetabcontainer.h"
 #include "qutespinbox.h"
 #include "qutebutton.h"
 #include "quteknob.h"
@@ -972,6 +973,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     connect(createTextBrowserAct, SIGNAL(triggered()),
             this, SLOT(createNewTextBrowser()));
 
+    createTabContainerAct = new QAction(tr("Tab Container"), this);
+    connect(createTabContainerAct, SIGNAL(triggered()),
+            this, SLOT(createNewTabContainer()));
+
     m_createWidgetIcons = {
         {createSliderAct, u"slider"_s},
         {createLabelAct, u"label"_s},
@@ -994,6 +999,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createVUMeterAct, u"vu-meter"_s},
         {createImageAct, u"image"_s},
         {createTextBrowserAct, u"text-browser"_s},
+        {createTabContainerAct, u"tab-container"_s},
     };
     updateCreateActionIcons();
 
@@ -1176,6 +1182,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBLabel"] = QuteWidgetType::LABEL;
     m_widgetNameToType["BSBImage"] = QuteWidgetType::IMAGE;
     m_widgetNameToType["BSBTextBrowser"] = QuteWidgetType::TEXTBROWSER;
+    m_widgetNameToType["BSBTabContainer"] = QuteWidgetType::TABCONTAINER;
 }
 
 QString WidgetLayout::documentDirectory() const
@@ -1323,6 +1330,7 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     const QHash<QString, RuntimeState> runtimeState = captureRuntimeState();
 
     m_unknownWidgetFonts.clear();
+    m_uuidRemap.clear();
     m_label.clear();
     m_startupPreset = -1;
     clearWidgetLayout();
@@ -1402,6 +1410,8 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     updateWindowTitle();
     qDebug() << "Finished loading xml widgets";
     reportUnknownWidgetFonts();
+    recomputeTabMembership();
+    applyTabVisibility();
     publishChannelSnapshot();
 }
 
@@ -1944,6 +1954,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     auto element = mainnode.toElement();
     QuteWidget *widget = nullptr;
     QDomNodeList childNodes = mainnode.childNodes();
+    QHash<QString, QString> idMap; // old UUID -> new UUID when pasting
     QString type = element.attribute("type");
     bool forceBackground = false;
     bool hasBorderWidth = false;
@@ -1963,6 +1974,9 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     }
     else if (type == "BSBTextBrowser") {
         widget = static_cast<QuteWidget *>(new QuteTextBrowser(this));
+    }
+    else if (type == "BSBTabContainer") {
+        widget = static_cast<QuteWidget *>(new QuteTabContainer(this));
     }
     // Widgets report value changes through QuteWidget::newValue(); the signals are
     // connected centrally in registerWidget() so that every creation path (XML
@@ -2213,12 +2227,33 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
             QDomNode n = node.firstChild();
             QString uuid = n.nodeValue();
             if (newId || uuid.isEmpty()) {
+                const QString oldUuid = uuid;
                 uuid = QUuid::createUuid().toString();
+                idMap.insert(oldUuid, uuid);
+                m_uuidRemap.insert(oldUuid, uuid);
             }
             while (!uuidFree(uuid)) {
                 uuid = QUuid::createUuid().toString();
             }
             widget->setProperty("CSQT_uuid", uuid);
+        }
+        else if (nodeName == "tabs" && widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER) {
+            QStringList labels;
+            QDomElement tab = node.firstChildElement(u"tab"_s);
+            while (!tab.isNull()) {
+                labels << tab.firstChild().nodeValue();
+                tab = tab.nextSiblingElement(u"tab"_s);
+            }
+            widget->setProperty("CSQT_tabs", labels);
+            continue;
+        }
+        else if (nodeName == "assign" && widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER) {
+            QString uuid = node.attribute(u"uuid"_s);
+            if (newId && m_uuidRemap.contains(uuid))
+                uuid = m_uuidRemap.value(uuid);
+            static_cast<QuteTabContainer *>(widget)->setAssignment(
+                        uuid, node.attribute(u"tab"_s).toInt());
+            continue;
         }
         else if (nodeName == "widgetName")  {  // STRING type (unique within file, can be empty)
             QDomNode n = node.firstChild();
@@ -2392,6 +2427,10 @@ void WidgetLayout::registerWidget(QuteWidget * widget)
             this, SLOT(newValue(QPair<QString,double>)));
     connect(widget, SIGNAL(newValue(QPair<QString,QString>)),
             this, SLOT(newValue(QPair<QString,QString>)));
+    if (widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER) {
+        connect(widget, SIGNAL(tabChanged(int)),
+                this, SLOT(tabContainerChanged()));
+    }
     widget->setDefaultValue(widget->getValue());
     m_widgets.append(widget);
     installHoverFilter(this, widget);
@@ -3410,6 +3449,8 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
         return QSize(160, 120);
     if (action == createTextBrowserAct)
         return QSize(300, 200);
+    if (action == createTabContainerAct)
+        return QSize(300, 200);
     return QSize(80, 25);
 }
 
@@ -3505,6 +3546,7 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createConsoleAct,
         createImageAct,
         createTextBrowserAct,
+        createTabContainerAct,
     };
 }
 
@@ -3710,20 +3752,39 @@ QList<QuteWidget *> WidgetLayout::getSelectedWidgets()
 void WidgetLayout::widgetMoved(QPair<int, int> delta)
 {
     widgetsMutex.lock();
-    for (int i = 0; i < m_widgets.size(); i++) {
-        if (editWidgets[i]->isSelected()) {
-            // Locked widgets (labels) keep their position even in a group drag.
-            if (m_widgets[i]->property("CSQT_locked").toBool())
-                continue;
-            int newx = m_widgets[i]->x() + delta.first;
-            int newy = m_widgets[i]->y() + delta.second;
-            m_widgets[i]->move(newx, newy);
-            editWidgets[i]->move(newx, newy);
-			// set the position to properties otherwis MidiLearn -> applyInetrnalProperties sets it to wrong (old) position
-			m_widgets[i]->setProperty("CSQT_x", newx);
-			m_widgets[i]->setProperty("CSQT_y", newy);
-
+    QList<QuteWidget *> selectedWidgets;
+    QList<QuteWidget *> memberWidgets;
+    for (int i = 0; i < m_widgets.size() && i < editWidgets.size(); i++) {
+        if (!editWidgets[i]->isSelected())
+            continue;
+        selectedWidgets.append(m_widgets[i]);
+        if (m_widgets[i]->getWidgetTypeID() == QuteWidgetType::TABCONTAINER)
+            memberWidgets.append(tabRecursiveMembers(m_widgets[i]));
+    }
+    // Members of a moved container move with it even when they are not part of
+    // the selection. Other selected widgets are moved by the same delta, so
+    // they keep their relative position to the container.
+    for (QuteWidget *widget : memberWidgets) {
+        if (!selectedWidgets.contains(widget))
+            selectedWidgets.append(widget);
+    }
+    for (QuteWidget *widget : selectedWidgets) {
+        const int i = m_widgets.indexOf(widget);
+        if (i < 0)
+            continue;
+        if (!memberWidgets.contains(widget)
+                && widget->property("CSQT_locked").toBool()) {
+            // Locked widgets (labels) keep their position in a group drag,
+            // but a container's own members always follow it.
+            continue;
         }
+        const int newx = widget->x() + delta.first;
+        const int newy = widget->y() + delta.second;
+        widget->move(newx, newy);
+        if (i < editWidgets.size())
+            editWidgets[i]->move(newx, newy);
+        widget->setProperty("CSQT_x", newx);
+        widget->setProperty("CSQT_y", newy);
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -3825,6 +3886,136 @@ void WidgetLayout::mouseReleaseEventParent(QMouseEvent *event)
 void WidgetLayout::mouseMoveEventParent(QMouseEvent *event)
 {
     WidgetLayout::mouseMoveEvent(event);
+}
+
+QList<QuteWidget *> WidgetLayout::tabRecursiveMembers(QuteWidget *container) const
+{
+	QList<QuteWidget *> result;
+	auto *tab = qobject_cast<QuteTabContainer *>(container);
+	if (tab == nullptr)
+		return result;
+	const int containerIndex = m_widgets.indexOf(container);
+	if (containerIndex < 0)
+		return result;
+	const QHash<QString, int> assignments = tab->assignments();
+	for (QuteWidget *widget : m_widgets) {
+		const int index = m_widgets.indexOf(widget);
+		if (index <= containerIndex)
+			continue;
+		if (!assignments.contains(widget->getUuid()))
+			continue;
+		result.append(widget);
+		if (widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER)
+			result.append(tabRecursiveMembers(widget));
+	}
+	return result;
+}
+
+void WidgetLayout::recomputeTabMembership()
+{
+	QVector<QuteTabContainer *> containers;
+	QHash<QuteTabContainer *, QHash<QString, int>> saved;
+	for (QuteWidget *widget : m_widgets) {
+		if (widget->getWidgetTypeID() != QuteWidgetType::TABCONTAINER)
+			continue;
+		auto *tab = static_cast<QuteTabContainer *>(widget);
+		containers.append(tab);
+		QHash<QString, int> assignments = tab->assignments();
+		if (!m_uuidRemap.isEmpty()) {
+			QHash<QString, int> remapped;
+			for (auto it = assignments.constBegin(); it != assignments.constEnd(); ++it)
+				remapped.insert(m_uuidRemap.value(it.key(), it.key()), it.value());
+			assignments = remapped;
+			tab->setAssignments(assignments);
+		}
+		saved.insert(tab, assignments);
+		tab->setAssignments({});
+	}
+	if (containers.isEmpty())
+		return;
+	for (int i = 0; i < m_widgets.size(); ++i) {
+		QuteWidget *widget = m_widgets.at(i);
+		QuteTabContainer *best = nullptr;
+		for (QuteTabContainer *tab : containers) {
+			const int tabIndex = m_widgets.indexOf(tab);
+			if (tabIndex >= i || tabIndex < 0)
+				continue;
+			if (tab->geometry().contains(widget->geometry()))
+				best = tab; // containers are iterated bottom -> top
+		}
+		if (best == nullptr)
+			continue;
+		const QString uuid = widget->getUuid();
+		int tabIndex = saved.value(best).value(uuid, -1);
+		if (tabIndex < 0 || tabIndex >= best->tabs().size())
+			tabIndex = best->currentTab();
+		// A widget belongs to at most the topmost container that contains it.
+		for (QuteTabContainer *other : containers) {
+			if (other != best)
+				other->removeAssignment(uuid);
+		}
+		best->setAssignment(uuid, tabIndex);
+	}
+}
+
+void WidgetLayout::applyTabVisibility()
+{
+	// Compute the tab-visibility separately from the authored "visible"
+	// property: an authored-invisible widget must keep its edit frame, while a
+	// widget hidden by an inactive tab must not.
+	QHash<QuteWidget *, bool> containerTabVisible;
+	for (QuteWidget *widget : m_widgets) {
+		if (widget->getWidgetTypeID() != QuteWidgetType::TABCONTAINER)
+			continue;
+		bool tabVisible = true;
+		const int index = m_widgets.indexOf(widget);
+		for (QuteWidget *candidate : m_widgets) {
+			if (candidate == nullptr || candidate->getWidgetTypeID() != QuteWidgetType::TABCONTAINER)
+				continue;
+			auto *parentTab = static_cast<QuteTabContainer *>(candidate);
+			const int parentIndex = m_widgets.indexOf(candidate);
+			if (parentIndex >= index || parentIndex < 0)
+				continue;
+			const int assigned = parentTab->assignment(widget->getUuid());
+			if (assigned < 0 || !parentTab->geometry().contains(widget->geometry()))
+				continue;
+			tabVisible = containerTabVisible.value(candidate, true)
+			        && assigned == parentTab->currentTab();
+			break;
+		}
+		containerTabVisible.insert(widget, tabVisible);
+		widget->setEditFrameVisible(tabVisible);
+		widget->setVisible(widget->property("CSQT_visible").toBool() && tabVisible);
+	}
+
+	for (QuteWidget *widget : m_widgets) {
+		if (widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER)
+			continue;
+		bool tabVisible = true;
+		for (QuteWidget *candidate : m_widgets) {
+			if (candidate == nullptr || candidate->getWidgetTypeID() != QuteWidgetType::TABCONTAINER)
+				continue;
+			auto *tabWidget = static_cast<QuteTabContainer *>(candidate);
+			const int assigned = tabWidget->assignment(widget->getUuid());
+			if (assigned < 0 || !tabWidget->geometry().contains(widget->geometry()))
+				continue;
+			tabVisible = containerTabVisible.value(candidate, true)
+			        && assigned == tabWidget->currentTab();
+			break;
+		}
+		widget->setEditFrameVisible(tabVisible);
+		widget->setVisible(widget->property("CSQT_visible").toBool() && tabVisible);
+	}
+
+	for (int i = 0; i < m_widgets.size() && i < editWidgets.size(); ++i) {
+		editWidgets[i]->setVisible(m_widgets[i]->editFrameVisible());
+	}
+}
+
+void WidgetLayout::tabContainerChanged()
+{
+	recomputeTabMembership();
+	applyTabVisibility();
 }
 
 QSize WidgetLayout::getUsedSize()
@@ -4359,6 +4550,43 @@ QString WidgetLayout::createNewTextBrowser(int x, int y, QString channel)
         widget->openProperties();
     markHistory();
     return widget->getUuid();
+}
+
+QString WidgetLayout::createNewTabContainer(int x, int y, QString channel)
+{
+	const int posx = x >= 0 ? x : currentPosition.x();
+	const int posy = y >= 0 ? y : currentPosition.y();
+	deselectAll();
+
+	auto *widget = new QuteTabContainer(this);
+	widget->setProperty("CSQT_x", posx);
+	widget->setProperty("CSQT_y", posy);
+	widget->setProperty("CSQT_width", 300);
+	widget->setProperty("CSQT_height", 200);
+	if (!channel.isEmpty())
+		widget->setProperty("CSQT_objectName", channel);
+	widget->applyInternalProperties();
+	registerWidget(widget);
+
+	// Containers are always created at the back, so existing widgets are
+	// above them and can be assigned to a tab simply by being placed inside.
+	const int index = m_widgets.indexOf(widget);
+	if (index > 0) {
+		m_widgets.move(index, 0);
+		if (index < editWidgets.size())
+			editWidgets.move(index, 0);
+		for (QuteWidget *w : m_widgets)
+			w->raise();
+		for (FrameWidget *frame : editWidgets)
+			frame->raise();
+	}
+
+	recomputeTabMembership();
+	widgetChanged();
+	if (getOpenProperties())
+		widget->openProperties();
+	markHistory();
+	return widget->getUuid();
 }
 
 QString WidgetLayout::createNewScope(int x, int y, QString channel)
@@ -5265,6 +5493,10 @@ void WidgetLayout::widgetPropertyApplied(QuteWidget* widget, const QString &prop
         if (editWidgets.size() > index) {
             editWidgets[index]->refreshFrameAppearance();
         }
+    }
+    else if (property == "CSQT_visible") {
+        // Runtime visibility messages must not override an inactive tab.
+        applyTabVisibility();
     }
 }
 
@@ -7334,6 +7566,7 @@ void WidgetLayout::setEditMode(bool active)
             setWidgetToolTip(widget,m_tooltips);
         }
         widgetsMutex.unlock();
+        applyTabVisibility();
     }
     else {
         widgetsMutex.lock();
@@ -7411,6 +7644,7 @@ void WidgetLayout::createEditFrame(QuteWidget* widget)
     frame->setGeometry(widget->x(), widget->y(), widget->width(), widget->height());
     //       frame->setMouseTracking(false);  //Only track mouse when buttons are pressed
     frame->show();
+    frame->setVisible(widget->editFrameVisible());
     editWidgets.append(frame);
     connect(frame, SIGNAL(popUpMenu(QPoint)), widget, SLOT(popUpMenu(QPoint)));
     connect(frame, SIGNAL(deselectAllSignal()), this, SLOT(deselectAll()));
@@ -7440,11 +7674,19 @@ void WidgetLayout::markHistory()
 
 void WidgetLayout::markHistoryGeometry()
 {
+    // A move or resize has finished: recompute which widgets now belong to a
+    // tab container before the geometry is captured in the undo history.
+    recomputeTabMembership();
+    applyTabVisibility();
     markHistoryInternal(true);
 }
 
 void WidgetLayout::markHistoryInternal(bool geometryOnly)
 {
+    // Z-order changes also change tab membership, so keep assignments in sync
+    // before the XML snapshot is taken.
+    recomputeTabMembership();
+    applyTabVisibility();
     const QString text = getWidgetsText();
     const QHash<QString, QRect> geometry = currentWidgetGeometry();
     if (m_history.isEmpty()) {
@@ -7529,6 +7771,12 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
     }
     m_activeWidgets = index;  // Allow all widgets before this one to be active
     m_widgets.remove(index);
+    for (QuteWidget *candidate : m_widgets) {
+        if (candidate != nullptr
+                && candidate->getWidgetTypeID() == QuteWidgetType::TABCONTAINER) {
+            static_cast<QuteTabContainer *>(candidate)->removeAssignment(widget->getUuid());
+        }
+    }
     // Remove only this widget from the channel cache. Clearing the whole cache
     // would make every other channel briefly fall back to discovery, which has
     // side effects on widgets that are not being removed.
@@ -7760,6 +8008,7 @@ void WidgetLayout::duplicate()
             selectedWidgets << i;
         }
     }
+    m_uuidRemap.clear();
     for (int i = 0; i < selectedWidgets.size() ; i++) {
         int index = selectedWidgets[i];
         editWidgets[index]->deselect();
@@ -7772,6 +8021,9 @@ void WidgetLayout::duplicate()
     }
     widgetsMutex.unlock();
     markHistory();
+    // The UUID remap is only for this duplicate operation. Keeping it would
+    // remap the original widget's tab assignment again on the next tab change.
+    m_uuidRemap.clear();
     setModified(true);
 }
 

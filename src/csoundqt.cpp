@@ -1070,26 +1070,6 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // performance or settings dialog (see play() and configure()).
 
 
-/*
-#ifdef Q_OS_LINUX
-    // ---- this is workaround for problem reported by Renè that on first run ival = 16.0/3
-    // gets rounded... Did not find the real reasound
-    // Csound must be started and stopped once, then it works:
-    int oldPage = documentTabs->currentIndex();
-    QString tmp1 = lastUsedDir;
-    QString tmp2 = lastFileDir;
-    makeNewPage(QDir::tempPath()+"/tmp.csd",  CSQT_DEFAULT_TEMPLATE);
-    save();
-    play(true, -1); // problem, if pulse/alsa in settings but jack has been started
-    QThread::msleep(100); // wait a tiny bit
-    stop();
-    deleteTab(curPage);
-    documentTabs->setCurrentIndex(oldPage);
-    lastUsedDir = tmp1;
-    lastFileDir = tmp2;
-#endif
-*/
-
     if (m_fullKiosk) {
         m_fullKioskReady = true;
         applyFullKioskRestrictions();
@@ -2681,10 +2661,6 @@ QString CsoundQt::getSaveFileName()
                               QMessageBox::Ok | QMessageBox::Default);
         return QString("");
     }
-    //  if (!fileName.endsWith(".csd",Qt::CaseInsensitive) && !fileName.endsWith(".orc",Qt::CaseInsensitive)
-    //    && !fileName.endsWith(".sco",Qt::CaseInsensitive) && !fileName.endsWith(".txt",Qt::CaseInsensitive)
-    //    && !fileName.endsWith(".udo",Qt::CaseInsensitive))
-    //    fileName += ".csd";
     if (fileName.isEmpty()) {
         fileName = name;
     }
@@ -2694,25 +2670,6 @@ QString CsoundQt::getSaveFileName()
     return fileName;
 }
 
-// void CsoundQt::createQuickRefPdf()
-// {
-//     QString tempFileName(QDir::tempPath() + QDir::separator() +
-//                          "QuteCsound Quick Reference.pdf");
-//     QString internalFileName = ":/doc/QuteCsound Quick Reference (0.4)-";
-//     internalFileName += m_configlists.languageCodes[m_options->language];
-//     internalFileName += ".pdf";
-//     if (!QFile::exists(internalFileName)) {
-//         internalFileName = ":/doc/QuteCsound Quick Reference (0.4).pdf";
-//     }
-//     //  qDebug() << "CsoundQt::createQuickRefPdf() Opening " << internalFileName;
-//     QFile file(internalFileName);
-//     file.open(QIODevice::ReadOnly);
-//     QFile quickRefFile(tempFileName);
-//     quickRefFile.open(QFile::WriteOnly);
-//     QDataStream quickRefIn(&quickRefFile);
-//     quickRefIn << file.readAll();
-//     quickRefFileName = tempFileName;
-// }
 
 void CsoundQt::deleteTab(int index)
 {
@@ -3967,9 +3924,6 @@ void CsoundQt::play(bool realtime, int index)
     QString fileName2;
     m_options->csdPath = "";
     if (fileName.contains('/')) {
-        //FIXME is it necessary to set the csdPath here?
-        //    m_options->csdPath =
-        //        documentPages[curPage]->fileName.left(documentPages[curPage]->fileName.lastIndexOf('/'));
         QDir::setCurrent(fileName.left(fileName.lastIndexOf('/')));
     }
 
@@ -6589,7 +6543,8 @@ void CsoundQt::about()
     About *msgBox = new About(this);
 
     QString text ="<h2>";
-    text += tr("Authors: Andres Cabrera, Tarmo Johannes, Eduardo Moguillansky and others") + "</h2><h2>";
+    text += tr("Original Author: Andres Cabrera, Tarmo Johannes, Eduardo Moguillansky and others") + "</h2><h2>";
+    text += tr("Authors: Eduardo Moguillansky, Tarmo Johannes and others") + "</h2><h2>";
     text += tr("Version %1").arg(CSQT_VERSION) + "</h2>";
     text += "<h3>" + tr("Released under the LGPLv2 or GPLv3") + "</h3>";
     text += tr("Using Csound version: <strong>%1</strong>, precision: <strong>%2</strong><br/>").arg(

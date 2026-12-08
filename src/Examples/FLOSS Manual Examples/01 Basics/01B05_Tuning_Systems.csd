@@ -10,27 +10,27 @@ nchnls = 2
 ksmps = 32
 
 instr Pythagorean
-  scale@global:i[] = fillarray(1, 9/8, 81/64, 4/3, 3/2)
-  schedule( "LetPlay", 0, 0)
-  puts(     "Pythagorean scale", 1)
+  scale@global:i[] = [1, 9/8, 81/64, 4/3, 3/2]
+  schedule("LetPlay", 0, 0)
+  prints("Pythagorean scale\n")
 endin
 
 instr Meantone
-  scale[] = fillarray(1, 10/9, 5/4, 4/3, 3/2)
-  schedule( "LetPlay", 0, 0)
-  puts(     "Meantone scale", 1)
+  scale[] = [1, 10/9, 5/4, 4/3, 3/2]
+  schedule("LetPlay", 0, 0)
+  prints("Meantone scale\n")
 endin
 
 instr Quatertone
-  scale[] = fillarray(1, 2^(1/24), 2^(2/24), 2^(3/24), 2^(4/24))
-  schedule( "LetPlay", 0, 0)
-  puts(     "Quatertone scale", 1)
+  scale[] = [1, 2^(1/24), 2^(2/24), 2^(3/24), 2^(4/24)]
+  schedule("LetPlay", 0, 0)
+  prints("Quatertone scale\n")
 endin
 
 instr Partials
-  scale[] = fillarray(1, 2, 3, 4, 5)
-  schedule( "LetPlay", 0, 0)
-  puts(     "Partials scale", 1)
+  scale[] = [1, 2, 3, 4, 5]
+  schedule("LetPlay", 0, 0)
+  prints("Partials scale\n")
 endin
 
 instr LetPlay
@@ -58,3 +58,15 @@ i "Partials" 30 10
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
+<bsbPanel>
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#f0f0f0</bgcolor>
+ <foreground>#202020</foreground>
+</bsbPanel>

@@ -34,29 +34,6 @@
 
 using namespace Qt::StringLiterals;
 
-static QColor colorFromVariant(const QVariant &value)
-{
-	QColor color = value.value<QColor>();
-	if (!color.isValid()) {
-		color = QColor(value.toString());
-	}
-	return color;
-}
-
-// Flat slider defaults follow the widget panel, not the application palette.
-static bool panelBackgroundIsDark(const QWidget *widget)
-{
-	for (const QWidget *ancestor = widget != nullptr ? widget->parentWidget() : nullptr;
-	     ancestor != nullptr; ancestor = ancestor->parentWidget()) {
-		if (ancestor->property("CSQT_bg").toBool()) {
-			const QColor color = ancestor->property("CSQT_bgcolor").value<QColor>();
-			if (color.isValid())
-				return color.lightness() < 128;
-		}
-	}
-	return QuteWidget::isDarkTheme();
-}
-
 static void applyFlatSliderDefaults(QuteWidget *widget, bool darkPanel)
 {
 	widget->setProperty("CSQT_bgcolor", QColor(darkPanel ? "#434343" : "#f0f0f0"));
@@ -81,10 +58,10 @@ static void applyFlatSliderDefaults(QuteWidget *widget, bool darkPanel)
 // preserved.
 static bool hasOldFlatDefaults(const QuteWidget *widget)
 {
-	const QColor bg = colorFromVariant(widget->property("CSQT_bgcolor"));
-	const QColor fg = colorFromVariant(widget->property("CSQT_foreground"));
-	const QColor border = colorFromVariant(widget->property("CSQT_bordercolor"));
-	const QColor ruler = colorFromVariant(widget->property("CSQT_rulercolor"));
+	const QColor bg = WidgetUi::colorFromProperty(widget->property("CSQT_bgcolor"));
+	const QColor fg = WidgetUi::colorFromProperty(widget->property("CSQT_foreground"));
+	const QColor border = WidgetUi::colorFromProperty(widget->property("CSQT_bordercolor"));
+	const QColor ruler = WidgetUi::colorFromProperty(widget->property("CSQT_rulercolor"));
 	const bool oldLight = bg == QColor("#f3f3f3") && fg == QColor("#202020")
 	        && border == QColor("#adadad") && ruler == QColor("#6d6d6d");
 	const bool oldDark = bg == QColor("#0c0c0c") && fg == QColor("#dfdfdf")
@@ -795,7 +772,7 @@ QuteSlider::QuteSlider(QWidget *parent) : QuteWidget(parent)
 	// look. The defaults are the same ones used for newly created sliders and
 	// follow the widget panel's light/dark background.
 	setProperty("CSQT_flatStyle", false);
-	const bool darkPanel = panelBackgroundIsDark(this);
+	const bool darkPanel = WidgetUi::panelBackgroundIsDark(this);
 	applyFlatSliderDefaults(this, darkPanel);
 	setProperty("CSQT_backgroundMode", "jump");
 }
@@ -824,8 +801,7 @@ void QuteSlider::setMidiValue(int value)
 	// that position to the real value.
 	double newval = w->mapping().toValue(value / 127.0);
 	setValue(newval);
-	QPair<QString, double> channelValue(m_channel, w->snappedValue(newval));
-	emit newValue(channelValue);
+	emitNewValue(w->snappedValue(newval));
 }
 
 void QuteSlider::refreshWidget()
@@ -880,19 +856,19 @@ bool QuteSlider::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_bgcolor") {
-		w->setBackgroundColor(colorFromVariant(property("CSQT_bgcolor")));
+		w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
 		return true;
 	}
 	if (name == "CSQT_foreground") {
-		w->setForegroundColor(colorFromVariant(property("CSQT_foreground")));
+		w->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
 		return true;
 	}
 	if (name == "CSQT_fillcolor") {
-		w->setFillColor(colorFromVariant(property("CSQT_fillcolor")));
+		w->setFillColor(WidgetUi::colorFromProperty(property("CSQT_fillcolor")));
 		return true;
 	}
 	if (name == "CSQT_bordercolor") {
-		w->setBorderColor(colorFromVariant(property("CSQT_bordercolor")));
+		w->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 		return true;
 	}
 	if (name == "CSQT_borderWidth" || name == "CSQT_borderRadius") {
@@ -938,12 +914,12 @@ bool QuteSlider::applyProperty(const QString &name)
 	}
 	if (name == "CSQT_rulermode") {
 		w->setRuler(WidgetRuler::modeFromString(property("CSQT_rulermode").toString()),
-		            colorFromVariant(property("CSQT_rulercolor")));
+		            WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 		return true;
 	}
 	if (name == "CSQT_rulercolor") {
 		w->setRuler(WidgetRuler::modeFromString(property("CSQT_rulermode").toString()),
-		            colorFromVariant(property("CSQT_rulercolor")));
+		            WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 		return true;
 	}
 	if (name == "CSQT_rulerscale") {
@@ -958,7 +934,7 @@ void QuteSlider::applyInternalProperties()
 	QuteWidget::applyInternalProperties();
 
 	if (!property("CSQT_flatStyle").toBool() && hasOldFlatDefaults(this))
-		applyFlatSliderDefaults(this, panelBackgroundIsDark(this));
+		applyFlatSliderDefaults(this, WidgetUi::panelBackgroundIsDark(this));
 
 	double min = property("CSQT_minimum").toDouble();
 	double max = property("CSQT_maximum").toDouble();
@@ -973,10 +949,10 @@ void QuteSlider::applyInternalProperties()
 	w->setExponent(property("CSQT_exponent").toDouble());
 	w->setStep(property("CSQT_step").toDouble());
 	w->setFlatStyle(property("CSQT_flatStyle").toBool());
-	w->setBackgroundColor(colorFromVariant(property("CSQT_bgcolor")));
-	w->setForegroundColor(colorFromVariant(property("CSQT_foreground")));
-	w->setFillColor(colorFromVariant(property("CSQT_fillcolor")));
-	w->setBorderColor(colorFromVariant(property("CSQT_bordercolor")));
+	w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
+	w->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
+	w->setFillColor(WidgetUi::colorFromProperty(property("CSQT_fillcolor")));
+	w->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 	w->setBorder(property("CSQT_borderWidth").toInt(),
 	             property("CSQT_borderRadius").toInt());
 	const bool fillMode = property("CSQT_fillMode").toString().trimmed().toLower()
@@ -995,7 +971,7 @@ void QuteSlider::applyInternalProperties()
 	                     ? QuteSliderControl::Nudge
 	                     : QuteSliderControl::Jump);
 	w->setRuler(WidgetRuler::modeFromString(property("CSQT_rulermode").toString()),
-	            colorFromVariant(property("CSQT_rulercolor")));
+	            WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 	w->setRulerScale(rulerScaleFromString(property("CSQT_rulerscale").toString()));
 
 	setInternalValue(property("CSQT_value").toDouble());
@@ -1081,15 +1057,15 @@ QString QuteSlider::getWidgetXmlText()
 
 	s.writeTextElement("flatStyle",
 	                   property("CSQT_flatStyle").toBool() ? "true" : "false");
-	writeColorElement(s, "bgcolor", colorFromVariant(property("CSQT_bgcolor")));
-	writeColorElement(s, "foreground", colorFromVariant(property("CSQT_foreground")));
-	const QColor fillColor = colorFromVariant(property("CSQT_fillcolor"));
+	writeColorElement(s, "bgcolor", WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
+	writeColorElement(s, "foreground", WidgetUi::colorFromProperty(property("CSQT_foreground")));
+	const QColor fillColor = WidgetUi::colorFromProperty(property("CSQT_fillcolor"));
 	if (fillColor.isValid()) {
 		writeColorElement(s, "fillcolor", fillColor);
 	} else {
 		s.writeTextElement("fillcolor", QString());
 	}
-	writeColorElement(s, "bordercolor", colorFromVariant(property("CSQT_bordercolor")));
+	writeColorElement(s, "bordercolor", WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
 	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
 	s.writeTextElement("thumbWidth", QString::number(property("CSQT_thumbWidth").toInt()));
@@ -1099,7 +1075,7 @@ QString QuteSlider::getWidgetXmlText()
 	s.writeTextElement("backgroundMode", property("CSQT_backgroundMode").toString());
 	s.writeTextElement("rulermode", property("CSQT_rulermode").toString());
 	s.writeTextElement("rulerscale", property("CSQT_rulerscale").toString());
-	writeColorElement(s, "rulercolor", colorFromVariant(property("CSQT_rulercolor")));
+	writeColorElement(s, "rulercolor", WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
@@ -1214,19 +1190,19 @@ void QuteSlider::createPropertiesDialog()
 	layout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
 
-	QColor backgroundColor = colorFromVariant(property("CSQT_bgcolor"));
+	QColor backgroundColor = WidgetUi::colorFromProperty(property("CSQT_bgcolor"));
 	if (!backgroundColor.isValid()) {
 		backgroundColor = m_widget->palette().color(QPalette::Button);
 	}
-	QColor foregroundColor = colorFromVariant(property("CSQT_foreground"));
+	QColor foregroundColor = WidgetUi::colorFromProperty(property("CSQT_foreground"));
 	if (!foregroundColor.isValid()) {
 		foregroundColor = m_widget->palette().color(QPalette::ButtonText);
 	}
-	QColor borderColor = colorFromVariant(property("CSQT_bordercolor"));
+	QColor borderColor = WidgetUi::colorFromProperty(property("CSQT_bordercolor"));
 	if (!borderColor.isValid()) {
 		borderColor = m_widget->palette().color(QPalette::Mid);
 	}
-	QColor fillColor = colorFromVariant(property("CSQT_fillcolor"));
+	QColor fillColor = WidgetUi::colorFromProperty(property("CSQT_fillcolor"));
 	m_fillColorSet = fillColor.isValid();
 
 	label = new QLabel(tr("Mode"), dialog);
@@ -1383,7 +1359,7 @@ void QuteSlider::createPropertiesDialog()
 	m_flatControls << rulerComboBox;
 
 	rulerColorButton = new SelectColorButton(dialog);
-	rulerColorButton->setColor(colorFromVariant(property("CSQT_rulercolor")));
+	rulerColorButton->setColor(WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 	rulerColorButton->setToolTip(tr("Colour of the ruler ticks and labels."));
 	m_flatControls << rulerColorButton;
 
@@ -1459,14 +1435,8 @@ void QuteSlider::createPropertiesDialog()
 	updateRulerControls();
 
 	// While the fill colour is unset it follows the foreground.
-	connect(foregroundColorButton, &SelectColorButton::clicked, this, [this]() {
-		if (!m_fillColorSet) {
-			fillColorButton->setColor(foregroundColorButton->getColor());
-		}
-	});
-	connect(fillColorButton, &SelectColorButton::clicked, this, [this]() {
-		m_fillColorSet = true;
-	});
+	WidgetUi::linkDerivedColorButton(foregroundColorButton, fillColorButton,
+	                                 &m_fillColorSet);
 }
 
 void QuteSlider::applyProperties()

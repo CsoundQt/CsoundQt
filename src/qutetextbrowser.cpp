@@ -42,7 +42,6 @@
 #include <QEvent>
 #include <QRegularExpression>
 #include <QScrollBar>
-#include <QSettings>
 #include <QSizePolicy>
 #include <QSpacerItem>
 #include <QSpinBox>
@@ -307,8 +306,7 @@ public:
 
 		// Same family as the editor, so Markdown tables line up on screen.
 		const QString family = BundledFonts::resolveFamily(
-		            QSettings(u"csoundqt"_s, u"csoundqt"_s)
-		            .value(u"Options/Editor/font"_s, u"JetBrains Mono"_s).toString());
+		            WidgetUi::editorFontFamily());
 		QFont mono(family);
 		mono.setPointSize(10);
 		m_code.setFont(mono);
@@ -590,13 +588,7 @@ void QuteTextBrowser::updateAppearance()
 	if (m_browser == nullptr)
 		return;
 
-	QFont font(property("CSQT_font").toString());
-	if (!font.family().isEmpty())
-		font.setFamily(BundledFonts::resolveFamily(font.family()));
-	else
-		font = QApplication::font();
-	font.setPixelSize(qMax(1, property("CSQT_fontsize").toInt()));
-	m_browser->setFont(font);
+	m_browser->setFont(WidgetUi::widgetFont(this));
 
 	QColor textColor = property("CSQT_color").value<QColor>();
 	if (!textColor.isValid())
@@ -809,8 +801,7 @@ void QuteTextBrowser::createPropertiesDialog()
 	m_textEdit->setToolTip(tr("Text shown by this widget."));
 	// Same monospaced family as the editor keeps Markdown tables aligned.
 	const QString editorFamily = BundledFonts::resolveFamily(
-	            QSettings(u"csoundqt"_s, u"csoundqt"_s)
-	            .value(u"Options/Editor/font"_s, u"JetBrains Mono"_s).toString());
+	            WidgetUi::editorFontFamily());
 	QFont sourceFont(editorFamily);
 	sourceFont.setPointSize(10);
 	m_textEdit->setFont(sourceFont);
@@ -893,18 +884,7 @@ void QuteTextBrowser::createPropertiesDialog()
 	++row;
 
 	addRightLabel(row, 0, tr("Font"));
-	m_fontCombo = new QComboBox(appearance);
-	m_fontCombo->setMaximumWidth(200);
-	m_fontCombo->view()->setMinimumWidth(220);
-	auto addFamilyGroup = [this](const QStringList &families) {
-		if (m_fontCombo->count() > 0)
-			m_fontCombo->insertSeparator(m_fontCombo->count());
-		for (const QString &family : families)
-			m_fontCombo->addItem(family);
-	};
-	addFamilyGroup(BundledFonts::sansFamilies());
-	addFamilyGroup(BundledFonts::serifFamilies());
-	addFamilyGroup(BundledFonts::monoFamilies());
+	m_fontCombo = WidgetUi::createFontFamilyComboBox(appearance);
 	m_fontCombo->setCurrentText(BundledFonts::resolveFamily(
 	        property("CSQT_font").toString()));
 	m_fontSizeSpin = new QSpinBox(appearance);

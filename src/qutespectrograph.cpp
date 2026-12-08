@@ -44,14 +44,6 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-QColor colorFromProperty(const QVariant &value, const QColor &fallback)
-{
-    QColor color = value.value<QColor>();
-    if (!color.isValid())
-        color = QColor(value.toString());
-    return color.isValid() ? color : fallback;
-}
-
 double niceStep(double rawStep)
 {
     const double magnitude = std::pow(
@@ -1318,11 +1310,11 @@ void QuteSpectrograph::applyInternalProperties()
                 property("CSQT_rendermode").toString());
     setProperty("CSQT_rendermode", m_renderMode);
 
-    m_bgColor = colorFromProperty(property("CSQT_bgcolor"),
+    m_bgColor = WidgetUi::colorFromProperty(property("CSQT_bgcolor"),
                                   QColor("#101010"));
-    m_fgColor = colorFromProperty(property("CSQT_foreground"),
+    m_fgColor = WidgetUi::colorFromProperty(property("CSQT_foreground"),
                                   QColor("#40ff40"));
-    m_gridColor = colorFromProperty(property("CSQT_gridcolor"),
+    m_gridColor = WidgetUi::colorFromProperty(property("CSQT_gridcolor"),
                                     QColor("#ffff7f"));
     setProperty("CSQT_bgcolor", m_bgColor);
     setProperty("CSQT_foreground", m_fgColor);

@@ -260,8 +260,7 @@ QSize QuteImage::fittedSize(const QSize &imageSize, int maxWidth)
 		return QSize();
 	if (maxWidth <= 0 || imageSize.width() <= maxWidth)
 		return imageSize;
-	const int height = qMax(1, qRound(double(imageSize.height()) * maxWidth
-	                                 / double(imageSize.width())));
+	const int height = qMax(1, qRound(double(imageSize.height()) * maxWidth / double(imageSize.width())));
 	return QSize(maxWidth, height);
 }
 
@@ -699,9 +698,7 @@ void QuteImage::applyProperties()
 		updateSizeForImage(path);
 
 	const auto absolutePath = [this](const QString &value) {
-		return value.isEmpty()
-		        ? QString()
-		        : QFileInfo(resolvedImagePath(value)).absoluteFilePath();
+		return value.isEmpty() ? QString() : QFileInfo(resolvedImagePath(value)).absoluteFilePath();
 	};
 	const bool sameFile = !path.isEmpty() && !oldPath.isEmpty()
 	        && absolutePath(path) == absolutePath(oldPath);

@@ -75,6 +75,7 @@ instr main
 
   ibuf    = makeCircBuffer(20)
   itabnum = dict_get:i(ibuf, "table")
+  
   prints("itabnum: %d\n", itabnum)
 
   krec  = chnget("record")
@@ -82,6 +83,14 @@ instr main
 
   toggleInstr "recCircBuffer", krec, 0, ibuf, 1
   toggleInstr "playCircBuffer", kplay, 0.01, ibuf, /*speed*/ 1, /*outchannel*/ 1
+  
+ 
+  sig:a = inch(1)
+  vu:k = lagud:k(dbamp:k(rms(sig)), 0.05, 1)
+  
+  if metro(30) == 1 then
+    chnset vu, "vu1"
+  endif
 
   chnset metro(gi_refreshRate) == 1 ? -1 : itabnum, "plot"
 
@@ -96,6 +105,7 @@ schedule "main", 0, -1
 
 
 
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
@@ -105,11 +115,39 @@ schedule "main", 0, -1
  <height>288</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">#343434</bgcolor>
+ <bgcolor mode="background">#363636</bgcolor>
+ <foreground>#f0f0f0</foreground>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>28</x>
+  <y>131</y>
+  <width>864</width>
+  <height>334</height>
+  <uuid>{5d13f242-25ab-4a3d-a1ce-490cad12843f}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label/>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#5a5a5a</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>record</objectName>
-  <x>12</x>
-  <y>12</y>
+  <x>25</x>
+  <y>30</y>
   <width>80</width>
   <height>80</height>
   <uuid>{b8ffa76d-0f30-4672-a916-b7fd3942830f}</uuid>
@@ -128,22 +166,25 @@ schedule "main", 0, -1
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>24</fontsize>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#a23600</color>
-  <pressedColor>#ff0000</pressedColor>
-  <borderColor>#bd3f00</borderColor>
-  <textColor>#b0b0b0</textColor>
+  <pressedColor>#ff7733</pressedColor>
+  <borderColor>#ff7733</borderColor>
+  <textColor>#d0d0d0</textColor>
   <pressedTextColor>#ffffff</pressedTextColor>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>6</borderRadius>
+  <baseline>0</baseline>
+  <keyboardShortcut>R</keyboardShortcut>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot</objectName>
-  <x>12</x>
-  <y>97</y>
-  <width>598</width>
-  <height>191</height>
+  <x>37</x>
+  <y>141</y>
+  <width>785</width>
+  <height>314</height>
   <uuid>{773494f8-6777-408a-89a3-0e7ad186ebda}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -152,13 +193,66 @@ schedule "main", 0, -1
   <midicc>-3</midicc>
   <description/>
   <foreground>#ffc103</foreground>
-  <background>#181818</background>
+  <background>#2f2f2f</background>
   <gridcolor>#48a0a0a0</gridcolor>
+  <axiscolor>#bebebe</axiscolor>
   <samplerate>1</samplerate>
   <range>1.00</range>
   <linewidth>1</linewidth>
   <plottype>line</plottype>
   <pointradius>0</pointradius>
   <zoom>1.000000</zoom>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>125</x>
+  <y>30</y>
+  <width>253</width>
+  <height>80</height>
+  <uuid>{0ce7c4c9-e87d-4692-acf1-30fcca980c05}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Press the button or the key "R" to toggle recording</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#5a5a5a</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu1</objectName>
+  <x>832</x>
+  <y>142</y>
+  <width>40</width>
+  <height>304</height>
+  <uuid>{0e4bc55e-9f98-4cc7-bf8f-3835dda85d4d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#bcbdbe</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#bcbdbe</bordercolor>
  </bsbObject>
 </bsbPanel>

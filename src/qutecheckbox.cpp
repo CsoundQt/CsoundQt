@@ -43,28 +43,6 @@ void QuteFlatCheckBox::setCheckStyle(const QString &style)
 	update();
 }
 
-// Colour properties are stored as QColor when they come from the XML (the
-// <color> element) and as "#RRGGBB" strings otherwise.
-static QColor colorFromProperty(const QVariant &value)
-{
-	QColor color = value.value<QColor>();
-	if (!color.isValid()) {
-		color = QColor(value.toString());
-	}
-	return color;
-}
-
-// Blend two colours: `amount` is the share of `foreground` (0.1 = 10%).
-static QColor blendColors(const QColor &background, const QColor &foreground,
-						  double amount)
-{
-	amount = qBound(0.0, amount, 1.0);
-	return QColor(qRound(background.red() * (1.0 - amount) + foreground.red() * amount),
-				  qRound(background.green() * (1.0 - amount) + foreground.green() * amount),
-				  qRound(background.blue() * (1.0 - amount) + foreground.blue() * amount),
-				  qRound(background.alpha() * (1.0 - amount) + foreground.alpha() * amount));
-}
-
 // QCheckBox restricts its clickable area to the native style's
 // SE_CheckBoxClickRect (roughly indicator + text). In flat mode the square and
 // label are laid out differently, so make the whole widget clickable.
@@ -99,7 +77,7 @@ void QuteFlatCheckBox::paintEvent(QPaintEvent *event)
 	// While the mouse is held down the background darkens slightly. The checked
 	// state itself is not touched here: QAbstractButton resolves it on release.
 	if (isDown()) {
-		bg = blendColors(bg, fg, 0.1);
+		bg = WidgetUi::blendColors(bg, fg, 0.1);
 	}
 	if (!isEnabled()) {
 		bg = QuteWidget::disabledColor(bg);
@@ -297,8 +275,7 @@ void QuteCheckBox::setMidiValue(int value)
 	double pressedVal = property("CSQT_pressedValue").toDouble();
 	double newval= value == 0 ? 0 : pressedVal;
 	setValue(newval);
-	QPair<QString, double> channelValue(m_channel, newval);
-	emit newValue(channelValue);
+	emitNewValue(newval);
 }
 
 QString QuteCheckBox::getWidgetXmlText()
@@ -321,7 +298,7 @@ QString QuteCheckBox::getWidgetXmlText()
 	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
 	s.writeEndElement();
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
-	writeColorElement(s, "color", colorFromProperty(property("CSQT_color")));
+	writeColorElement(s, "color", WidgetUi::colorFromProperty(property("CSQT_color")));
 	s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
 	s.writeTextElement("textColor", property("CSQT_textColor").toString());
 	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
@@ -397,15 +374,15 @@ bool QuteCheckBox::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_color") {
-		checkbox()->setBackgroundColor(colorFromProperty(property("CSQT_color")));
+		checkbox()->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_color")));
 		return true;
 	}
 	if (name == "CSQT_borderColor") {
-		checkbox()->setBorderColor(colorFromProperty(property("CSQT_borderColor")));
+		checkbox()->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_borderColor")));
 		return true;
 	}
 	if (name == "CSQT_textColor") {
-		checkbox()->setForegroundColor(colorFromProperty(property("CSQT_textColor")));
+		checkbox()->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_textColor")));
 		return true;
 	}
 	if (name == "CSQT_borderWidth") {
@@ -441,9 +418,9 @@ void QuteCheckBox::applyInternalProperties()
     setLabel(property("CSQT_label").toString());
 
 	QuteFlatCheckBox *w = checkbox();
-	w->setBackgroundColor(colorFromProperty(property("CSQT_color")));
-	w->setBorderColor(colorFromProperty(property("CSQT_borderColor")));
-	w->setForegroundColor(colorFromProperty(property("CSQT_textColor")));
+	w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_color")));
+	w->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_borderColor")));
+	w->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_textColor")));
 	w->setBorderWidth(property("CSQT_borderWidth").toInt());
 	w->setBorderRadius(property("CSQT_borderRadius").toInt());
 	w->setPadding(property("CSQT_padding").toInt());
@@ -548,15 +525,15 @@ void QuteCheckBox::createPropertiesDialog()
 	m_flatControls << checkStyleComboBox;
 	++row;
 
-	QColor flatBg = colorFromProperty(property("CSQT_color"));
+	QColor flatBg = WidgetUi::colorFromProperty(property("CSQT_color"));
 	if (!flatBg.isValid()) {
 		flatBg = m_widget->palette().color(QPalette::Button);
 	}
-	QColor flatBorder = colorFromProperty(property("CSQT_borderColor"));
+	QColor flatBorder = WidgetUi::colorFromProperty(property("CSQT_borderColor"));
 	if (!flatBorder.isValid()) {
 		flatBorder = m_widget->palette().color(QPalette::Mid);
 	}
-	QColor flatFg = colorFromProperty(property("CSQT_textColor"));
+	QColor flatFg = WidgetUi::colorFromProperty(property("CSQT_textColor"));
 	if (!flatFg.isValid()) {
 		flatFg = m_widget->palette().color(QPalette::ButtonText);
 	}

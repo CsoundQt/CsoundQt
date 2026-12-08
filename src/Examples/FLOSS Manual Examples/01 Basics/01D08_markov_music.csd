@@ -70,9 +70,9 @@ prevDur@global:k  = init(1)
 
 ; ****Instrument for durations****
 instr trigger_note
-  if metro(1/durs[revDur]) == 1 then
+  if metro(1/durs[prevDur]) == 1 then
     schedulek(select_note, 0, 1)
-    revDur:p = Markovk(gkProbDurs, revDur)
+    prevDur = Markovk(gkProbDurs, prevDur)
   endif
 endin
 
@@ -80,9 +80,9 @@ endin
 instr select_note
   ; choose next note according to markov matrix and previous note
   ; and write it to the global variable for (next) previous note
-  revNote:p = Markov(giProbNotes, revNote)
+  prevNote = Markov(giProbNotes, prevNote)
   ; call instr to play this note
-  schedule play_note, 0, 2, revNote
+  schedule play_note, 0, 2, prevNote
   turnoff()
 endin
 
@@ -97,8 +97,8 @@ instr play_note
   ; generate tone and put out
   imp:a = mpulse(1, p3)
   aOut  = mode(imp, freq, q)
-  aL, aR pan2 aOut, pan
-  out(aL, aR)
+  l:a, r:a pan2 aOut, pan
+  out(l, r)
 endin
 
 schedule trigger_note, 0, 100
@@ -107,6 +107,7 @@ schedule trigger_note, 0, 100
 </CsoundSynthesizer>
 
 ;example by joachim heintz
+
 <bsbPanel>
  <label/>
  <objectName/>

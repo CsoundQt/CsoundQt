@@ -25,12 +25,10 @@ instr LetPlay
 endin
 
 instr Play
-
   midiKey:i = p4
   freq:i    = mtof(midiKey)
-  _name:S   = mton(midiKey)
- printf_i "Midi Note = %d, Frequency = %f, Note name = %s\n",
-          1, iMidiKey, iFreq, S_name
+  name:S   = mton(midiKey)
+  prints("Midi Note = %d, Frequency = %.1f, Note name = %s\n", midiKey, freq, name)
   aPluck = pluck(.2, freq, freq, 0, 1)
   aOut   = linen(aPluck, 0, p3, p3/2)
   aL, aR pan2 aOut, (midiKey-61)/10
@@ -44,3 +42,15 @@ i "LetPlay" 0 1
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
+<bsbPanel>
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#f0f0f0</bgcolor>
+ <foreground>#202020</foreground>
+</bsbPanel>

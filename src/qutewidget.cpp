@@ -24,16 +24,124 @@
 #include "qutewidget.h"
 #include "widgetlayout.h"
 #include "bundledfonts.h"
+#include "selectcolorbutton.h"
 #include "tooltiphelper.h"
 
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QPainter>
+#include <QSettings>
 #include <QTreeWidget>
 
 #include <algorithm>
 using namespace Qt::StringLiterals;
+
+namespace WidgetUi {
+
+QColor colorFromProperty(const QVariant &value, const QColor &fallback)
+{
+	QColor color = value.value<QColor>();
+	if (!color.isValid())
+		color = QColor(value.toString());
+	return color.isValid() ? color : fallback;
+}
+
+QColor colorProperty(const QuteWidget *widget, const char *name,
+                     const QColor &fallback)
+{
+	if (widget == nullptr)
+		return fallback;
+	return colorFromProperty(widget->property(name), fallback);
+}
+
+QColor blendColors(const QColor &background, const QColor &foreground,
+                   qreal amount)
+{
+	amount = qBound(0.0, amount, 1.0);
+	return QColor(qRound(background.red() * (1.0 - amount) + foreground.red() * amount),
+	              qRound(background.green() * (1.0 - amount) + foreground.green() * amount),
+	              qRound(background.blue() * (1.0 - amount) + foreground.blue() * amount),
+	              qRound(background.alpha() * (1.0 - amount) + foreground.alpha() * amount));
+}
+
+QFont widgetFont(const QuteWidget *widget)
+{
+	QFont font;
+	if (widget != nullptr) {
+		const QString family = widget->property("CSQT_font").toString();
+		font.setFamily(BundledFonts::resolveFamily(family));
+		font.setPixelSize(qMax(1, widget->property("CSQT_fontsize").toInt()));
+	}
+	return font;
+}
+
+QComboBox *createFontFamilyComboBox(QWidget *parent)
+{
+	auto *combo = new QComboBox(parent);
+	combo->setMaximumWidth(200);
+	combo->view()->setMinimumWidth(220);
+	const auto addFamilyGroup = [combo](const QStringList &families) {
+		if (combo->count() > 0)
+			combo->insertSeparator(combo->count());
+		const int baseSize = combo->font().pointSize();
+		const int previewSize = baseSize > 0 ? qMax(14, baseSize + 4) : 14;
+		for (const QString &family : families) {
+			combo->addItem(family);
+			QFont preview(family);
+			preview.setPointSize(previewSize);
+			combo->setItemData(combo->count() - 1, preview, Qt::FontRole);
+		}
+	};
+	addFamilyGroup(BundledFonts::sansFamilies());
+	addFamilyGroup(BundledFonts::serifFamilies());
+	addFamilyGroup(BundledFonts::monoFamilies());
+	QObject::connect(combo, &QComboBox::currentTextChanged, combo,
+	                 [combo](const QString &family) {
+		if (family.isEmpty())
+			return;
+		QFont preview(family);
+		if (combo->font().pointSize() > 0)
+			preview.setPointSize(combo->font().pointSize());
+		combo->setFont(preview);
+	});
+	return combo;
+}
+
+QString editorFontFamily()
+{
+	QSettings settings(u"csoundqt"_s, u"csoundqt"_s);
+	return settings.value(u"Options/Editor/font"_s, u"JetBrains Mono"_s).toString();
+}
+
+bool panelBackgroundIsDark(const QWidget *widget)
+{
+	for (const QWidget *ancestor = widget != nullptr ? widget->parentWidget() : nullptr;
+	     ancestor != nullptr; ancestor = ancestor->parentWidget()) {
+		if (ancestor->property("CSQT_bg").toBool()) {
+			const QColor color = ancestor->property("CSQT_bgcolor").value<QColor>();
+			if (color.isValid())
+				return color.lightness() < 128;
+		}
+	}
+	return QuteWidget::isDarkTheme();
+}
+
+void linkDerivedColorButton(SelectColorButton *primary,
+                            SelectColorButton *derived, bool *explicitlySet)
+{
+	if (primary == nullptr || derived == nullptr || explicitlySet == nullptr)
+		return;
+	QObject::connect(primary, &SelectColorButton::clicked, derived,
+	                 [primary, derived, explicitlySet]() {
+		if (!*explicitlySet)
+			derived->setColor(primary->getColor());
+	});
+	QObject::connect(derived, &SelectColorButton::clicked, derived,
+	                 [explicitlySet]() { *explicitlySet = true; });
+}
+
+} // namespace WidgetUi
 
 // Copied widget styles, keyed by widget type. A copied style holds all dynamic
 // "CSQT_*" properties except position, channel(s), text and identity, plus the
@@ -348,6 +456,12 @@ void QuteWidget::setValue(double value)
 #endif
 }
 
+void QuteWidget::emitNewValue(double value, const QString &channel)
+{
+	emit newValue(QPair<QString, double>(channel.isEmpty() ? m_channel : channel,
+	                                     value));
+}
+
 void QuteWidget::setValue2(double value)
 {
 #ifdef  USE_WIDGET_MUTEX
@@ -369,8 +483,7 @@ void QuteWidget::setValue(QString value)
 void QuteWidget::resetToDefault()
 {
 	setValue(m_defaultValue);
-	QPair<QString, double> channelValue(m_channel, m_defaultValue);
-	emit newValue(channelValue);
+	emitNewValue(m_defaultValue);
 }
 
 void QuteWidget::setMidiValue(int /* value */)
@@ -889,6 +1002,14 @@ void QuteWidget::showAvailableProperties()
 		item->setText(3, info.description);
 		item->setToolTip(3, info.description);
 	}
+	// Debug aid: the UUID is not an addressable dynamic property, but it is
+	// useful when inspecting why a widget belongs to a particular tab.
+	auto *uuidItem = new QTreeWidgetItem(propertiesList);
+	uuidItem->setText(0, u"uuid"_s);
+	uuidItem->setText(1, tr("internal"));
+	uuidItem->setText(2, tr("string"));
+	uuidItem->setText(3, getUuid());
+	uuidItem->setToolTip(3, tr("Internal widget identifier used for tab assignments."));
 	propertiesList->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
 	propertiesList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
 	propertiesList->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);

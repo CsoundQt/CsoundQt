@@ -20,8 +20,10 @@
     02111-1307 USA
 */
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCheckBox>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFile>
@@ -31,8 +33,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
+#include <QScreen>
+#include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTableWidget>
@@ -45,6 +50,9 @@
 #include "csoundqt.h"
 #include "csoundengine.h"
 #include "documentpage.h"
+#include "qutewidget.h"
+#include "widgetlayout.h"
+#include "widgetwindow.h"
 #include "pluginsdialog.h"
 #include "risset.h"
 #include "bundledfonts.h"
@@ -1005,6 +1013,305 @@ QJsonObject RissetDependencySelfTest::buildReport(
     return report;
 }
 
+// Small JSON-driven UI harness for development screenshots. Steps are executed
+// one after another; steps that open a modal dialog schedule the next step in
+// the dialog's nested event loop, so screenshots can be taken while it is open.
+class UiScriptRunner : public QObject
+{
+public:
+    UiScriptRunner(CsoundQt *application, QString scriptPath,
+                   QString outputDir, QObject *parent = nullptr)
+        : QObject(parent), m_application(application),
+          m_outputDir(std::move(outputDir))
+    {
+        QFile file(scriptPath);
+        if (!file.open(QIODevice::ReadOnly)) {
+            qWarning().noquote() << "UI script: cannot read" << scriptPath;
+            return;
+        }
+        const QJsonDocument document = QJsonDocument::fromJson(file.readAll());
+        if (document.isArray())
+            m_steps = document.array();
+        else if (document.isObject())
+            m_steps = document.object().value(u"steps"_s).toArray();
+        if (m_outputDir.isEmpty())
+            m_outputDir = QFileInfo(scriptPath).absolutePath();
+    }
+
+    void start()
+    {
+        // Let the application and any widget-only window settle first.
+        QTimer::singleShot(300, this, &UiScriptRunner::runNext);
+    }
+
+private:
+    DocumentPage *targetPage() const
+    {
+        if (WidgetWindow *window = m_application->activeWidgetWindow())
+            return window->page();
+        // The active window may not report focus in a scripted/headless run;
+        // fall back to the first detached widget document (skipping internal
+        // test resources).
+        for (WidgetWindow *window : m_application->widgetWindows()) {
+            if (window->page() != nullptr
+                    && !window->fileName().startsWith(':'_L1)) {
+                return window->page();
+            }
+        }
+        return m_application->currentDocumentPage();
+    }
+
+    QuteWidget *findWidget(const QString &id) const
+    {
+        if (id.isEmpty())
+            return nullptr;
+        DocumentPage *page = targetPage();
+        if (page == nullptr)
+            return nullptr;
+        WidgetLayout *layout = page->getWidgetLayout();
+        if (layout != nullptr) {
+            for (QuteWidget *widget : layout->getWidgets()) {
+                if (widget->getUuid() == id || widget->getChannelName() == id
+                        || widget->getWidgetName() == id) {
+                    return widget;
+                }
+            }
+        }
+        // Fallback across every detached widget document.
+        for (WidgetWindow *window : m_application->widgetWindows()) {
+            DocumentPage *windowPage = window->page();
+            WidgetLayout *windowLayout = windowPage != nullptr
+                    ? windowPage->getWidgetLayout() : nullptr;
+            if (windowLayout == nullptr)
+                continue;
+            for (QuteWidget *widget : windowLayout->getWidgets()) {
+                if (widget->getUuid() == id || widget->getChannelName() == id
+                        || widget->getWidgetName() == id) {
+                    return widget;
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    QWidget *resolveTarget(const QJsonObject &step) const
+    {
+        const QString target = step.value(u"target"_s).toString(u"activeDialog"_s);
+        if (target == u"activeDialog"_s)
+            return QApplication::activeModalWidget();
+        if (target == u"activePopup"_s)
+            return QApplication::activePopupWidget();
+        if (target == u"window"_s)
+            return QApplication::activeWindow();
+        if (target == u"panel"_s) {
+            DocumentPage *page = targetPage();
+            if (page != nullptr && page->getWidgetLayout() != nullptr)
+                return page->getWidgetLayout();
+            for (WidgetWindow *window : m_application->widgetWindows()) {
+                DocumentPage *windowPage = window->page();
+                WidgetLayout *layout = windowPage != nullptr
+                        ? windowPage->getWidgetLayout() : nullptr;
+                if (layout != nullptr && !layout->getWidgets().isEmpty())
+                    return layout;
+            }
+            return nullptr;
+        }
+        if (target == u"widget"_s)
+            return findWidget(step.value(u"widget"_s).toString());
+        return QApplication::activeModalWidget();
+    }
+
+    void savePixmap(const QPixmap &pixmap, const QString &file)
+    {
+        QString name = file;
+        if (name.isEmpty())
+            name = u"screenshot.png"_s;
+        QDir().mkpath(m_outputDir);
+        const QString path = QDir(m_outputDir).filePath(name);
+        if (pixmap.isNull() || !pixmap.save(path, "PNG")) {
+            qWarning().noquote() << "UI script: could not write" << path;
+            return;
+        }
+        qInfo().noquote() << "UI script: screenshot" << path;
+    }
+
+    void screenshotStep(const QJsonObject &step, int attempts = 30)
+    {
+        const QString target = step.value(u"target"_s).toString(u"activeDialog"_s);
+        const QString file = step.value(u"file"_s).toString();
+        if (target == u"screen"_s) {
+            QScreen *screen = QGuiApplication::primaryScreen();
+            if (screen != nullptr)
+                savePixmap(screen->grabWindow(0), file);
+        } else {
+            QWidget *widget = resolveTarget(step);
+            if (widget == nullptr && attempts > 0) {
+                QTimer::singleShot(100, this, [this, step, attempts]() {
+                    screenshotStep(step, attempts - 1);
+                });
+                return;
+            }
+            if (widget == nullptr) {
+                qWarning().noquote() << "UI script: screenshot target not found:"
+                                     << target;
+            } else {
+                QCoreApplication::processEvents();
+                savePixmap(widget->grab(), file);
+            }
+        }
+        if (step.value(u"close"_s).toBool()) {
+            if (QWidget *dialog = QApplication::activeModalWidget())
+                dialog->close();
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        runNext();
+    }
+
+    void clickStep(const QJsonObject &step)
+    {
+        QWidget *root = QApplication::activeModalWidget();
+        if (root == nullptr)
+            root = m_application;
+        QWidget *target = nullptr;
+        const QString objectName = step.value(u"objectName"_s).toString();
+        if (!objectName.isEmpty())
+            target = root->findChild<QWidget *>(objectName);
+        if (target == nullptr) {
+            const QString text = step.value(u"text"_s).toString();
+            if (!text.isEmpty()) {
+                for (QAbstractButton *button : root->findChildren<QAbstractButton *>()) {
+                    if (button->text() == text) {
+                        target = button;
+                        break;
+                    }
+                }
+            }
+        }
+        if (auto *button = qobject_cast<QAbstractButton *>(target))
+            button->click();
+        else if (target != nullptr)
+            target->setFocus();
+        else
+            qWarning().noquote() << "UI script: click target not found:"
+                                 << objectName << step.value(u"text"_s).toString();
+    }
+
+    void runNext()
+    {
+        if (m_finished)
+            return;
+        if (m_index >= m_steps.size()) {
+            finish(0);
+            return;
+        }
+        const QJsonObject step = m_steps.at(m_index++).toObject();
+        const QString action = step.value(u"action"_s).toString();
+
+        if (action == u"wait"_s) {
+            QTimer::singleShot(qMax(0, step.value(u"ms"_s).toInt(200)),
+                               this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"screenshot"_s) {
+            screenshotStep(step);
+            return;
+        }
+        if (action == u"openWidgetProperties"_s) {
+            QuteWidget *widget = findWidget(step.value(u"widget"_s).toString());
+            if (widget == nullptr) {
+                qWarning() << "UI script: widget not found:"
+                           << step.value(u"widget"_s).toString();
+                runNext();
+                return;
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            widget->openProperties(); // blocks until the dialog is closed
+            return;
+        }
+        if (action == u"openDialog"_s) {
+            const QString name = step.value(u"name"_s).toString();
+            QString method;
+            if (name == u"settings"_s || name == u"configuration"_s)
+                method = u"configure"_s;
+            else if (name == u"about"_s)
+                method = u"about"_s;
+            else if (name == u"plugins"_s)
+                method = u"showPlugins"_s;
+            else if (name == u"info"_s)
+                method = u"info"_s;
+            else if (name == u"render"_s)
+                method = u"render"_s;
+            else if (name == u"renderHistory"_s)
+                method = u"showRenderHistory"_s;
+            if (method.isEmpty()) {
+                qWarning() << "UI script: unknown dialog:" << name;
+                runNext();
+                return;
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            QMetaObject::invokeMethod(m_application, method.toLatin1().constData(),
+                                      Qt::DirectConnection);
+            return;
+        }
+        if (action == u"closeActiveDialog"_s) {
+            if (QWidget *dialog = QApplication::activeModalWidget())
+                dialog->close();
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"click"_s) {
+            clickStep(step);
+            runNext();
+            return;
+        }
+        if (action == u"setChannel"_s) {
+            if (DocumentPage *page = targetPage()) {
+                page->setChannelValue(step.value(u"channel"_s).toString(),
+                                      step.value(u"value"_s).toDouble());
+            }
+            runNext();
+            return;
+        }
+        if (action == u"sendEvent"_s) {
+            m_application->sendEvent(step.value(u"event"_s).toString(),
+                                     step.value(u"delay"_s).toDouble());
+            runNext();
+            return;
+        }
+        if (action == u"play"_s) {
+            if (m_application->activeWidgetWindow() != nullptr)
+                m_application->playWidgetWindows();
+            else
+                m_application->play();
+            runNext();
+            return;
+        }
+        if (action == u"quit"_s) {
+            finish(0);
+            return;
+        }
+
+        qWarning() << "UI script: unknown action:" << action;
+        runNext();
+    }
+
+    void finish(int code)
+    {
+        if (m_finished)
+            return;
+        m_finished = true;
+        qInfo().noquote() << "UI script finished with" << code;
+        QCoreApplication::exit(code);
+    }
+
+    CsoundQt *m_application = nullptr;
+    QString m_outputDir;
+    QJsonArray m_steps;
+    int m_index = 0;
+    bool m_finished = false;
+};
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -1110,11 +1417,15 @@ int main(int argc, char *argv[])
     bool rissetSelfTest = false;
     bool rissetDependencySelfTest = false;
     bool debugRenderWidgets = false;
+    bool debugUiScript = false;
     QString rissetDependencyCsd;
     QString rissetSelfTestReport;
     QString debugRenderCsd;
+    QString debugUiScriptPath;
+    QString debugUiOutputDir;
     QStringList args = qapp.arguments();
     args.removeAt(0); // Remove program name
+    QSet<int> consumedArgs;
     for(int i=0; i < args.size(); i++) {
         auto arg = args[i];
         if(arg == "--help") {
@@ -1131,6 +1442,9 @@ int main(int argc, char *argv[])
             out << "   --force-new   Start a new instance even if one is already running" << Qt::endl;
             out << "   --debug-render-widgets-as-png FILE  Render FILE's widget panel to\n"
                    "                 FILE-without-extension.png and exit (implies --force-new)" << Qt::endl;
+            out << "   --debug-ui-script FILE  Run the JSON UI script FILE and exit\n"
+                   "                 (implies --force-new; optional CSD argument)" << Qt::endl;
+            out << "   --debug-ui-output DIR  Directory for script screenshots" << Qt::endl;
             out << "   --self-test-risset-install  Install risset through the Plugins window and verify detection (network test)" << Qt::endl;
             out << "   --self-test-risset-dependencies FILE  Install risset and detected plugins through CsoundQt, then run FILE (network test)" << Qt::endl;
             out << "   --self-test-risset-report FILE  Write the self-test JSON report to FILE" << Qt::endl;
@@ -1166,10 +1480,27 @@ int main(int argc, char *argv[])
         if(arg == "--debug-render-widgets-as-png" && i + 1 < args.size()) {
             debugRenderWidgets = true;
             debugRenderCsd = args[++i];
+            consumedArgs.insert(i);
         }
         else if(arg.startsWith("--debug-render-widgets-as-png=")) {
             debugRenderWidgets = true;
             debugRenderCsd = arg.section('=', 1);
+        }
+        if(arg == "--debug-ui-script" && i + 1 < args.size()) {
+            debugUiScript = true;
+            debugUiScriptPath = args[++i];
+            consumedArgs.insert(i);
+        }
+        else if(arg.startsWith("--debug-ui-script=")) {
+            debugUiScript = true;
+            debugUiScriptPath = arg.section('=', 1);
+        }
+        if(arg == "--debug-ui-output" && i + 1 < args.size()) {
+            debugUiOutputDir = args[++i];
+            consumedArgs.insert(i);
+        }
+        else if(arg.startsWith("--debug-ui-output=")) {
+            debugUiOutputDir = arg.section('=', 1);
         }
         if(arg == "--self-test-risset-install") {
             rissetSelfTest = true;
@@ -1177,6 +1508,7 @@ int main(int argc, char *argv[])
         if(arg == "--self-test-risset-dependencies" && i + 1 < args.size()) {
             rissetDependencySelfTest = true;
             rissetDependencyCsd = args[++i];
+            consumedArgs.insert(i);
         }
         else if(arg.startsWith("--self-test-risset-dependencies=")) {
             rissetDependencySelfTest = true;
@@ -1184,6 +1516,7 @@ int main(int argc, char *argv[])
         }
         if(arg == "--self-test-risset-report" && i + 1 < args.size()) {
             rissetSelfTestReport = args[++i];
+            consumedArgs.insert(i);
         }
         else if(arg.startsWith("--self-test-risset-report=")) {
             rissetSelfTestReport = arg.section('=', 1);
@@ -1200,10 +1533,12 @@ int main(int argc, char *argv[])
         forceNew = true; // a running instance must not swallow the test
 
     if (!anyRissetSelfTest) {
-        foreach (QString arg, args) {
-            if (!arg.startsWith("-")) {// avoid OS X arguments
+        for (int i = 0; i < args.size(); ++i) {
+            if (consumedArgs.contains(i))
+                continue;
+            const QString &arg = args[i];
+            if (!arg.startsWith("-")) // avoid OS X arguments
                 fileNames.append(arg);
-            }
         }
     }
 
@@ -1224,6 +1559,36 @@ int main(int argc, char *argv[])
             return 1;
         }
         fileNames = QStringList{debugRenderCsd};
+    }
+
+    if (debugUiScript) {
+        // Scripted development run: optional single CSD, no session restore and
+        // no hand-over to a running instance.
+        kiosk = false;
+        forceNew = true;
+        noRecentFiles = true;
+        if (debugUiScriptPath.isEmpty()) {
+            qWarning() << "--debug-ui-script needs a JSON file";
+            return 1;
+        }
+        if (!QFile::exists(debugUiScriptPath)) {
+            qWarning() << "--debug-ui-script: file not found:" << debugUiScriptPath;
+            return 1;
+        }
+        if (fileNames.size() > 1) {
+            qWarning() << "--debug-ui-script accepts at most one CSD; using"
+                       << fileNames.first();
+            fileNames = QStringList{fileNames.first()};
+        }
+        if (!fileNames.isEmpty()) {
+            if (!QFile::exists(fileNames.first())) {
+                qWarning() << "--debug-ui-script: CSD not found:" << fileNames.first();
+                return 1;
+            }
+            widgetOnly = true;
+        } else {
+            widgetOnly = false;
+        }
     }
 
     if (kiosk) {
@@ -1260,7 +1625,7 @@ int main(int argc, char *argv[])
 
 #ifndef CSQT_NO_SPLASH
     QSplashScreen *splash = nullptr;
-    if (!anyRissetSelfTest && !kiosk && !debugRenderWidgets) {
+    if (!anyRissetSelfTest && !kiosk && !debugRenderWidgets && !debugUiScript) {
         QPixmap pixmap(":/images/splashscreen.png");
 
         splash = new QSplashScreen(pixmap);
@@ -1331,6 +1696,12 @@ int main(int argc, char *argv[])
         selfTest->start();
     }
 
+    if (debugUiScript) {
+        auto *runner = new UiScriptRunner(csoundQt, debugUiScriptPath,
+                                          debugUiOutputDir, &qapp);
+        runner->start();
+    }
+
     if(autoplay && !fileNames.isEmpty()) {
         if (widgetOnly)
             csoundQt->playWidgetWindows();
@@ -1366,6 +1737,10 @@ int main(int argc, char *argv[])
         qInfo() << "Risset self test: event loop returned" << result;
         // The self test must not hang in Csound/Qt teardown on CI. Everything
         // that matters has been written to the report at this point.
+        std::fflush(nullptr);
+        std::_Exit(result);
+    }
+    if (debugUiScript) {
         std::fflush(nullptr);
         std::_Exit(result);
     }

@@ -105,6 +105,73 @@ class ModernizeCodeTests(unittest.TestCase):
         fixed = modernize.fix_text(text)
         self.assertIn("out(asig1, asig2)  ; stereo output", fixed)
 
+    def test_legacy_print_calls_are_modernized(self):
+        cases = {
+            'printf "x=%d", 1, kval': 'printsk("x=%d", kval)',
+            'printf("x=%d", 1, kval)': 'printsk("x=%d", kval)',
+            'printf_i "x=%d", 1, ival': 'prints("x=%d", ival)',
+            'printf_i("x=%d", 1, ival)': 'prints("x=%d", ival)',
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(
+                    modernize.replace_legacy_calls(
+                        modernize.normalize_code(source)), expected)
+
+    def test_fillarray_assignment_becomes_array_literal(self):
+        cases = {
+            'arr = fillarray(1, 2, 3)': 'arr = [1, 2, 3]',
+            'arr = fillarray 1, 2, 3': 'arr = [1, 2, 3]',
+            'arr fillarray 1, 2, 3': 'arr = [1, 2, 3]',
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(
+                    modernize.replace_legacy_calls(
+                        modernize.normalize_code(source)), expected)
+
+    def test_exit_event_calls_become_schedule(self):
+        cases = {
+            'event_i "i", "exit", 0, 0': 'schedule("exit", 0, 0)',
+            'event_i("i", "exit", 0, 0)': 'schedule("exit", 0, 0)',
+            'event "i", "exit", 0, 0': 'schedulek("exit", 0, 0)',
+            'event("i", "exit", 0, 0)': 'schedulek("exit", 0, 0)',
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(
+                    modernize.replace_legacy_calls(
+                        modernize.normalize_code(source)), expected)
+
+    def test_legacy_rules_leave_other_calls_alone(self):
+        # puts must stay as it is: println prints on every control cycle.
+        self.assertIsNone(modernize.replace_legacy_calls(
+            modernize.normalize_code('puts "x", 1')))
+        self.assertIsNone(modernize.replace_legacy_calls(
+            modernize.normalize_code('puts("x", 1)')))
+        self.assertIsNone(modernize.replace_legacy_calls(
+            modernize.normalize_code('printf "x", 2, kval')))
+        self.assertEqual(
+            modernize.replace_legacy_calls(
+                modernize.normalize_code('event "i", "instr", 1, 2')),
+            'schedulek("instr", 1, 2)')
+
+    def test_legacy_rules_are_applied_by_fix_text(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            'puts "hello", 1\n'
+            "arr = fillarray(1, 2, 3)\n"
+            'event_i "i", "exit", 0, 0\n'
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text)
+        self.assertIn('puts "hello", 1', fixed)
+        self.assertNotIn('println("hello")', fixed)
+        self.assertIn("arr = [1, 2, 3]", fixed)
+        self.assertIn('schedule("exit", 0, 0)', fixed)
+
     def test_chnget_option_converts_invalue_and_outvalue(self):
         text = (
             "<CsoundSynthesizer>\n"
@@ -628,6 +695,114 @@ class ModernizeCodeTests(unittest.TestCase):
                                        modernize.OPCODES_XML))
         self.assertIn("lfo:k = oscili(50, 3)", fixed)
         self.assertIn("saw:a = vco2(0.2, 150 + lfo)", fixed)
+
+    def test_vars_declares_each_variable_once_per_instrument(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kFoo = 1\n"
+            "kFoo = 2\n"
+            "aSig = 3\n"
+            "aSig = 4\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("foo:k"), 1)
+        self.assertEqual(fixed.count("sig:a"), 1)
+        self.assertRegex(fixed, r"foo\s+= 2")
+        self.assertRegex(fixed, r"sig\s+= 4")
+
+    def test_vars_collapses_existing_typed_declarations(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "foo:k = 1\n"
+            "foo:k = 2\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("foo:k"), 1)
+        self.assertRegex(fixed, r"foo\s+= 2")
+
+    def test_vars_handles_typed_and_prefixed_declarations_in_order(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kFoo = 1\n"
+            "foo:k = 2\n"
+            "endin\n"
+            "instr 2\n"
+            "bar:k = 1\n"
+            "kBar = 2\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("foo:k"), 1)
+        self.assertRegex(fixed, r"foo\s+= 2")
+        self.assertEqual(fixed.count("bar:k"), 1)
+        self.assertRegex(fixed, r"bar\s+= 2")
+
+    def test_vars_declares_globals_once_across_instruments(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "gkLevel = 1\n"
+            "instr 1\n"
+            "gkLevel = 2\n"
+            "level@global:k = 3\n"
+            "endin\n"
+            "instr 2\n"
+            "level@global:k = 4\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("level@global:k"), 1)
+        self.assertRegex(fixed, r"level\s+= 2")
+        self.assertRegex(fixed, r"level\s+= 3")
+        self.assertRegex(fixed, r"level\s+= 4")
+
+    def test_vars_declares_array_only_once(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "kArr[] init 3\n"
+            "arr:k[] = [1, 2, 3]\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertEqual(fixed.count("arr:k[]"), 1)
+        self.assertRegex(fixed, r"arr\s+= \[1, 2, 3\]")
+
+    def test_vars_only_converts_ak_is_prefixes(self):
+        text = (
+            "<CsoundSynthesizer>\n"
+            "<CsInstruments>\n"
+            "instr 1\n"
+            "fFoo = 1\n"
+            "pBar = 2\n"
+            "kGood = 3\n"
+            "endin\n"
+            "</CsInstruments>\n"
+            "</CsoundSynthesizer>\n"
+        )
+        fixed = modernize.fix_text(text, vars=True)
+        self.assertRegex(fixed, r"fFoo\s+= 1")
+        self.assertRegex(fixed, r"pBar\s+= 2")
+        self.assertIn("good:k = 3", fixed)
 
     def test_vars_is_opt_in(self):
         text = (

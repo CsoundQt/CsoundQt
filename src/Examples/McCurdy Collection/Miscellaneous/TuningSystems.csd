@@ -15,139 +15,139 @@
 
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps = 64    ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1
+sr = 44100  ; Sample rate
+ksmps = 64  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1
 
 
-gisine ftgen 0, 0, 4096, 10, 1  ; A sine wave
+sine@global:i = ftgen(0, 0, 4096, 10, 1)  ; A sine wave
 ; Fn_num | init_time | size | gen_routine | num_grades | repeat | base_freq |
 ; base_key_midi |
 ; tuning_ratios:-0-|----1----|---2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|----10----|---11----|-12-|
 ; Ratios for just intonation
-gijust ftgen 0, 0, 64, -2, 12, 2, 261.626, 60, 1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8, 2
+just@global:i = ftgen(0, 0, 64, -2, 12, 2, 261.626, 60, 1, 16/15, 9/8, 6/5, 5/4, 4/3, 45/32, 3/2, 8/5, 5/3, 9/5, 15/8, 2)
 ; Ratios for pythagorean tuning
-gipyth ftgen 0, 0, 64, -2, 12, 2, 261.626, 60, 1, 256/243, 9/8, 32/27, 81/64, 4/3, 729/512, 3/2, 128/81, 27/16, 16/9, 243/128, 2
+pyth@global:i = ftgen(0, 0, 64, -2, 12, 2, 261.626, 60, 1, 256/243, 9/8, 32/27, 81/64, 4/3, 729/512, 3/2, 128/81, 27/16, 16/9, 243/128, 2)
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkmode    invalue "Mode"
-    gkGlobAmp invalue "Amplitude"
+  trig:k = metro(10)
+  if (trig == 1) then
+    mode@global:k    = chnget:k("Mode")
+    globAmp@global:k = chnget:k("Amplitude")
 
-    gkamp1  invalue "Par1"
-    gkamp2  invalue "Par2"
-    gkamp3  invalue "Par3"
-    gkamp4  invalue "Par4"
-    gkamp5  invalue "Par5"
-    gkamp6  invalue "Par6"
-    gkamp7  invalue "Par7"
-    gkamp8  invalue "Par8"
-    gkamp9  invalue "Par9"
-    gkamp10 invalue "Par10"
-    gkamp11 invalue "Par11"
-    gkamp12 invalue "Par12"
-    gkamp13 invalue "Par13"
-    gkamp14 invalue "Par14"
-    gkamp15 invalue "Par15"
-    gkamp16 invalue "Par16"
+    amp1@global:k  = chnget:k("Par1")
+    amp2@global:k  = chnget:k("Par2")
+    amp3@global:k  = chnget:k("Par3")
+    amp4@global:k  = chnget:k("Par4")
+    amp5@global:k  = chnget:k("Par5")
+    amp6@global:k  = chnget:k("Par6")
+    amp7@global:k  = chnget:k("Par7")
+    amp8@global:k  = chnget:k("Par8")
+    amp9@global:k  = chnget:k("Par9")
+    amp10@global:k = chnget:k("Par10")
+    amp11@global:k = chnget:k("Par11")
+    amp12@global:k = chnget:k("Par12")
+    amp13@global:k = chnget:k("Par13")
+    amp14@global:k = chnget:k("Par14")
+    amp15@global:k = chnget:k("Par15")
+    amp16@global:k = chnget:k("Par16")
   endif
 endin
 
 instr 11  ; Init
-  outvalue "Par1", 1/1
-  outvalue "Par2", 1/2
-  outvalue "Par3", 1/3
-  outvalue "Par4", 1/4
-  outvalue "Par5", 1/5
-  outvalue "Par6", 1/6
-  outvalue "Par7", 1/7
-  outvalue "Par8", 1/8
-  outvalue "Par9", 1/9
-  outvalue "Par10", 1/10
-  outvalue "Par11", 1/11
-  outvalue "Par12", 1/12
-  outvalue "Par13", 1/13
-  outvalue "Par14", 1/14
-  outvalue "Par15", 1/15
-  outvalue "Par16", 1/16
+  chnset(1/1,  "Par1")
+  chnset(1/2,  "Par2")
+  chnset(1/3,  "Par3")
+  chnset(1/4,  "Par4")
+  chnset(1/5,  "Par5")
+  chnset(1/6,  "Par6")
+  chnset(1/7,  "Par7")
+  chnset(1/8,  "Par8")
+  chnset(1/9,  "Par9")
+  chnset(1/10, "Par10")
+  chnset(1/11, "Par11")
+  chnset(1/12, "Par12")
+  chnset(1/13, "Par13")
+  chnset(1/14, "Par14")
+  chnset(1/15, "Par15")
+  chnset(1/16, "Par16")
 endin
 
 instr 1                    ; MIDI activated instrument
-  icpsET cpsmidi           ; Note pitch in cycles per second (equally tempered)
-  icpsJI cpstmid gijust    ; Note pitch in cycles per second (just intonation)
-  icpsPy cpstmid gipyth    ; Note pitch in cycles per second (pythagorean)
-  if gkmode == 0 then      ; If 'equal temperament' MIDI mode has been chosed...
-    kcps = icpsET          ; Kcps takes equally tempered pitch value
-  elseif gkmode == 1 then  ; If 'just intonation' MIDI mode has been chosed...
-    kcps = icpsJI          ; Kcps takes just intonation pitch value
-  elseif gkmode == 2 then  ; If 'pythagorean' MIDI mode has been chosed...
-    kcps = icpsPy          ; Kcps takes pythagorean pitch value
+  cpsET:i = cpsmidi()      ; Note pitch in cycles per second (equally tempered)
+  cpsJI:i = cpstmid(just)  ; Note pitch in cycles per second (just intonation)
+  cpsPy:i = cpstmid(pyth)  ; Note pitch in cycles per second (pythagorean)
+  if mode == 0 then        ; If 'equal temperament' MIDI mode has been chosed...
+    cps:k = cpsET          ; Kcps takes equally tempered pitch value
+  elseif mode == 1 then    ; If 'just intonation' MIDI mode has been chosed...
+    cps = cpsJI            ; Kcps takes just intonation pitch value
+  elseif mode == 2 then    ; If 'pythagorean' MIDI mode has been chosed...
+    cps = cpsPy            ; Kcps takes pythagorean pitch value
   endif                    ; End of conditional branching
 
-  iporttime = 0.01  ; Portamento time
+  porttime:i = 0.01  ; Portamento time
   ; Create a ramping up function for portamento time
-  kporttime linseg 0, iporttime, 1, 1, 1
-  kamp1  portk gkamp1, kporttime   ; Apply portamento smoothing to slider variable
-  kamp2  portk gkamp2, kporttime   ; Apply portamento smoothing to slider variable
-  kamp3  portk gkamp3, kporttime   ; Apply portamento smoothing to slider variable
-  kamp4  portk gkamp4, kporttime   ; Apply portamento smoothing to slider variable
-  kamp5  portk gkamp5, kporttime   ; Apply portamento smoothing to slider variable
-  kamp6  portk gkamp6, kporttime   ; Apply portamento smoothing to slider variable
-  kamp7  portk gkamp7, kporttime   ; Apply portamento smoothing to slider variable
-  kamp8  portk gkamp8, kporttime   ; Apply portamento smoothing to slider variable
-  kamp9  portk gkamp9, kporttime   ; Apply portamento smoothing to slider variable
-  kamp10 portk gkamp10, kporttime  ; Apply portamento smoothing to slider variable
-  kamp11 portk gkamp11, kporttime  ; Apply portamento smoothing to slider variable
-  kamp12 portk gkamp12, kporttime  ; Apply portamento smoothing to slider variable
-  kamp13 portk gkamp13, kporttime  ; Apply portamento smoothing to slider variable
-  kamp14 portk gkamp14, kporttime  ; Apply portamento smoothing to slider variable
-  kamp15 portk gkamp15, kporttime  ; Apply portamento smoothing to slider variable
-  kamp16 portk gkamp16, kporttime  ; Apply portamento smoothing to slider variable
+  porttime2:k = linseg(0, porttime, 1, 1, 1)
+  amp17:k = portk(amp1, porttime2)    ; Apply portamento smoothing to slider variable
+  amp22:k = portk(amp2, porttime2)    ; Apply portamento smoothing to slider variable
+  amp32:k = portk(amp3, porttime2)    ; Apply portamento smoothing to slider variable
+  amp42:k = portk(amp4, porttime2)    ; Apply portamento smoothing to slider variable
+  amp52:k = portk(amp5, porttime2)    ; Apply portamento smoothing to slider variable
+  amp62:k = portk(amp6, porttime2)    ; Apply portamento smoothing to slider variable
+  amp72:k = portk(amp7, porttime2)    ; Apply portamento smoothing to slider variable
+  amp82:k = portk(amp8, porttime2)    ; Apply portamento smoothing to slider variable
+  amp92:k = portk(amp9, porttime2)    ; Apply portamento smoothing to slider variable
+  amp102:k = portk(amp10, porttime2)  ; Apply portamento smoothing to slider variable
+  amp112:k = portk(amp11, porttime2)  ; Apply portamento smoothing to slider variable
+  amp122:k = portk(amp12, porttime2)  ; Apply portamento smoothing to slider variable
+  amp132:k = portk(amp13, porttime2)  ; Apply portamento smoothing to slider variable
+  amp142:k = portk(amp14, porttime2)  ; Apply portamento smoothing to slider variable
+  amp152:k = portk(amp15, porttime2)  ; Apply portamento smoothing to slider variable
+  amp162:k = portk(amp16, porttime2)  ; Apply portamento smoothing to slider variable
 
   ; Create oscillator for partial of additive synthesis tone
-  a1 oscili kamp1, kcps, gisine
+  a1 = oscili(amp17, cps, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a2 oscili kamp2, kcps*2, gisine
+  a2 = oscili(amp22, cps*2, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a3 oscili kamp3, kcps*3, gisine
+  a3 = oscili(amp32, cps*3, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a4 oscili kamp4, kcps*4, gisine
+  a4 = oscili(amp42, cps*4, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a5 oscili kamp5, kcps*5, gisine
+  a5 = oscili(amp52, cps*5, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a6 oscili kamp6, kcps*6, gisine
+  a6 = oscili(amp62, cps*6, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a7 oscili kamp7, kcps*7, gisine
+  a7 = oscili(amp72, cps*7, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a8 oscili kamp8, kcps*8, gisine
+  a8 = oscili(amp82, cps*8, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a9 oscili kamp9, kcps*9, gisine
+  a9 = oscili(amp92, cps*9, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a10 oscili kamp10, kcps*10, gisine
+  a10 = oscili(amp102, cps*10, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a11 oscili kamp11, kcps*11, gisine
+  a11 = oscili(amp112, cps*11, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a12 oscili kamp12, kcps*12, gisine
+  a12 = oscili(amp122, cps*12, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a13 oscili kamp13, kcps*13, gisine
+  a13 = oscili(amp132, cps*13, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a14 oscili kamp14, kcps*14, gisine
+  a14 = oscili(amp142, cps*14, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a15 oscili kamp15, kcps*15, gisine
+  a15 = oscili(amp152, cps*15, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a16 oscili kamp16, kcps*16, gisine
+  a16 = oscili(amp162, cps*16, sine)
 
   ; Sum (mix) all partials
-  asig sum a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16
+  sig:a = sum(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
   ; Create an amplitude envelope with a release segment
-  aenv expsegr 0.01, 0.001, 1, 0.05, 0.001
+  env:a = expsegr(0.01, 0.001, 1, 0.05, 0.001)
   ; Scale audio signal using global amplitude slider variable, amplitude envelope and
   ; according to the number of partials present
-  asig = (asig*aenv*gkGlobAmp)/16
-  outs asig, asig  ; Send audio to outputs
+  sig = (sig*env*globAmp)/16
+  out(sig, sig)  ; Send audio to outputs
 endin
 
 ; Create a macro for GUI instrument to reduce code repetition
@@ -158,69 +158,69 @@ endin
 instr $I  ; GUI instrument
   ; Create the relevant pitch value in cycles per second (the interval (as a ratio) with
   ; reference to middle c is output as p4 by the GUI buttons)
-  icps = cpsoct(8) * p4
+  cps:i = cpsoct(8) * p4
 
-  iporttime = 0.01  ; Portamento time
+  porttime:i = 0.01  ; Portamento time
   ; Create a ramping up function for portamento time
-  kporttime linseg 0, iporttime, iporttime, 1, iporttime
-  kamp1  portk gkamp1, kporttime   ; Apply portamento to slider variable
-  kamp2  portk gkamp2, kporttime   ; Apply portamento to slider variable
-  kamp3  portk gkamp3, kporttime   ; Apply portamento to slider variable
-  kamp4  portk gkamp4, kporttime   ; Apply portamento to slider variable
-  kamp5  portk gkamp5, kporttime   ; Apply portamento to slider variable
-  kamp6  portk gkamp6, kporttime   ; Apply portamento to slider variable
-  kamp7  portk gkamp7, kporttime   ; Apply portamento to slider variable
-  kamp8  portk gkamp8, kporttime   ; Apply portamento to slider variable
-  kamp9  portk gkamp9, kporttime   ; Apply portamento to slider variable
-  kamp10 portk gkamp10, kporttime  ; Apply portamento to slider variable
-  kamp11 portk gkamp11, kporttime  ; Apply portamento to slider variable
-  kamp12 portk gkamp12, kporttime  ; Apply portamento to slider variable
-  kamp13 portk gkamp13, kporttime  ; Apply portamento to slider variable
-  kamp14 portk gkamp14, kporttime  ; Apply portamento to slider variable
-  kamp15 portk gkamp15, kporttime  ; Apply portamento to slider variable
-  kamp16 portk gkamp16, kporttime  ; Apply portamento to slider variable
+  porttime2:k = linseg(0, porttime, porttime, 1, porttime)
+  amp17:k = portk(amp1, porttime2)    ; Apply portamento to slider variable
+  amp22:k = portk(amp2, porttime2)    ; Apply portamento to slider variable
+  amp32:k = portk(amp3, porttime2)    ; Apply portamento to slider variable
+  amp42:k = portk(amp4, porttime2)    ; Apply portamento to slider variable
+  amp52:k = portk(amp5, porttime2)    ; Apply portamento to slider variable
+  amp62:k = portk(amp6, porttime2)    ; Apply portamento to slider variable
+  amp72:k = portk(amp7, porttime2)    ; Apply portamento to slider variable
+  amp82:k = portk(amp8, porttime2)    ; Apply portamento to slider variable
+  amp92:k = portk(amp9, porttime2)    ; Apply portamento to slider variable
+  amp102:k = portk(amp10, porttime2)  ; Apply portamento to slider variable
+  amp112:k = portk(amp11, porttime2)  ; Apply portamento to slider variable
+  amp122:k = portk(amp12, porttime2)  ; Apply portamento to slider variable
+  amp132:k = portk(amp13, porttime2)  ; Apply portamento to slider variable
+  amp142:k = portk(amp14, porttime2)  ; Apply portamento to slider variable
+  amp152:k = portk(amp15, porttime2)  ; Apply portamento to slider variable
+  amp162:k = portk(amp16, porttime2)  ; Apply portamento to slider variable
 
   ; Create oscillator for partial of additive synthesis tone
-  a1 oscili kamp1, icps, gisine
+  a1 = oscili(amp17, cps, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a2 oscili kamp2, icps*2, gisine
+  a2 = oscili(amp22, cps*2, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a3 oscili kamp3, icps*3, gisine
+  a3 = oscili(amp32, cps*3, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a4 oscili kamp4, icps*4, gisine
+  a4 = oscili(amp42, cps*4, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a5 oscili kamp5, icps*5, gisine
+  a5 = oscili(amp52, cps*5, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a6 oscili kamp6, icps*6, gisine
+  a6 = oscili(amp62, cps*6, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a7 oscili kamp7, icps*7, gisine
+  a7 = oscili(amp72, cps*7, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a8 oscili kamp8, icps*8, gisine
+  a8 = oscili(amp82, cps*8, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a9 oscili kamp9, icps*9, gisine
+  a9 = oscili(amp92, cps*9, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a10 oscili kamp10, icps*10, gisine
+  a10 = oscili(amp102, cps*10, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a11 oscili kamp11, icps*11, gisine
+  a11 = oscili(amp112, cps*11, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a12 oscili kamp12, icps*12, gisine
+  a12 = oscili(amp122, cps*12, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a13 oscili kamp13, icps*13, gisine
+  a13 = oscili(amp132, cps*13, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a14 oscili kamp14, icps*14, gisine
+  a14 = oscili(amp142, cps*14, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a15 oscili kamp15, icps*15, gisine
+  a15 = oscili(amp152, cps*15, sine)
   ; Create oscillator for partial of additive synthesis tone
-  a16 oscili kamp16, icps*16, gisine
+  a16 = oscili(amp162, cps*16, sine)
 
   ; Sum (mix) all partials
-  asig sum a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16
+  sig:a = sum(a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16)
   ; Create an amplitude envelope with a release segment
-  aenv expsegr 0.01, 0.001, 1, 0.05, 0.001
+  env:a = expsegr(0.01, 0.001, 1, 0.05, 0.001)
   ; Scale audio signal using global amplitude slider variable, amplitude envelope and
   ; according to the number of partials present
-  asig = (asig*aenv*gkGlobAmp)/16
-  outs asig, asig  ; Send audio to outputs
+  sig = (sig*env*globAmp)/16
+  out(sig, sig)  ; Send audio to outputs
 endin
 #
 

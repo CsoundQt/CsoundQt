@@ -27,6 +27,32 @@
 #include <QtXml>
 
 class QPainter;
+class QuteWidget;
+class SelectColorButton;
+
+// Shared helpers for widget implementations and their properties dialogs.
+// Keeping these here avoids a separate copy in every qute*.cpp file.
+namespace WidgetUi {
+
+QColor colorFromProperty(const QVariant &value,
+                         const QColor &fallback = QColor());
+QColor colorProperty(const QuteWidget *widget, const char *name,
+                     const QColor &fallback = QColor());
+QColor blendColors(const QColor &background, const QColor &foreground,
+                   qreal amount);
+
+QFont widgetFont(const QuteWidget *widget);
+QComboBox *createFontFamilyComboBox(QWidget *parent);
+QString editorFontFamily();
+
+bool panelBackgroundIsDark(const QWidget *widget);
+
+// Keep a derived colour (e.g. pressed colour) equal to its primary colour until
+// the user explicitly edits it in the properties dialog.
+void linkDerivedColorButton(SelectColorButton *primary,
+                            SelectColorButton *derived, bool *explicitlySet);
+
+} // namespace WidgetUi
 
 #define CSQT_CURRENT_XML_VERSION "2"
 #define CSQT_CURVE_BUFFER_SIZE 256
@@ -38,7 +64,7 @@ class QPainter;
 enum QuteWidgetType { UNKNOWN=0, SPINBOX=1, LINEEDIT, CHECKBOX, SLIDER, KNOB, SCROLLNUMBER,
                       BUTTON, DROPDOWN, CONTROLLER, GRAPH, SCOPE, CONSOLE,
                       TABLEDISPLAY, LABEL, DISPLAY, WAVEFORM, VUMETER,
-                      SPECTROGRAM, SPECTROGRAPH, IMAGE, TEXTBROWSER };
+                      SPECTROGRAM, SPECTROGRAPH, IMAGE, TEXTBROWSER, TABCONTAINER };
 
 // Special channel names that are driven by the mouse position/buttons.
 // Parsed once when the channel names are applied, so the per-frame refresh
@@ -157,6 +183,9 @@ public:
 	static QString normalizeWidgetShortcut(const QString &text);
 	// Perform the widget's action for its keyboard shortcut (if it has one).
 	virtual void activateShortcut() {}
+	// Allow a widget to consume a click in edit mode even though the edit frame
+	// covers it (used by the tab container to switch tabs).
+	virtual bool editModeClick(const QPoint &) { return false; }
 	void updateDialogWindow(int cc, int channel);
     virtual void setCsoundUserData(CsoundUserData *ud) { m_csoundUserData = ud; }
     static bool isDarkTheme() {
@@ -178,6 +207,13 @@ public:
         }
         return csoundGetSr(engine->getCsound());
     }
+
+	// Whether the edit-mode selection frame for this widget is shown. Tab
+	// containers clear it for widgets on inactive tabs.
+	bool editFrameVisible() const { return m_editFrameVisible; }
+	void setEditFrameVisible(bool visible) { m_editFrameVisible = visible; }
+	// Emit a control-channel value change. An empty channel means m_channel.
+	void emitNewValue(double value, const QString &channel = QString());
 
 	bool m_valueChanged;
 	bool m_value2Changed;
@@ -221,6 +257,7 @@ protected:
 	int m_midicc, m_midichan;
 	bool m_locked; // Allow modification of widget (properties, alignment, etc.)
 	bool m_enabled; // Property CSQT_enabled; disabled widgets ignore input and updates
+	bool m_editFrameVisible = true;
     CsoundUserData *m_csoundUserData;
     QString m_description;
     QString m_uuid;

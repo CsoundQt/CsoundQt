@@ -27,6 +27,12 @@
 #      `=` inside command-line options such as `--myoption=foo` is preserved.
 #   1a. The stereo `outs` opcode is written as `out`:
 #       `outs a, b` and `outs(a, b)` become `out(a, b)`.
+#   1b. Legacy calls with a constant trigger are modernized:
+#       `printf "x=%d", 1, k` -> `printsk("x=%d", k)`,
+#       `printf_i "x=%d", 1, i` -> `prints("x=%d", i)`,
+#       `arr = fillarray(1, 2)` -> `arr = [1, 2]`, and
+#       `event_i "i", "exit", ...` / `event "i", "exit", ...` become
+#       `schedule("exit", ...)` / `schedulek("exit", ...)`.
 #   2. Comments that are (almost) entirely UPPERCASE become sentence case:
 #      first letter (and first letter after `.`/`!`/`?`) uppercased, the rest
 #      lowercased. Known acronyms (MIDI, GUI, LFO, FLTK, N.B.) keep their
@@ -69,11 +75,12 @@
 #      `ksmps = N`, adding it after the `sr` line when missing.
 #  10. Opt-in (--vars): switch old prefix-typed variable names to Csound 7
 #      suffix types, `kFoo` -> `foo:k`, `aSignal` -> `signal:a`,
-#      `Sname` -> `name:S`, `gkLevel` -> `level@global:k`. All uses in the same
-#      instrument (or UDO) become the untyped base name. Globals are converted
-#      consistently across the whole file. This option implies --new-syntax
-#      and --chnget. Polymorphic calls use the type where it is needed, e.g.
-#      `foo:k = chnget:k("freq")`.
+#      `Sname` -> `name:S`, `gkLevel` -> `level@global:k`. Only the prefixes
+#      a, k, i and S are variable types. A variable is declared once per
+#      instrument (or UDO); every later occurrence uses the bare base name.
+#      Globals are declared once for the whole file. This option implies
+#      --new-syntax and --chnget. Polymorphic calls use the type where it is
+#      needed, e.g. `foo:k = chnget:k("freq")`.
 #
 import argparse
 import os
@@ -324,6 +331,73 @@ def split_first_argument(text):
         elif char == "," and depth == 0:
             return text[:pos].strip(), text[pos + 1:].strip()
     return text.strip(), None
+
+
+def split_arguments(text):
+    """Split a comma-separated argument list outside strings/brackets."""
+    parts = []
+    rest = text
+    while rest is not None:
+        first, rest = split_first_argument(rest)
+        parts.append(first)
+    return parts
+
+
+def statement_call_args(code, name):
+    """Return the argument list of `name ...` or `name(...)`, else None."""
+    match = re.match(r"^%s(?=\s|\()(.*)$" % re.escape(name), code.strip(), re.S)
+    if not match:
+        return None
+    return strip_outer_parens(match.group(1).strip())
+
+
+PRINTF_RE = re.compile(r"^printf(?=\s|\()(.*)$", re.S)
+PRINTF_I_RE = re.compile(r"^printf_i(?=\s|\()(.*)$", re.S)
+EVENT_I_RE = re.compile(r"^event_i(?=\s|\()(.*)$", re.S)
+EVENT_RE = re.compile(r"^event(?=\s|\()(.*)$", re.S)
+FILLARRAY_ASSIGN_RE = re.compile(
+    r"^(?P<lhs>[A-Za-z_][A-Za-z0-9_]*(?:\[\])?(?::[A-Za-z_][A-Za-z0-9_]*)?)\s*"
+    r"=\s*fillarray\s*(?P<args>.*)$", re.S)
+FILLARRAY_STATEMENT_RE = re.compile(
+    r"^(?P<lhs>[A-Za-z_][A-Za-z0-9_]*(?:\[\])?)\s+fillarray\s+(?P<args>.*)$",
+    re.S)
+
+
+def replace_legacy_calls(code):
+    """Rule 1b: modernize printing, fillarray and exit-event calls.
+
+    Only calls with the constant trigger `1` are rewritten. Both statement
+    form and functional form are accepted. `puts` is deliberately left alone:
+    unlike println, it prints only once. Return None when nothing changes.
+    """
+    for pattern, new_name in ((PRINTF_I_RE, "prints"), (PRINTF_RE, "printsk")):
+        match = pattern.match(code)
+        if not match:
+            continue
+        args = split_arguments(strip_outer_parens(match.group(1).strip()))
+        if len(args) >= 3 and QUOTED_STRING_RE.match(args[0]) and args[1] == "1":
+            rest = ", ".join(args[2:])
+            return "%s(%s, %s)" % (new_name, args[0], rest)
+
+    match = FILLARRAY_ASSIGN_RE.match(code)
+    if match and match.group("args").strip():
+        args = strip_outer_parens(match.group("args").strip())
+        return "%s = [%s]" % (match.group("lhs"), args)
+    match = FILLARRAY_STATEMENT_RE.match(code)
+    if match and match.group("args").strip():
+        args = strip_outer_parens(match.group("args").strip())
+        return "%s = [%s]" % (match.group("lhs"), args)
+
+    for pattern, new_name in ((EVENT_I_RE, "schedule"), (EVENT_RE, "schedulek")):
+        match = pattern.match(code)
+        if not match:
+            continue
+        args = split_arguments(strip_outer_parens(match.group(1).strip()))
+        if (len(args) >= 3 and QUOTED_STRING_RE.match(args[0]) and args[0] == '"i"'
+                and QUOTED_STRING_RE.match(args[1])):
+            rest = ", ".join(args[2:])
+            return "%s(%s, %s)" % (new_name, args[1], rest)
+    return None
 
 
 INVALUE_RE = re.compile(
@@ -750,7 +824,7 @@ def declaration_names(code):
         # name happens to start with a type letter.
         words = masked.split()
         if len(words) >= 2 and words[1] in ("init", "fillarray") \
-                and typed_name_info(words[0]):
+                and (typed_name_info(words[0]) or modern_typed_info(words[0])):
             return [words[0]]
         return []
     pos = masked.find("=")
@@ -797,12 +871,29 @@ def convert_variables(records, reserved=()):
     existing_plain = {}
     global_types = {}
     global_plain = set()
+    # First occurrence of an already-typed declaration, per scope/global.
+    modern_first = {}
 
     for index, (record, scope) in enumerate(zip(records, ids)):
         if record.get("protected") or record["tag"] is not None \
                 or not record["code"]:
             continue
         for token in declaration_names(record["code"]):
+            # A bare name that is already declared with a modern type must not
+            # be reinterpreted as an old prefix-typed name (`arr` is not
+            # `a` + `rr`).
+            plain_candidate = plain_base(token)
+            if plain_candidate:
+                candidate_base, candidate_global = plain_candidate
+                if candidate_global:
+                    already_modern = candidate_base in global_types \
+                        or candidate_base in global_plain
+                else:
+                    already_modern = candidate_base in existing_types.get(scope, {}) \
+                        or candidate_base in existing_plain.get(scope, set())
+                if already_modern:
+                    continue
+
             old = typed_name_info(token)
             if old:
                 old_name, declaration, base, type_name, is_global = old
@@ -832,6 +923,8 @@ def convert_variables(records, reserved=()):
             modern = modern_typed_info(token)
             if modern:
                 base, type_name, is_global = modern
+                modern_first.setdefault(
+                    (0 if is_global else scope, base), index)
                 if is_global:
                     global_types.setdefault(base, type_name)
                 else:
@@ -861,10 +954,14 @@ def convert_variables(records, reserved=()):
         if not info["is_global"]:
             continue
         base = info["base"]
+        modern_index = modern_first.get((0, base), 1 << 60)
         if base in global_types and global_types[base] == info["type"]:
-            info["merge"] = True
+            if modern_index < info["first_index"]:
+                info["merge"] = True
+                first_decl.discard((info["first_index"], info["old"]))
+            # else: the old declaration comes first; keep it typed and let the
+            # collapse pass strip the later modern declaration.
             new_base = base
-            first_decl.discard((info["first_index"], info["old"]))
         elif base in used_global or base in global_types:
             new_base = unique_base(base, used_global, reserved)
         else:
@@ -886,10 +983,12 @@ def convert_variables(records, reserved=()):
                 | global_plain | existing_plain.get(scope, set())
                 | set(etypes) | assigned_local.get(scope, set()))
         base = info["base"]
+        modern_index = modern_first.get((scope, base), 1 << 60)
         if base in etypes and etypes[base] == info["type"]:
-            info["merge"] = True
+            if modern_index < info["first_index"]:
+                info["merge"] = True
+                first_decl.discard((info["first_index"], info["old"]))
             new_base = base
-            first_decl.discard((info["first_index"], info["old"]))
         elif base in used or base in etypes:
             new_base = unique_base(base, used, reserved)
         else:
@@ -968,6 +1067,54 @@ def convert_variables(records, reserved=()):
                     masked = re.sub(r"\bchnget\(", "chnget:%s(" % scalar,
                                     masked, count=1)
         record["code"] = unmask_strings(masked, strings)
+
+
+def collapse_type_declarations(records):
+    """Keep only the first typed declaration of each variable.
+
+    Csound 7 declares a variable once per instrument/UDO; later assignments
+    must use the bare base name. The first occurrence in code order wins, so
+    an existing `foo:k` is kept and a later `foo:k` or converted `kFoo`
+    becomes `foo`. Globals are declared once for the whole file.
+    """
+    ids = variable_scopes(records)
+    declared = set()
+    for index, record in enumerate(records):
+        if record.get("protected") or record["tag"] is not None \
+                or not record["code"]:
+            continue
+        names = declaration_names(record["code"])
+        if not names:
+            continue
+        masked, strings = mask_strings(record["code"])
+        # Only rewrite the declaration side, never a use on the right.
+        xin = XIN_RE.match(record["code"])
+        if xin:
+            lhs_end = masked.rfind("xin")
+        else:
+            lhs_end = masked.find("=")
+            if lhs_end < 0:
+                # `arr:k[] init 3` declares through the first word.
+                first_word = re.match(r"\s*\S+", masked)
+                lhs_end = first_word.end() if first_word else -1
+        if lhs_end <= 0:
+            continue
+        lhs = masked[:lhs_end]
+        scope = ids[index]
+        for token in names:
+            info = modern_typed_info(token)
+            if not info:
+                continue
+            base, _type, is_global = info
+            key = (0 if is_global else scope, base)
+            if key in declared:
+                lhs = lhs.replace(token, base, 1)
+            else:
+                declared.add(key)
+        if lhs != masked[:lhs_end]:
+            masked = lhs + masked[lhs_end:]
+            record["code"] = unmask_strings(masked, strings)
+
 
 def reindent(records):
     """Rule 0: recompute indentation from block structure.
@@ -1593,6 +1740,12 @@ def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
             converted = replace_outs_code(record["code"])
             if converted is not None:
                 record["code"] = converted
+    for record in records:
+        if not record.get("protected") and record["tag"] is None \
+                and record["code"]:
+            converted = replace_legacy_calls(record["code"])
+            if converted is not None:
+                record["code"] = converted
     if chnget:
         for record in records:
             if not record.get("protected") and record["tag"] is None \
@@ -1638,6 +1791,7 @@ def fix_once(text, new_syntax=False, opcode_arities=None, ksmps=None,
         reserved.update(("out", "in", "xin", "xout", "return", "endin",
                          "endop", "prints", "init", "chnget", "chnset"))
         convert_variables(records, reserved)
+        collapse_type_declarations(records)
     move_overlong_comments(records)
     align_variable_columns(records)
     for _ in range(10):

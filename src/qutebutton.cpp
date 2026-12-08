@@ -30,7 +30,6 @@
 #include <QApplication>
 #include <QPainter>
 #include <QTimer>
-#include <QSettings>
 using namespace Qt::StringLiterals;
 
 // ---------------------------------------------------------------------------
@@ -119,40 +118,6 @@ static QString normalizedButtonType(const QString &type)
 	if (type == "pictvalue" || type == "pict")
 		return "value";
 	return type;
-}
-
-// Fill a combo box with the bundled font families, previewing each entry in its
-// own typeface. Mirrors the font selector used by text widgets.
-static void populateFontFamilyComboBox(QComboBox *combo)
-{
-	combo->setMaximumWidth(200);
-	combo->view()->setMinimumWidth(220);
-	auto addFamilyGroup = [combo](const QStringList &families) {
-		if (combo->count() > 0) {
-			combo->insertSeparator(combo->count());
-		}
-		const int baseSize = combo->font().pointSize();
-		const int previewSize = baseSize > 0 ? qMax(14, baseSize + 4) : 14;
-		for (const QString &family : families) {
-			combo->addItem(family);
-			QFont preview(family);
-			preview.setPointSize(previewSize);
-			combo->setItemData(combo->count() - 1, preview, Qt::FontRole);
-		}
-	};
-	addFamilyGroup(BundledFonts::sansFamilies());
-	addFamilyGroup(BundledFonts::serifFamilies());
-	addFamilyGroup(BundledFonts::monoFamilies());
-	QObject::connect(combo, &QComboBox::currentTextChanged, combo, [combo](const QString &family) {
-		if (family.isEmpty()) {
-			return;
-		}
-		QFont preview(family);
-		if (combo->font().pointSize() > 0) {
-			preview.setPointSize(combo->font().pointSize());
-		}
-		combo->setFont(preview);
-	});
 }
 
 // ---------------------------------------------------------------------------
@@ -520,12 +485,7 @@ void QuteButton::createPropertiesDialog()
 	line->setPlaceholderText(tr("i 1 0 10"));
 	{
 		// Score events are code, so use the same monospaced family as the editor.
-		QSettings settings("csoundqt", "csoundqt");
-		settings.beginGroup("Options");
-		settings.beginGroup("Editor");
-		const QString editorFamily = settings.value("font", "JetBrains Mono").toString();
-		settings.endGroup();
-		settings.endGroup();
+		const QString editorFamily = WidgetUi::editorFontFamily();
 		QFont eventFont(editorFamily);
 		eventFont.setStyleHint(QFont::Monospace);
 		eventFont.setFixedPitch(true);
@@ -626,8 +586,7 @@ void QuteButton::createPropertiesDialog()
 	fontFamilyLabel->setToolTip(tr("Font family used by the flat button."));
 	textLayout->addWidget(fontFamilyLabel, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-	fontComboBox = new QComboBox(textGroup);
-	populateFontFamilyComboBox(fontComboBox);
+	fontComboBox = WidgetUi::createFontFamilyComboBox(textGroup);
 	fontComboBox->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
 	fontComboBox->setToolTip(fontFamilyLabel->toolTip());
 
@@ -818,22 +777,10 @@ void QuteButton::createPropertiesDialog()
 	updateBorderColorState(borderWidthSpinBox->value());
 
 	// While a pressed colour is unset it follows the base colour.
-	connect(backgroundColorButton, &SelectColorButton::clicked, this, [this]() {
-		if (!m_pressedColorSet) {
-			pressedColorButton->setColor(backgroundColorButton->getColor());
-		}
-	});
-	connect(pressedColorButton, &SelectColorButton::clicked, this, [this]() {
-		m_pressedColorSet = true;
-	});
-	connect(textColorButton, &SelectColorButton::clicked, this, [this]() {
-		if (!m_pressedTextColorSet) {
-			pressedTextColorButton->setColor(textColorButton->getColor());
-		}
-	});
-	connect(pressedTextColorButton, &SelectColorButton::clicked, this, [this]() {
-		m_pressedTextColorSet = true;
-	});
+	WidgetUi::linkDerivedColorButton(backgroundColorButton, pressedColorButton,
+	                                 &m_pressedColorSet);
+	WidgetUi::linkDerivedColorButton(textColorButton, pressedTextColorButton,
+	                                 &m_pressedTextColorSet);
 
 	useMomentaryMidiButtonCheckBox = new QCheckBox(dialog);
 	useMomentaryMidiButtonCheckBox->setText(tr("Momentary"));

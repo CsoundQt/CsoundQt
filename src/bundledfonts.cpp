@@ -52,14 +52,8 @@ const BundledFont monoFonts[] = {
 	{"Liberation Mono", ":/fonts/Mono/LiberationMono/LiberationMono-Regular.ttf"},
 	{"IBM Plex Mono",   ":/fonts/Mono/IBMPlexMono/IBMPlexMono-Regular.ttf"},
 	{"JetBrains Mono",  ":/fonts/Mono/JetBrainsMono/JetBrainsMono[wght].ttf"},
-};
-
-// Extra fonts registered but not offered in the widget font picker. These are
-// pixel-style fonts that can be used for dense numeric rulers; the ruler
-// currently uses Noto Sans (a normal bundled family) at a small pixel size.
-const BundledFont rulerFonts[] = {
-	{"ProggyTinyTT",  ":/fonts/Mono/ProggyTiny/ProggyTiny.ttf"},
-	{"ProggyCleanTT", ":/fonts/Mono/ProggyClean/ProggyClean.ttf"},
+	{"ProggyCleanTT",   ":/fonts/Mono/ProggyClean/ProggyClean.ttf"},
+	{"ProggyTinyTT",    ":/fonts/Mono/ProggyTiny/ProggyTiny.ttf"},
 };
 
 bool isBundledFamily(const QString &family)
@@ -100,6 +94,8 @@ const QHash<QString, QString> &aliasTable()
 		{"courier 10 pitch", "Liberation Mono"},
 		{"monospace", "Liberation Mono"},
 		{"monospaced", "Liberation Mono"},
+		{"proggyclean", "ProggyCleanTT"},
+		{"proggytiny", "ProggyTinyTT"},
 	};
 	return aliases;
 }
@@ -110,15 +106,14 @@ namespace BundledFonts {
 
 int registerFonts()
 {
-	const BundledFont *tables[] = {sansFonts, serifFonts, monoFonts, rulerFonts};
+	const BundledFont *tables[] = {sansFonts, serifFonts, monoFonts};
 	const size_t counts[] = {
 		sizeof(sansFonts) / sizeof(sansFonts[0]),
 		sizeof(serifFonts) / sizeof(serifFonts[0]),
 		sizeof(monoFonts) / sizeof(monoFonts[0]),
-		sizeof(rulerFonts) / sizeof(rulerFonts[0]),
 	};
 	int registered = 0;
-	for (int t = 0; t < 4; ++t) {
+	for (int t = 0; t < 3; ++t) {
 		for (size_t i = 0; i < counts[t]; ++i) {
 			const int id = QFontDatabase::addApplicationFont(QString::fromLatin1(tables[t][i].resource));
 			if (id == -1) {

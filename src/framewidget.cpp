@@ -415,6 +415,13 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 		event->accept();
 		return;
 	}
+	// A selected widget may handle the click itself. The tab container uses
+	// this to switch tabs in edit mode instead of starting a move.
+	if (isSelected() && m_widget != nullptr
+	        && m_widget->editModeClick(event->position().toPoint())) {
+		event->accept();
+		return;
+	}
 	QFrame::mousePressEvent(event);
 	this->setFocus(Qt::MouseFocusReason);
 	if (event->button() & Qt::LeftButton) {

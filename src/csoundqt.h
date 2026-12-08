@@ -211,6 +211,11 @@ public slots:
 	void play(bool realtime = true, int index = -1);
 	// Start every detached widget-only document (used by --play --widgetonly).
 	void playWidgetWindows();
+	// The detached widget window that currently has focus, if any.
+	WidgetWindow *activeWidgetWindow() const;
+	// All detached widget-only documents (they are top-level windows, so they
+	// are not QObject children of CsoundQt).
+	QList<WidgetWindow *> widgetWindows() const { return m_widgetWindows; }
 	void runInTerm(bool realtime = true);
 	void pause(int index = -1);
 	void stop(int index = -1);
@@ -501,8 +506,6 @@ private:
 	// mode from the editor.
 	void switchWidgetWindowToEditor(WidgetWindow *window);
 	void removeWidgetWindow(WidgetWindow *window);
-	// The detached widget window that currently has focus, if any.
-	WidgetWindow *activeWidgetWindow() const;
 	bool playDetached(DocumentPage *page);
 	void stopDetached(DocumentPage *page);
 	void loadPendingSessionFile();

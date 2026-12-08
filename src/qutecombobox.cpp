@@ -33,15 +33,6 @@
 
 using namespace Qt::StringLiterals;
 
-// Colour properties can be QColor (file/dialog) or strings (Csound outvalue).
-static QColor menuColorFromProperty(const QVariant &value)
-{
-	QColor color = value.value<QColor>();
-	if (!color.isValid())
-		color = QColor(value.toString());
-	return color;
-}
-
 FlatComboBox::FlatComboBox(QWidget *parent) : QComboBox(parent)
 {
 }
@@ -224,9 +215,9 @@ QString QuteComboBox::getWidgetXmlText()
 	s.writeTextElement("font", property("CSQT_font").toString());
 	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
-	writeColorElement(s, "bgcolor", menuColorFromProperty(property("CSQT_bgcolor")));
-	writeColorElement(s, "foreground", menuColorFromProperty(property("CSQT_foreground")));
-	writeColorElement(s, "bordercolor", menuColorFromProperty(property("CSQT_bordercolor")));
+	writeColorElement(s, "bgcolor", WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
+	writeColorElement(s, "foreground", WidgetUi::colorFromProperty(property("CSQT_foreground")));
+	writeColorElement(s, "bordercolor", WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
 	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
 	s.writeStartElement("randomizable");
@@ -306,9 +297,8 @@ void QuteComboBox::setMidiValue(int value)
 
 	// not sure if this is necessary
 	double newval = static_cast<double>(index);
-	setValue( newval );
-	QPair<QString, double> channelValue(m_channel, newval);
-	emit newValue(channelValue);
+	setValue(newval);
+	emitNewValue(newval);
 
 }
 
@@ -418,8 +408,7 @@ bool QuteComboBox::applyProperty(const QString &name)
 			updateCurrentItemState();
 			m_valueChanged = true;
 			QTimer::singleShot(0, this, [this, index]() {
-				QPair<QString, double> channelValue(m_channel, index);
-				emit newValue(channelValue);
+				emitNewValue(index);
 			});
 		} else {
 			const QString widgetId = !m_widgetName.isEmpty() ? m_widgetName
@@ -455,11 +444,11 @@ void QuteComboBox::updateFlatStyle()
 		combo->view()->setFont(font);
 
 	combo->setFlatProperties(property("CSQT_flatStyle").toBool(),
-	                         menuColorFromProperty(property("CSQT_bgcolor")),
-	                         menuColorFromProperty(property("CSQT_foreground")),
+	                         WidgetUi::colorFromProperty(property("CSQT_bgcolor")),
+	                         WidgetUi::colorFromProperty(property("CSQT_foreground")),
 	                         property("CSQT_borderWidth").toInt(),
 	                         property("CSQT_borderRadius").toInt(),
-	                         menuColorFromProperty(property("CSQT_bordercolor")));
+	                         WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 }
 
 void QuteComboBox::applyInternalProperties()
@@ -508,9 +497,7 @@ void QuteComboBox::createPropertiesDialog()
 
 	label = new QLabel(tr("Font"), dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	fontComboBox = new QComboBox(dialog);
-	fontComboBox->setMaximumWidth(200);
-	fontComboBox->addItems(BundledFonts::allFamilies());
+	fontComboBox = WidgetUi::createFontFamilyComboBox(dialog);
 	fontComboBox->setCurrentText(
 	            BundledFonts::resolveFamily(property("CSQT_font").toString()));
 
@@ -546,7 +533,7 @@ void QuteComboBox::createPropertiesDialog()
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	backgroundColorButton = new SelectColorButton(flatGroup);
 	{
-		QColor color = menuColorFromProperty(property("CSQT_bgcolor"));
+		QColor color = WidgetUi::colorFromProperty(property("CSQT_bgcolor"));
 		backgroundColorButton->setColor(color.isValid() ? color : QColor("#eff0f1"));
 	}
 	flatLayout->addWidget(backgroundColorButton, 1, 1,
@@ -557,7 +544,7 @@ void QuteComboBox::createPropertiesDialog()
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	foregroundColorButton = new SelectColorButton(flatGroup);
 	{
-		QColor color = menuColorFromProperty(property("CSQT_foreground"));
+		QColor color = WidgetUi::colorFromProperty(property("CSQT_foreground"));
 		foregroundColorButton->setColor(color.isValid() ? color : QColor("#34393a"));
 	}
 	flatLayout->addWidget(foregroundColorButton, 1, 3,
@@ -571,7 +558,7 @@ void QuteComboBox::createPropertiesDialog()
 	                      Qt::AlignRight|Qt::AlignVCenter);
 	borderColorButton = new SelectColorButton(flatGroup);
 	{
-		QColor color = menuColorFromProperty(property("CSQT_bordercolor"));
+		QColor color = WidgetUi::colorFromProperty(property("CSQT_bordercolor"));
 		borderColorButton->setColor(color.isValid() ? color : QColor("#adbdc2"));
 	}
 	flatLayout->addWidget(borderColorButton, 2, 1,

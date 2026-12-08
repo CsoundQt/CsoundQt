@@ -1102,16 +1102,6 @@ void WaveformView::wheelEvent(QWheelEvent *event)
 	event->accept();
 }
 
-// Colour properties are QColor from the file/dialog and strings when they are
-// sent from Csound; keep the alpha channel.
-static QColor waveformColorFromProperty(const QVariant &value)
-{
-	QColor color = value.value<QColor>();
-	if (!color.isValid())
-		color = QColor(value.toString());
-	return color;
-}
-
 // ---------------------------------------------------------------------------
 //  QuteWaveform
 // ---------------------------------------------------------------------------
@@ -1405,7 +1395,7 @@ bool QuteWaveform::applyProperty(const QString &name)
 	}
 	if (name == "CSQT_selectioncolor") {
 		view->setSelectionColor(
-					waveformColorFromProperty(property(key.constData())));
+					WidgetUi::colorFromProperty(property(key.constData())));
 		return true;
 	}
 	if (name == "CSQT_selectionchangedinstr"
@@ -1489,7 +1479,7 @@ void QuteWaveform::applyInternalProperties()
 	view->setBgColor(property("CSQT_bgcolor").value<QColor>());
 	view->setCursorColor(property("CSQT_cursorcolor").value<QColor>());
 	view->setSelectionColor(
-				waveformColorFromProperty(property("CSQT_selectioncolor")));
+				WidgetUi::colorFromProperty(property("CSQT_selectioncolor")));
 	view->setShowGrid(property("CSQT_showGrid").toBool());
 	view->setShowAxes(property("CSQT_showAxes").toBool());
 	view->setAutoRange(property("CSQT_autoRange").toBool());
@@ -1515,7 +1505,7 @@ QString QuteWaveform::getWidgetXmlText()
 	writeColorElement(s, "cursorcolor", property("CSQT_cursorcolor").value<QColor>());
 	// Keep the alpha channel of the translucent selection overlay.
 	{
-		QColor selection = waveformColorFromProperty(
+		QColor selection = WidgetUi::colorFromProperty(
 					property("CSQT_selectioncolor"));
 		if (!selection.isValid())
 			selection = QColor(255, 255, 255, 70);
@@ -1714,7 +1704,7 @@ void QuteWaveform::createPropertiesDialog()
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 	selectionColorButton = new SelectColorButton(dialog);
 	selectionColorButton->setAlphaEnabled(true);
-	selectionColorButton->setColor(waveformColorFromProperty(
+	selectionColorButton->setColor(WidgetUi::colorFromProperty(
 	                                   property("CSQT_selectioncolor")));
 	layout->addWidget(selectionColorButton, row, 3,
 	                  Qt::AlignLeft | Qt::AlignVCenter);

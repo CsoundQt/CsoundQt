@@ -303,8 +303,7 @@ void QuteKnob::setMidiValue(int value)
 	// that position to the real value.
 	double newval = w->mapping().toValue(value / 127.0);
 	setValue(newval);
-	QPair<QString, double> channelValue(m_channel, newval);
-	emit newValue(channelValue);
+	emitNewValue(newval);
 }
 
 void QuteKnob::refreshWidget()
@@ -837,7 +836,6 @@ void QuteKnob::setValueFromDialog() {
                                               m_value, property("CSQT_minimum").toDouble(),
                                               property("CSQT_maximum").toDouble(), 3);
     setValue(newvalue);
-    QPair<QString, double> channelValue(m_channel, m_value);
-    emit newValue(channelValue);
+    emitNewValue(m_value);
 }
 

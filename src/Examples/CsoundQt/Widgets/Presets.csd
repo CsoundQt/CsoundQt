@@ -1,9 +1,6 @@
 <CsoundSynthesizer>
-<CsOptions>
-</CsOptions>
 <CsInstruments>
-0dbfs = 32768
-ksmps = 64
+
 ; Nothing here.... Just look at the widget panel!
 
 </CsInstruments>
@@ -11,6 +8,8 @@ ksmps = 64
 
 </CsScore>
 </CsoundSynthesizer>
+
+
 
 
 <bsbPanel>
@@ -22,188 +21,170 @@ ksmps = 64
  <height>432</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>200</r>
-  <g>200</g>
-  <b>200</b>
- </bgcolor>
+ <bgcolor mode="background">#d4d4d4</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>slider1</objectName>
-  <x>29</x>
-  <y>75</y>
-  <width>20</width>
-  <height>100</height>
+  <x>94</x>
+  <y>118</y>
+  <width>45</width>
+  <height>216</height>
   <uuid>{bda239fc-c898-4189-b11b-7da70632f971}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
+  <midicc>0</midicc>
+  <description>Slider variation 50</description>
   <minimum>0.00000000</minimum>
   <maximum>1000.00000000</maximum>
-  <value>1000.00000000</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>365.74074074</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dbeafe</bgcolor>
+  <foreground>#132659</foreground>
+  <fillcolor>#60a5fa</fillcolor>
+  <bordercolor>#2563eb</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#2563eb</rulercolor>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>knob1</objectName>
-  <x>69</x>
-  <y>85</y>
+  <x>150</x>
+  <y>128</y>
   <width>80</width>
   <height>80</height>
   <uuid>{088e0989-51c6-459f-9367-5de9207fb81f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1000.00000000</maximum>
-  <value>1000.00000000</value>
+  <exponent>1.00000000</exponent>
+  <value>220.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
-  <color>
-   <r>245</r>
-   <g>124</g>
-   <b>0</b>
-  </color>
+  <color>#f57c00</color>
   <textcolor>#b45a00</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>1</border>
   <borderColor>#4a2600</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>spinbox1</objectName>
-  <x>160</x>
-  <y>100</y>
+  <x>152</x>
+  <y>257</y>
   <width>80</width>
   <height>30</height>
   <uuid>{7f11964b-c55f-4334-a22b-d12eb00d2c20}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <color>
-   <r>30</r>
-   <g>30</g>
-   <b>30</b>
-  </color>
-  <bgcolor mode="background">
-   <r>230</r>
-   <g>230</g>
-   <b>230</b>
-  </bgcolor>
+  <color>#1e1e1e</color>
+  <bgcolor mode="background">#e6e6e6</bgcolor>
   <resolution>0.00100000</resolution>
   <minimum>-1e+12</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>100</value>
+  <value>0.021</value>
  </bsbObject>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>lineedit1</objectName>
-  <x>73</x>
-  <y>177</y>
+  <x>150</x>
+  <y>220</y>
   <width>100</width>
   <height>25</height>
   <uuid>{f02f7cbd-9ce5-4cd4-8ce2-9a40b978e778}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>MAX</label>
+  <label>low</label>
+  <instant>true</instant>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
   <precision>3</precision>
-  <color>
-   <r>30</r>
-   <g>30</g>
-   <b>30</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>230</r>
-   <g>230</g>
-   <b>230</b>
-  </bgcolor>
+  <color>#1e1e1e</color>
+  <bgcolor mode="nobackground">#f0e5df</bgcolor>
   <background>nobackground</background>
+  <bordercolor>#adadad</bordercolor>
+  <bordermode>border</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>slider1</objectName>
-  <x>160</x>
-  <y>130</y>
-  <width>80</width>
-  <height>25</height>
+  <x>92</x>
+  <y>200</y>
+  <width>26</width>
+  <height>53</height>
   <uuid>{63f00456-87b4-4cb8-bac0-418dda9f54f3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>1000.000</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <label>366</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Inter</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <textorientation>vertical-up</textorientation>
+  <precision>0</precision>
+  <format/>
+  <bold>true</bold>
+  <padding>5</padding>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>255</x>
-  <y>87</y>
-  <width>122</width>
-  <height>100</height>
-  <uuid>{04c3260b-5d85-4ccb-92aa-3391cc7d8544}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>&lt;&lt;&lt;  A bunch of miscellaneous widgets</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>62</x>
-  <y>3</y>
-  <width>265</width>
-  <height>59</height>
+  <x>13</x>
+  <y>14</y>
+  <width>388</width>
+  <height>73</height>
   <uuid>{8ec38602-3ddb-443b-8379-6de49d6b4f4a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -212,61 +193,52 @@ ksmps = 64
   <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>32</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>15</r>
-   <g>15</g>
-   <b>15</b>
-  </color>
-  <bgcolor mode="background">
-   <r>162</r>
-   <g>162</g>
-   <b>162</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#0f0f0f</color>
+  <bgcolor mode="background">#a2a2a2</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>12</x>
-  <y>212</y>
+  <x>10</x>
+  <y>358</y>
   <width>364</width>
-  <height>64</height>
+  <height>75</height>
   <uuid>{9d092417-ec1d-4655-939a-1419fd72d7eb}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Widget presets can be saved and recalled by right clicking on the widget panel.
-Try it!</label>
+  <label>Widget presets can be saved and recalled by right clicking on the widget panel.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>58</r>
-   <g>15</g>
-   <b>15</b>
-  </color>
-  <bgcolor mode="background">
-   <r>162</r>
-   <g>162</g>
-   <b>162</b>
-  </bgcolor>
+  <padding>10</padding>
+  <locked>false</locked>
+  <color>#3a0f0f</color>
+  <bgcolor mode="background">#bababa</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>12</x>
-  <y>290</y>
+  <x>10</x>
+  <y>453</y>
   <width>364</width>
-  <height>86</height>
+  <height>106</height>
   <uuid>{79dede65-da1b-4c14-8e61-f8d0017ed158}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -275,17 +247,11 @@ Try it!</label>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>25</r>
-   <g>35</g>
-   <b>44</b>
-  </color>
-  <bgcolor mode="background">
-   <r>153</r>
-   <g>153</g>
-   <b>153</b>
-  </bgcolor>
+  <padding>10</padding>
+  <locked>false</locked>
+  <color>#3a0f0f</color>
+  <bgcolor mode="background">#bababa</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
@@ -293,67 +259,59 @@ Try it!</label>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>_SetPresetIndex</objectName>
   <x>60</x>
-  <y>340</y>
+  <y>513</y>
   <width>47</width>
   <height>30</height>
   <uuid>{b00b7ada-e33c-40f3-985c-02844e9bb94f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>15</r>
-   <g>15</g>
-   <b>15</b>
-  </color>
-  <bgcolor mode="background">
-   <r>240</r>
-   <g>240</g>
-   <b>240</b>
-  </bgcolor>
+  <color>#0f0f0f</color>
+  <bgcolor mode="background">#f0f0f0</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>3</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>3</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>_GetPresetName</objectName>
   <x>120</x>
-  <y>340</y>
+  <y>513</y>
   <width>83</width>
   <height>30</height>
   <uuid>{63ef1797-ed71-4fea-b7f3-0faf78a0e28a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Max</label>
+  <label>Low</label>
   <alignment>left</alignment>
   <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
-  <color>
-   <r>27</r>
-   <g>30</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>108</r>
-   <g>120</g>
-   <b>128</b>
-  </bgcolor>
+  <format/>
+  <padding>10</padding>
+  <color>#ffffff</color>
+  <bgcolor mode="background">#6c7880</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
-  <borderradius>0</borderradius>
+  <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>
-<preset name="Default" number="0" >
+<preset name="Default" number="0" recalled="2026-12-07T08:38:40Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >0.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >0.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >0.00000000</value>
@@ -361,7 +319,7 @@ Try it!</label>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="1" >0.00000000</value>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="4" >Display</value>
 </preset>
-<preset name="Low" number="1" >
+<preset name="Low" number="1" recalled="2026-12-07T08:40:43Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >300.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >220.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >0.02100000</value>
@@ -369,7 +327,7 @@ Try it!</label>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="1" >300.00000000</value>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="4" >300.000</value>
 </preset>
-<preset name="Mid" number="2" >
+<preset name="Mid" number="2" recalled="2026-12-07T08:40:36Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >550.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >480.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >2.00000000</value>
@@ -377,7 +335,7 @@ Try it!</label>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="1" >550.00000000</value>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="4" >550.000</value>
 </preset>
-<preset name="Max" number="3" >
+<preset name="Max" number="3" recalled="2026-12-07T08:40:33Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >1000.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >1000.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >100.00000000</value>

@@ -81,8 +81,7 @@ void QuteSpinBox::setMidiValue(int value)
 	if (max != 999999999999.0 && min != -999999999999.0) {
 		double newval = min + ((value / 127.0)* (max - min));
 		setValue(newval);
-		QPair<QString, double> channelValue(m_channel, newval);
-		emit newValue(channelValue);
+		emitNewValue(newval);
 	}
 	else {
 		qDebug() << "QuteSpinBox::setMidiValue ranges not set.";

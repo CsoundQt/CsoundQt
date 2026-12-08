@@ -101,23 +101,11 @@ static QString formatDisplayValue(double value, const QString &format,
     }
 }
 
-// Resolve a border color property: an explicit QColor, else a colour string
-// (as sent at runtime via outvalue). An invalid result means "follow the text
-// colour".
-static QColor borderColorFromVariant(const QVariant &value)
-{
-	QColor color = value.value<QColor>();
-	if (!color.isValid() && !value.toString().isEmpty()) {
-		color = QColor(value.toString());
-	}
-	return color;
-}
-
 // Serialize an explicitly set border color. An unset border color is simply not
 // written, so it keeps following the text colour after a reload.
 static void writeBorderColorElement(QXmlStreamWriter &s, const QVariant &value)
 {
-	const QColor color = borderColorFromVariant(value);
+	const QColor color = WidgetUi::colorFromProperty(value);
 	if (!color.isValid())
 		return;
 	QuteWidget::writeColorElement(s, "bordercolor", color);
@@ -543,8 +531,7 @@ void QuteText::updateTextOrientation()
             ? QuteTextLabel::Direction::Down
             : QuteTextLabel::Direction::Up);
 
-    QFont font(property("CSQT_font").toString());
-    font.setPixelSize(qMax(1, qRound(property("CSQT_fontsize").toDouble())));
+    QFont font = WidgetUi::widgetFont(this);
     font.setBold(property("CSQT_bold").toBool());
 
     QColor color = property("CSQT_color").value<QColor>();
@@ -666,7 +653,7 @@ void QuteText::applyInternalProperties()
     }
     QString borderStyle = borderWidth > 0 ? "solid" : "none";
     // Border color falls back to the text color when not set explicitly.
-    QColor borderCol = borderColorFromVariant(property("CSQT_bordercolor"));
+    QColor borderCol = WidgetUi::colorFromProperty(property("CSQT_bordercolor"));
     if (!borderCol.isValid()) {
         borderCol = textColor;
     }
@@ -1026,41 +1013,7 @@ void QuteText::createPropertiesDialog()
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
     labelPtrs["font"] = label;
 
-    font = new QComboBox(dialog);
-    font->setMaximumWidth(200);
-    // Give the dropdown enough room for the larger samples.
-    font->view()->setMinimumWidth(220);
-    // Only the fonts bundled with CsoundQt are offered, so a widget panel looks
-    // the same on every platform. Group them by category with separators.
-    auto addFamilyGroup = [this](const QStringList &families) {
-        if (font->count() > 0) {
-            font->insertSeparator(font->count());
-        }
-        // Use a larger size for the samples so the typefaces are easy to tell apart.
-        const int baseSize = font->font().pointSize();
-        const int previewSize = baseSize > 0 ? qMax(14, baseSize + 4) : 14;
-        for (const QString &family : families) {
-            font->addItem(family);
-            // Render each entry in its own typeface, like QFontComboBox did.
-            QFont preview(family);
-            preview.setPointSize(previewSize);
-            font->setItemData(font->count() - 1, preview, Qt::FontRole);
-        }
-    };
-    addFamilyGroup(BundledFonts::sansFamilies());
-    addFamilyGroup(BundledFonts::serifFamilies());
-    addFamilyGroup(BundledFonts::monoFamilies());
-    // Also preview the selected family in the closed combo box.
-    connect(font, &QComboBox::currentTextChanged, this, [this](const QString &family) {
-        if (family.isEmpty()) {
-            return;
-        }
-        QFont preview(family);
-        if (font->font().pointSize() > 0) {
-            preview.setPointSize(font->font().pointSize());
-        }
-        font->setFont(preview);
-    });
+    font = WidgetUi::createFontFamilyComboBox(dialog);
     fontSize = new QSpinBox(dialog);
     fontSize->unsetLocale();
 	fontSize->setMaximum(999); // allow also very big fonts
@@ -1173,14 +1126,7 @@ void QuteText::createPropertiesDialog()
         m_borderColorSet = storedBorder.isValid();
     }
     // While the border color is unset it follows the text color.
-    connect(textColor, &SelectColorButton::clicked, this, [this]() {
-        if (!m_borderColorSet) {
-            borderColor->setColor(textColor->getColor());
-        }
-    });
-    connect(borderColor, &SelectColorButton::clicked, this, [this]() {
-        m_borderColorSet = true;
-    });
+    WidgetUi::linkDerivedColorButton(textColor, borderColor, &m_borderColorSet);
 
     QLabel *borderWidthLabel = new QLabel(tr("Width"), dialog);
     labelPtrs["borderWidth"] = borderWidthLabel;
@@ -1597,7 +1543,7 @@ void QuteLineEdit::applyInternalProperties()
 	int borderRadius = property("CSQT_borderradius").toInt();
 	QString borderStyle = borderWidth > 0 ? "solid" : "none";
 	// Border color falls back to the text color when not set explicitly.
-	QColor borderCol = borderColorFromVariant(property("CSQT_bordercolor"));
+	QColor borderCol = WidgetUi::colorFromProperty(property("CSQT_bordercolor"));
 	if (!borderCol.isValid()) {
 		borderCol = textColor;
 	}
@@ -1650,23 +1596,9 @@ void QuteLineEdit::createPropertiesDialog()
 {
 	QuteText::createPropertiesDialog();
 	dialog->setWindowTitle("Line Edit");
-	//  fontSize->hide();
-	//  font->hide();
-	//  border->hide();
-	//  bg->hide();
-	//  textColor->hide();
-	//  bgColor->hide();
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForRead();
-#endif
 	text->setText(property("CSQT_label").toString());
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
-
 	// Two lines are enough for a single-line edit value.
-	text->setFixedHeight(text->fontMetrics().lineSpacing() * 2
-	                     + 2 * text->frameWidth() + 8);
+	text->setFixedHeight(text->fontMetrics().lineSpacing() * 2 + 2 * text->frameWidth() + 8);
 
 	// A line edit has no numeric value; precision does not apply.
 	if (precisionSpinBox != nullptr) {
@@ -1963,23 +1895,6 @@ QString QuteScrollNumber::getWidgetType()
 	return QString("BSBScrollNumber");
 }
 
-//QString QuteScrollNumber::getStringValue()
-//{
-//#ifdef  USE_WIDGET_MUTEX
-//  widgetLock.lockForRead();
-//#endif
-//  QString string = static_cast<ScrollNumberWidget *>(m_widget)->text();
-//#ifdef  USE_WIDGET_MUTEX
-//  widgetLock.unlock();
-//#endif
-//  return string;
-//}
-
-//double QuteScrollNumber::getValue()
-//{
-//  return QuteText::getValue();
-//}
-
 void QuteScrollNumber::refreshWidget()
 {
 	//  qDebug() << "QuteScrollNumber::refreshWidget " << m_stringValue;
@@ -2003,7 +1918,6 @@ void QuteScrollNumber::configureColorButtons()
 
 void QuteScrollNumber::createPropertiesDialog()
 {
-	//   qDebug("QuteScrollNumber::createPropertiesDialog()");
 	// openProperties() deletes the previous dialog together with all its
 	// children, but the member pointers are not reset. paddingSpinBox is the
 	// only control that is reused conditionally, so drop the stale pointer
@@ -2327,10 +2241,6 @@ void QuteScrollNumber::applyInternalProperties()
 	m_max = property("CSQT_maximum").toDouble();
 	setResolution(property("CSQT_resolution").toDouble());
 	setValue(property("CSQT_value").toDouble());
-	//  m_value = property("CSQT_value").toDouble();
-	//  m_value2 = property("CSQT_value2").toDouble();
-	//  m_stringValue = property("CSQT_stringValue").toString();
-	//  static_cast<QLabel*>(m_widget)->setText(property("CSQT_label").toString());
 	Qt::Alignment align;
 	QString alignText = property("CSQT_alignment").toString();
 	if (alignText == "left") {
@@ -2353,100 +2263,42 @@ void QuteScrollNumber::addValue(double delta)
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
-	double value = m_value + delta;
+	const double value = m_value + delta;
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
-	if (value > m_max) {
-		value = m_max;
-	}
-	if (value < m_min) {
-		value = m_min;
-	}
-	//  m_resolution = static_cast<ScrollNumberWidget*>(m_widget)->getResolution();
-	//   qDebug("QuteScrollNumber::addValue places = %i resolution = %f", places, m_resolution);
+	// setValue() clamps to the configured range.
 	setValue(value);
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForRead();
-#endif
-	QPair<QString, double> channelValue(m_channel, m_value);
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
-	emit newValue(channelValue);
+	emitNewValue(m_value);
 }
 
 void QuteScrollNumber::setValue(double value)
 {
-	//  qDebug() << "QuteScrollNumber::setValue " << value;
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForWrite();
-#endif
-	m_value = value;
-	double displayValue = m_value;
-	if (displayValue < m_min) {
-		displayValue = m_min;
-	}
-	if (displayValue > m_max) {
-		displayValue = m_max;
-	}
-	m_stringValue = QString::number(displayValue, 'f', m_places);
+	// Clamp once here; all callers (mouse, MIDI, dialog, Csound) go through it.
+	m_value = qBound(m_min, value, m_max);
+	m_stringValue = QString::number(m_value, 'f', m_places);
 	setProperty("CSQT_value", m_value);
 	m_valueChanged = true;
-	//   qDebug("QuteScrollNumber::setValue places = %i value = %f", m_places, m_value);
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
-	//  valueChanged(value);
-	//  emit widgetChanged(this);
 }
 
 void QuteScrollNumber::setMidiValue(int value)
 {
 	double max = property("CSQT_maximum").toDouble();
 	double min = property("CSQT_minimum").toDouble();
-	// it seems better to allow it always, then user gets at least some feedback
-	//if (max != 99999999999999.0 && min != -999999999999.0) {
-		double newval = min + ((value / 127.0)* (max - min));
-		setValue(newval);
-		QPair<QString, double> channelValue(m_channel, newval);
-		emit newValue(channelValue);
-	//}
-//	else {
-//		qDebug() << "QuteScrollNumber::setMidiValue ranges not set.";
-//	}
+	const double newval = min + ((value / 127.0) * (max - min));
+	setValue(newval);
+	emitNewValue(m_value);
 }
 
 void QuteScrollNumber::setValueFromWidget(double value)
 {
-	//  qDebug() << "QuteScrollNumber::setValueFromWidget";
-	if (value > m_max) {
-		value = m_max;
-	}
-	if (value < m_min) {
-		value = m_min;
-	}
 	setValue(value);
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.lockForRead();
-#endif
-	QPair<QString, double> channelValue(m_channel, m_value);
-#ifdef  USE_WIDGET_MUTEX
-	widgetLock.unlock();
-#endif
-	emit newValue(channelValue);
+	emitNewValue(m_value);
 }
 
 void QuteScrollNumber::setValueFromDialog() {
-    double newvalue = QInputDialog::getDouble(
-                this,
-                tr("Enter New Value"),
-                tr("Value"),
-                m_value,
-                property("CSQT_minimum").toDouble(),
-                property("CSQT_maximum").toDouble(),
-                3);
+    double newvalue = QInputDialog::getDouble(this, tr("Enter New Value"), tr("Value"),
+                m_value, property("CSQT_minimum").toDouble(), property("CSQT_maximum").toDouble(), 3);
     setValue(newvalue);
-    QPair<QString, double> channelValue(m_channel, m_value);
-    emit newValue(channelValue);
+    emitNewValue(m_value);
 }

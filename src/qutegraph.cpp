@@ -42,16 +42,6 @@ const int tableSampleRateSettleMs = 100;
 const int tableSampleRatePollMs = 100;
 const int tableSampleRateMaxAttempts = 4;
 
-// Colour properties are QColor when they come from the file or the dialog, and
-// an "#RRGGBB" string when they are set from Csound with outvalue.
-QColor colorFromProperty(const QVariant &value)
-{
-    QColor color = value.value<QColor>();
-    if (!color.isValid())
-        color = QColor(value.toString());
-    return color;
-}
-
 // A pen wider than one pixel makes Qt stroke the whole curve into an
 // antialiased polygon, which is about a hundred times slower than the
 // one-pixel line rasterizer for a dense curve. Table plots emulate a thicker
@@ -271,7 +261,7 @@ QString QuteGraph::getWidgetXmlText()
                        property("CSQT_enableTables").toBool() ? "true" : "false");
     s.writeTextElement("enableDisplays", m_enableDisplays ? "true" : "false");
 	s.writeTextElement("all", property("CSQT_all").toBool() ? "true" : "false");
-	writeColorElement(s, "bgcolor", colorFromProperty(property("CSQT_bgcolor")));
+	writeColorElement(s, "bgcolor", WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -548,7 +538,7 @@ void QuteGraph::createPropertiesDialog()
     layout->addWidget(label, row, 4, Qt::AlignRight|Qt::AlignVCenter);
     backgroundColorButton = new SelectColorButton(dialog);
     {
-        QColor bg = colorFromProperty(property("CSQT_bgcolor"));
+        QColor bg = WidgetUi::colorFromProperty(property("CSQT_bgcolor"));
         backgroundColorButton->setColor(bg.isValid() ? bg : QColor(Qt::black));
     }
     layout->addWidget(backgroundColorButton, row, 5, Qt::AlignLeft|Qt::AlignVCenter);
@@ -808,8 +798,7 @@ void QuteGraph::indexChanged(int index)
 		setInternalValue(index);
 	}
 	else {
-        QPair<QString, double> channelValue(m_channel, index);
-		emit newValue(channelValue);
+        emitNewValue(index);
 	}
     if (m_channel2 == "") {
 		setValue2(getTableNumForIndex(index));
@@ -1095,7 +1084,7 @@ QStringList QuteGraph::transitoryProperties() const
 bool QuteGraph::applyProperty(const QString &name)
 {
 	if (name == "CSQT_bgcolor") {
-		setBackgroundColor(colorFromProperty(property("CSQT_bgcolor")));
+		setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
 		return true;
 	}
 	if (name == "CSQT_showGrid") {
@@ -1168,7 +1157,7 @@ void QuteGraph::applyInternalProperties()
     m_drawTableInfo = property("CSQT_showTableInfo").toBool();
     m_zoomx = property("CSQT_zoomx").toDouble();
     m_zoomy = property("CSQT_zoomy").toDouble();
-    setBackgroundColor(colorFromProperty(property("CSQT_bgcolor")));
+    setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
     showScrollbars(property("CSQT_showScrollbars").toBool());
 }
 
@@ -2895,19 +2884,19 @@ bool QuteTable::applyProperty(const QString &name)
 {
 	auto w = static_cast<QuteTableWidget*>(m_widget);
 	if (name == "CSQT_foreground") {
-		w->setColor(colorFromProperty(property("CSQT_foreground")));
+		w->setColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
 		return true;
 	}
 	if (name == "CSQT_background") {
-		w->setBackgroundColor(colorFromProperty(property("CSQT_background")));
+		w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_background")));
 		return true;
 	}
 	if (name == "CSQT_gridcolor") {
-		w->setGridColor(colorFromProperty(property("CSQT_gridcolor")));
+		w->setGridColor(WidgetUi::colorFromProperty(property("CSQT_gridcolor")));
 		return true;
 	}
 	if (name == "CSQT_axiscolor") {
-		w->setAxisColor(colorFromProperty(property("CSQT_axiscolor")));
+		w->setAxisColor(WidgetUi::colorFromProperty(property("CSQT_axiscolor")));
 		return true;
 	}
 	if (name == "CSQT_samplerate") {
@@ -2959,10 +2948,10 @@ bool QuteTable::applyProperty(const QString &name)
 void QuteTable::applyInternalProperties() {
     QuteWidget::applyInternalProperties();
     auto w = static_cast<QuteTableWidget*>(m_widget);
-    w->setColor(colorFromProperty(property("CSQT_foreground")));
-    w->setBackgroundColor(colorFromProperty(property("CSQT_background")));
-    w->setGridColor(colorFromProperty(property("CSQT_gridcolor")));
-    w->setAxisColor(colorFromProperty(property("CSQT_axiscolor")));
+    w->setColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
+    w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_background")));
+    w->setGridColor(WidgetUi::colorFromProperty(property("CSQT_gridcolor")));
+    w->setAxisColor(WidgetUi::colorFromProperty(property("CSQT_axiscolor")));
     w->setSampleRate(property("CSQT_samplerate").toDouble());
     w->setRange(property("CSQT_range").toDouble());
     w->showGrid(property("CSQT_showGrid").toBool());
@@ -2980,14 +2969,14 @@ void QuteTable::createPropertiesDialog() {
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
     colorButton = new SelectColorButton(dialog);
-    colorButton->setColor(colorFromProperty(property("CSQT_foreground")));
+    colorButton->setColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
     layout->addWidget(colorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
     label = new QLabel(tr("Background"), dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 
     backgroundColorButton = new SelectColorButton(dialog);
-    backgroundColorButton->setColor(colorFromProperty(property("CSQT_background")));
+    backgroundColorButton->setColor(WidgetUi::colorFromProperty(property("CSQT_background")));
     layout->addWidget(backgroundColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
     ++row;
@@ -3000,7 +2989,7 @@ void QuteTable::createPropertiesDialog() {
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 
     gridColorButton = new SelectColorButton(dialog);
-    gridColorButton->setColor(colorFromProperty(property("CSQT_gridcolor")));
+    gridColorButton->setColor(WidgetUi::colorFromProperty(property("CSQT_gridcolor")));
     layout->addWidget(gridColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
     // The grid colour only matters while the grid is drawn.
@@ -3017,10 +3006,10 @@ void QuteTable::createPropertiesDialog() {
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
     axisColorButton = new SelectColorButton(dialog);
     {
-        QColor axis = colorFromProperty(property("CSQT_axiscolor"));
+        QColor axis = WidgetUi::colorFromProperty(property("CSQT_axiscolor"));
         if (!axis.isValid())
             axis = QuteTableWidget::defaultAxisColor(
-                        colorFromProperty(property("CSQT_background")));
+                        WidgetUi::colorFromProperty(property("CSQT_background")));
         axisColorButton->setColor(axis);
     }
     axisColorButton->setToolTip(label->toolTip());
@@ -3181,15 +3170,15 @@ QString QuteTable::getWidgetXmlText() {
     // The curve colour used to be stored as <color>; it is now <foreground>
     // (the old name is still read back by WidgetLayout).
     writeColorElement(s, "foreground",
-                      colorFromProperty(property("CSQT_foreground")));
+                      WidgetUi::colorFromProperty(property("CSQT_foreground")));
     writeColorElement(s, "background",
-                      colorFromProperty(property("CSQT_background")));
+                      WidgetUi::colorFromProperty(property("CSQT_background")));
     // Keep the alpha channel of the default (translucent) grid colour.
     s.writeTextElement("gridcolor",
-                       colorFromProperty(property("CSQT_gridcolor"))
+                       WidgetUi::colorFromProperty(property("CSQT_gridcolor"))
                        .name(QColor::HexArgb));
     // An unset axis colour follows the background, so only store an override.
-    const QColor axisColor = colorFromProperty(property("CSQT_axiscolor"));
+    const QColor axisColor = WidgetUi::colorFromProperty(property("CSQT_axiscolor"));
     if (axisColor.isValid())
         writeColorElement(s, "axiscolor", axisColor);
 

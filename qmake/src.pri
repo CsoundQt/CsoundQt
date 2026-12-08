@@ -83,6 +83,7 @@ HEADERS = "src/about.h" \
     "src/qutespinbox.h" \
     "src/qutetext.h" \
     "src/qutetextbrowser.h" \
+    "src/qutetabcontainer.h" \
     "src/qutewidget.h" \
     "src/spectrum.h" \
     "src/texteditor.h" \
@@ -170,6 +171,7 @@ SOURCES = "src/about.cpp" \
     "src/qutespinbox.cpp" \
     "src/qutetext.cpp" \
     "src/qutetextbrowser.cpp" \
+    "src/qutetabcontainer.cpp" \
     "src/qutewidget.cpp" \
     "src/texteditor.cpp" \
     "src/themedicons.cpp" \

@@ -368,6 +368,7 @@ public:
 	QAction *createVUMeterAct;
 	QAction *createImageAct;
 	QAction *createTextBrowserAct;
+	QAction *createTabContainerAct;
 	QList<QPair<QAction *, QString>> m_createWidgetIcons;
 
 	// Alignment Actions
@@ -442,6 +443,7 @@ public slots:
     QString createNewVUMeter(int x = -1, int y = -1, QString channel = QString());
     QString createNewImage(int x = -1, int y = -1, QString channel = QString());
     QString createNewTextBrowser(int x = -1, int y = -1, QString channel = QString());
+	QString createNewTabContainer(int x = -1, int y = -1, QString channel = QString());
 
 	void clearWidgets();
 	void clearWidgetLayout();
@@ -486,6 +488,10 @@ public slots:
 	void selectInDirection(int dx, int dy);
 	void selectThroughWidgets(QPoint globalPos);
 	QSize getUsedSize();
+	// Tab containers derive their members from geometry and stacking order.
+	void recomputeTabMembership();
+	void applyTabVisibility();
+	QList<QuteWidget *> tabRecursiveMembers(QuteWidget *container) const;
 	void adjustLayoutSize();
 	void adjustWidgetSize();
 	void setModified(bool mod = true);
@@ -812,9 +818,12 @@ private:
 	QColor getColorFromElement(QDomElement elem);  // Converts an XML color element to a QColor structure
 
     QHash<QString, QuteWidgetType> m_widgetNameToType;
+	// Old -> new UUIDs while a document or clipboard group is being rebuilt.
+	QHash<QString, QString> m_uuidRemap;
 
 private slots:
 	void updateData();
+	void tabContainerChanged();
 	void widgetSelected(QuteWidget *widget);
 	void widgetUnselected(QuteWidget *widget);
 
