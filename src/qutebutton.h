@@ -50,6 +50,7 @@ public:
 	void setBorderRadius(int radius) { m_borderradius = radius; update(); }
 	// Positive values move the caption up, negative values move it down.
 	void setBaseline(int baseline) { m_baseline = baseline; update(); }
+	void setHorizontalAlignment(Qt::Alignment align) { m_align = align; update(); }
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
@@ -65,6 +66,7 @@ private:
 	int m_borderwidth = 0;
 	int m_borderradius = 3;
 	int m_baseline = 0;
+	Qt::Alignment m_align = Qt::AlignHCenter;
 };
 
 class QuteButton : public QuteWidget
@@ -116,8 +118,10 @@ private:
 	QTextEdit *text;
 	QLineEdit *pressedTextEdit = nullptr;
 	QLineEdit *line;
+	QLineEdit *propertyEdit = nullptr;
     QSpinBox  *fontSizeSpinBox;
     QComboBox *fontComboBox = nullptr;
+	QComboBox *hAlignComboBox = nullptr;
 	QCheckBox * useMomentaryMidiButtonCheckBox;
 
 	// Flat style controls (only used when flat is selected)

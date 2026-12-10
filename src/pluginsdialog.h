@@ -66,6 +66,7 @@ signals:
 private slots:
     void refresh();
     void installRisset();
+    void upgradeRisset();
     void buttonBoxClicked(QAbstractButton *button);
 
 private:
@@ -87,6 +88,9 @@ private:
                                  bool managed);
     void verifyRisset();
     void installationSucceeded();
+    // Lazily fetch the latest risset version from PyPI when the window opens.
+    void checkLatestRissetVersion();
+    void updateRissetUpgradeUi();
     void showDiagnostics();
     void runProcess(const QString &program, const QStringList &arguments,
                     const QProcessEnvironment &environment,
@@ -123,6 +127,7 @@ private:
     BusySpinner *m_spinner = nullptr;
     QWidget *m_bottomSpacer = nullptr;
     QPushButton *m_installButton = nullptr;
+    QPushButton *m_upgradeRissetButton = nullptr;
     QPushButton *m_reloadButton = nullptr;
     QPushButton *m_updateRissetButton = nullptr;
     QPushButton *m_updateDocsButton = nullptr;
@@ -145,6 +150,7 @@ private:
     QString m_infoFilePath;
     QString m_infoExecutable;
     QJsonObject m_pluginInfo;
+    QString m_latestRissetVersion;
     QStringList m_dependencyFilter;
     QVector<QCheckBox *> m_installedChecks;
     QVector<QCheckBox *> m_upgradeChecks;
@@ -167,6 +173,8 @@ private:
     bool m_closeAfterApply = false;
     bool m_dependencyMode = false;
     bool m_upgradesAvailable = false;
+    bool m_rissetVersionCheckStarted = false;
+    bool m_upgradingRisset = false;
     bool m_silent = false;
 };
 

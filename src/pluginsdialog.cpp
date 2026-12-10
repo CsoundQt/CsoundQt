@@ -394,7 +394,20 @@ PluginsDialog::PluginsDialog(CsoundQt *mainWindow, QWidget *parent)
     m_statusLabel->setFont(statusFont);
     m_statusLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_statusLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-    layout->addWidget(m_statusLabel);
+    auto *statusRow = new QHBoxLayout;
+    statusRow->addWidget(m_statusLabel);
+    m_upgradeRissetButton = new QPushButton(tr("Upgrade risset"), this);
+    m_upgradeRissetButton->setObjectName(u"upgradeRissetButton"_s);
+    m_upgradeRissetButton->setAutoDefault(false);
+    m_upgradeRissetButton->setDefault(false);
+    m_upgradeRissetButton->setToolTip(
+                tr("Upgrade the risset tool with uv to the latest version"));
+    m_upgradeRissetButton->hide();
+    statusRow->addWidget(m_upgradeRissetButton);
+    statusRow->addStretch(1);
+    layout->addLayout(statusRow);
+    connect(m_upgradeRissetButton, &QPushButton::clicked,
+            this, &PluginsDialog::upgradeRisset);
 
     m_detailLabel = new QLabel(this);
     m_detailLabel->setObjectName(u"pluginsDetailLabel"_s);
@@ -629,6 +642,9 @@ void PluginsDialog::refresh()
 
     m_installing = false;
     m_installButton->hide();
+    // The PyPI request is started only once, the first time this window sees a
+    // working risset installation. It never blocks the dialog.
+    checkLatestRissetVersion();
     if (m_infoLoaded) {
         m_spinner->stop();
         m_bottomSpacer->hide();
@@ -637,6 +653,7 @@ void PluginsDialog::refresh()
         m_detailLabel->show();
         m_statusLabel->setText(
                     tr("Risset %1 is installed.").arg(m_mainWindow->rissetVersion()));
+        updateRissetUpgradeUi();
         updateDialogButtons();
         m_table->show();
         updateApplyState();
@@ -653,6 +670,7 @@ void PluginsDialog::showLoadingUi(const QString &message)
     m_table->hide();
     m_reloadButton->hide();
     m_installButton->hide();
+    m_upgradeRissetButton->hide();
     m_updateRissetButton->hide();
     m_updateDocsButton->hide();
     m_progress->hide();
@@ -703,6 +721,7 @@ void PluginsDialog::showRissetInstallUi()
     m_progress->hide();
     m_installButton->show();
     m_installButton->setEnabled(true);
+    m_upgradeRissetButton->hide();
     m_updateRissetButton->hide();
     m_updateDocsButton->hide();
     m_buttons->setStandardButtons(QDialogButtonBox::Close);
@@ -2028,6 +2047,98 @@ void PluginsDialog::installationSucceeded()
     }
 }
 
+void PluginsDialog::checkLatestRissetVersion()
+{
+    if (m_rissetVersionCheckStarted || m_mainWindow == nullptr
+            || !m_mainWindow->rissetIsInstalled())
+        return;
+    m_rissetVersionCheckStarted = true;
+
+    if (m_network == nullptr)
+        m_network = new QNetworkAccessManager(this);
+    QNetworkRequest request{QUrl(u"https://pypi.org/pypi/risset/json"_s)};
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
+    QNetworkReply *reply = m_network->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            const QJsonObject info = parseJsonObject(reply->readAll())
+                    .value(u"info"_s).toObject();
+            m_latestRissetVersion = info.value(u"version"_s).toString();
+        } else {
+            // Offline or blocked PyPI is not an error for the user: risset
+            // keeps working, only the upgrade hint stays hidden.
+            qDebug() << "PluginsDialog: cannot query the latest risset version:"
+                     << reply->errorString();
+        }
+        updateRissetUpgradeUi();
+    });
+}
+
+void PluginsDialog::updateRissetUpgradeUi()
+{
+    if (m_mainWindow == nullptr || !m_mainWindow->rissetIsInstalled()
+            || !m_infoLoaded || m_applying || m_upgradingRisset)
+        return;
+    const QString installed = m_mainWindow->rissetVersion();
+    const bool available = hasVersionUpgrade(m_latestRissetVersion, installed);
+    m_upgradeRissetButton->setVisible(available);
+    if (available) {
+        m_statusLabel->setText(
+                    tr("A new risset version is available: %1 → %2")
+                        .arg(installed, m_latestRissetVersion));
+    }
+}
+
+void PluginsDialog::upgradeRisset()
+{
+    if (m_upgradingRisset || m_mainWindow == nullptr)
+        return;
+    const QString uvPath = findUv();
+    if (uvPath.isEmpty()) {
+        const QString message = tr("uv was not found; cannot upgrade risset.");
+        m_detailLabel->setText(message);
+        logLine(message);
+        return;
+    }
+
+    m_upgradingRisset = true;
+    m_upgradeRissetButton->setEnabled(false);
+    m_statusLabel->setText(tr("Upgrading risset..."));
+    m_detailLabel->setText(
+                tr("Upgrading risset with uv to the latest version."));
+    logLine(tr("Upgrading risset with uv..."));
+
+    // risset was installed as a uv tool with pluginEnvironment(), so upgrading
+    // that tool is enough; the Python environment is kept as it is.
+    runProcessWithOutput(uvPath, {u"tool"_s, u"upgrade"_s, u"risset"_s},
+                         pluginEnvironment(),
+                         [this](bool success, const QString &error,
+                                const QString &) {
+        m_upgradingRisset = false;
+        m_upgradeRissetButton->setEnabled(true);
+        if (!success) {
+            const QString message =
+                    tr("Could not upgrade risset with uv:\n%1").arg(error);
+            m_statusLabel->setText(tr("Risset upgrade failed."));
+            m_detailLabel->setText(message);
+            logLine(message);
+            return;
+        }
+        logLine(tr("risset upgrade finished."));
+        // The installed version may have changed. Re-detect it; the signal
+        // refreshes the status and starts a new version check.
+        m_latestRissetVersion.clear();
+        m_rissetVersionCheckStarted = false;
+        m_upgradeRissetButton->hide();
+        m_statusLabel->setText(tr("Risset upgraded. Detecting..."));
+        m_detailLabel->setText(
+                    tr("CsoundQt is checking the new risset version."));
+        m_mainWindow->recheckRisset();
+    });
+}
+
 QString PluginsDialog::findUv() const
 {
     const QString suffix = Risset::executableSuffix();
@@ -2162,6 +2273,7 @@ void PluginsDialog::fail(const QString &message)
     m_detailLabel->show();
     m_installButton->show();
     m_installButton->setEnabled(true);
+    m_upgradeRissetButton->hide();
     m_statusLabel->setText(tr("Installation failed."));
     m_detailLabel->setText(message);
     logLine(message);

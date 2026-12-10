@@ -19,9 +19,13 @@ instr 1
 
   asig  = diskin2("../../SourceMaterials/ClassicalGuitar.wav", 1, 0, 200)
   kgain = chnget("gain")
-  kdb   = dbamp(rms(asig)) + kgain
-  chnset lagud(kdb, 0.01, 0.5), "vudb2"
-  chnset lagud(kdb, 0, 200), "vudb2_cursor"
+  kdb   = lagud(dbamp(rms(asig)) + kgain, 0.01, 0.5)
+  kdbcursor = lagud(kdb, 0, 100)
+
+  if metro(30) == 1 then
+    chnset kdb, "vudb2"
+    chnset kdbcursor, "vudb2_cursor"
+  endif
   out asig
 endin
 
@@ -29,6 +33,8 @@ schedule 1, 0, -1
 
 </CsInstruments>
 </CsoundSynthesizer>
+
+
 
 
 

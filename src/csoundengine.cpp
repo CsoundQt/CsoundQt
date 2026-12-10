@@ -1,3 +1,4 @@
+
 /*
     Copyright (C) 2008, 2009 Andres Cabrera
     mantaraya36@gmail.com
@@ -1238,7 +1239,6 @@ void CsoundEngine::setupChannels()
                 || wtype == QuteWidgetType::LABEL
                 || wtype == QuteWidgetType::IMAGE
                 || wtype == QuteWidgetType::TEXTBROWSER
-                // || type == "BSBGraph"
                 || wtype == QuteWidgetType::SCOPE)
             continue;
             

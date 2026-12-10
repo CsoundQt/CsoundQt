@@ -66,6 +66,10 @@ public:
     // this is used to identify a document indenpendently of its filename (which might
     // be a temporary name)
     QString docName;
+    // Directory of the .csd being performed, empty when the document has no
+    // file of its own. Passed to Csound as CSQT_CSD_DIR so orchestra code can
+    // resolve paths relative to the document (see csoundGetEnv()).
+    QString documentDir;
 	QString fileName1;
 	QString fileName2;
 	bool rt; //FIXME make sure this is set!

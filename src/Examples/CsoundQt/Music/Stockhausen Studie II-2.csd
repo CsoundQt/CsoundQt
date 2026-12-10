@@ -1738,9 +1738,11 @@ iftkorrdbs_5 ftgen  0, 0, -92, -2,\
   out(aoutL, aoutR)
   ; ; send to GUI
   kTrigDisp = metro(20)
+  rmsL:k = lagud(rms(aoutL), 0.05, 0.5)
+  rmsR:k = lagud(rms(aoutR), 0.05, 0.5)
   if kTrigDisp == 1 then
-    chnset(dbamp(rms(aoutL)), "uv1")
-    chnset(dbamp(rms(aoutR)), "uv2")
+    chnset(dbamp(rmsL), "uv1")
+    chnset(dbamp(rmsR), "uv2")
   endif
   if changed(kdbrange) == 1 then
     outvalue("uv1/minimum", -kdbrange)
@@ -1793,6 +1795,7 @@ i 1 0 1; p3 is computed internally
 e
 </CsScore>
 </CsoundSynthesizer>
+
 
 
 
@@ -1883,7 +1886,7 @@ e
   <maximum>1.00000000</maximum>
   <exponent>2.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.62094400</value>
+  <value>0.79566400</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1948,7 +1951,7 @@ e
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.98125000</value>
+  <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2067,7 +2070,7 @@ e
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.98750000</value>
+  <value>0.89375000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2186,7 +2189,7 @@ e
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.53125000</value>
+  <value>0.13750000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2420,7 +2423,7 @@ e
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.621</label>
+  <label>0.796</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
@@ -2636,7 +2639,7 @@ Version 1, November 2009</label>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <selected>false</selected>
+  <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>

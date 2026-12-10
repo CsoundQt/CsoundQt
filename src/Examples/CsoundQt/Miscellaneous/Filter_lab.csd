@@ -3,265 +3,258 @@
 </CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 128
-nchnls = 2
-0dbfs = 1
-
 ; This file implements as UDOs the basic parametric equalizers from
 ; Zoelzer's DAFX book (Chapter 2).
 ; They are a set of calculations for biquad filter coefficients to
 ; produce controllable second order filters.
 
 opcode lpf2pole, a, ak
-ain,kfc xin
-ktrig changed kfc
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	kdenom = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-	knumb0 = (kvalue^2)
-	kb0 = knumb0/kdenom
-	knumb1 = 2 * (kvalue^2)
-	kb1 = knumb1/kdenom
-	knumb2 = (kvalue^2)
-	kb2 = knumb2/kdenom
-	knuma1 = 2 *((kvalue^2) - 1)
-	ka1 = knuma1/kdenom
-	knuma2 = 1 - ($M_SQRT2 * kvalue) + (kvalue^2)
-	ka2 = knuma2/kdenom
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, 1, ka1, ka2 
-xout afilt
+  ain, fc:k xin
+  if changed(fc) == 1 then
+    value:k = tan($M_PI * fc / sr)
+    denom:k = 1 + ($M_SQRT2 * value) + (value^2)
+    numb0:k = (value^2)
+    b0:k    = numb0/denom
+    numb1:k = 2 * (value^2)
+    b1:k    = numb1/denom
+    numb2:k = (value^2)
+    b2:k    = numb2/denom
+    numa1:k = 2 *((value^2) - 1)
+    a1:k    = numa1/denom
+    numa2:k = 1 - ($M_SQRT2 * value) + (value^2)
+    a2:k    = numa2/denom
+    disp:S  = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, 1, a1, a2)
+  xout(filt)
 endop
 
 opcode hpf2pole, a, ak
-ain,kfc xin
-ktrig changed kfc
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	kdenom = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-	knum0 = 1
-	kb0 = knum0/kdenom
-	knumb1 = -2
-	kb1 = knumb1/kdenom
-	knumb2 = 1
-	kb2 = knumb2/kdenom
-	knuma1 = 2 *((kvalue^2) - 1)
-	ka1 = knuma1/kdenom
-	knuma2 = 1 - ($M_SQRT2 * kvalue) + (kvalue^2)
-	ka2 = knuma2/kdenom
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, 1, ka1, ka2 
-xout afilt
+  ain, fc:k xin
+  if changed(fc) == 1 then
+    value:k = tan($M_PI * fc / sr)
+    denom:k = 1 + ($M_SQRT2 * value) + (value^2)
+    num0:k  = 1
+    b0:k    = num0/denom
+    numb1:k = -2
+    b1:k    = numb1/denom
+    numb2:k = 1
+    b2:k    = numb2/denom
+    numa1:k = 2 *((value^2) - 1)
+    a1:k    = numa1/denom
+    numa2:k = 1 - ($M_SQRT2 * value) + (value^2)
+    a2:k    = numa2/denom
+    disp:S  = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, 1, a1, a2)
+  xout(filt)
 endop
 
 opcode loshelf, a, akk
-ain,kfc, kgain xin
+  ain, fc:k, gain:k xin
 
-ktrig changed kfc, kgain
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	if kgain >= 0 then
-		kV0 = 10^(kgain/20)
-		kdenom = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-		knumb0 = 1 + (sqrt(2*kV0) * kvalue) + (kV0 * kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kV0 * kvalue^2) - 1)
-		kb1 = knumb1/kdenom
-		knumb2 = 1 - (sqrt(2*kV0) * kvalue) + (kV0 * kvalue^2)
-		kb2 = knumb2/kdenom
-		knuma1 = 2 *((kvalue^2) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - ($M_SQRT2 * kvalue) + (kvalue^2)
-		ka2 = knuma2/kdenom
-	else
-		kV0 = 10^(-kgain/20)
-		kdenom = 1 + (sqrt(2*kV0) * kvalue) + (kV0 * kvalue^2)
-		knumb0 = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kvalue^2) - 1 )
-		kb1 = knumb1/kdenom
-		knumb2 = 1 - (sqrt(2*kV0) * kvalue) + (kvalue^2)
-		kb2 = knumb2/kdenom
-		knuma1 = 2 *((kV0 * kvalue^2) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - (sqrt(2*kV0) * kvalue) + (kV0 * kvalue^2)
-		ka2 = knuma2/kdenom
+  trig:k = changed(fc, gain)
+  if trig == 1 then
+    value:k = tan($M_PI * fc / sr)
+    if gain >= 0 then
+      v0:k    = 10^(gain/20)
+      denom:k = 1 + ($M_SQRT2 * value) + (value^2)
+      numb0:k = 1 + (sqrt(2*v0) * value) + (v0 * value^2)
+      b0:k    = numb0/denom
+      numb1:k = 2 * ((v0 * value^2) - 1)
+      b1:k    = numb1/denom
+      numb2:k = 1 - (sqrt(2*v0) * value) + (v0 * value^2)
+      b2:k    = numb2/denom
+      numa1:k = 2 *((value^2) - 1)
+      a1:k    = numa1/denom
+      numa2:k = 1 - ($M_SQRT2 * value) + (value^2)
+      a2:k    = numa2/denom
+    else
+      v0    = 10^(-gain/20)
+      denom = 1 + (sqrt(2*v0) * value) + (v0 * value^2)
+      numb0 = 1 + ($M_SQRT2 * value) + (value^2)
+      b0    = numb0/denom
+      numb1 = 2 * ((value^2) - 1)
+      b1    = numb1/denom
+      numb2 = 1 - (sqrt(2*v0) * value) + (value^2)
+      b2    = numb2/denom
+      numa1 = 2 *((v0 * value^2) - 1)
+      a1    = numa1/denom
+      numa2 = 1 - (sqrt(2*v0) * value) + (v0 * value^2)
+      a2    = numa2/denom
 
-	endif
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, 1, ka1, ka2 
-xout afilt
+    endif
+    disp:S = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, 1, a1, a2)
+  xout(filt)
 endop
 
 opcode hishelf, a, akk
-ain,kfc, kgain xin
-ktrig changed kfc, kgain
+  ain, fc:k, gain:k xin
+  trig:k = changed(fc, gain)
 
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	kV0 = 10^(kgain/20)
-	if kgain >= 0 then
-		kV0 = 10^(kgain/20)
-		kdenom = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-		knumb0 = kV0 + (sqrt(2*kV0) * kvalue) + (kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kvalue^2) - kV0)
-		kb1 = knumb1/kdenom
-		knumb2 = kV0 - (sqrt(2*kV0) * kvalue) + (kvalue^2)
-		kb2 = knumb2/kdenom
-		knuma1 = 2 *((kvalue^2) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - ($M_SQRT2 * kvalue) + (kvalue^2)
-		ka2 = knuma2/kdenom
-	else
-		kV0 = 10^(-kgain/20)
-		kdenom = kV0 + (sqrt(2*kV0) * kvalue) + (kvalue^2)
-		knumb0 = 1 + ($M_SQRT2 * kvalue) + (kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kvalue^2) - 1 )
-		kb1 = knumb1/kdenom
-		knumb2 = 1 - ($M_SQRT2 * kvalue) + (kvalue^2)
-		kb2 = knumb2/kdenom
-		kdenom = 1 + (sqrt(2/kV0) * kvalue) + ((kvalue^2)/ kV0)
-		knuma1 = 2 *(((kvalue^2)/ kV0) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - (sqrt(2/kV0) * kvalue) + ((kvalue^2)/ kV0)
-		ka2 = knuma2/kdenom
+  if trig == 1 then
+    value:k = tan($M_PI * fc / sr)
+    v0:k    = 10^(gain/20)
+    if gain >= 0 then
+      v0 = 10^(gain/20)
+      denom:k = 1 + ($M_SQRT2 * value) + (value^2)
+      numb0:k = v0 + (sqrt(2*v0) * value) + (value^2)
+      b0:k = numb0/denom
+      numb1:k = 2 * ((value^2) - v0)
+      b1:k = numb1/denom
+      numb2:k = v0 - (sqrt(2*v0) * value) + (value^2)
+      b2:k = numb2/denom
+      numa1:k = 2 *((value^2) - 1)
+      a1:k = numa1/denom
+      numa2:k = 1 - ($M_SQRT2 * value) + (value^2)
+      a2:k = numa2/denom
+    else
+      v0    = 10^(-gain/20)
+      denom = v0 + (sqrt(2*v0) * value) + (value^2)
+      numb0 = 1 + ($M_SQRT2 * value) + (value^2)
+      b0    = numb0/denom
+      numb1 = 2 * ((value^2) - 1)
+      b1    = numb1/denom
+      numb2 = 1 - ($M_SQRT2 * value) + (value^2)
+      b2    = numb2/denom
+      denom = 1 + (sqrt(2/v0) * value) + ((value^2)/ v0)
+      numa1 = 2 *(((value^2)/ v0) - 1)
+      a1    = numa1/denom
+      numa2 = 1 - (sqrt(2/v0) * value) + ((value^2)/ v0)
+      a2    = numa2/denom
 
-	endif
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, 1, ka1, ka2 
-xout afilt
+    endif
+    disp:S = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, 1, a1, a2)
+  xout(filt)
 endop
 
 opcode eq2pole, a, akkk
-ain,kfc, kgain, kQ xin
+  ain, fc:k, gain:k, q:k xin
 
-ktrig changed kfc, kgain, kQ
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	kV0 = 10^(kgain/20)
-	if kgain >= 0 then
-		kV0 = 10^(kgain/20)
-		kdenom = 1 + (kvalue / kQ) + (kvalue^2)
-		knumb0 = 1 + (kV0 * kvalue / kQ) + (kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kvalue^2) - 1)
-		kb1 = knumb1/kdenom
-		knumb2 = 1 - (kV0 * kvalue / kQ) + (kvalue^2)
-		kb2 = knumb2/kdenom
-		knuma1 = 2 *((kvalue^2) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - (kvalue / kQ) + (kvalue^2)
-		ka2 = knuma2/kdenom
-	else
-		kV0 = 10^(-kgain/20)
-		kdenom = 1 + (kV0 * kvalue / kQ) + (kvalue^2)
-		knumb0 = 1 + (kvalue / kQ) + (kvalue^2)
-		kb0 = knumb0/kdenom
-		knumb1 = 2 * ((kvalue^2) - 1)
-		kb1 = knumb1/kdenom
-		knumb2 = 1 - (kvalue / kQ) + (kvalue^2)
-		kb2 = knumb2/kdenom
-		knuma1 = 2 *((kvalue^2) - 1)
-		ka1 = knuma1/kdenom
-		knuma2 = 1 - (kV0 * kvalue / kQ) + (kvalue^2)
-		ka2 = knuma2/kdenom
+  if changed(fc, gain, q) == 1 then
+    value:k = tan($M_PI * fc / sr)
+    v0:k    = 10^(gain/20)
+    if gain >= 0 then
+      v0 = 10^(gain/20)
+      denom:k = 1 + (value / q) + (value^2)
+      numb0:k = 1 + (v0 * value / q) + (value^2)
+      b0:k = numb0/denom
+      numb1:k = 2 * ((value^2) - 1)
+      b1:k = numb1/denom
+      numb2:k = 1 - (v0 * value / q) + (value^2)
+      b2:k = numb2/denom
+      numa1:k = 2 *((value^2) - 1)
+      a1:k = numa1/denom
+      numa2:k = 1 - (value / q) + (value^2)
+      a2:k = numa2/denom
+    else
+      v0    = 10^(-gain/20)
+      denom = 1 + (v0 * value / q) + (value^2)
+      numb0 = 1 + (value / q) + (value^2)
+      b0    = numb0/denom
+      numb1 = 2 * ((value^2) - 1)
+      b1    = numb1/denom
+      numb2 = 1 - (value / q) + (value^2)
+      b2    = numb2/denom
+      numa1 = 2 *((value^2) - 1)
+      a1    = numa1/denom
+      numa2 = 1 - (v0 * value / q) + (value^2)
+      a2    = numa2/denom
 
-	endif
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, 1, ka1, ka2 
-xout afilt
+    endif
+    disp:S = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, 1, a1, a2)
+  xout(filt)
 endop
 
 opcode allpass1, a, ak
-ain,kfc xin
-ktrig changed kfc
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfc / sr)
-	kc = (kvalue  - 1) / (kvalue + 1)
-	kd = - cos(2* $M_PI* kfc / sr)
-	kb0 = kc
-	kb1 = 1
-	ka0 = 1
-	ka1 = kc
-	Sdisp sprintfk "b0=%.3f      b1=%.3f\n\na1=%.3f", kb0, kb1, ka1
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, 0, ka0, ka1, 0
-xout afilt
+  ain, fc:k xin
+  trig:k = changed(fc)
+  if trig == 1 then
+    value:k = tan($M_PI * fc / sr)
+    c:k = (value - 1) / (value + 1)
+    d:k = - cos(2* $M_PI* fc / sr)
+    b0:k = c
+    b1:k = 1
+    a0:k = 1
+    a1:k = c
+    disp:S = sprintfk("b0=%.3f      b1=%.3f\n\na1=%.3f", b0, b1, a1)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, 0, a0, a1, 0)
+  xout(filt)
 endop
 
 opcode allpass2, a, akk
-ain,kfc, kfb xin
-ktrig changed kfc, kfb
-if ktrig == 1 then
-	kvalue = tan($M_PI * kfb / sr)
-	kc = (kvalue  - 1) / (kvalue + 1)
-	kd = - cos(2* $M_PI* kfc / sr)
-	kb0 = - kc
-	kb1 = kd * ( 1 - kc )
-	kb2 = 1
-	ka0 = 1
-	ka1 = kd * ( 1 - kc )
-	ka2 = - kc
-	Sdisp sprintfk "b0=%.3f      b1=%.3f      b2=%.3f\n\na1=%.3f      a2=%.3f", kb0, kb1, kb2, ka1, ka2
-	outvalue "coef", Sdisp
-endif
-afilt biquad ain, kb0, kb1, kb2, ka0, ka1, ka2
-xout afilt
+  ain, fc:k, fb:k xin
+  trig:k = changed(fc, fb)
+  if trig == 1 then
+    value:k = tan($M_PI * fb / sr)
+    c:k = (value - 1) / (value + 1)
+    d:k = - cos(2* $M_PI* fc / sr)
+    b0:k = - c
+    b1:k = d * (1 - c)
+    b2:k = 1
+    a0:k = 1
+    a1:k = d * (1 - c)
+    a2:k = - c
+    disp:S = sprintfk("b0=%.3f      b1=%.3f      b2=%.3f\na1=%.3f      a2=%.3f", b0, b1, b2, a1, a2)
+    chnset(disp, "coef")
+  endif
+  filt:a = biquad(ain, b0, b1, b2, a0, a1, a2)
+  xout(filt)
 endop
 
 
-instr 1
-anoise noise 1, 0
-ktype invalue "type"
-kfreq invalue "freq"
-kgain invalue "gain"
-kQ invalue "Q"
+instr main
+  anoise = noise(1, 0)
+  type:k = chnget:k("type")
+  freq:k = chnget:k("freq")
+  gain:k = chnget:k("gain")
+  q:k    = chnget:k("Q")
 
-if ktype == 0 then
-	afilt lpf2pole anoise, kfreq
-elseif ktype == 1 then
-	afilt hpf2pole anoise, kfreq
-elseif ktype == 2 then
-	afilt loshelf anoise, kfreq, kgain
-elseif ktype == 3 then
-	afilt hishelf anoise, kfreq, kgain
-elseif ktype == 4 then
-	afilt eq2pole anoise, kfreq, kgain, kQ
-elseif ktype == 5 then
-	afilt allpass1 anoise, kfreq
-elseif ktype == 6 then
-	afilt allpass2 anoise, kfreq, kQ
-else
-	afilt = anoise
-endif
+  if type == 0 then
+    filt:a = lpf2pole(anoise, freq)
+  elseif type == 1 then
+    filt = hpf2pole(anoise, freq)
+  elseif type == 2 then
+    filt = loshelf(anoise, freq, gain)
+  elseif type == 3 then
+    filt = hishelf(anoise, freq, gain)
+  elseif type == 4 then
+    filt = eq2pole(anoise, freq, gain, q)
+  elseif type == 5 then
+    filt = allpass1(anoise, freq)
+  elseif type == 6 then
+    filt = allpass2(anoise, freq, q)
+  else
+    filt = anoise
+  endif
 
-dispfft afilt, 1/24, 4096
-aout = afilt*0.02
-aout clip aout, 0, 0.3 ; For ear and speaker protection from unstable filters
-outs aout, aout
+  ; Output to spectrograph
+  chnset(filt, "spec")
+
+  aout = filt*0.02
+  aout = clip(aout, 0, 0.3)  ; For ear and speaker protection from unstable filters
+  out(aout, aout)
 endin
 
+schedule(main, 0, -1)
 
 </CsInstruments>
-<CsScore>
-i 1 0 3600
-e
-</CsScore>
 </CsoundSynthesizer>
+
+
 
 
 
@@ -291,9 +284,10 @@ e
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#cccccc</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>freq</objectName>
-  <x>9</x>
+  <x>32</x>
   <y>205</y>
   <width>709</width>
   <height>35</height>
@@ -302,50 +296,37 @@ e
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <minimum>1.00000000</minimum>
-  <maximum>22050.00000000</maximum>
-  <value>3266.36671368</value>
+  <maximum>20000.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>4062.85613540</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">true</randomizable>
- </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
-  <x>8</x>
-  <y>262</y>
-  <width>709</width>
-  <height>386</height>
-  <uuid>{8dcfe636-a222-4950-9553-5dd30cd898c0}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#93e153</foreground>
+  <fillcolor>#317631</fillcolor>
+  <bordercolor>#7bbc46</bordercolor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>397</x>
-  <y>234</y>
+  <x>409</x>
+  <y>211</y>
   <width>41</width>
   <height>24</height>
   <uuid>{1f0cb546-0de6-44c0-b80a-6a098d0fd56d}</uuid>
@@ -362,7 +343,7 @@ e
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>#000000</color>
+  <color>#d8d8d8</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
@@ -371,8 +352,8 @@ e
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>411</x>
-  <y>67</y>
+  <x>410</x>
+  <y>70</y>
   <width>190</width>
   <height>26</height>
   <uuid>{a7205100-c056-490d-afc0-c38e7300043b}</uuid>
@@ -452,6 +433,14 @@ e
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>4</selectedIndex>
+  <font>Liberation Sans</font>
+  <fontsize>10</fontsize>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#eff0f1</bgcolor>
+  <foreground>#34393a</foreground>
+  <bordercolor>#adbdc2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
   <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -470,17 +459,20 @@ e
   <minimum>-20.00000000</minimum>
   <maximum>36.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>12.20000000</value>
+  <value>18.50000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#512900</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -512,7 +504,7 @@ e
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>341</x>
+  <x>364</x>
   <y>180</y>
   <width>80</width>
   <height>25</height>
@@ -553,17 +545,20 @@ e
   <minimum>0.10000000</minimum>
   <maximum>100.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>8.45164000</value>
+  <value>18.83125000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#512900</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -648,38 +643,9 @@ e
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>coef</objectName>
-  <x>410</x>
-  <y>91</y>
-  <width>310</width>
-  <height>80</height>
-  <uuid>{64a3dc1c-c9d4-484c-a939-5c207787c41f}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>b0=1.074      b1=-1.776      b2=0.879
-
-a1=-1.776      a2=0.952</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <padding>5</padding>
-  <color>#000000</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
   <objectName>freq</objectName>
-  <x>317</x>
-  <y>234</y>
+  <x>346</x>
+  <y>210</y>
   <width>80</width>
   <height>25</height>
   <uuid>{346e0238-dc71-49e2-a8e5-f2a54a8ef489}</uuid>
@@ -689,18 +655,77 @@ a1=-1.776      a2=0.952</label>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>3266</label>
+  <label>4063</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <precision>0</precision>
+  <format/>
+  <bold>true</bold>
   <padding>3</padding>
-  <color>#222222</color>
-  <bgcolor mode="background">#f5f5f5</bgcolor>
+  <color>#fefefe</color>
+  <bgcolor mode="nobackground">#f5f5f5</bgcolor>
   <bordercolor>#31363b</bordercolor>
-  <bordermode>true</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>3</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>coef</objectName>
+  <x>410</x>
+  <y>95</y>
+  <width>229</width>
+  <height>75</height>
+  <uuid>{b65bc204-822e-41e4-a1ad-06fc931ce015}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>b0=1.098      b1=-1.701      b2=0.875
+
+a1=-1.701      a2=0.973</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <precision>3</precision>
+  <format/>
+  <padding>10</padding>
+  <color>#34393a</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>4</borderradius>
   <borderwidth>1</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>spec</objectName>
+  <x>9</x>
+  <y>243</y>
+  <width>739</width>
+  <height>319</height>
+  <uuid>{f9ef549d-7746-46fc-b827-8404d76ad231}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>4096</fftsize>
+  <updatefreq>20</updatefreq>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>20000</maxfreq>
+  <minamp>-60</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#ffff7f</gridcolor>
  </bsbObject>
 </bsbPanel>

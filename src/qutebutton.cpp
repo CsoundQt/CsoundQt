@@ -39,7 +39,9 @@ using namespace Qt::StringLiterals;
 void QutePushButton::paintEvent(QPaintEvent *event)
 {
 	if (!m_flat) {
-		if (m_baseline == 0) {
+		// The native style centres text itself. Take over the caption whenever
+		// an offset or a non-centred alignment was requested.
+		if (m_baseline == 0 && m_align == Qt::AlignHCenter) {
 			QPushButton::paintEvent(event);
 			return;
 		}
@@ -59,7 +61,8 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 		        ? m_pressedText : text();
 		QRect textRect = rect();
 		textRect.translate(0, -m_baseline);
-		painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, caption);
+		painter.drawText(textRect, m_align | Qt::AlignVCenter | Qt::TextWordWrap,
+		                 caption);
 		return;
 	}
 
@@ -106,7 +109,8 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 	        ? m_pressedText : text();
 	QRect textRect = rect();
 	textRect.translate(0, -m_baseline);
-	painter.drawText(textRect, Qt::AlignCenter | Qt::TextWordWrap, caption);
+	painter.drawText(textRect, m_align | Qt::AlignVCenter | Qt::TextWordWrap,
+	                 caption);
 }
 
 // Older files may still contain pictorial button types. Images are no longer
@@ -118,6 +122,16 @@ static QString normalizedButtonType(const QString &type)
 	if (type == "pictvalue" || type == "pict")
 		return "value";
 	return type;
+}
+
+static Qt::Alignment buttonAlignment(const QuteWidget *widget)
+{
+	const QString value = widget->property("CSQT_halign").toString().trimmed().toLower();
+	if (value == "left")
+		return Qt::AlignLeft;
+	if (value == "right")
+		return Qt::AlignRight;
+	return Qt::AlignHCenter;
 }
 
 // ---------------------------------------------------------------------------
@@ -144,6 +158,10 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_type", "event");
 	setProperty("CSQT_pressedValue", 1.0);
 	setProperty("CSQT_stringvalue", "");
+	// "<widgetname>/<property>" for the Property button type. Boolean
+	// properties only (visible, enabled, latch, ...).
+	setProperty("CSQT_property", QString());
+	setProperty("CSQT_halign", "center");
 	setProperty("CSQT_text", "");
 	setProperty("CSQT_pressedText", QString()); // empty = normal text
 	setProperty("CSQT_eventLine", "");
@@ -356,6 +374,9 @@ QString QuteButton::getWidgetXmlText()
 	if (!pressedText.isEmpty())
 		s.writeTextElement("pressedText", pressedText);
 	s.writeTextElement("eventLine", property("CSQT_eventLine").toString());
+	const QString propertyAddress = property("CSQT_property").toString();
+	if (!propertyAddress.isEmpty())
+		s.writeTextElement("property", propertyAddress);
 	s.writeTextElement("latch", property("CSQT_latch").toString());
 	s.writeTextElement("momentaryMidiButton", property("CSQT_momentaryMidiButton").toString());
 	// s.writeTextElement("latched", property("CSQT_latched").toString());
@@ -371,6 +392,7 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
 	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
 	s.writeTextElement("baseline", QString::number(property("CSQT_baseline").toInt()));
+	s.writeTextElement("halign", property("CSQT_halign").toString());
 	s.writeTextElement("keyboardShortcut",
 	                   property("CSQT_keyboardShortcut").toString());
 	s.writeTextElement("pressTime", QString::number(property("CSQT_pressTime").toInt()));
@@ -388,6 +410,9 @@ QHash<QString, QString> QuteButton::propertyDescriptions() const
 		                     "Empty uses the normal text.")},
 		{u"baseline"_s, tr("Vertical offset of the button text in pixels. "
 		                 "Positive values move it up, negative values down.")},
+		{u"halign"_s, tr("Horizontal alignment of the caption: left, center or right.")},
+		{u"property"_s, tr("For Property buttons: <widgetname>/<property> to set "
+		                   "while the button is pressed. Boolean properties only.")},
 		{u"keyboardShortcut"_s, tr("Letter, number, function key or Shift+letter "
 		                          "that presses this button during performance.")}
 	};
@@ -412,6 +437,10 @@ void QuteButton::applyProperties()
 	            ? pressedTextEdit->text() : QString());
 	setProperty("CSQT_type", typeComboBox->currentData().toString());
 	setProperty("CSQT_pressedValue", valueBox->value());
+	if (propertyEdit != nullptr)
+		setProperty("CSQT_property", propertyEdit->text().trimmed());
+	if (hAlignComboBox != nullptr)
+		setProperty("CSQT_halign", hAlignComboBox->currentData().toString());
 	setProperty("CSQT_latch", latchCheckBox->isChecked());
 	setProperty("CSQT_momentaryMidiButton", useMomentaryMidiButtonCheckBox->isChecked());
 	setProperty("CSQT_pressTime", pressTimeSpinBox ? pressTimeSpinBox->value() : m_pressTime);
@@ -469,6 +498,7 @@ void QuteButton::createPropertiesDialog()
 	typeComboBox = new QComboBox(behaviourGroup);
 	typeComboBox->addItem(tr("Event"), "event");
 	typeComboBox->addItem(tr("Value"), "value");
+	typeComboBox->addItem(tr("Property"), "property");
 	const int currentType = typeComboBox->findData(
 	            normalizedButtonType(property("CSQT_type").toString()));
 	typeComboBox->setCurrentIndex(currentType >= 0 ? currentType : 0);
@@ -480,7 +510,7 @@ void QuteButton::createPropertiesDialog()
 	valueBox->setDecimals(4);
 
 	line = new QLineEdit(behaviourGroup);
-	line->setMinimumWidth(160);
+	line->setMinimumWidth(200);
 	line->setText(property("CSQT_eventLine").toString());
 	line->setPlaceholderText(tr("i 1 0 10"));
 	{
@@ -491,14 +521,26 @@ void QuteButton::createPropertiesDialog()
 		eventFont.setFixedPitch(true);
 		line->setFont(eventFont);
 	}
+	propertyEdit = new QLineEdit(behaviourGroup);
+	propertyEdit->setMinimumWidth(200);
+	propertyEdit->setText(property("CSQT_property").toString());
+	propertyEdit->setPlaceholderText(tr("<name>/<property>"));
+	propertyEdit->setToolTip(tr("Widget name and boolean property to set, e.g. "
+	                            "'docs/visible'. True while the button is pressed "
+	                            "(or while a latch is on), false otherwise. Works "
+	                            "even when Csound is not running."));
+
+
 	// The type-dependent field sits directly right of the Type selector,
-	// without a separate label. Only one of the two is visible at a time.
+	// without a separate label. Only one of the three is visible at a time.
 	auto *typeRow = new QHBoxLayout;
 	typeRow->setContentsMargins(0, 0, 0, 0);
 	typeRow->setSpacing(6);
 	typeRow->addWidget(typeComboBox);
-	typeRow->addWidget(line);
 	typeRow->addWidget(valueBox);
+	typeRow->addWidget(propertyEdit);
+	typeRow->addWidget(line);
+
 	typeRow->addStretch();
 	behaviour->addLayout(typeRow, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
@@ -537,6 +579,7 @@ void QuteButton::createPropertiesDialog()
 
 	auto updateTypeControls = [this]() {
 		const QString type = typeComboBox->currentData().toString();
+		propertyEdit->setVisible(type == "property");
 		line->setVisible(type == "event");
 		valueBox->setVisible(type == "value");
 	};
@@ -613,6 +656,26 @@ void QuteButton::createPropertiesDialog()
 	textLayout->addLayout(fontRow, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	// The font family only applies to the self-painted (flat) button.
 	m_flatControls << fontFamilyLabel << fontComboBox;
+
+	auto *hAlignLabel = new QLabel(tr("Horizontal Align"), textGroup);
+	const QString alignTip = tr("Horizontal alignment of the button caption.");
+	hAlignLabel->setToolTip(alignTip);
+	textLayout->addWidget(hAlignLabel, 3, 0, Qt::AlignRight|Qt::AlignVCenter);
+	hAlignComboBox = new QComboBox(textGroup);
+	hAlignComboBox->addItem(tr("Left", "Button alignment"), "left");
+	hAlignComboBox->addItem(tr("Center", "Button alignment"), "center");
+	hAlignComboBox->addItem(tr("Right", "Button alignment"), "right");
+	const QString hAlign = property("CSQT_halign").toString().trimmed().toLower();
+	hAlignComboBox->setCurrentIndex(qMax(0, hAlignComboBox->findData(
+	            hAlign.isEmpty() ? "center" : hAlign)));
+	hAlignComboBox->setToolTip(alignTip);
+	auto *alignRow = new QHBoxLayout;
+	alignRow->setContentsMargins(0, 0, 0, 0);
+	alignRow->setSpacing(6);
+	alignRow->addWidget(hAlignComboBox);
+	alignRow->addStretch();
+	textLayout->addLayout(alignRow, 3, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
 	layout->addWidget(textGroup, 5, 0, 1, -1);
 
 	// ------------------------------------------------------------------
@@ -836,7 +899,8 @@ void QuteButton::setMidiValue(int value)
 
 	if (isLatch && useMomentaryMidiButton) {
 			if (value >0 ) {
-                if ( (type == "event" && m_isPlaying) ||  (type == "value" && m_currentValue > 0) ) {
+                if ( (type == "event" && m_isPlaying) || (type == "value" && m_currentValue > 0)
+                     || (type == "property" && m_currentValue > 0) ) {
                     qDebug() << "Toggle value to 0 / playing off from MIDI";
 					newValue = 0;
 				} else {
@@ -974,6 +1038,10 @@ bool QuteButton::applyProperty(const QString &name)
 		button()->setBaseline(property("CSQT_baseline").toInt());
 		return true;
 	}
+	if (name == "CSQT_halign") {
+		button()->setHorizontalAlignment(buttonAlignment(this));
+		return true;
+	}
 	return QuteWidget::applyProperty(name);
 }
 
@@ -1005,9 +1073,10 @@ void QuteButton::applyInternalProperties()
 	b->setBorderWidth(property("CSQT_borderWidth").toInt());
 	b->setBorderRadius(property("CSQT_borderRadius").toInt());
 	b->setBaseline(property("CSQT_baseline").toInt());
+	b->setHorizontalAlignment(buttonAlignment(this));
 	b->setFlatStyle(flat);
 
-    if (type == "event" || type == "value") {
+    if (type == "event" || type == "value" || type == "property") {
 		w->setIcon(QIcon());
         QFont f = w->font();
         // A custom family belongs to the self-painted flat style. Native buttons
@@ -1113,6 +1182,16 @@ void QuteButton::performAction() {
     else if (type == "value") {
         emit newValue(QPair<QString, double>(name, m_currentValue));
     }
+    else if (type == "property") {
+        // A Property button is a hardwired `outvalue "<name>/<property>", 1|0`.
+        // newValue() is connected to WidgetLayout when the widget is registered,
+        // so this works even when Csound is not running.
+        const QString address = property("CSQT_property").toString().trimmed();
+        if (!address.isEmpty()) {
+            emit newValue(QPair<QString, double>(address,
+                                                 m_currentValue != 0 ? 1.0 : 0.0));
+        }
+    }
 }
 
 bool QuteButton::hasIndefiniteDuration()
@@ -1188,11 +1267,18 @@ void QuteButton::buttonReleased()
         return;
     }
 	bool isLatch = property("CSQT_latch").toBool();
+	const QString type = property("CSQT_type").toString();
 	if (!isLatch ) {
         m_currentValue = 0;
-		if (property("CSQT_type").toString() == "event" && hasIndefiniteDuration() ) {
+		if (type == "event" && hasIndefiniteDuration() ) {
 			performAction(); // to stop the playing instrument
 		}
+		else if (type == "property") {
+			performAction(); // release sets the property back to false
+		}
 	}
-    emit newValue(QPair<QString, double>(m_channel, m_currentValue));
+	// A Property button addresses another widget; its own channel carries no
+	// value, so do not feed a value back to Csound.
+	if (type != "property")
+		emit newValue(QPair<QString, double>(m_channel, m_currentValue));
 }

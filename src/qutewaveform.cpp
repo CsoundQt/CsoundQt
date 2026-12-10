@@ -260,6 +260,7 @@ void WaveformView::applyTableSampleRate(int sampleRate)
 	}
 	m_tableSampleRate = rate;
 	invalidateBase();
+	applyRequestedSelection();
 }
 
 void WaveformView::applyChannels(int channels)
@@ -274,6 +275,7 @@ void WaveformView::applyChannels(int channels)
 	}
 	updateScrollBars();
 	invalidateBase();
+	applyRequestedSelection();
 }
 
 void WaveformView::queryTableInfo()
@@ -401,6 +403,7 @@ void WaveformView::showSnapshot()
 		updateScrollBars();
 		invalidateBase();
 	}
+	applyRequestedSelection();
 }
 
 void WaveformView::reset()
@@ -410,6 +413,8 @@ void WaveformView::reset()
 	m_selecting = false;
 	m_selStart = -1;
 	m_selEnd = -1;
+	// Keep m_selectionRequested: the orchestra's selection must survive a stop
+	// and be re-applied to the next performance's table.
 	m_tableInfoTable = -1;
 	m_tableInfoAttempt = 0;
 	m_tableInfoPending = false;
@@ -429,6 +434,13 @@ int WaveformView::frameAtX(int x) const
 
 void WaveformView::setSelection(int start, int end)
 {
+	// A manual selection supersedes a range requested from Csound.
+	m_selectionRequested = false;
+	commitSelection(start, end);
+}
+
+void WaveformView::commitSelection(int start, int end)
+{
 	if (m_selStart == start && m_selEnd == end)
 		return;
 	m_selStart = start;
@@ -439,10 +451,11 @@ void WaveformView::setSelection(int start, int end)
 
 void WaveformView::clearSelection()
 {
+	m_selectionRequested = false;
 	if (m_selStart < 0 && m_selEnd < 0 && !m_selecting)
 		return;
 	m_selecting = false;
-	setSelection(-1, -1);
+	commitSelection(-1, -1);
 }
 
 QString WaveformView::selectionString() const
@@ -473,19 +486,37 @@ bool WaveformView::selectionTimes(double *start, double *end) const
 
 void WaveformView::setSelectionTimes(double start, double end)
 {
+	// Keep the request: the table (or its sample rate) may not be readable yet,
+	// and the frames must be recomputed when the geometry becomes known.
+	m_selectionRequested = true;
+	m_requestedSelectionStart = start;
+	m_requestedSelectionEnd = end;
+	applyRequestedSelection();
+}
+
+void WaveformView::applyRequestedSelection()
+{
+	if (!m_selectionRequested)
+		return;
 	const double rate = sampleRate();
 	if (rate <= 0.0 || frames() <= 0)
+		return; // wait until the table can be read
+	const int first = qMin(qRound(m_requestedSelectionStart * rate),
+						   qRound(m_requestedSelectionEnd * rate));
+	const int last = qMax(qRound(m_requestedSelectionStart * rate),
+						  qRound(m_requestedSelectionEnd * rate));
+	if (last <= first) {
+		// An empty range is an explicit "clear", not a range to keep.
+		m_selectionRequested = false;
+		commitSelection(-1, -1);
 		return;
-	const int first = qMin(qRound(start * rate), qRound(end * rate));
-	const int last = qMax(qRound(start * rate), qRound(end * rate));
+	}
 	const int maxFrame = frames() - 1;
 	const int begin = qBound(0, first, maxFrame);
 	const int finish = qBound(0, last, maxFrame);
-	if (finish <= begin) {
-		clearSelection();
-		return;
-	}
-	setSelection(begin, finish);
+	if (finish <= begin)
+		return; // the table is shorter than the range right now; keep it
+	commitSelection(begin, finish);
 }
 
 void WaveformView::refresh()
@@ -558,6 +589,9 @@ void WaveformView::refresh()
 		updateScrollBars();
 		invalidateBase();
 	}
+	// The table length (and possibly its rate) is known now, so a selection
+	// requested before the first waveform can be shown.
+	applyRequestedSelection();
 }
 
 void WaveformView::forceRedraw()

@@ -97,7 +97,6 @@ h1, h2, h3 {
 
 p {
     color: #232627;
-    font-size: 10pt;
     line-height: 100%;
     margin-top: 6px;
     margin-bottom: 6px;
@@ -108,17 +107,15 @@ a {
     text-decoration: underline;
 }
 
-/* Inline code. */
+/* Inline code. Text sizes come from the widget's Font Size, not from CSS. */
 code {
     font-family: monospace;
-    font-size: 12px;
     background-color: #f4f4f4;
 }
 
 /* Fenced code blocks. */
 pre {
     font-family: monospace;
-    font-size: 10pt;
     background-color: #f4f4f4;
 }
 
@@ -128,6 +125,50 @@ table {
     margin-bottom: 8px;
 }
 )"_s;
+
+// The Markdown importer writes the application font family and size into the
+// generated <body> style. That inline size pins paragraphs, list items and
+// code to whatever size was current when the Markdown was imported; only
+// headings (which carry a relative xx-large/x-large keyword) follow the
+// widget's font. Drop the two font declarations so the base font set in
+// updateAppearance() governs every text block, with no CSS required.
+void stripBodyFontStyles(QString &html)
+{
+	static const QRegularExpression bodyRx{u"<body([^>]*)>"_s};
+	const QRegularExpressionMatch bodyMatch = bodyRx.match(html);
+	if (!bodyMatch.hasMatch())
+		return;
+	static const QRegularExpression styleRx{uR"attr(style\s*=\s*"([^"]*)")attr"_s};
+	const QRegularExpressionMatch styleMatch = styleRx.match(bodyMatch.captured());
+	if (!styleMatch.hasMatch())
+		return;
+	QString style = styleMatch.captured(1);
+	static const QRegularExpression fontDeclRx{
+	            uR"(\s*font-(?:size|family)\s*:[^;]*;)"_s};
+	style.remove(fontDeclRx);
+	QString tag = bodyMatch.captured();
+	tag.replace(styleMatch.capturedStart(), styleMatch.capturedLength(),
+	            u"style=\""_s + style + u"\""_s);
+	html.replace(bodyMatch.capturedStart(), bodyMatch.capturedLength(), tag);
+}
+
+// Internal stylesheet derived from the widget's Font Size. The importer does
+// not emit font sizes for ordinary blocks, so the widget font alone would
+// reach only the elements with relative keyword sizes (the headings). This
+// gives every text block a size based on the property. User CSS is appended
+// after these rules and can still override any of them.
+QString baseStyleSheet(const QuteWidget *widget)
+{
+	const int base = qMax(1, widget->property("CSQT_fontsize").toInt());
+	const auto px = [base](double factor) {
+		return QString::number(qMax(1, qRound(base * factor)));
+	};
+	return u"p, li, td, th, blockquote, pre, code { font-size: %1px; } "
+	       u"h1 { font-size: %2px; } h2 { font-size: %3px; } "
+	       u"h3 { font-size: %4px; } h4 { font-size: %5px; } "
+	       u"h5 { font-size: %6px; } h6 { font-size: %7px; }"_s
+	    .arg(px(1.0), px(2.0), px(1.6), px(1.3), px(1.15), px(1.1), px(1.0));
+}
 
 // QTextMarkdownImporter emits one <pre> block per line of a fenced code block,
 // so CSS margins and backgrounds get applied to every line. Merge consecutive
@@ -546,7 +587,11 @@ void QuteTextBrowser::updateContent()
 		return;
 	const QString text = property("CSQT_label").toString();
 	const QString format = normalizedFormat(property("CSQT_textformat").toString());
-	m_browser->document()->setDefaultStyleSheet(property("CSQT_css").toString());
+	// The generated base rules set the size of every text block from
+	// CSQT_fontsize. User CSS follows them, so an explicit font-size there
+	// still wins, but no CSS is needed just to scale the document.
+	m_browser->document()->setDefaultStyleSheet(
+	            baseStyleSheet(this) + u"\n"_s + property("CSQT_css").toString());
 	if (format == u"html"_s) {
 		m_browser->setHtml(text);
 	} else {
@@ -575,6 +620,9 @@ void QuteTextBrowser::updateContent()
 		static const QRegularExpression inlineMarginRx{
 		            uR"(\s*margin-(?:top|bottom|left|right):\s*[^;"]+;\s*)"_s};
 		html.remove(inlineMarginRx);
+		// The importer pins body text to a font size captured at import time.
+		// Remove it so baseStyleSheet()/setFont() set the size for all text.
+		stripBodyFontStyles(html);
 		insertHighlightedBlocks(html, blocks);
 		m_browser->setHtml(html);
 	}

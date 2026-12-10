@@ -80,6 +80,9 @@ public:
 	// Returns false when the times cannot be computed (no sample rate).
 	bool selectionTimes(double *start, double *end) const;
 	// Set the selection from seconds; start/end may be in either order.
+	// The request is kept and re-applied whenever the table's sample rate,
+	// channel count or length changes, so it is honoured even if it arrives
+	// before the table is readable. An empty range clears the selection.
 	void setSelectionTimes(double start, double end);
 
 	void setColor(const QColor &c) { m_color = c; invalidateBase(); }
@@ -150,7 +153,13 @@ private:
 	void drawWaveform(QPainter &painter, const QRect &waveRect,
 					  const QVector<double> &miny, const QVector<double> &maxy);
 	// Update the committed selection; emits selectionChanged() on a change.
+	// This is a manual selection and supersedes a requested one.
 	void setSelection(int start, int end);
+	// Commit a selection without dropping the requested range.
+	void commitSelection(int start, int end);
+	// Recompute the committed selection from the requested range, e.g. after
+	// the table's sample rate, channel count or length became known.
+	void applyRequestedSelection();
 
 	// The waveform, axes and labels are expensive to draw because they scan
 	// the whole visible table. Keep them in a pixmap and repaint only the
@@ -183,6 +192,13 @@ private:
 	double m_zoom = 1.0;
 	int m_viewStart = 0;  // frame
 	int m_waveLeft = 52;  // left margin, fitted to the amplitude labels
+	// Selection requested from Csound (outvalue "<name>/selection"), kept in
+	// seconds. It is re-applied whenever the table geometry changes, so the
+	// overlay is placed correctly even when the request arrives before the
+	// table (or its sample rate) is readable.
+	bool m_selectionRequested = false;
+	double m_requestedSelectionStart = 0.0;
+	double m_requestedSelectionEnd = 0.0;
 
 	QColor m_color = QColor(80, 200, 255);
 	QColor m_bgcolor = QColor(24, 24, 24);

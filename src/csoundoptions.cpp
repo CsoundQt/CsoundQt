@@ -123,6 +123,13 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
     // honoured; all other documents get --0dbfs=1.
 	if (!csdSetsDbfs32768)
         opts << "--0dbfs=1";
+    // Tell the orchestra where the .csd lives. The value is per instance (unlike
+    // csoundSetGlobalEnv), so simultaneous performances of documents in
+    // different folders each see their own directory. Command-line options win
+    // over the document's <CsOptions>, so this cannot be redirected from the
+    // CSD itself.
+    if (!documentDir.isEmpty())
+        opts << "--env:CSQT_CSD_DIR=" + documentDir;
 	if (additionalFlagsActive && !additionalFlags.trimmed().isEmpty()) {
         QStringList addFlags = additionalFlags.split(wihteSpaceRegex,Qt::SkipEmptyParts);
 		foreach (QString f, addFlags) {

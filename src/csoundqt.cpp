@@ -147,6 +147,19 @@ bool isOrcFile(const QString &fileName)
     return fileName.endsWith(".orc"_L1, Qt::CaseInsensitive);
 }
 
+// Directory of the .csd that is about to be performed. It is published to the
+// orchestra as CSQT_CSD_DIR (see CsoundOptions::generateCmdLineFlagsList()) so
+// opcodes can resolve paths relative to the document instead of relying on the
+// process working directory. Documents without a file of their own (unsaved
+// buffers, ":/..." resources) yield an empty string so that a temporary path is
+// never exposed.
+QString performedDocumentDirectory(const QString &fileName)
+{
+    if (fileName.isEmpty() || fileName.startsWith(':'_L1))
+        return QString();
+    return QFileInfo(fileName).absolutePath();
+}
+
 // Return the value of the last -o option in a Csound options string.
 // Handles "-ofile", "-o file", and quoted paths. Comment-only lines are
 // ignored, matching how Csound reads <CsOptions>.
@@ -2412,6 +2425,7 @@ bool CsoundQt::playDetached(DocumentPage *page)
     m_playbackTempFiles.insert(page, tempPath);
 
     m_options->docName = fileName.isEmpty() ? tempPath : fileName;
+    m_options->documentDir = performedDocumentDirectory(fileName);
     m_options->fileName1 = tempPath;
     m_options->fileName2 = page->getCompanionFileName();
     m_options->rt = true;
@@ -3997,6 +4011,7 @@ void CsoundQt::play(bool realtime, int index)
     // Keep a meaningful name for auto-named JACK clients when the document
     // itself has no file name.
     m_options->docName = fileName.isEmpty() ? runFileName1 : fileName;
+    m_options->documentDir = performedDocumentDirectory(fileName);
     m_options->fileName1 = runFileName1;
     m_options->fileName2 = runFileName2;
     m_options->rt = realtime;

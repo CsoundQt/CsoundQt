@@ -1,19 +1,16 @@
 <CsoundSynthesizer>
 <CsInstruments>
 
-; The panel on this example needs no audio: it demonstrates the Text Browser
-; widget, which shows scrollable Markdown or HTML.
+; nothing here
 
-instr gui
-  htmlbutton:k = chnget("htmlbutton")
-  if changed(htmlbutton) == 1 then
-    outvalue "htmltext/visible", htmlbutton
-  endif
-endin
-
-schedule(gui, 0, -1)
 </CsInstruments>
 </CsoundSynthesizer>
+
+
+
+
+
+
 
 
 
@@ -101,58 +98,8 @@ Images can have an absolute or a relative (to the .csd) path. Here is an image w
 
 > This should be a blockquote, but it is not supported...
 </label>
-  <css>/* Qt rich text supports a limited CSS subset.
-   Edit the values below and apply to restyle the document. */
-
-h1, h2, h3 {
-    color: #2c3e50;
-    font-weight: bold;
-    margin-top: 12px;
-    margin-bottom: 6px;
-}
-
-p {
-    color: #232627;
-    font-size: 10pt;
-    line-height: 100%;
-    margin-top: 6px;
-    margin-bottom: 6px;
-}
-
-a {
-    color: #2980b9;
-    text-decoration: underline;
-}
-
-/* Inline code. */
-code {
-    font-family: monospace;
-    font-size: 12px;
-    background-color: #f4f4f4;
-}
-
-/* Fenced code blocks. */
-pre {
-    font-family: monospace;
-    font-size: 10pt;
-    background-color: #f4f4f4;
-}
-
-table {
-    background-color: #ffffff;
-    margin-top: 8px;
-    margin-bottom: 8px;
-}
-
-blockquote {
-    background-color: #e3e5f1;
-    margin-top: 12px;
-    margon-bottom: 12px;
-}
-
-</css>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>13</fontsize>
   <padding>8</padding>
   <color>#232627</color>
   <bgcolor mode="background">#ffffff</bgcolor>
@@ -164,7 +111,7 @@ blockquote {
  <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
   <x>10</x>
-  <y>471</y>
+  <y>474</y>
   <width>600</width>
   <height>430</height>
   <uuid>{b1e9f3c4-2d5a-4c78-9e60-8a4b7d1f0c22}</uuid>
@@ -215,7 +162,6 @@ h1, h2, h3 {
 
 p {
     color: #232627;
-    font-size: 10pt;
     line-height: 100%;
     margin-top: 6px;
     margin-bottom: 6px;
@@ -226,17 +172,15 @@ a {
     text-decoration: underline;
 }
 
-/* Inline code. */
+/* Inline code. Sizes come from the widget's Font Size, not from the CSS. */
 code {
     font-family: monospace;
-    font-size: 12px;
     background-color: #f4f4f4;
 }
 
 /* Fenced code blocks. */
 pre {
     font-family: monospace;
-    font-size: 10pt;
     background-color: #f4f4f4;
 }
 
@@ -249,7 +193,7 @@ table {
 blockquote {
     background-color: #e3e5f1;
     margin-top: 12px;
-    margon-bottom: 12px;
+    margin-bottom: 12px;
 }
 </css>
   <textformat>html</textformat>
@@ -260,15 +204,15 @@ blockquote {
   <bgcolor mode="background">#ffffff</bgcolor>
   <bordercolor>#a6b4bc</bordercolor>
   <bordermode>border</bordermode>
-  <borderradius>4</borderradius>
+  <borderradius>0</borderradius>
   <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>htmlbutton</objectName>
   <x>10</x>
   <y>446</y>
-  <width>90</width>
-  <height>24</height>
+  <width>110</width>
+  <height>30</height>
   <uuid>{e77cdb34-4b04-4921-8465-f4138ee006d5}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -276,15 +220,17 @@ blockquote {
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>property</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>HTML         ▾</text>
+  <text>  HTML         ⏷</text>
+  <pressedText>  HTML         ⏵</pressedText>
   <eventLine/>
+  <property>htmltext/visible</property>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>11</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#eeeeee</color>
@@ -295,6 +241,7 @@ blockquote {
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
   <baseline>0</baseline>
+  <halign>left</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>

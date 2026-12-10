@@ -207,7 +207,18 @@ static bool handOverToRunningInstance(const QStringList &fileNames,
             header += " --readonly";
         if (widgetOnly)
             header += " --widgetonly";
-        QString message = header + " ***" + fileNames.join("***"); // use a separator that is probably not in the file name
+        // Send absolute paths: the running instance resolves them against its
+        // own working directory, which play() changes to the last performed
+        // document. A relative command-line argument would then be looked up in
+        // the wrong folder and often not found.
+        QStringList resolvedFiles;
+        resolvedFiles.reserve(fileNames.size());
+        for (const QString &fileName : fileNames) {
+            resolvedFiles.append(fileName.startsWith(':'_L1)
+                                 ? fileName
+                                 : QFileInfo(fileName).absoluteFilePath());
+        }
+        QString message = header + " ***" + resolvedFiles.join("***"); // use a separator that is probably not in the file name
         socket.write(message.toLocal8Bit());
         socket.waitForBytesWritten(1000);
         socket.close();
@@ -1170,7 +1181,11 @@ private:
 
     void clickStep(const QJsonObject &step)
     {
-        QWidget *root = QApplication::activeModalWidget();
+        // An explicit target lets scripts click buttons inside the widget panel
+        // (a separate top-level widget in widget-only mode), not just the main
+        // window or a modal dialog.
+        QWidget *root = step.contains(u"target"_s)
+                ? resolveTarget(step) : QApplication::activeModalWidget();
         if (root == nullptr)
             root = m_application;
         QWidget *target = nullptr;

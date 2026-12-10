@@ -53,13 +53,15 @@ schedule(1, 0, -1)
 
 
 
+
+
 <bsbPanel>
  <label>Widgets</label>
  <objectName/>
  <x>608</x>
  <y>211</y>
- <width>408</width>
- <height>357</height>
+ <width>660</width>
+ <height>470</height>
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#eff0f1</bgcolor>
@@ -82,19 +84,19 @@ schedule(1, 0, -1)
    <tab>Tab 2</tab>
    <tab>Info</tab>
   </tabs>
-  <assign tab="1" uuid="{bea14a94-675b-4b32-a039-4a5460bad36d}"/>
-  <assign tab="1" uuid="{f3dd77e6-8f12-4f01-8261-28ef80133f66}"/>
-  <assign tab="1" uuid="{ad5d6326-648a-4330-98c1-01c2951381e1}"/>
-  <assign tab="2" uuid="{723fd25d-21ca-4260-9055-bb7925204b67}"/>
-  <assign tab="0" uuid="{fdf1ba57-6c9c-4e39-b63d-dc20098b05d3}"/>
-  <assign tab="1" uuid="{2597726f-0ca8-48a5-bda3-d04968abfc12}"/>
   <assign tab="0" uuid="{8ee695c2-d302-4902-ac52-dc5878597f35}"/>
-  <assign tab="0" uuid="{52300a96-005d-4b2e-af09-8e5360fce2be}"/>
+  <assign tab="1" uuid="{ad5d6326-648a-4330-98c1-01c2951381e1}"/>
+  <assign tab="1" uuid="{2597726f-0ca8-48a5-bda3-d04968abfc12}"/>
   <assign tab="0" uuid="{cb727911-a2c3-4998-9e4f-c2dc5536baea}"/>
-  <assign tab="0" uuid="{e51d2063-65a4-4208-bb57-201b5bc07951}"/>
-  <assign tab="0" uuid="{beeb3173-732c-45f5-9edc-3cb81044f02c}"/>
+  <assign tab="0" uuid="{52300a96-005d-4b2e-af09-8e5360fce2be}"/>
   <assign tab="0" uuid="{9158627b-5d2f-466b-a4d0-136f649758c9}"/>
   <assign tab="0" uuid="{33a6a2c2-5237-4552-afab-01635a5717ab}"/>
+  <assign tab="1" uuid="{f3dd77e6-8f12-4f01-8261-28ef80133f66}"/>
+  <assign tab="1" uuid="{bea14a94-675b-4b32-a039-4a5460bad36d}"/>
+  <assign tab="2" uuid="{723fd25d-21ca-4260-9055-bb7925204b67}"/>
+  <assign tab="0" uuid="{beeb3173-732c-45f5-9edc-3cb81044f02c}"/>
+  <assign tab="0" uuid="{fdf1ba57-6c9c-4e39-b63d-dc20098b05d3}"/>
+  <assign tab="0" uuid="{e51d2063-65a4-4208-bb57-201b5bc07951}"/>
   <font>Noto Sans</font>
   <fontsize>13</fontsize>
   <tabHPadding>6</tabHPadding>
@@ -115,7 +117,7 @@ schedule(1, 0, -1)
   <objectName/>
   <x>9</x>
   <y>9</y>
-  <width>178</width>
+  <width>320</width>
   <height>45</height>
   <uuid>{c5f4063e-4a46-4f9d-96db-839bea9a983f}</uuid>
   <widgetName/>
@@ -154,7 +156,7 @@ schedule(1, 0, -1)
   <minimum>48.00000000</minimum>
   <maximum>72.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>62.10000000</value>
+  <value>50.70000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
