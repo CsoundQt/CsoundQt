@@ -54,10 +54,22 @@ public:
 	static QColor frameColorUnselected();
 	static QColor frameColorSelected();
 	static void setFrameColors(const QColor &unselected, const QColor &selected);
+	// Opacity of the name/channel badge background, shared by edit mode and
+	// the name-overlay peek. The default is 0.85; 1.0 keeps the original
+	// background. The text is always fully opaque.
+	static void setNameOverlayOpacity(double opacity);
+	static double nameOverlayOpacity() { return s_nameOverlayOpacity; }
+	// Crisp badge text: ProggyTinyTT 12 without antialiasing. Otherwise the
+	// badge uses Noto Sans 7, bold, with antialiasing.
+	static void setNameOverlayCrisp(bool crisp);
+	static bool nameOverlayCrisp() { return s_nameOverlayCrisp; }
 	// Repaint after the selection or lock state changed.
 	void refreshFrameAppearance();
 
 protected:
+	static double s_nameOverlayOpacity;
+	static bool s_nameOverlayCrisp;
+
 	void paintEvent(QPaintEvent *event) override;
 	virtual void contextMenuEvent(QContextMenuEvent *event);
 	virtual void mousePressEvent ( QMouseEvent * event );
@@ -66,9 +78,11 @@ protected:
 	virtual void mouseDoubleClickEvent (QMouseEvent * event);
 	virtual void resizeEvent (QResizeEvent* event);
 
-private:
+protected:
 	void paintNameOverlay(QPainter &painter);
 	void paintShortcutOverlay(QPainter &painter);
+
+private:
 	// Start a rubber-band selection driven by the parent layout. Used by a
 	// Shift+press and by a press anywhere inside a locked widget.
 	void beginRubberBand(const QPoint &globalPos, Qt::KeyboardModifiers modifiers);

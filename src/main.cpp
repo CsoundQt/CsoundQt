@@ -21,6 +21,7 @@
 */
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialog>
@@ -40,6 +41,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTextStream>
@@ -1024,6 +1026,27 @@ QJsonObject RissetDependencySelfTest::buildReport(
     return report;
 }
 
+// Parse a comma-separated list of modifier names used by the debug UI script's
+// "key" step, e.g. "control|alt" or "Control+Alt".
+static Qt::KeyboardModifiers qtModifierFromString(const QString &text)
+{
+    Qt::KeyboardModifiers modifiers;
+    const QStringList names = text.split(QRegularExpression(u"[|+,]"_s),
+                                         Qt::SkipEmptyParts);
+    for (const QString &name : names) {
+        const QString lowered = name.trimmed().toLower();
+        if (lowered == u"control"_s || lowered == u"ctrl"_s)
+            modifiers |= Qt::ControlModifier;
+        else if (lowered == u"alt"_s || lowered == u"option"_s)
+            modifiers |= Qt::AltModifier;
+        else if (lowered == u"shift"_s)
+            modifiers |= Qt::ShiftModifier;
+        else if (lowered == u"meta"_s || lowered == u"command"_s)
+            modifiers |= Qt::MetaModifier;
+    }
+    return modifiers;
+}
+
 // Small JSON-driven UI harness for development screenshots. Steps are executed
 // one after another; steps that open a modal dialog schedule the next step in
 // the dialog's nested event loop, so screenshots can be taken while it is open.
@@ -1105,6 +1128,31 @@ private:
         return nullptr;
     }
 
+    // Find a QObject by objectName under the step's target (modal dialog by
+    // default). Used by the generic setTab/setProperty steps below.
+    QObject *findNamedObject(const QJsonObject &step) const
+    {
+        QWidget *root = (step.contains(u"target"_s)
+                         && step.value(u"target"_s).toString() != u"object"_s)
+                ? resolveTarget(step) : QApplication::activeModalWidget();
+        if (root == nullptr)
+            root = m_application;
+        const QString name = step.value(u"objectName"_s).toString();
+        if (name.isEmpty() || root->objectName() == name)
+            return root;
+        if (QObject *found = root->findChild<QObject *>(name))
+            return found;
+        // Top-level windows (e.g. the non-modal Render History dialog) are
+        // not children of the application object.
+        for (QWidget *window : QApplication::topLevelWidgets()) {
+            if (window->objectName() == name)
+                return window;
+            if (QObject *found = window->findChild<QObject *>(name))
+                return found;
+        }
+        return nullptr;
+    }
+
     QWidget *resolveTarget(const QJsonObject &step) const
     {
         const QString target = step.value(u"target"_s).toString(u"activeDialog"_s);
@@ -1114,6 +1162,8 @@ private:
             return QApplication::activePopupWidget();
         if (target == u"window"_s)
             return QApplication::activeWindow();
+        if (target == u"object"_s)
+            return qobject_cast<QWidget *>(findNamedObject(step));
         if (target == u"panel"_s) {
             DocumentPage *page = targetPage();
             if (page != nullptr && page->getWidgetLayout() != nullptr)
@@ -1280,10 +1330,145 @@ private:
             runNext();
             return;
         }
+        if (action == u"setTab"_s) {
+            QObject *object = findNamedObject(step);
+            // With no explicit objectName, look for the dialog's tab widget.
+            if (step.value(u"objectName"_s).toString().isEmpty()) {
+                QWidget *root = qobject_cast<QWidget *>(object);
+                if (root != nullptr) {
+                    if (auto *tabs = qobject_cast<QTabWidget *>(root)) {
+                        // already a tab widget
+                    } else if (QTabWidget *child = root->findChild<QTabWidget *>()) {
+                        object = child;
+                    }
+                }
+            }
+            if (auto *tabs = qobject_cast<QTabWidget *>(object)) {
+                const QString text = step.value(u"text"_s).toString();
+                int index = step.value(u"index"_s).toInt(-1);
+                if (!text.isEmpty()) {
+                    index = -1;
+                    for (int i = 0; i < tabs->count(); ++i) {
+                        if (tabs->tabText(i).compare(text, Qt::CaseInsensitive) == 0) {
+                            index = i;
+                            break;
+                        }
+                    }
+                }
+                if (index >= 0 && index < tabs->count())
+                    tabs->setCurrentIndex(index);
+                else
+                    qWarning() << "UI script: tab not found:" << text << index;
+            } else {
+                qWarning() << "UI script: setTab target is not a QTabWidget:"
+                           << step.value(u"objectName"_s).toString();
+            }
+            runNext();
+            return;
+        }
+        if (action == u"setProperty"_s) {
+            QObject *object = findNamedObject(step);
+            const QString name = step.value(u"property"_s).toString();
+            if (object != nullptr && !name.isEmpty()) {
+                const QJsonValue value = step.value(u"value"_s);
+                if (value.isBool())
+                    object->setProperty(name.toLatin1().constData(), value.toBool());
+                else if (value.isDouble())
+                    object->setProperty(name.toLatin1().constData(), value.toDouble());
+                else if (value.isString())
+                    object->setProperty(name.toLatin1().constData(), value.toString());
+                else if (value.isNull())
+                    object->setProperty(name.toLatin1().constData(), QVariant());
+                else
+                    qWarning() << "UI script: unsupported setProperty value";
+            } else {
+                qWarning() << "UI script: setProperty object/property not found:"
+                           << step.value(u"objectName"_s).toString() << name;
+            }
+            runNext();
+            return;
+        }
+        if (action == u"openFile"_s) {
+            // Open a document into the normal editor, so debug scripts can
+            // exercise editor-based flows (the CSD argument to --debug-ui-script
+            // opens a widget-only window instead).
+            const QString path = step.value(u"file"_s).toString();
+            m_application->loadFile(path, false, true, -1, false, false);
+            runNext();
+            return;
+        }
+        if (action == u"triggerAction"_s) {
+            // Trigger a QAction by its text (or objectName) without having to
+            // navigate menus, e.g. "Show Widget Name Overlay".
+            const QString text = step.value(u"text"_s).toString();
+            const QString name = step.value(u"objectName"_s).toString();
+            QObject *root = step.contains(u"target"_s)
+                    ? resolveTarget(step) : m_application;
+            QAction *found = nullptr;
+            if (root != nullptr) {
+                const QList<QAction *> actions = root->findChildren<QAction *>();
+                for (QAction *candidate : actions) {
+                    if ((!text.isEmpty() && candidate->text() == text)
+                            || (!name.isEmpty() && candidate->objectName() == name)) {
+                        found = candidate;
+                        break;
+                    }
+                }
+            }
+            if (found != nullptr) {
+                // Debug scripts may need actions that are disabled because the
+                // corresponding panel does not have focus.
+                const bool wasEnabled = found->isEnabled();
+                if (!wasEnabled)
+                    found->setEnabled(true);
+                found->trigger();
+                if (!wasEnabled)
+                    found->setEnabled(false);
+            } else {
+                qWarning() << "UI script: action not found:" << text << name;
+            }
+            runNext();
+            return;
+        }
+        if (action == u"key"_s) {
+            // Development helper: send a key press/release to the application
+            // so tests can exercise key-driven UI states (e.g. Ctrl+Alt).
+            const int key = step.value(u"key"_s).toInt(Qt::Key_unknown);
+            if (key != Qt::Key_unknown) {
+                const auto modifiers = qtModifierFromString(
+                            step.value(u"modifiers"_s).toString());
+                auto *target = step.contains(u"target"_s)
+                        ? resolveTarget(step) : QApplication::focusWidget();
+                if (target == nullptr)
+                    target = QApplication::activeWindow();
+                if (target != nullptr) {
+                    auto *event = new QKeyEvent(
+                                step.value(u"release"_s).toBool()
+                                        ? QEvent::KeyRelease : QEvent::KeyPress,
+                                key, modifiers);
+                    QCoreApplication::postEvent(target, event);
+                }
+            }
+            QTimer::singleShot(20, this, &UiScriptRunner::runNext);
+            return;
+        }
         if (action == u"setChannel"_s) {
             if (DocumentPage *page = targetPage()) {
                 page->setChannelValue(step.value(u"channel"_s).toString(),
                                       step.value(u"value"_s).toDouble());
+            }
+            runNext();
+            return;
+        }
+        if (action == u"setStringChannel"_s) {
+            // Mirror outvalue "<channel>", "<string>" for reserved action
+            // channels such as _Locate.
+            if (DocumentPage *page = targetPage()) {
+                if (WidgetLayout *layout = page->getWidgetLayout()) {
+                    layout->newValue(QPair<QString, QString>(
+                                step.value(u"channel"_s).toString(),
+                                step.value(u"value"_s).toString()));
+                }
             }
             runNext();
             return;

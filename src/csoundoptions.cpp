@@ -60,6 +60,8 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	fileFileType = 0;
 	fileSampleFormat = "short";
 	renderOutputFilename = "";
+	renderNoSound = false;
+	renderIgnoreCsOptions = -1;
 	renderFileType = -1;
 	renderSampleFormat = "";
 	renderSampleRate = 0;
@@ -250,7 +252,9 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
                 ? renderDisableDisplays != 0 : disableDisplaysOnRender;
         if (!rt && disableDisplays)
             opts << "--nodisplays";
-        if (!rt && fileOverrideOptions)
+        const bool ignoreCsOptions = renderIgnoreCsOptions >= 0
+                ? renderIgnoreCsOptions != 0 : fileOverrideOptions;
+        if (!rt && ignoreCsOptions)
             opts << "-+ignore_csopts=1";
         // The render dialog's choices win over the settings; -1/empty means
         // the render did not come from the dialog (command-line rendering).
@@ -268,6 +272,8 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
             opts << "--ksmps=" + QString::number(renderKsmps);
 		if (!renderOutputFilename.isEmpty())
             opts << "-o" + renderOutputFilename;
+        if (!rt && renderNoSound)
+            opts << "--nosound";
 	}
 	qDebug() << ">>>>> Csound options: " << opts;
     return opts;

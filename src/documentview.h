@@ -47,7 +47,6 @@ public:
 	MySyntaxMenu(QWidget * parent);
 	~MySyntaxMenu();
 
-	bool insertComplete = false; // Whether to insert the full syntax or only the opcode name
 	QAction *addCompletion(const QString &text, const QVariant &data,
 	                       const QString &toolTip, int priority,
 	                       QObject *receiver, const char *slot);
@@ -78,8 +77,8 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-	void activateCurrent(bool complete);
-	void activateItem(QListWidgetItem *item, bool complete);
+	void activateCurrent();
+	void activateItem(QListWidgetItem *item);
 	QListWidget *m_completionList = nullptr;
 	QList<QAction *> m_completionActions;
 	QHash<QListWidgetItem *, QAction *> m_itemActions;
@@ -119,7 +118,6 @@ public:
     void setAutoComplete(bool autoComplete, int delay = 0);
     void setAutoCompleteMenuWidth(int width);
     void setAutoCompleteMenuMaxLines(int lines);
-	void setAutoParameterMode(bool autoParameterMode);
 	// Keep the completion popup on the editor font, two points smaller.
 	void setFont(QFont font) override;
 	void refreshOpcodeNames() override;
@@ -438,7 +436,6 @@ private:
     // moved when a new completion session starts.
     int m_autocompleteAnchor = -1;
     TextEditor *m_autocompleteAnchorEditor = nullptr;
-    bool m_autoParameterMode;
 	bool errorMarked;
 	bool internalChange;  // to let popoup opcode completion know if text change was internal
 	// True while the highlighter applies formats, whose textChanged()

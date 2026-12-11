@@ -209,7 +209,6 @@ public:
     void setAutoComplete(bool autoComplete, int delay = 0);
     void setAutoCompleteMenuWidth(int width);
     void setAutoCompleteMenuMaxLines(int lines);
-	void setAutoParameterMode(bool autoParameterMode);
 	QString getActiveSection();
 	QString getActiveText();
 	void print(QPagedPaintDevice *device);
@@ -305,6 +304,9 @@ public slots:
 	// Offline render: stop drawing widgets while keeping their values flowing.
 	void setWidgetDrawingEnabled(bool enabled);
 	void setWidgetFrameColors(const QColor &unselected, const QColor &selected);
+	void setNameOverlayOpacity(double opacity);
+	void setNameOverlayCrisp(bool crisp);
+	void setNamePeekModifiers(Qt::KeyboardModifiers modifiers);
 	void duplicateWidgets();
 	// Passed directly to document view
 	void jumpToLine(int line);

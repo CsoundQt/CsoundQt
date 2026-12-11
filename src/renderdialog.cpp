@@ -103,6 +103,8 @@ RenderDialog::RenderDialog(ConfigLists *configLists, QWidget *parent)
             this, &RenderDialog::updateFileType);
     connect(ui->ksmpsCheckBox, &QCheckBox::toggled,
             this, &RenderDialog::updateKsmpsEnabled);
+    connect(ui->disableSoundCheckBox, &QCheckBox::toggled,
+            this, &RenderDialog::updateFileNameEnabled);
     connect(ui->fileNameLineEdit, &QLineEdit::textChanged,
             this, &RenderDialog::updateStartEnabled);
     connect(ui->ksmpsLineEdit, &QLineEdit::textChanged,
@@ -144,10 +146,11 @@ void RenderDialog::setSettings(const Settings &settings)
     ui->ksmpsLineEdit->setText(
                 QString::number(settings.ksmps > 0 ? settings.ksmps : 64));
     ui->disableDisplaysCheckBox->setChecked(settings.disableDisplays);
+    ui->disableSoundCheckBox->setChecked(settings.noSound);
     // The duration is a per-render choice, not a remembered setting.
     ui->durationLineEdit->clear();
     updateKsmpsEnabled();
-    updateStartEnabled();
+    updateFileNameEnabled();
 }
 
 void RenderDialog::setScoreDuration(bool defined, double seconds)
@@ -175,6 +178,7 @@ RenderDialog::Settings RenderDialog::settings() const
     const int ksmps = ui->ksmpsLineEdit->text().toInt(&ok);
     settings.ksmps = ok && ksmps > 0 ? ksmps : 0;
     settings.disableDisplays = ui->disableDisplaysCheckBox->isChecked();
+    settings.noSound = ui->disableSoundCheckBox->isChecked();
     settings.duration = duration();
     return settings;
 }
@@ -197,10 +201,21 @@ QString RenderDialog::fileName() const
     return QDir::fromNativeSeparators(ui->fileNameLineEdit->text().trimmed());
 }
 
+void RenderDialog::setDocumentNoSound(bool noSound)
+{
+    m_documentHasNoSound = noSound;
+    if (noSound)
+        ui->disableSoundCheckBox->setChecked(true);
+    updateFileNameEnabled();
+}
+
+bool RenderDialog::overridingDocumentNoSound() const
+{
+    return m_documentHasNoSound && !ui->disableSoundCheckBox->isChecked();
+}
+
 void RenderDialog::accept()
 {
-    if (ui->fileNameLineEdit->text().trimmed().isEmpty())
-        return;
     if (ui->ksmpsCheckBox->isChecked()) {
         bool ok = false;
         const int ksmps = ui->ksmpsLineEdit->text().toInt(&ok);
@@ -322,6 +337,14 @@ void RenderDialog::updateKsmpsEnabled()
     updateStartEnabled();
 }
 
+void RenderDialog::updateFileNameEnabled()
+{
+    const bool disabled = ui->disableSoundCheckBox->isChecked();
+    ui->fileNameLineEdit->setDisabled(disabled);
+    ui->browseButton->setDisabled(disabled);
+    updateStartEnabled();
+}
+
 void RenderDialog::updateStartEnabled()
 {
     bool valid = true;
@@ -330,9 +353,9 @@ void RenderDialog::updateStartEnabled()
         const int ksmps = ui->ksmpsLineEdit->text().toInt(&ok);
         valid = ok && ksmps > 0;
     }
-    const bool hasFileName = !ui->fileNameLineEdit->text().trimmed().isEmpty();
+    // The filename is optional: leaving it empty means --nosound.
     const QString durationText = ui->durationLineEdit->text().trimmed();
     const bool durationValid = durationText.isEmpty() || duration() > 0.0;
     if (m_startButton != nullptr)
-        m_startButton->setEnabled(valid && hasFileName && durationValid);
+        m_startButton->setEnabled(valid && durationValid);
 }

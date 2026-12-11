@@ -24,6 +24,7 @@
 #define WIDGETLAYOUT_H
 
 #include <QtGui>
+#include <QElapsedTimer>
 #include <atomic>
 
 #define CSQT_MAX_EVENTS 4096
@@ -99,6 +100,8 @@ public:
 };
 
 class FocusBracketOverlay;
+
+class PeekKeyWatcher;
 
 class WidgetLayout : public QWidget
 {
@@ -212,6 +215,12 @@ public:
 	// The application's name-overlay toggle action, shown at the bottom of the
 	// edit-mode widget toolbar.
 	void setWidgetNameOverlayAction(QAction *action);
+	// While the configured modifier chord is held, show names/channels on top
+	// of the widgets even when the panel is not in edit mode. The persistent
+	// name-overlay setting is untouched. An empty chord disables the peek.
+	void setPeekNameOverlayVisible(bool visible);
+	bool peekNameOverlayVisible() const { return m_peekNameOverlay; }
+	void setNamePeekModifiers(Qt::KeyboardModifiers modifiers);
     void setUpdateRate(int rate) { m_updateRate = rate; }
 
 	// Experimental channel probe: outline every widget whose channel (or
@@ -464,6 +473,10 @@ public slots:
 	void setDrawingEnabled(bool enabled);
 	bool drawingEnabled() const { return m_drawingEnabled; }
 	void setFrameColors(const QColor &unselected, const QColor &selected);
+	// Opacity of the name/channel badges in edit mode and during the name-overlay
+	// peek.
+	void setNameOverlayOpacity(double opacity);
+	void setNameOverlayCrisp(bool crisp);
 	void deselectAll();
 	void selectAll();
 	void widgetMoved(QPair<int, int>);
@@ -593,7 +606,12 @@ protected:
 	QRubberBand *selectionFrame;
 	int startx, starty;
 	FocusBracketOverlay *m_focusOverlay = nullptr;
+	QWidget *m_namePeekOverlay = nullptr;
 	QPointer<QuteWidget> m_focusedWidget;
+	// Temporary name/channel badges while the configured chord is held,
+	// independent of edit mode and of the persistent name-overlay setting.
+	bool m_peekNameOverlay = false;
+	PeekKeyWatcher *m_peekKeyWatcher = nullptr;
 	QList<QFrame *> m_channelHighlightFrames;
 	QString m_channelHighlightChannel;
 	bool m_channelHighlightActive = false;
@@ -601,6 +619,9 @@ protected:
 
 private:
 	void updateWindowTitle();
+	// Reveal a file in the file manager. Relative paths are resolved against
+	// the directory of the document owning this panel.
+	void locateFile(const QString &path);
 	void restoreBackgroundFromProperties();
 	void ensureCreateOverlay();
 	void updateCreateOverlayGeometry();
@@ -626,6 +647,10 @@ private:
 	int m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget)
 	QString m_objectName;
 	QString m_documentFileName; // File name of the document owning this panel
+	// Debounce for the _Locate action channel: outvalue also runs at init and
+	// on every control cycle, so repeated writes of the same path are ignored.
+	QString m_lastLocatedPath;
+	QElapsedTimer m_lastLocateTimer;
 	BaseView *m_embeddedFilesView = nullptr; // Host document for <CsFileB> access
 	QStringList m_instrumentIdentifiers; // from the document scan
 	QString m_label; // Original <label> from the file; the window title is derived from the file name

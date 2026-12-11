@@ -52,6 +52,84 @@ static QColor s_frameColorUnselected = [] {
 }();
 static QColor s_frameColorSelected = QColor(kDefaultFrameColorSelected);
 
+// Frame drawing constants.
+static constexpr int kMinimumFrameSize = 2;
+static constexpr int kFrameBorderWidth = 2;
+static constexpr int kFrameInset = 1;
+static constexpr int kMinResizeHandleSize = 1;
+
+// Name/channel and shortcut badge appearance. The background alpha is scaled
+// by the configurable opacity; the text is always fully opaque.
+static constexpr qreal kMinNameOverlayOpacity = 0.0;
+static constexpr qreal kMaxNameOverlayOpacity = 1.0;
+static constexpr qreal kDefaultNameOverlayOpacity = 0.85;
+static constexpr int kBadgeBackgroundAlpha = 200;
+static constexpr int kBadgeTextAlpha = 240;
+static constexpr double kBadgeFontSize = 7.0;
+static constexpr double kBadgeVerticalFontSize = 6.0;
+static constexpr double kBadgeCrispFontSize = 12.0;
+static const char *kBadgeFontFamily = "Noto Sans";
+static const char *kBadgeCrispFontFamily = "ProggyTinyTT";
+
+// Badge layout, in pixels.
+static constexpr int kBadgeOuterPadding = 0;
+static constexpr int kBadgeInnerPadding = 2;
+static constexpr int kBadgeReservedWidth = 4;
+static constexpr int kBadgeMinLineHeight = 1;
+static constexpr int kBadgeMinWidth = 24;
+static constexpr int kBadgeVerticalThreshold = 32;
+static constexpr int kBadgeVerticalMinHeight = 48;
+static constexpr int kBadgeVerticalMinAvailable = 8;
+
+double FrameWidget::s_nameOverlayOpacity = kDefaultNameOverlayOpacity;
+bool FrameWidget::s_nameOverlayCrisp = false;
+
+void FrameWidget::setNameOverlayOpacity(double opacity)
+{
+    s_nameOverlayOpacity = qBound(kMinNameOverlayOpacity, opacity,
+                                  kMaxNameOverlayOpacity);
+}
+
+void FrameWidget::setNameOverlayCrisp(bool crisp)
+{
+    s_nameOverlayCrisp = crisp;
+}
+
+// Font used for the name/channel and shortcut badges. "Crisp" uses the
+// bundled pixel font at a larger size and disables antialiasing on the
+// painter as well; the normal look is a small bold Noto Sans.
+static QFont nameOverlayFont(double size, bool bold)
+{
+    QFont font;
+    if (FrameWidget::nameOverlayCrisp()) {
+        font.setFamily(QString::fromLatin1(kBadgeCrispFontFamily));
+        font.setPointSizeF(kBadgeCrispFontSize);
+        font.setBold(false);
+        font.setStyleStrategy(QFont::NoAntialias);
+    } else {
+        font.setFamily(QString::fromLatin1(kBadgeFontFamily));
+        font.setPointSizeF(size);
+        font.setBold(bold);
+    }
+    return font;
+}
+
+static bool nameOverlayAntialiasing()
+{
+    return !FrameWidget::nameOverlayCrisp();
+}
+
+static QColor badgeBackground()
+{
+    return QColor(0, 0, 0,
+                  int(kBadgeBackgroundAlpha * FrameWidget::nameOverlayOpacity()));
+}
+
+static QColor badgeTextColor()
+{
+    return QColor(255, 255, 255, kBadgeTextAlpha);
+}
+
 QColor FrameWidget::frameColorUnselected() { return s_frameColorUnselected; }
 QColor FrameWidget::frameColorSelected() { return s_frameColorSelected; }
 
@@ -91,7 +169,7 @@ static inline bool inResizeHitZoneTL(const QWidget *w, int x, int y)
 
 FrameWidget::FrameWidget(QWidget* parent) : QFrame(parent)
 {
-	this->setMinimumSize(2,2);
+	this->setMinimumSize(kMinimumFrameSize, kMinimumFrameSize);
 	// m_widget is assigned by createEditFrame() (setWidget) after construction.
 	m_widget = nullptr;
 	m_resize = false;
@@ -193,28 +271,27 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
     if (lines.isEmpty())
         return;
 
-    QFont font = painter.font();
-    font.setPointSizeF(7.0);
-    font.setBold(true);
+    QFont font = nameOverlayFont(kBadgeFontSize, true);
     const QFontMetrics metrics(font);
 
     // The badge is flush with the widget's top-right corner, so it uses no
     // outer padding. A little internal padding keeps the glyphs off the edge.
-    const int pad = 0;
-    const int maxWidth = width() - 2 * pad;
-    const int lineHeight = qMax(1, metrics.height());
-    const int maxLines = (height() - 2 * pad) / lineHeight;
+    const int maxWidth = width() - 2 * kBadgeOuterPadding;
+    const int lineHeight = qMax(kBadgeMinLineHeight, metrics.height());
+    const int maxLines = (height() - 2 * kBadgeOuterPadding) / lineHeight;
+
 
     // Narrow widgets (typically vertical sliders) have no room for a
     // horizontal badge. Draw a single line down the right edge instead.
-    if (width() < 32 && height() >= 48) {
-        const int vpad = 0;
-        QFont verticalFont = font;
-        verticalFont.setPointSizeF(6.0);
+    if (width() < kBadgeVerticalThreshold
+            && height() >= kBadgeVerticalMinHeight) {
+        QFont verticalFont = nameOverlayFont(kBadgeVerticalFontSize, true);
         const QFontMetrics verticalMetrics(verticalFont);
-        const int thickness = verticalMetrics.height() + 2;
-        const int available = height() - 2 * vpad - 4;
-        if (width() - 2 * vpad < thickness || available < 8)
+        const int thickness = verticalMetrics.height() + kBadgeInnerPadding;
+        const int available = height() - 2 * kBadgeOuterPadding
+                - kBadgeReservedWidth;
+        if (width() - 2 * kBadgeOuterPadding < thickness
+                || available < kBadgeVerticalMinAvailable)
             return;
         const QString text = verticalMetrics.elidedText(
                     lines.join(u": "_s), Qt::ElideRight,
@@ -224,22 +301,23 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
         const int textWidth = verticalMetrics.horizontalAdvance(text);
 
         painter.save();
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        painter.translate(width() - vpad, vpad);
+        painter.setRenderHint(QPainter::Antialiasing, nameOverlayAntialiasing());
+        painter.translate(width() - kBadgeOuterPadding, kBadgeOuterPadding);
         painter.rotate(90);
-        const QRect box(0, 0, textWidth + 4, thickness);
+        const QRect box(0, 0, textWidth + kBadgeReservedWidth, thickness);
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(0, 0, 0, 175));
+        painter.setBrush(badgeBackground());
         painter.drawRect(box);
         painter.setFont(verticalFont);
-        painter.setPen(QColor(255, 255, 255, 240));
-        painter.drawText(box.adjusted(2, 0, -2, 0),
+        painter.setPen(badgeTextColor());
+        painter.drawText(box.adjusted(kBadgeInnerPadding, 0,
+                                      -kBadgeInnerPadding, 0),
                          Qt::AlignLeft | Qt::AlignVCenter, text);
         painter.restore();
         return;
     }
 
-    if (maxWidth < 24 || maxLines < 1)
+    if (maxWidth < kBadgeMinWidth || maxLines < 1)
         return;
     if (lines.size() > maxLines)
         lines = lines.mid(0, maxLines);
@@ -248,28 +326,29 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
     int textWidth = 0;
     for (const QString &line : lines) {
         const QString text = metrics.elidedText(line, Qt::ElideRight,
-                                                maxWidth - 4);
+                                                maxWidth - kBadgeReservedWidth);
         elided << text;
         textWidth = qMax(textWidth, metrics.horizontalAdvance(text));
     }
     if (elided.isEmpty())
         return;
 
-    const int boxWidth = qMin(maxWidth, textWidth + 4);
-    const QRect box(width() - boxWidth, pad,
-                    boxWidth, elided.size() * lineHeight + 4);
+    const int boxWidth = qMin(maxWidth, textWidth + kBadgeReservedWidth);
+    const QRect box(width() - boxWidth, kBadgeOuterPadding, boxWidth,
+                    elided.size() * lineHeight + kBadgeReservedWidth);
 
     painter.save();
-    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::Antialiasing, nameOverlayAntialiasing());
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(0, 0, 0, 175));
+    painter.setBrush(badgeBackground());
     painter.drawRect(box);
 
     painter.setFont(font);
-    painter.setPen(QColor(255, 255, 255, 240));
-    int y = box.top() + 2;
+    painter.setPen(badgeTextColor());
+    int y = box.top() + kBadgeInnerPadding;
     for (const QString &line : elided) {
-        painter.drawText(QRect(box.left() + 2, y, box.width() - 4, lineHeight),
+        painter.drawText(QRect(box.left() + kBadgeInnerPadding, y,
+                               box.width() - 2 * kBadgeInnerPadding, lineHeight),
                          Qt::AlignLeft | Qt::AlignVCenter, line);
         y += lineHeight;
     }
@@ -284,26 +363,27 @@ void FrameWidget::paintShortcutOverlay(QPainter &painter)
 	if (shortcut.isEmpty())
 		return;
 
-	QFont font = painter.font();
-	font.setPointSizeF(7.0);
-	font.setBold(true);
+	QFont font = nameOverlayFont(kBadgeFontSize, true);
 	const QFontMetrics metrics(font);
 	const QString text = metrics.elidedText(shortcut, Qt::ElideRight,
-	                                       qMax(0, width() - 4));
+	                                       qMax(0, width() - kBadgeReservedWidth));
 	if (text.isEmpty())
 		return;
-	const int lineHeight = qMax(1, metrics.height());
-	const int boxWidth = qMin(width(), metrics.horizontalAdvance(text) + 4);
-	const QRect box(0, qMax(0, height() - lineHeight - 2), boxWidth,
-	                lineHeight + 2);
+	const int lineHeight = qMax(kBadgeMinLineHeight, metrics.height());
+	const int boxWidth = qMin(width(), metrics.horizontalAdvance(text)
+	                          + kBadgeReservedWidth);
+	const QRect box(0, qMax(0, height() - lineHeight - kBadgeInnerPadding),
+	                boxWidth, lineHeight + kBadgeInnerPadding);
 
 	painter.save();
+	painter.setRenderHint(QPainter::Antialiasing, nameOverlayAntialiasing());
 	painter.setPen(Qt::NoPen);
-	painter.setBrush(QColor(0, 0, 0, 175));
+	painter.setBrush(badgeBackground());
 	painter.drawRect(box);
 	painter.setFont(font);
-	painter.setPen(QColor(255, 255, 255, 240));
-	painter.drawText(box.adjusted(2, 0, -2, 0),
+	painter.setPen(badgeTextColor());
+	painter.drawText(box.adjusted(kBadgeInnerPadding, 0,
+	                              -kBadgeInnerPadding, 0),
 	                 Qt::AlignLeft | Qt::AlignVCenter, text);
 	painter.restore();
 }
@@ -320,19 +400,19 @@ void FrameWidget::paintEvent(QPaintEvent *event)
         // Locked widgets keep a patterned frame so the state stays visible
         // when they are selected: dotted when idle, dashed for the selection.
         QPen pen(frameColor);
-        pen.setWidth(2);
+        pen.setWidth(kFrameBorderWidth);
         pen.setStyle(m_selected ? Qt::DashLine : Qt::DotLine);
         painter.setPen(pen);
         painter.setBrush(Qt::NoBrush);
-        painter.drawRect(rect().adjusted(1, 1, -1, -1));
+        painter.drawRect(rect().adjusted(kFrameInset, kFrameInset,
+                                         -kFrameInset, -kFrameInset));
     } else {
         // Fill non-overlapping strips instead of stroking a thick rectangle:
         // QPainter's rasterized 2 px pen can omit the lower-left corner pixel.
-        constexpr int borderWidth = 2;
-        const int topHeight = qMin(borderWidth, height());
-        const int bottomY = qMax(topHeight, height() - borderWidth);
-        const int leftWidth = qMin(borderWidth, width());
-        const int rightX = qMax(leftWidth, width() - borderWidth);
+        const int topHeight = qMin(kFrameBorderWidth, height());
+        const int bottomY = qMax(topHeight, height() - kFrameBorderWidth);
+        const int leftWidth = qMin(kFrameBorderWidth, width());
+        const int rightX = qMax(leftWidth, width() - kFrameBorderWidth);
         painter.fillRect(QRect(0, 0, width(), topHeight), frameColor);
         painter.fillRect(QRect(0, bottomY, width(), height() - bottomY), frameColor);
         painter.fillRect(QRect(0, topHeight, leftWidth, bottomY - topHeight), frameColor);
@@ -347,7 +427,7 @@ void FrameWidget::paintEvent(QPaintEvent *event)
 
     if (m_selected) {
         const int size = resizeHandleSize(this);
-        if (size <= 1)
+        if (size <= kMinResizeHandleSize)
             return;
         QColor fill = s_frameColorSelected;
         fill.setAlphaF(kResizeHandleFillOpacity);

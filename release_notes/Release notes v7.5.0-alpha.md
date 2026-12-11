@@ -80,6 +80,18 @@ the panel; the container records which tab each one belongs to.
 * Display widgets can show tooltips when they have a description, while
   labels, images and displays without one remain click-through.
 * Settings → Widgets controls tooltip behaviour.
+* Holding a configurable modifier chord (default **Ctrl+Alt**) temporarily
+  shows the widget name/channel badges, even when the panel is not in edit
+  mode. Settings → Widgets → **Name Overlay Peek** chooses which modifiers are
+  required (none disables the peek). Left/right modifier keys are not
+  distinguished. The persistent "Show name overlay in edit mode" setting is
+  now controlled only by the View menu and edit toolbar; the redundant
+  Settings checkbox was removed.
+* Settings → Widgets → **Name overlay opacity** scales the badge *background*
+  opacity for both edit mode and the name-overlay peek (default 0.85); the
+  badge text stays fully visible. The **Crisp** checkbox switches the text to
+  ProggyTinyTT at size 12 without antialiasing; otherwise it uses bold Noto
+  Sans at size 7.
 
 ### Paths relative to the .csd
 
@@ -97,6 +109,12 @@ the panel; the container records which tab each one belongs to.
   type (WAV, AIFF, FLAC, CAF, WAV64), a supported sample format, file name,
   sample rate, ksmps, an optional end time and whether displays are disabled
   during rendering.
+* **Disable Sound Output** renders with `--nosound`; Filename and Browse are
+  then disabled. An empty Filename has the same effect. If the document's
+  options already contain `--nosound` or `-n`, the checkbox starts checked and
+  the file controls start disabled, but the checkbox can be unchecked to
+  override the document for this render. Soundless renders appear in Render
+  History with no sound file, and never ask about overwriting a file.
 * End time is a real stop: the render copy appends a generated stop instrument
   and an `e N` marker, so indefinite notes cannot run forever.
 * The status bar shows per-tab render progress, elapsed score time, the size of
@@ -137,10 +155,12 @@ the panel; the container records which tab each one belongs to.
 
 ### Developer tooling
 
-* `--debug-ui-script FILE` runs a JSON UI script: open widget properties or a
-  named dialog, click buttons, set channels, wait, take screenshots while a
-  modal dialog is open, and quit. `--debug-ui-output DIR` chooses the image
-  directory. This is what produced the screenshots above.
+* `--debug-ui-script FILE` runs a JSON UI script: open widget properties, a
+  named dialog or a normal editor document, click buttons and actions, set
+  properties/channels/tabs, send key presses, wait, take screenshots (also of
+  individual objects) while a modal dialog is open, and quit.
+  `--debug-ui-output DIR` chooses the image directory. This is what produced
+  the screenshots above.
 * `--debug-render-widgets-as-png FILE` renders a CSD's widget panel to a PNG
   and exits.
 * Shared `WidgetUi` helpers now centralise colour parsing, bundled-font combo
@@ -149,6 +169,12 @@ the panel; the container records which tab each one belongs to.
 * `util/dev/modernize-syntax.py` gained rules for `printf`/`printf_i`,
   `fillarray`, `event_i`/`event` and variable declarations that are emitted
   only once per instrument (once per file for globals).
+* The `_SaveBrowse` button channel opens a native save-file dialog, like
+  `_Browse` and `_MBrowse` do for opening files.
+* `outvalue "_Locate", "<file>"` reveals a file in the system file manager;
+  relative paths are resolved against the folder of the current document.
+  Repeated writes of the same path are ignored (outvalue also runs at init and
+  on each control cycle); an empty value re-arms the action.
 * ProggyClean and ProggyTiny are now available in widget font pickers.
 * Tests cover the new modernizer rules, variable declaration collapsing and
   the tab-container/Text Browser behaviour.

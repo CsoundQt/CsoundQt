@@ -613,6 +613,7 @@ public: CsoundHtmlView *csoundHtmlView;
         qint64 fileSize = 0;     // output size as it grows
         int sampleRate = 0;
         int percent = -1;
+        bool noSound = false;    // --nosound: no file is written
         bool stopped = false;    // the Stop button ended this render
     };
     QHash<DocumentPage *, RenderState> m_renderStates;

@@ -2571,13 +2571,6 @@
                   </property>
                  </widget>
                 </item>
-                <item row="3" column="0" colspan="2">
-                 <widget class="QCheckBox" name="autoParameterModeCheckBox">
-                  <property name="text">
-                   <string>Show signature after autocomplete</string>
-                  </property>
-                 </widget>
-                </item>
                 <item row="4" column="0">
                  <widget class="QCheckBox" name="quickHelpOnHoverCheckBox">
                   <property name="toolTip">
@@ -2829,16 +2822,6 @@
                   </property>
                  </widget>
                 </item>
-                <item row="11" column="0" colspan="2">
-                 <widget class="QCheckBox" name="showWidgetNameOverlayCheckBox">
-                  <property name="toolTip">
-                   <string>Show each widget's name and channel on top of the widget while editing the panel.</string>
-                  </property>
-                  <property name="text">
-                   <string>Show name overlay in edit mode</string>
-                  </property>
-                 </widget>
-                </item>
                 <item row="10" column="0" colspan="2">
                  <widget class="QCheckBox" name="invertVerticalScrollCheckBox">
                   <property name="toolTip">
@@ -2851,6 +2834,108 @@
                    <bool>true</bool>
                   </property>
                  </widget>
+                </item>
+                <item row="11" column="0">
+                 <widget class="QLabel" name="namePeekLabel">
+                  <property name="toolTip">
+                   <string>Hold all checked modifiers to show widget names/channels as overlay</string>
+                  </property>
+                  <property name="text">
+                   <string>Name Overlay Peek</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="11" column="1" colspan="2">
+                 <layout class="QHBoxLayout" name="namePeekLayout">
+                  <item>
+                   <widget class="QCheckBox" name="namePeekCtrlCheckBox">
+                    <property name="toolTip">
+                     <string>Hold all checked modifiers to show widget names/channels as overlay</string>
+                    </property>
+                    <property name="text">
+                     <string>Ctrl</string>
+                    </property>
+                    <property name="checked">
+                     <bool>true</bool>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="namePeekAltCheckBox">
+                    <property name="toolTip">
+                     <string>Hold all checked modifiers to show widget names/channels as overlay</string>
+                    </property>
+                    <property name="text">
+                     <string>Alt</string>
+                    </property>
+                    <property name="checked">
+                     <bool>true</bool>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="namePeekShiftCheckBox">
+                    <property name="toolTip">
+                     <string>Hold all checked modifiers to show widget names/channels as overlay</string>
+                    </property>
+                    <property name="text">
+                     <string>Shift</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="namePeekMetaCheckBox">
+                    <property name="toolTip">
+                     <string>Hold all checked modifiers to show widget names/channels as overlay</string>
+                    </property>
+                    <property name="text">
+                     <string>Meta</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QLabel" name="nameOverlayOpacityLabel">
+                    <property name="toolTip">
+                     <string>Opacity of the widget name/channel badge background in edit mode and while the name overlay peek is active, from 0 (invisible) to 1. Text stays fully visible.</string>
+                    </property>
+                    <property name="text">
+                     <string>Opacity</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QDoubleSpinBox" name="nameOverlayOpacitySpinBox">
+                    <property name="toolTip">
+                     <string>Opacity of the widget name/channel badge background in edit mode and while the name overlay peek is active, from 0 (invisible) to 1. Text stays fully visible.</string>
+                    </property>
+                    <property name="decimals">
+                     <number>2</number>
+                    </property>
+                    <property name="minimum">
+                     <double>0.000000000000000</double>
+                    </property>
+                    <property name="maximum">
+                     <double>1.000000000000000</double>
+                    </property>
+                    <property name="singleStep">
+                     <double>0.100000000000000</double>
+                    </property>
+                    <property name="value">
+                     <double>0.850000000000000</double>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QCheckBox" name="nameOverlayCrispCheckBox">
+                    <property name="toolTip">
+                     <string>Use ProggyTinyTT at size 12 without antialiasing for overlay text. Otherwise use bold Noto Sans at size 7.</string>
+                    </property>
+                    <property name="text">
+                     <string>Crisp</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
                 </item>
                 <item row="4" column="0" colspan="2">
                  <widget class="QCheckBox" name="showWidgetsOnRunCheckBox">

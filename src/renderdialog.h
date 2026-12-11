@@ -27,6 +27,7 @@ public:
         bool ksmpsActive = false;             // false: leave ksmps to Csound.
         int ksmps = 0;                        // Value shown when the box is checked.
         bool disableDisplays = true;
+        bool noSound = false;                 // Render with --nosound.
         // Render only this many seconds (0: use the score as it is). This is
         // a per-render choice and is not remembered.
         double duration = 0.0;
@@ -51,6 +52,12 @@ public:
     void setFileName(const QString &fileName);
     QString fileName() const;
 
+    // The document already carries --nosound/-n in its options. The dialog
+    // starts with Disable Sound Output checked and Filename disabled, but the
+    // checkbox stays enabled so the user can override it.
+    void setDocumentNoSound(bool noSound);
+    bool overridingDocumentNoSound() const;
+
 public slots:
     void accept() override;
 
@@ -61,9 +68,11 @@ private:
     void retypeFileName(int fileType);
     void browse();
     void updateKsmpsEnabled();
+    void updateFileNameEnabled();
     void updateStartEnabled();
 
     Ui::RenderDialog *ui = nullptr;
+    bool m_documentHasNoSound = false;
     ConfigLists *m_configLists = nullptr;
     QPushButton *m_startButton = nullptr;
 };

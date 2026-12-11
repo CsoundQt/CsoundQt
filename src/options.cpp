@@ -55,6 +55,7 @@ Options::Options(ConfigLists *configlists) :
     widgetFocusOffset = 0;
     widgetFocusColor = QColor(); // invalid: follow the panel's foreground
     widgetFocusOpacity = 1.0;
+    namePeekModifiers = Qt::ControlModifier | Qt::AltModifier;
     lineNumberContrast = 50;
     consoleFont = "JetBrains Mono";
     consoleFontPointSize = 8;

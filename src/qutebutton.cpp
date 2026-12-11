@@ -32,6 +32,16 @@
 #include <QTimer>
 using namespace Qt::StringLiterals;
 
+namespace {
+// Channels that open a native file dialog and carry the chosen path as a
+// string value back to Csound.
+bool isFileBrowseChannel(const QString &name)
+{
+    return name.startsWith(u"_Browse"_s) || name.startsWith(u"_MBrowse"_s)
+            || name.startsWith(u"_SaveBrowse"_s);
+}
+} // namespace
+
 // ---------------------------------------------------------------------------
 //  QutePushButton
 // ---------------------------------------------------------------------------
@@ -231,7 +241,7 @@ void QuteButton::setValue(QString text)
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForWrite();
 #endif
-	if (m_channel.startsWith("_Browse") ||  m_channel.startsWith("_MBrowse") ) {
+	if (isFileBrowseChannel(m_channel)) {
 		m_stringValue = text;
 		m_valueChanged = true;
 	}
@@ -263,7 +273,7 @@ QString QuteButton::getStringValue()
 #endif
 	QString stringValue;
 	QString name = m_channel;
-	if (name.startsWith("_Browse") ||  name.startsWith("_MBrowse") ) {
+	if (isFileBrowseChannel(name)) {
 		stringValue = m_stringValue;
 #ifdef  USE_WIDGET_MUTEX
 		widgetLock.unlock();
@@ -1132,6 +1142,14 @@ void QuteButton::performAction() {
                 emit newValue(QPair<QString, QString>(name, fileName));
             }
         }
+        else if (name.startsWith("_SaveBrowse")) {
+            QString fileName = QFileDialog::getSaveFileName(this,
+                        tr("Select File to Save"));
+            if (!fileName.isEmpty()) {
+                setProperty("CSQT_stringvalue", fileName);
+                emit newValue(QPair<QString, QString>(name, fileName));
+            }
+        }
         else if (name.startsWith("_MBrowse")) {
             QStringList fileNames = QFileDialog::getOpenFileNames(this, tr("Select File(s)"));
             if (!fileNames.isEmpty()) {
@@ -1247,7 +1265,7 @@ void QuteButton::activateShortcut()
 void QuteButton::buttonPressed()
 {
     // open file browser on release
-    if (m_channel.startsWith("_Browse") || m_channel.startsWith("_MBrowse")) {
+    if (isFileBrowseChannel(m_channel)) {
         return;
     }
     auto w = static_cast<QPushButton *>(m_widget);
@@ -1262,7 +1280,7 @@ void QuteButton::buttonPressed()
 void QuteButton::buttonReleased()
 {
 	// Only produce events for event types
-    if (m_channel.startsWith("_Browse") || m_channel.startsWith("_MBrowse")) {
+    if (isFileBrowseChannel(m_channel)) {
         performAction();
         return;
     }

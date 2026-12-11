@@ -1063,11 +1063,6 @@ void DocumentView::setAutoCompleteMenuMaxLines(int lines)
         m_autoCompleteMenuMaxLines = lines;
 }
 
-void DocumentView::setAutoParameterMode(bool autoParameterMode)
-{
-	m_autoParameterMode = autoParameterMode;
-}
-
 QString DocumentView::getSelectedText(int section)
 {
 	if (section > 0) {
@@ -3477,7 +3472,6 @@ void DocumentView::insertAutoCompleteText()
 	if (editor != 0) {
 		internalChange = true;
 		QAction *action = static_cast<QAction *>(QObject::sender());
-		bool insertComplete = static_cast<MySyntaxMenu *>(action->parent())->insertComplete;
 
 		if (action->property("autocompleteContext").toBool()) {
 			const int start = action->property("autocompleteReplaceStart").toInt();
@@ -3517,39 +3511,14 @@ void DocumentView::insertAutoCompleteText()
 
 		editor->setTextCursor(cursor);
 
-		QTextCursor cursor2 = editor->textCursor();
-		cursor2.movePosition(QTextCursor::StartOfLine,QTextCursor::KeepAnchor);
-		bool noOutargs = false;
-		if (!cursor2.selectedText().simplified().isEmpty()) { // Text before cursor, don't put outargs
-			noOutargs = true;
+		// Autocomplete inserts only the selected name, never the full
+		// signature. This applies to Enter, Tab and mouse clicks alike.
+		int index = action->text().indexOf(" ");
+		if (index > 0) {
+			editor->insertPlainText(action->text().left(index));
 		}
-		internalChange = true;
-		if (insertComplete) {
-			if (noOutargs) {
-				QString syntaxText = action->data().toString();
-                int index =syntaxText.indexOf(QRegularExpression(uR"(\w\s+\w)"_s));
-				editor->insertPlainText(syntaxText.mid(index + 1).trimmed());  // right returns the whole string if index < 0
-			}
-			else {
-				editor->insertPlainText(action->data().toString());
-			}
-            QString syntaxText = action->data().toString();
-			QStringList syntaxSections = syntaxText.simplified().split(" "); // was split("")
-            QString actionText = action->text();
-            actionText = actionText.split(" ").at(0);
-            if (m_autoParameterMode && m_opcodeTree->isOpcode(actionText) && syntaxSections.size() > 1) {
-				m_mainEditor->moveCursor(QTextCursor::StartOfBlock);
-				m_mainEditor->setParameterMode(true);
-				prevParameter();
-			}
-		} else {
-			int index = action->text().indexOf(" ");
-			if (index > 0) {
-				editor->insertPlainText(action->text().left(index));
-			}
-			else {
-				editor->insertPlainText(action->text());
-			}
+		else {
+			editor->insertPlainText(action->text());
 		}
 	}
 }
@@ -4631,7 +4600,7 @@ MySyntaxMenu::MySyntaxMenu(QWidget *parent) : QFrame(parent)
     setFocusProxy(m_completionList);
 
     connect(m_completionList, &QListWidget::itemClicked, this,
-            [this](QListWidgetItem *item) { activateItem(item, false); });
+            [this](QListWidgetItem *item) { activateItem(item); });
 
     applyStyle();
 }
@@ -4793,18 +4762,17 @@ void MySyntaxMenu::setAvailableHeight(int height)
     m_completionList->setFixedHeight(qMin(m_preferredListHeight, listHeight));
 }
 
-void MySyntaxMenu::activateCurrent(bool complete)
+void MySyntaxMenu::activateCurrent()
 {
-    activateItem(m_completionList->currentItem(), complete);
+    activateItem(m_completionList->currentItem());
 }
 
-void MySyntaxMenu::activateItem(QListWidgetItem *item, bool complete)
+void MySyntaxMenu::activateItem(QListWidgetItem *item)
 {
     QAction *action = m_itemActions.value(item, nullptr);
     if (!action)
         return;
 
-    insertComplete = complete;
     close();
     action->trigger();
 }
@@ -4818,11 +4786,9 @@ bool MySyntaxMenu::eventFilter(QObject *watched, QEvent *event)
             close();
             return true;
         case Qt::Key_Tab:
-            activateCurrent(false);
-            return true;
         case Qt::Key_Return:
         case Qt::Key_Enter:
-            activateCurrent(true);
+            activateCurrent();
             return true;
         case Qt::Key_Up:
         case Qt::Key_Down:
@@ -4830,7 +4796,6 @@ bool MySyntaxMenu::eventFilter(QObject *watched, QEvent *event)
         case Qt::Key_PageDown:
         case Qt::Key_Home:
         case Qt::Key_End:
-            insertComplete = false;
             return false; // QListWidget handles navigation and scrolling
         case Qt::Key_Shift:
         case Qt::Key_Control:

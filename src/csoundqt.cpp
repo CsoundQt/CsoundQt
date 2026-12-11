@@ -195,6 +195,15 @@ QString stripOptionComments(const QString &optionsText)
     return lines.join('\n'_L1);
 }
 
+// True when the options text contains a standalone --nosound or -n flag.
+bool hasNoSoundOption(const QString &optionsText)
+{
+    static const QRegularExpression re(
+            uR"((?:^|[\s;])(?:--nosound|-n)(?=\s|;|$))"_s,
+            QRegularExpression::MultilineOption);
+    return re.match(stripOptionComments(optionsText)).hasMatch();
+}
+
 // Csound treats these -o values as realtime/stream outputs, not file paths.
 bool isSpecialOutputName(const QString &name)
 {
@@ -4744,6 +4753,14 @@ void CsoundQt::renderDocument(bool showDialog)
     if (outputOption.isEmpty() && !m_options->fileOverrideOptions)
         outputOption = lastOutputOption(stripOptionComments(page->getOptionsText()));
 
+    // A --nosound/-n flag in the options suppresses sound output. The dialog
+    // reflects it but lets the user override it for this render.
+    bool documentHasNoSound = false;
+    if (m_options->additionalFlagsActive)
+        documentHasNoSound = hasNoSoundOption(m_options->additionalFlags);
+    if (!documentHasNoSound && !m_options->fileOverrideOptions)
+        documentHasNoSound = hasNoSoundOption(page->getOptionsText());
+
     const bool outputOptionIsFile = !outputOption.isEmpty()
             && !isSpecialOutputName(outputOption);
     const QString optionPath = outputOptionIsFile
@@ -4795,16 +4812,23 @@ void CsoundQt::renderDocument(bool showDialog)
                 isCsdDocument && hasScoreSection ? page->getSco() : QString());
 
     QString outputPath;
+    bool noSound = false;
+    bool overridingNoSound = false;
     if (showDialog) {
         RenderDialog dialog(&m_configlists, this);
         dialog.setSettings(m_renderDialogSettings);
         dialog.setFileName(suggestedPath);
+        dialog.setDocumentNoSound(documentHasNoSound);
         dialog.setScoreDuration(isCsdDocument && scoreDuration.defined,
                                 scoreDuration.seconds);
         if (dialog.exec() != QDialog::Accepted)
             return;
         m_renderDialogSettings = dialog.settings();
         outputPath = dialog.fileName();
+        overridingNoSound = dialog.overridingDocumentNoSound();
+        noSound = m_renderDialogSettings.noSound || outputPath.isEmpty();
+        if (noSound)
+            outputPath.clear();
 
         // A score of unknown length with no End Time set may render forever.
         if (isCsdDocument && m_renderDialogSettings.duration <= 0.0
@@ -4824,25 +4848,28 @@ void CsoundQt::renderDocument(bool showDialog)
         outputPath = suggestedPath;
     }
 
-    if (outputPath.isEmpty())
+    if (outputPath.isEmpty() && !noSound)
         return;
-    outputPath = QDir::cleanPath(outputPath);
-    if (!isSpecialOutputName(outputPath)) {
-        const QString outputDir = QFileInfo(outputPath).absolutePath();
-        if (!outputDir.isEmpty() && !QDir().mkpath(outputDir)) {
-            QMessageBox::warning(this, tr("Render"),
-                                 tr("Cannot create the render folder:\n%1")
-                                     .arg(outputDir));
-            return;
-        }
-        if (showDialog && QFile::exists(outputPath)) {
-            const int ret = QMessageBox::warning(
-                        this, tr("CsoundQt"),
-                        tr("The file %1 already exists.\n Do you want to overwrite it?")
-                            .arg(outputPath),
-                        QMessageBox::Save|QMessageBox::Cancel, QMessageBox::Save);
-            if (ret == QMessageBox::Cancel)
+    if (!outputPath.isEmpty()) {
+        outputPath = QDir::cleanPath(outputPath);
+        if (!isSpecialOutputName(outputPath)) {
+            const QString outputDir = QFileInfo(outputPath).absolutePath();
+            if (!outputDir.isEmpty() && !QDir().mkpath(outputDir)) {
+                QMessageBox::warning(this, tr("Render"),
+                                     tr("Cannot create the render folder:\n%1")
+                                         .arg(outputDir));
                 return;
+            }
+            if (showDialog && QFile::exists(outputPath)) {
+                const int ret = QMessageBox::warning(
+                            this, tr("CsoundQt"),
+                            tr("The file %1 already exists.\n Do you want to overwrite it?")
+                                .arg(outputPath),
+                            QMessageBox::Save|QMessageBox::Cancel,
+                            QMessageBox::Save);
+                if (ret == QMessageBox::Cancel)
+                    return;
+            }
         }
     }
 
@@ -4850,6 +4877,10 @@ void CsoundQt::renderDocument(bool showDialog)
     // per-render values are cleared again below so they do not leak into later
     // realtime or external runs.
     m_options->renderOutputFilename = outputPath;
+    m_options->renderNoSound = noSound;
+    // Unchecking the checkbox when the document has --nosound must override
+    // that option, which otherwise stays in force through <CsOptions>.
+    m_options->renderIgnoreCsOptions = overridingNoSound ? 1 : -1;
     m_options->renderFileType = m_renderDialogSettings.fileType;
     m_options->renderSampleFormat = m_renderDialogSettings.sampleFormat;
     m_options->renderSampleRate = m_renderDialogSettings.sampleRate;
@@ -4858,7 +4889,8 @@ void CsoundQt::renderDocument(bool showDialog)
     m_options->renderDisableDisplays = m_renderDialogSettings.disableDisplays
             ? 1 : 0;
     m_options->renderMeasurePeak = true;
-    setCurrentAudioFile(outputPath);
+    if (!outputPath.isEmpty())
+        setCurrentAudioFile(outputPath);
 
     // The progress bar follows the length the render will have: the score's,
     // cut to the requested duration when one is set (0 shows no percentage).
@@ -4872,6 +4904,7 @@ void CsoundQt::renderDocument(bool showDialog)
 
     RenderState state;
     state.outputPath = outputPath;
+    state.noSound = noSound;
     state.csdFile = documentName.isEmpty()
             ? tr("(untitled)")
             : (documentName.startsWith(':'_L1)
@@ -4908,6 +4941,8 @@ void CsoundQt::renderDocument(bool showDialog)
     // The engine copied the options at start; do not leak the transient
     // render values into later realtime or external runs.
     m_options->renderOutputFilename.clear();
+    m_options->renderNoSound = false;
+    m_options->renderIgnoreCsOptions = -1;
     m_options->renderFileType = -1;
     m_options->renderSampleFormat.clear();
     m_options->renderSampleRate = 0;
@@ -4939,9 +4974,11 @@ void CsoundQt::updateRenderStatusForCurrentPage()
         const RenderState state = m_renderStates.value(page);
         m_renderFilePath = state.outputPath;
         m_renderFileCanOpen = false;
+        const QString displayPath = state.outputPath.isEmpty()
+                ? tr("(no sound)") : state.outputPath;
         m_renderFileButton->setText(m_renderFileButton->fontMetrics().elidedText(
-                                        state.outputPath, Qt::ElideMiddle, 420));
-        m_renderFileButton->setToolTip(QDir::toNativeSeparators(state.outputPath));
+                                        displayPath, Qt::ElideMiddle, 420));
+        m_renderFileButton->setToolTip(QDir::toNativeSeparators(displayPath));
         m_renderFileButton->setCursor(Qt::ArrowCursor);
         m_renderInfoLabel->setText(
                     QString("%1 · %2").arg(
@@ -5096,17 +5133,20 @@ void CsoundQt::finishRenderStatus(DocumentPage *page)
             && QFileInfo(state.outputPath).size() > 0;
     state.fileSize = fileWritten ? QFileInfo(state.outputPath).size()
                                  : state.fileSize;
-    if (fileWritten) {
+    // A soundless render still belongs in the history: it produced a result,
+    // just no file. Keep the row but leave its sound-file column empty.
+    if (state.noSound || fileWritten) {
         RenderJob job;
         job.id = m_nextRenderJobId++;
         job.csdFile = state.csdFile;
-        job.soundFile = state.outputPath;
-        job.format = state.formatName;
+        job.soundFile = state.noSound ? QString() : state.outputPath;
+        job.format = state.noSound ? QString() : state.formatName;
         job.duration = state.scoreTime > 0.0 ? state.scoreTime : state.duration;
         job.sampleRate = state.sampleRate;
         // The peak was accumulated while the render ran, from the same
-        // samples that reached the file.
-        if (page != nullptr) {
+        // samples that reached the file. Without a file there is nothing to
+        // report.
+        if (fileWritten && page != nullptr) {
             if (CsoundEngine *engine = page->getEngine()) {
                 const double peak = engine->peakLevel();
                 job.peakDb = peak > 0.0
@@ -5126,12 +5166,16 @@ void CsoundQt::finishRenderStatus(DocumentPage *page)
                                                   : state.duration;
         finished.size = state.fileSize;
         finished.fileExists = fileWritten;
-        if (!fileWritten)
-            finished.text = tr("Render failed %1").arg(state.outputPath);
+        const QString displayPath = state.outputPath.isEmpty()
+                ? tr("(no sound)") : state.outputPath;
+        if (state.noSound)
+            finished.text = tr("Rendered (no sound)");
+        else if (!fileWritten)
+            finished.text = tr("Render failed %1").arg(displayPath);
         else if (state.stopped)
-            finished.text = tr("Render stopped %1").arg(state.outputPath);
+            finished.text = tr("Render stopped %1").arg(displayPath);
         else
-            finished.text = tr("Rendered %1").arg(state.outputPath);
+            finished.text = tr("Rendered %1").arg(displayPath);
         m_renderFinished.insert(page, finished);
         if (page == getCurrentDocumentPage())
             updateRenderStatusForCurrentPage();
@@ -5180,6 +5224,7 @@ void CsoundQt::showRenderHistory()
     auto *dialog = new QDialog(nullptr);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setWindowModality(Qt::NonModal);
+    dialog->setObjectName(u"renderHistoryDialog"_s);
     dialog->setWindowTitle(tr("Render History"));
     dialog->resize(1120, 360);
     auto *layout = new QVBoxLayout(dialog);
@@ -5289,14 +5334,16 @@ void CsoundQt::refreshRenderHistoryTable()
     QVector<bool> overwritten(m_renderHistory.size(), false);
     QVector<bool> missing(m_renderHistory.size(), false);
     for (int row = m_renderHistory.size() - 1; row >= 0; --row) {
-        const QString path = QFileInfo(
-                    m_renderHistory.at(row).soundFile).absoluteFilePath();
+        const QString soundFile = m_renderHistory.at(row).soundFile;
+        if (soundFile.isEmpty())
+            continue; // Soundless render: no file to compare or check.
+        const QString path = QFileInfo(soundFile).absoluteFilePath();
         const QString key = path.toCaseFolded();
         if (seenFiles.contains(key))
             overwritten[row] = true;
         else
             seenFiles.insert(key);
-        missing[row] = !QFileInfo(m_renderHistory.at(row).soundFile).isFile();
+        missing[row] = !QFileInfo(soundFile).isFile();
     }
     const QBrush staleText = table->palette().brush(QPalette::Disabled,
                                                     QPalette::Text);
@@ -5311,11 +5358,17 @@ void CsoundQt::refreshRenderHistoryTable()
         csdItem->setToolTip(job.csdFile);
         table->setItem(row, 0, csdItem);
 
+        const bool hasSoundFile = !job.soundFile.isEmpty();
         auto *soundItem = new QTableWidgetItem(
-                    QDir::toNativeSeparators(job.soundFile));
+                    hasSoundFile ? QDir::toNativeSeparators(job.soundFile)
+                                 : tr("(no sound)"));
         soundItem->setData(Qt::UserRole, job.soundFile);
-        soundItem->setFlags(soundItem->flags() | Qt::ItemIsDragEnabled);
-        if (gone) {
+        if (hasSoundFile)
+            soundItem->setFlags(soundItem->flags() | Qt::ItemIsDragEnabled);
+        if (!hasSoundFile) {
+            soundItem->setToolTip(tr("This render produced no sound file"));
+        }
+        else if (gone) {
             soundItem->setToolTip(tr("The file no longer exists")
                                   + '\n' + job.soundFile);
         }
@@ -5351,7 +5404,7 @@ void CsoundQt::refreshRenderHistoryTable()
         auto *locateButton = new QPushButton(tr("Locate"), table);
         locateButton->setToolTip(
                     tr("Open the folder in the default file manager"));
-        locateButton->setEnabled(!stale);
+        locateButton->setEnabled(!stale && hasSoundFile);
         connect(locateButton, &QPushButton::clicked, this,
                 [this, soundFile = job.soundFile]() {
             locateSoundFile(this, soundFile);
@@ -7153,7 +7206,6 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setAutoComplete(m_options->autoComplete, m_options->autoCompleteDelay);
     p->setAutoCompleteMenuWidth(m_options->autocompleteMenuWidth);
     p->setAutoCompleteMenuMaxLines(m_options->autocompleteMenuMaxLines);
-    p->setAutoParameterMode(m_options->autoParameterMode);
     p->setWidgetEnabled(true);
     p->setChannelHighlightMode(m_options->channelHighlightMode);
     p->setChannelReferenceHighlightMode(m_options->channelReferenceHighlightMode);
@@ -7161,6 +7213,9 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setWidgetNameOverlayVisible(m_options->showWidgetNameOverlay);
     p->setWidgetFrameColors(m_options->widgetFrameColorUnselected,
                             m_options->widgetFrameColorSelected);
+    p->setNameOverlayOpacity(m_options->nameOverlayOpacity);
+    p->setNameOverlayCrisp(m_options->nameOverlayCrisp);
+    p->setNamePeekModifiers(m_options->namePeekModifiers);
     p->setKeyRepeatMode(m_options->keyRepeat);
     p->setOpenProperties(m_options->openProperties);
     p->setGraphUpdateRate(m_options->graphUpdateRate);
@@ -9765,7 +9820,6 @@ void CsoundQt::readSettings()
     m_options->autoCompleteDelay = settings.value("autoCompleteDelay", 250).toInt();
     m_options->autocompleteMenuWidth = settings.value("autocompleteMenuWidth", 42).toInt();
     m_options->autocompleteMenuMaxLines = settings.value("autocompleteMenuMaxLines", 20).toInt();
-    m_options->autoParameterMode = settings.value("autoParameterMode", true).toBool();
     m_options->antialiasScopes = settings.value("antialiasScopes", true).toBool();
     m_options->invertVerticalScroll =
             settings.value("invertVerticalScroll", true).toBool();
@@ -9784,6 +9838,13 @@ void CsoundQt::readSettings()
     }
     m_options->showWidgetNameOverlay =
             settings.value("showWidgetNameOverlay", false).toBool();
+    m_options->nameOverlayOpacity =
+            settings.value("nameOverlayOpacity", 0.85).toDouble();
+    m_options->nameOverlayCrisp =
+            settings.value("nameOverlayCrisp", false).toBool();
+    m_options->namePeekModifiers = Qt::KeyboardModifiers(
+            settings.value("namePeekModifiers",
+                           (Qt::ControlModifier | Qt::AltModifier).toInt()).toInt());
     m_options->defaultWidgetFont =
             settings.value("defaultWidgetFont", "Liberation Sans").toString();
     m_options->flatStyleNewWidgets = settings.value("flatStyleNewWidgets", true).toBool();
@@ -10096,7 +10157,6 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("autoCompleteDelay", m_options->autoCompleteDelay);
     settings.setValue("autocompleteMenuWidth", m_options->autocompleteMenuWidth);
     settings.setValue("autocompleteMenuMaxLines", m_options->autocompleteMenuMaxLines);
-    settings.setValue("autoParameterMode", m_options->autoParameterMode);
     settings.setValue("antialiasScopes", m_options->antialiasScopes);
     settings.setValue("invertVerticalScroll", m_options->invertVerticalScroll);
     settings.setValue("showWidgetsOnRun", m_options->showWidgetsOnRun);
@@ -10104,6 +10164,9 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("graphUpdateRate", m_options->graphUpdateRate);
     settings.setValue("widgetTooltips", static_cast<int>(m_options->widgetTooltips));
     settings.setValue("showWidgetNameOverlay", m_options->showWidgetNameOverlay);
+    settings.setValue("nameOverlayOpacity", m_options->nameOverlayOpacity);
+    settings.setValue("nameOverlayCrisp", m_options->nameOverlayCrisp);
+    settings.setValue("namePeekModifiers", m_options->namePeekModifiers.toInt());
     settings.setValue("defaultWidgetFont", m_options->defaultWidgetFont);
     settings.setValue("flatStyleNewWidgets", m_options->flatStyleNewWidgets);
     settings.setValue("editModeWhilePlaying", m_options->editModeWhilePlaying);

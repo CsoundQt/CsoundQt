@@ -111,7 +111,6 @@ public:
     // Maximum number of rows visible in the autocomplete popup; the rest of
     // the list is reached by scrolling.
     int autocompleteMenuMaxLines;
-	bool autoParameterMode;
     bool tabShowCloseButton;
     int tooltipWakeUpDelay; // milliseconds before a tooltip appears
 
@@ -119,7 +118,15 @@ public:
 	bool showWidgetToolbar;
 	WidgetTooltipMode widgetTooltips; // contents of widget tooltips
 	// Draw each widget's name and channel on top of it while editing.
+	// Toggled from the View menu / edit toolbar, not from Settings.
 	bool showWidgetNameOverlay;
+	// Opacity of the name/channel badges (edit mode and name peek).
+	double nameOverlayOpacity = 0.85;
+	// Crisp ProggyTinyTT badge text instead of bold Noto Sans.
+	bool nameOverlayCrisp = false;
+	// Modifier chord that temporarily shows the name badges while held.
+	// An empty value disables the peek.
+	Qt::KeyboardModifiers namePeekModifiers;
 	// Font family assigned to new widgets that carry a font.
 	QString defaultWidgetFont;
 	// Create new flat-style-capable widgets with the flat style enabled.

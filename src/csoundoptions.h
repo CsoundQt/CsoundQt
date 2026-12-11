@@ -98,6 +98,8 @@ public:
 	// CsoundQt::render(). Not persisted. -1 / empty means "use the setting
 	// above", so rendering from the command line is unaffected.
 	QString renderOutputFilename;
+	bool renderNoSound;               // Render with --nosound.
+	int renderIgnoreCsOptions;        // -1: use fileOverrideOptions.
 	int renderFileType;
 	QString renderSampleFormat;
 	int renderSampleRate;       // 0: keep the orchestra's sr.

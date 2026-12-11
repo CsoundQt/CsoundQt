@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cmath>
+#include <functional>
 
 #include <QApplication>
 #include <QDateTime>
@@ -31,7 +32,9 @@
 #include <QDragLeaveEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
+#include <QKeyEvent>
 #include <QMimeData>
+#include <QMessageBox>
 #include <QSet>
 #include <QThread>
 #include <QDockWidget>
@@ -49,6 +52,7 @@
 #include <limits>
 
 #include "widgetlayout.h"
+#include "externallauncher.h"
 #include "presetsdialog.h"
 #include "dockpanelutils.h"
 #include "qutewidget.h"
@@ -278,6 +282,166 @@ public:
 
 private:
     QColor m_color;
+};
+
+// Watches the configured modifier chord at application level. It only observes
+// key events and never consumes them, so normal shortcuts keep working.
+class PeekKeyWatcher : public QObject
+{
+public:
+    explicit PeekKeyWatcher(QObject *parent) : QObject(parent)
+    {
+        qApp->installEventFilter(this);
+    }
+
+    ~PeekKeyWatcher() override
+    {
+        if (qApp != nullptr)
+            qApp->removeEventFilter(this);
+    }
+
+    // The chord is "all of these modifiers held". An empty mask disables it.
+    // Qt only exposes the modifier family, not the left/right key that produced
+    // it, so both sides match here.
+    void setRequiredModifiers(Qt::KeyboardModifiers modifiers)
+    {
+        m_required = modifiers & Qt::KeyboardModifierMask;
+        updateHeld(false);
+    }
+
+    std::function<void(bool)> onHeldChanged;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        Q_UNUSED(watched);
+        if (event->type() != QEvent::KeyPress
+                && event->type() != QEvent::KeyRelease
+                && event->type() != QEvent::ApplicationStateChange)
+            return false;
+
+        if (event->type() == QEvent::ApplicationStateChange) {
+            // A modifier held while the app loses focus must not stick.
+            updateHeld(qApp->applicationState() == Qt::ApplicationActive
+                       && matches(QGuiApplication::keyboardModifiers()));
+            return false;
+        }
+
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        auto mods = keyEvent->modifiers();
+        if (event->type() == QEvent::KeyPress) {
+            // The event for a modifier key itself does not necessarily carry
+            // that modifier yet, so add it explicitly. This also makes posted
+            // test events behave like real key presses.
+            switch (keyEvent->key()) {
+            case Qt::Key_Control:
+                mods |= Qt::ControlModifier;
+                break;
+            case Qt::Key_Alt:
+            case Qt::Key_AltGr:
+                mods |= Qt::AltModifier;
+                break;
+            case Qt::Key_Shift:
+                mods |= Qt::ShiftModifier;
+                break;
+            case Qt::Key_Meta:
+                mods |= Qt::MetaModifier;
+                break;
+            default:
+                break;
+            }
+        } else {
+            // Some platforms still report the modifier being released.
+            switch (keyEvent->key()) {
+            case Qt::Key_Control:
+                mods &= ~Qt::ControlModifier;
+                break;
+            case Qt::Key_Alt:
+            case Qt::Key_AltGr:
+                mods &= ~Qt::AltModifier;
+                break;
+            case Qt::Key_Shift:
+                mods &= ~Qt::ShiftModifier;
+                break;
+            case Qt::Key_Meta:
+                mods &= ~Qt::MetaModifier;
+                break;
+            default:
+                break;
+            }
+        }
+        updateHeld(matches(mods));
+        return false;
+    }
+
+private:
+    bool matches(Qt::KeyboardModifiers mods) const
+    {
+        return m_required != Qt::NoModifier && (mods & m_required) == m_required;
+    }
+
+    void updateHeld(bool held)
+    {
+        if (held == m_held)
+            return;
+        m_held = held;
+        if (onHeldChanged)
+            onHeldChanged(held);
+    }
+
+    Qt::KeyboardModifiers m_required = Qt::ControlModifier | Qt::AltModifier;
+    bool m_held = false;
+};
+
+// A FrameWidget that draws only the name/shortcut badges, without the edit
+// frame, selection handles or resize corners.
+class NamePeekFrame : public FrameWidget
+{
+public:
+    explicit NamePeekFrame(QWidget *parent) : FrameWidget(parent) {}
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        paintNameOverlay(painter);
+        paintShortcutOverlay(painter);
+    }
+};
+
+// Transparent overlay that reuses FrameWidget's name badge to show widget
+// names/channels on top of a non-editing panel while the configured modifier chord is held. Each
+// badge draws exactly like the edit-mode overlay, but ignores mouse input.
+class NamePeekOverlay : public QWidget
+{
+public:
+    explicit NamePeekOverlay(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName(u"namePeekOverlay"_s);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setFocusPolicy(Qt::NoFocus);
+    }
+
+    void addWidget(QuteWidget *widget)
+    {
+        auto *frame = new NamePeekFrame(this);
+        frame->setWidget(widget);
+        frame->setShowNameOverlay(true);
+        frame->setAttribute(Qt::WA_TransparentForMouseEvents);
+        frame->setFocusPolicy(Qt::NoFocus);
+        frame->setGeometry(widget->geometry());
+        frame->show();
+        m_frames.append(frame);
+    }
+
+    void clear()
+    {
+        qDeleteAll(m_frames);
+        m_frames.clear();
+    }
+
+private:
+    QList<FrameWidget *> m_frames;
 };
 
 // Create button in the edit-mode overlay. A click creates the widget at the
@@ -876,6 +1040,12 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     selectionFrame->hide();
     m_focusOverlay = new FocusBracketOverlay(this);
     m_focusOverlay->hide();
+    // The configured chord peeks at widget names/channels without entering
+    // edit mode. The default is Ctrl+Alt until the options are applied.
+    m_peekKeyWatcher = new PeekKeyWatcher(this);
+    m_peekKeyWatcher->onHeldChanged = [this](bool held) {
+        setPeekNameOverlayVisible(held);
+    };
     connect(qApp, &QApplication::focusChanged, this,
             &WidgetLayout::onAppFocusChanged);
     m_trackMouse = true;
@@ -1192,6 +1362,38 @@ QString WidgetLayout::documentDirectory() const
 		return QDir::currentPath();
 	}
 	return QFileInfo(m_documentFileName).absolutePath();
+}
+
+void WidgetLayout::locateFile(const QString &path)
+{
+	const QString value = path.trimmed();
+	if (value.isEmpty()) {
+		// An empty value re-arms the action for the same file later.
+		m_lastLocatedPath.clear();
+		m_lastLocateTimer.invalidate();
+		return;
+	}
+	const QString resolved = QFileInfo(value).isAbsolute()
+	        ? QDir::cleanPath(value)
+	        : QDir::cleanPath(QDir(documentDirectory()).filePath(value));
+	// outvalue runs at init and at every control cycle. Show the file manager
+	// only once per burst of identical writes; a later call (after the window,
+	// or with another path) opens it again.
+	constexpr qint64 kLocateDebounceMs = 2000;
+	if (resolved == m_lastLocatedPath && m_lastLocateTimer.isValid()
+	        && m_lastLocateTimer.elapsed() < kLocateDebounceMs) {
+		return;
+	}
+	m_lastLocatedPath = resolved;
+	m_lastLocateTimer.restart();
+	QString error;
+	if (!ExternalLauncher::revealFile(resolved, &error, u"locate-channel"_s)) {
+		QMessageBox::warning(this, tr("Locate"),
+		                     error.isEmpty()
+		                     ? tr("Could not open the folder:\n%1")
+		                       .arg(QFileInfo(resolved).absolutePath())
+		                     : error);
+	}
 }
 
 QVector<EmbeddedFile> WidgetLayout::embeddedFiles() const
@@ -2726,6 +2928,42 @@ void WidgetLayout::setWidgetNameOverlayVisible(bool show)
     // The overlay shows the widget name and channel, so the tooltip must be
     // rebuilt to drop that information while the overlay is enabled.
     showWidgetTooltips(m_tooltips);
+}
+
+void WidgetLayout::setNamePeekModifiers(Qt::KeyboardModifiers modifiers)
+{
+    if (m_peekKeyWatcher == nullptr)
+        return;
+    m_peekKeyWatcher->setRequiredModifiers(modifiers);
+    if (modifiers == Qt::NoModifier)
+        setPeekNameOverlayVisible(false);
+}
+
+void WidgetLayout::setPeekNameOverlayVisible(bool visible)
+{
+    if (m_peekNameOverlay == visible)
+        return;
+    m_peekNameOverlay = visible;
+    if (m_namePeekOverlay == nullptr)
+        m_namePeekOverlay = new NamePeekOverlay(this);
+    auto *overlay = static_cast<NamePeekOverlay *>(m_namePeekOverlay);
+    overlay->clear();
+    if (!visible) {
+        overlay->hide();
+        return;
+    }
+    overlay->setGeometry(rect());
+    widgetsMutex.lock();
+    for (QuteWidget *widget : m_widgets) {
+        // In edit mode the persistent overlay already draws these badges.
+        if (widget == nullptr || !widget->isVisible()
+                || (m_editMode && m_showWidgetNameOverlay))
+            continue;
+        overlay->addWidget(widget);
+    }
+    widgetsMutex.unlock();
+    overlay->raise();
+    overlay->show();
 }
 
 void WidgetLayout::setWidgetToolTip(QuteWidget *widget, WidgetTooltipMode mode)
@@ -7630,6 +7868,34 @@ void WidgetLayout::setFrameColors(const QColor &unselected, const QColor &select
         frame->refreshFrameAppearance();
 }
 
+void WidgetLayout::setNameOverlayOpacity(double opacity)
+{
+    FrameWidget::setNameOverlayOpacity(opacity);
+    for (FrameWidget *frame : editWidgets) {
+        if (frame != nullptr)
+            frame->update();
+    }
+    if (m_namePeekOverlay != nullptr) {
+        m_namePeekOverlay->update();
+        for (QWidget *child : m_namePeekOverlay->findChildren<QWidget *>())
+            child->update();
+    }
+}
+
+void WidgetLayout::setNameOverlayCrisp(bool crisp)
+{
+    FrameWidget::setNameOverlayCrisp(crisp);
+    for (FrameWidget *frame : editWidgets) {
+        if (frame != nullptr)
+            frame->update();
+    }
+    if (m_namePeekOverlay != nullptr) {
+        m_namePeekOverlay->update();
+        for (QWidget *child : m_namePeekOverlay->findChildren<QWidget *>())
+            child->update();
+    }
+}
+
 void WidgetLayout::createEditFrame(QuteWidget* widget)
 {
     // This function should be locked from outside always
@@ -7934,6 +8200,13 @@ void WidgetLayout::newValue(QPair<QString, QString> channelValue)
     }
 
     const QString fullName = channelValue.first;
+    // Reserved action channel: outvalue "_Locate", "path/to/file" reveals the
+    // file in the system file manager. Relative paths are relative to the
+    // document, not to CsoundQt's working directory.
+    if (fullName == u"_Locate"_s) {
+        locateFile(channelValue.second);
+        return;
+    }
     const int slashIdx = fullName.indexOf("/");
     const bool hasPath = slashIdx >= 0;
     QString channelName = hasPath ? fullName.left(slashIdx) : fullName;

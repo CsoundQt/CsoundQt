@@ -453,7 +453,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
     autocompleteMenuWidthSpinBox->setValue(m_options->autocompleteMenuWidth);
     autocompleteMenuMaxLinesSpinBox->setValue(m_options->autocompleteMenuMaxLines);
 
-	autoParameterModeCheckBox->setChecked(m_options->autoParameterMode);
 	midiCcToCurrentPageOnlyCheckBox->setChecked(m_options->midiCcToCurrentPageOnly);
 	antialiasScopesCheckBox->setChecked(m_options->antialiasScopes);
 	invertVerticalScrollCheckBox->setChecked(m_options->invertVerticalScroll);
@@ -474,8 +473,17 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	defaultFontComboBox->setCurrentText(
 	            BundledFonts::resolveFamily(m_options->defaultWidgetFont));
 	showWidgetsOnRunCheckBox->setChecked(m_options->showWidgetsOnRun);
+	nameOverlayOpacitySpinBox->setValue(m_options->nameOverlayOpacity);
+	nameOverlayCrispCheckBox->setChecked(m_options->nameOverlayCrisp);
+	namePeekCtrlCheckBox->setChecked(
+	            m_options->namePeekModifiers.testFlag(Qt::ControlModifier));
+	namePeekAltCheckBox->setChecked(
+	            m_options->namePeekModifiers.testFlag(Qt::AltModifier));
+	namePeekShiftCheckBox->setChecked(
+	            m_options->namePeekModifiers.testFlag(Qt::ShiftModifier));
+	namePeekMetaCheckBox->setChecked(
+	            m_options->namePeekModifiers.testFlag(Qt::MetaModifier));
 	tooltipsComboBox->setCurrentIndex(static_cast<int>(m_options->widgetTooltips));
-	showWidgetNameOverlayCheckBox->setChecked(m_options->showWidgetNameOverlay);
 	flatStyleNewWidgetsCheckBox->setChecked(m_options->flatStyleNewWidgets);
 	editModeWhilePlayingCheckBox->setChecked(m_options->editModeWhilePlaying);
     graphUpdateRateSpinBox->setValue(m_options->graphUpdateRate);
@@ -1136,7 +1144,6 @@ void ConfigDialog::apply()
     m_options->autoCompleteDelay = autoCompleteDelaySpinBox->value();
     m_options->autocompleteMenuWidth = autocompleteMenuWidthSpinBox->value();
     m_options->autocompleteMenuMaxLines = autocompleteMenuMaxLinesSpinBox->value();
-	m_options->autoParameterMode = autoParameterModeCheckBox->isChecked();
 	m_options->midiCcToCurrentPageOnly = midiCcToCurrentPageOnlyCheckBox->isChecked();
 	m_options->antialiasScopes = antialiasScopesCheckBox->isChecked();
 	m_options->invertVerticalScroll = invertVerticalScrollCheckBox->isChecked();
@@ -1148,8 +1155,19 @@ void ConfigDialog::apply()
 	m_options->widgetFocusColor = focusUseForegroundCheckBox->isChecked()
 	        ? QColor() : m_options->widgetFocusColor;
 	m_options->showWidgetsOnRun = showWidgetsOnRunCheckBox->isChecked();
+	m_options->nameOverlayOpacity = nameOverlayOpacitySpinBox->value();
+	m_options->nameOverlayCrisp = nameOverlayCrispCheckBox->isChecked();
+	Qt::KeyboardModifiers peekModifiers;
+	if (namePeekCtrlCheckBox->isChecked())
+		peekModifiers |= Qt::ControlModifier;
+	if (namePeekAltCheckBox->isChecked())
+		peekModifiers |= Qt::AltModifier;
+	if (namePeekShiftCheckBox->isChecked())
+		peekModifiers |= Qt::ShiftModifier;
+	if (namePeekMetaCheckBox->isChecked())
+		peekModifiers |= Qt::MetaModifier;
+	m_options->namePeekModifiers = peekModifiers;
 	m_options->widgetTooltips = static_cast<WidgetTooltipMode>(tooltipsComboBox->currentIndex());
-	m_options->showWidgetNameOverlay = showWidgetNameOverlayCheckBox->isChecked();
 	m_options->defaultWidgetFont = defaultFontComboBox->currentText();
 	m_options->flatStyleNewWidgets = flatStyleNewWidgetsCheckBox->isChecked();
 	m_options->editModeWhilePlaying = editModeWhilePlayingCheckBox->isChecked();

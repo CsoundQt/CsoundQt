@@ -80,7 +80,8 @@ public:
 	virtual void setValue(double value); // Value of button when pressed
 	virtual void setValue(QString text); // String Value (internal) of button (e.g. for filenames)
 	virtual double getValue(); // This value represents the state of the button
-	virtual QString getStringValue(); // This value represents the filename from a _Browse channel button
+	// Filename selected by a _Browse / _SaveBrowse / _MBrowse channel button.
+	virtual QString getStringValue();
 	virtual QString getQml();
 	virtual QString getWidgetXmlText();
 	virtual QString getWidgetType();

@@ -128,7 +128,7 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>Path of the file to render to. The extension follows the file type.</string>
+          <string>Path of the file to render to. The extension follows the file type. Leave empty to render without sound output (--nosound).</string>
          </property>
         </widget>
        </item>
@@ -139,6 +139,16 @@
          </property>
          <property name="text">
           <string>Browse</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="disableSoundCheckBox">
+         <property name="toolTip">
+          <string>Render without sound output (--nosound). An empty Filename has the same effect.</string>
+         </property>
+         <property name="text">
+          <string>Disable Sound Output</string>
          </property>
         </widget>
        </item>

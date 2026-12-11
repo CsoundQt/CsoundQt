@@ -975,11 +975,6 @@ void DocumentPage::setAutoCompleteMenuMaxLines(int lines)
     m_view->setAutoCompleteMenuMaxLines(lines);
 }
 
-void DocumentPage::setAutoParameterMode(bool autoParameterMode)
-{
-	m_view->setAutoParameterMode(autoParameterMode);
-}
-
 QString DocumentPage::getActiveSection()
 {
 	return m_view->getActiveSection();
@@ -1320,6 +1315,27 @@ void DocumentPage::setWidgetFrameColors(const QColor &unselected, const QColor &
 {
 	foreach (WidgetLayout *wl, m_widgetLayouts) {
 		wl->setFrameColors(unselected, selected);
+	}
+}
+
+void DocumentPage::setNameOverlayOpacity(double opacity)
+{
+	foreach (WidgetLayout *wl, m_widgetLayouts) {
+		wl->setNameOverlayOpacity(opacity);
+	}
+}
+
+void DocumentPage::setNameOverlayCrisp(bool crisp)
+{
+	foreach (WidgetLayout *wl, m_widgetLayouts) {
+		wl->setNameOverlayCrisp(crisp);
+	}
+}
+
+void DocumentPage::setNamePeekModifiers(Qt::KeyboardModifiers modifiers)
+{
+	foreach (WidgetLayout *wl, m_widgetLayouts) {
+		wl->setNamePeekModifiers(modifiers);
 	}
 }
 
