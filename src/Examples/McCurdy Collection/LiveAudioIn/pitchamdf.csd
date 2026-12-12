@@ -113,7 +113,7 @@ f 2 0 131072 10 1  ; A sine wave
 ; Instr | start | duration
 i 10 0 3600  ; GUI and audio inputs
 </CsScore>
-</CsoundSynthesizer><bsbPanel>
+</CsoundSynthesizer><bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>

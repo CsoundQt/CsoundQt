@@ -54,7 +54,7 @@ i "Trigger" 15 10
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

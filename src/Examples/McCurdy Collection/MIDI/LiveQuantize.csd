@@ -120,7 +120,7 @@ endin
 i 10 0 3600  ; GUI - real time performance for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>924</x>

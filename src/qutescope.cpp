@@ -124,7 +124,7 @@ void ScopeWidget::setRuler(bool visible, double msPerUnit,
     int bottomInset = 0;
     if (visible) {
         QFont font = this->font();
-        font.setPixelSize(8);
+        font.setPixelSize(WidgetUi::pointsToPixels(this, 8));
         const QFontMetrics metrics(font);
         // The text line sits directly under the two-pixel tick marks.
         bottomInset = metrics.ascent() + 4;
@@ -200,7 +200,7 @@ void ScopeWidget::paintRuler()
     QPainter painter(viewport());
     painter.setRenderHint(QPainter::Antialiasing, false);
     QFont font = painter.font();
-    font.setPixelSize(8);
+    font.setPixelSize(WidgetUi::pointsToPixels(this, 8));
     painter.setFont(font);
     const QFontMetrics metrics(font);
 
@@ -374,7 +374,7 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
     palette.setColor(QPalette::WindowText, QColor(196, 196, 196));
 	m_label->setPalette(palette);
     auto font = m_label->font();
-    font.setPixelSize(11);
+    font.setPixelSize(WidgetUi::pointsToPixels(this, 11));
 
     m_label->setFont(font);
 	m_label->setText("Scope");

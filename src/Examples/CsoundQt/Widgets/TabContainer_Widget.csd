@@ -55,7 +55,8 @@ schedule(1, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>608</x>
@@ -70,8 +71,8 @@ schedule(1, 0, -1)
   <objectName/>
   <x>8</x>
   <y>81</y>
-  <width>616</width>
-  <height>362</height>
+  <width>621</width>
+  <height>434</height>
   <uuid>{67eac2d2-9524-4293-9316-e525efc47c42}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -84,19 +85,19 @@ schedule(1, 0, -1)
    <tab>Tab 2</tab>
    <tab>Info</tab>
   </tabs>
-  <assign tab="0" uuid="{8ee695c2-d302-4902-ac52-dc5878597f35}"/>
-  <assign tab="1" uuid="{ad5d6326-648a-4330-98c1-01c2951381e1}"/>
-  <assign tab="1" uuid="{2597726f-0ca8-48a5-bda3-d04968abfc12}"/>
-  <assign tab="0" uuid="{cb727911-a2c3-4998-9e4f-c2dc5536baea}"/>
-  <assign tab="0" uuid="{52300a96-005d-4b2e-af09-8e5360fce2be}"/>
-  <assign tab="0" uuid="{9158627b-5d2f-466b-a4d0-136f649758c9}"/>
-  <assign tab="0" uuid="{33a6a2c2-5237-4552-afab-01635a5717ab}"/>
-  <assign tab="1" uuid="{f3dd77e6-8f12-4f01-8261-28ef80133f66}"/>
-  <assign tab="1" uuid="{bea14a94-675b-4b32-a039-4a5460bad36d}"/>
-  <assign tab="2" uuid="{723fd25d-21ca-4260-9055-bb7925204b67}"/>
-  <assign tab="0" uuid="{beeb3173-732c-45f5-9edc-3cb81044f02c}"/>
   <assign tab="0" uuid="{fdf1ba57-6c9c-4e39-b63d-dc20098b05d3}"/>
+  <assign tab="0" uuid="{cb727911-a2c3-4998-9e4f-c2dc5536baea}"/>
+  <assign tab="0" uuid="{9158627b-5d2f-466b-a4d0-136f649758c9}"/>
+  <assign tab="1" uuid="{f3dd77e6-8f12-4f01-8261-28ef80133f66}"/>
+  <assign tab="2" uuid="{723fd25d-21ca-4260-9055-bb7925204b67}"/>
+  <assign tab="1" uuid="{bea14a94-675b-4b32-a039-4a5460bad36d}"/>
+  <assign tab="0" uuid="{8ee695c2-d302-4902-ac52-dc5878597f35}"/>
+  <assign tab="0" uuid="{52300a96-005d-4b2e-af09-8e5360fce2be}"/>
+  <assign tab="1" uuid="{ad5d6326-648a-4330-98c1-01c2951381e1}"/>
+  <assign tab="0" uuid="{33a6a2c2-5237-4552-afab-01635a5717ab}"/>
   <assign tab="0" uuid="{e51d2063-65a4-4208-bb57-201b5bc07951}"/>
+  <assign tab="0" uuid="{beeb3173-732c-45f5-9edc-3cb81044f02c}"/>
+  <assign tab="1" uuid="{2597726f-0ca8-48a5-bda3-d04968abfc12}"/>
   <font>Noto Sans</font>
   <fontsize>13</fontsize>
   <tabHPadding>6</tabHPadding>
@@ -156,7 +157,7 @@ schedule(1, 0, -1)
   <minimum>48.00000000</minimum>
   <maximum>72.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>50.70000000</value>
+  <value>53.40000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -188,7 +189,7 @@ schedule(1, 0, -1)
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>2.00000000</exponent>
-  <value>0.52562500</value>
+  <value>0.39062500</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -300,7 +301,7 @@ schedule(1, 0, -1)
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Noto Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -339,9 +340,9 @@ schedule(1, 0, -1)
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>2</selectedIndex>
   <font>Noto Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -354,8 +355,8 @@ schedule(1, 0, -1)
   <objectName/>
   <x>25</x>
   <y>136</y>
-  <width>578</width>
-  <height>289</height>
+  <width>577</width>
+  <height>360</height>
   <uuid>{723fd25d-21ca-4260-9055-bb7925204b67}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -377,7 +378,7 @@ This is a simple tab widget which can be used to multiplex space in the widget's
 
 The tab can be set via chnset using the widget's channel, so `chnset(1, "tabcontainer")` will select the second tab (index 1).</label>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>13</fontsize>
   <padding>12</padding>
   <color>#202020</color>
   <bgcolor mode="background">#dcdbff</bgcolor>

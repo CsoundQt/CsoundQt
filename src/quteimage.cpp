@@ -502,8 +502,8 @@ void QuteImage::setWidgetGeometry(int x, int y, int width, int height)
 {
 	QuteWidget::setWidgetGeometry(x, y, width, height);
 	// The base class may have adjusted the size to the picture ratio.
-	setProperty("CSQT_width", this->width());
-	setProperty("CSQT_height", this->height());
+	updatePointProperty("CSQT_width", this->width());
+	updatePointProperty("CSQT_height", this->height());
 }
 
 QSize QuteImage::constrainedWidgetSize(int w, int h) const

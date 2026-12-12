@@ -140,7 +140,7 @@ i 11 0 0     ; Init
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>495</x>

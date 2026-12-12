@@ -103,12 +103,12 @@ QString QuteMeter::getWidgetXmlText()
     s.writeTextElement("yValue", QString::number(m_value2, 'f', 8));
 
     s.writeTextElement("type", property("CSQT_type").toString());
-    s.writeTextElement("pointsize", QString::number(property("CSQT_pointsize").toInt()));
+    s.writeTextElement("pointsize", WidgetUi::formatPoints(property("CSQT_pointsize").toDouble()));
     s.writeTextElement("exponent", QString::number(property("CSQT_exponent").toDouble(), 'f', 8));
 
     s.writeTextElement("bordermode", "border");
     s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
-    s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
+    s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
 
     QColor color = property("CSQT_color").value<QColor>();
     writeColorElement(s, "color", color);
@@ -316,23 +316,21 @@ void QuteMeter::createPropertiesDialog()
     label = new QLabel(tr("Border Width"), dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 
-    borderWidthSpinBox = new QSpinBox(dialog);
-    borderWidthSpinBox->unsetLocale();
-    borderWidthSpinBox->setRange(0, 64);
-    borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
-    borderWidthSpinBox->setToolTip(tr("Border width in pixels. Set to 0 to hide the border."));
+    borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+    borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
+    borderWidthSpinBox->setToolTip(tr("Border width in points. Set to 0 to hide the border."));
     layout->addWidget(borderWidthSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
     const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
     borderColorLabel->setToolTip(borderTip);
     borderColorButton->setToolTip(borderTip);
-    auto updateBorderColorState = [this](int width) {
+    auto updateBorderColorState = [this](qreal width) {
         const bool enabled = width > 0;
         borderColorButton->setEnabled(enabled);
         if (borderColorLabel != nullptr)
             borderColorLabel->setEnabled(enabled);
     };
-    connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+    connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
             this, updateBorderColorState);
     updateBorderColorState(borderWidthSpinBox->value());
     
@@ -357,10 +355,9 @@ void QuteMeter::createPropertiesDialog()
     label->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 
-    pointSizeSpinBox = new QSpinBox(dialog);
-    pointSizeSpinBox->unsetLocale();
-    pointSizeSpinBox->setValue(w->getPointSize());
-    pointSizeSpinBox->setToolTip("Size of the point / line if applicable");
+    pointSizeSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+    pointSizeSpinBox->setValue(property("CSQT_pointsize").toDouble());
+    pointSizeSpinBox->setToolTip(tr("Size of the point / line in points, if applicable"));
     layout->addWidget(pointSizeSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
     if(w->getMeterType() != MeterWidgetType::Point &&
@@ -568,14 +565,14 @@ void QuteMeter::applyInternalProperties()
     meter->setBgColor(property("CSQT_bgcolor").value<QColor>());
     meter->showBackground(true);
     meter->setType(property("CSQT_type").toString());
-    meter->setPointSize(property("CSQT_pointsize").toInt());
+    meter->setPointSize(propertyPixels("CSQT_pointsize"));
     meter->setRanges(property("CSQT_xMin").toDouble(),
                      property("CSQT_xMax").toDouble(),
                      property("CSQT_yMin").toDouble(),
                      property("CSQT_yMax").toDouble());
     meter->setExponent(property("CSQT_exponent").toDouble());
     meter->setBorderColor(QColor(property("CSQT_borderColor").toString()));
-    meter->setBorderWidth(property("CSQT_borderWidth").toInt());
+    meter->setBorderWidth(propertyPixels("CSQT_borderWidth"));
 
     m_value = property("CSQT_xValue").toDouble();
     m_value2 = property("CSQT_yValue").toDouble();

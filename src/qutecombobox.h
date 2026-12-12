@@ -94,14 +94,14 @@ private:
 	QLineEdit *text;
 	QLineEdit *line;
 	QComboBox *fontComboBox = nullptr;
-	QSpinBox *fontSizeSpinBox = nullptr;
+	QDoubleSpinBox *fontSizeSpinBox = nullptr;
 	QCheckBox *flatStyleCheckBox = nullptr;
 	SelectColorButton *backgroundColorButton = nullptr;
 	SelectColorButton *foregroundColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
 	QLabel *borderColorLabel = nullptr;
-	QSpinBox *borderWidthSpinBox = nullptr;
-	QSpinBox *borderRadiusSpinBox = nullptr;
+	QDoubleSpinBox *borderWidthSpinBox = nullptr;
+	QDoubleSpinBox *borderRadiusSpinBox = nullptr;
 
 private slots:
 	void indexChanged(int value);

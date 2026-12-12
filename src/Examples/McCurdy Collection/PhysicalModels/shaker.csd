@@ -68,7 +68,7 @@ i 10 0 3600  ; GUI
 i 2 0 0.1  ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>801</x>
@@ -148,9 +148,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amplitude</objectName>
   <x>8</x>
-  <y>48</y>
+  <y>51</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -162,6 +162,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amplitude</objectName>
@@ -255,9 +268,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Frequency</objectName>
   <x>8</x>
-  <y>94</y>
+  <y>97</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{f5ebacc2-9a31-48e3-adb0-3cb090aec444}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -269,6 +282,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Frequency_Value</objectName>
@@ -331,9 +357,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>NbBeans</objectName>
   <x>8</x>
-  <y>140</y>
+  <y>143</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{aaf82558-9229-4d61-8190-0286f3764e87}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -345,6 +371,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>NbBeans</objectName>
@@ -407,9 +446,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Damping</objectName>
   <x>8</x>
-  <y>186</y>
+  <y>189</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{4a2f399c-8a7b-40cf-84ab-839e1d7012f5}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -421,6 +460,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Damping</objectName>
@@ -483,9 +535,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Decay</objectName>
   <x>8</x>
-  <y>232</y>
+  <y>235</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{fa94c4bb-3469-4fbf-9096-f6f7c115eb69}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -497,6 +549,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Decay</objectName>
@@ -647,9 +712,9 @@ i 2 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>OutGain</objectName>
   <x>8</x>
-  <y>317</y>
+  <y>320</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{8060c436-34f2-4247-9dc1-8c1a551bb6c6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -661,6 +726,19 @@ i 2 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>OutGain</objectName>

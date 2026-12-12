@@ -119,7 +119,7 @@ private:
 	SelectColorButton *rulerColorButton = nullptr;
 	QDoubleSpinBox *exponentSpinBox = nullptr;
 	SelectColorButton *cursorColorButton = nullptr;
-	QSpinBox *cursorWidthSpinBox = nullptr;
+	QDoubleSpinBox *cursorWidthSpinBox = nullptr;
 	QLineEdit *cursorChannelLineEdit = nullptr;
 	SelectColorButton *bgColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;

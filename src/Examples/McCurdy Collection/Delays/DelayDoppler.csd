@@ -90,7 +90,8 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>
@@ -100,6 +101,7 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>2</x>
@@ -129,8 +131,8 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b8968</objectName>
-  <x>11</x>
-  <y>5</y>
+  <x>10</x>
+  <y>10</y>
   <width>112</width>
   <height>30</height>
   <uuid>{487d5181-d838-4cce-9628-317fefc350cb}</uuid>
@@ -147,8 +149,8 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <eventLine>i 1 0 -1</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
-  <latched>true</latched>
-  <fontsize>10</fontsize>
+  <latched>false</latched>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -158,6 +160,10 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Frequency_Rotation</objectName>
@@ -175,6 +181,7 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <minimum>-5.00000000</minimum>
   <maximum>5.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.32000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -212,14 +219,14 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <label>Frequency of Rotation (Hertz)</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -239,15 +246,15 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <label>0.320</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -256,7 +263,7 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <x>518</x>
   <y>2</y>
   <width>390</width>
-  <height>435</height>
+  <height>498</height>
   <uuid>{74928ed2-b701-4668-9a11-74763d317e9b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -264,34 +271,11 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <label>Doppler EffectCircular Motion Doppler Effect  </label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <padding>10</padding>
-  <locked>false</locked>
-  <color>#202020</color>
-  <bgcolor mode="background">#9edcd9</bgcolor>
-  <bordercolor>#9e9e9e</bordercolor>
-  <bordermode>true</bordermode>
-  <borderradius>5</borderradius>
-  <borderwidth>2</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>523</x>
-  <y>37</y>
-  <width>381</width>
-  <height>394</height>
-  <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label>This example uses three sine-wave LFOs to simulate a sound moving in a circle around the listener by modulating amplitude, panning and delay time. Delay-time modulation also affects pitch, creating the Doppler effect.
+  <label># Doppler Effect - Circuar Motion
+
+--------------------------
+
+This example uses three sine-wave LFOs to simulate a sound moving in a circle around the listener by modulating amplitude, panning and delay time. Delay-time modulation also affects pitch, creating the Doppler effect.
 
 All three LFOs must share the same frequency. Negative values reverse the direction of movement. Their phase relationships determine the sound source's position around the listener. The panning and delay-time LFOs must have a phase difference of 90° or 270°, depending on the direction of rotation.
 
@@ -301,15 +285,16 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
-  <padding>5</padding>
+  <fontsize>13</fontsize>
+  <padding>10</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
-  <color>#414141</color>
-  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <color>#202020</color>
+  <bgcolor mode="background">#9edcd9</bgcolor>
+  <bordercolor>#9e9e9e</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Central_Edge</objectName>
@@ -327,15 +312,15 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>0.376</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -355,14 +340,14 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>Orientation (radians)</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -382,6 +367,7 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.37600000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -419,15 +405,15 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>0.610</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -447,6 +433,7 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.61000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -484,14 +471,14 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>Central / Edge</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -511,6 +498,7 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.70000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -548,15 +536,15 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>0.700</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -576,14 +564,14 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>Panning Width</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -603,14 +591,14 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>Output Gain</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -630,6 +618,7 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.39400000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -667,15 +656,15 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>0.394</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -695,15 +684,15 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>0.081</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>9</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <precision>3</precision>
   <format/>
   <padding>5</padding>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -723,14 +712,14 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <label>Doppler Depth</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#e0e0e0</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -750,6 +739,7 @@ Using sine waves creates circular motion, while other waveforms can simulate dif
   <minimum>0.00000000</minimum>
   <maximum>0.10000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.08120000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>

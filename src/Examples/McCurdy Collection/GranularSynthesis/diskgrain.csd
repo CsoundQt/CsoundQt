@@ -157,7 +157,7 @@ i 2 0.01 0.01  ; Init
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>334</x>

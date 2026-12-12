@@ -25,7 +25,6 @@
 #include <QStringBuilder>
 #include <cmath>
 
-#define USEFONTPIXELSIZE
 
 QuteSpinBox::QuteSpinBox(QWidget* parent) : QuteText(parent)
 {
@@ -152,7 +151,7 @@ QString QuteSpinBox::getWidgetXmlText()
 	s.writeTextElement("alignment", property("CSQT_alignment").toString());
 
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toDouble()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 
 	QColor color = property("CSQT_color").value<QColor>();
 	writeColorElement(s, "color", color);
@@ -165,8 +164,8 @@ QString QuteSpinBox::getWidgetXmlText()
 	s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble()));
 	s.writeTextElement("showArrows", property("CSQT_showArrows").toBool() ? "true" : "false");
 	//  s.writeTextElement("bordermode", property("CSQT_bordermode").toString());
-	//  s.writeTextElement("borderradius", QString::number(property("CSQT_borderradius").toInt()));
-	//  s.writeTextElement("borderwidth", QString::number(property("CSQT_borderwidth").toInt()));
+	//  s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
+	//  s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
 	s.writeStartElement("randomizable");
 	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
 	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
@@ -321,9 +320,6 @@ void QuteSpinBox::applyInternalProperties()
     setProperty("CSQT_bgcolormode", true);
     setProperty("CSQT_bordercolor", borderColor);
 
-    double fontSize = property("CSQT_fontsize").toDouble();
-
-#ifdef USEFONTPIXELSIZE
     auto sheet = QString(
         "QDoubleSpinBox {"
         "font-family: \"%1\";"
@@ -331,30 +327,9 @@ void QuteSpinBox::applyInternalProperties()
         "color: %3;"
         "background-color: %4; }")
         .arg(property("CSQT_font").toString())
-        .arg(QString::number(fontSize))
+        .arg(QString::number(fontPixelSize()))
         .arg(textColor.name())
         .arg(bgColor.name());
-#else
-    int new_fontSize = 0;
-    int totalHeight = 0;
-    while (totalHeight < fontSize + 1) {
-        new_fontSize++;
-        QFont font(property("CSQT_font").toString(), new_fontSize);
-        QFontMetricsF fm(font);
-        totalHeight = fm.ascent() + fm.descent();
-    }
-    auto sheet = QString(
-        "QDoubleSpinBox {"
-        "font-family: \"%1\";"
-        "font-size: %2pt;"
-        "color: %3;"
-        "background-color: %4; }")
-        .arg(property("CSQT_font").toString())
-        .arg(QString::number(new_fontSize))
-        .arg(textColor.name())
-        .arg(bgColor.name());
-
-#endif
     // A stylesheet color would otherwise survive setEnabled(false).
     sheet += QString(" QDoubleSpinBox:disabled { color:%1; }")
                  .arg(disabledColor(textColor).name());

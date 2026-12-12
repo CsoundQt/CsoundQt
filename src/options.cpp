@@ -103,6 +103,7 @@ Options::Options(ConfigLists *configlists) :
     showWidgetNameOverlay = false;
     defaultWidgetFont = u"Liberation Sans"_s;
     flatStyleNewWidgets = true;
+    widgetScale = 1.0;
     editModeWhilePlaying = false;
     openProperties = true;  // Open properties automatically when creating a widget
     graphUpdateRate = 30;

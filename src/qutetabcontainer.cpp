@@ -69,7 +69,7 @@ protected:
 		if (!background.isValid())
 			background = palette().color(QPalette::Window);
 		const QColor containerBorder = WidgetUi::colorProperty(m_owner, "CSQT_borderColor");
-		const int containerWidth = qMax(0, m_owner->property("CSQT_borderWidth").toInt());
+		const int containerWidth = qMax(0, m_owner->propertyPixels("CSQT_borderWidth"));
 
 		painter.setPen(Qt::NoPen);
 		painter.fillRect(rect(), background);
@@ -92,7 +92,7 @@ protected:
 		QColor unselectedText = WidgetUi::colorProperty(m_owner, "CSQT_tabUnselectedTextColor");
 		QColor selectedText = WidgetUi::colorProperty(m_owner, "CSQT_tabSelectedTextColor");
 		QColor tabBorder = WidgetUi::colorProperty(m_owner, "CSQT_borderColor");
-		const int borderWidth = qMax(0, m_owner->property("CSQT_tabBorderWidth").toInt());
+		const int borderWidth = qMax(0, m_owner->propertyPixels("CSQT_tabBorderWidth"));
 		const bool joined = tabStyleOf(m_owner) == u"join"_s;
 		const int current = m_owner->currentTab();
 		const QStringList labels = m_owner->tabs();
@@ -191,7 +191,7 @@ QuteTabContainer::QuteTabContainer(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_tabUnselectedBold", false);
 	setProperty("CSQT_tabBorderWidth", 2);
 	setProperty("CSQT_font", QApplication::font().family());
-	setProperty("CSQT_fontsize", 12);
+	setProperty("CSQT_fontsize", 12.0);
 	setProperty("CSQT_color", containerBackground.name());
 	setProperty("CSQT_borderColor", borderColor.name());
 	setProperty("CSQT_borderWidth", 2);
@@ -218,14 +218,14 @@ QHash<QString, QString> QuteTabContainer::propertyDescriptions() const
 	descriptions.insert(u"tabSelectedTextColor"_s, tr("Text colour of the selected tab."));
 	descriptions.insert(u"tabSelectedBold"_s, tr("Draw the selected tab label in bold."));
 	descriptions.insert(u"tabUnselectedBold"_s, tr("Draw unselected tab labels in bold."));
-	descriptions.insert(u"tabBorderWidth"_s, tr("Border width of the tabs in pixels."));
+	descriptions.insert(u"tabBorderWidth"_s, tr("Border width of the tabs in points."));
 	descriptions.insert(u"font"_s, tr("Font family used by the tab labels."));
-	descriptions.insert(u"fontsize"_s, tr("Font size of the tab labels in pixels."));
+	descriptions.insert(u"fontsize"_s, tr("Font size of the tab labels in points."));
 	descriptions.insert(u"color"_s, tr("Background colour of the whole container."));
 	descriptions.insert(u"borderColor"_s, tr("Border colour of the whole container."));
-	descriptions.insert(u"borderWidth"_s, tr("Border width of the whole container in pixels."));
-	descriptions.insert(u"tabHPadding"_s, tr("Horizontal padding of each tab label in pixels."));
-	descriptions.insert(u"tabVPadding"_s, tr("Vertical padding of each tab label in pixels."));
+	descriptions.insert(u"borderWidth"_s, tr("Border width of the whole container in points."));
+	descriptions.insert(u"tabHPadding"_s, tr("Horizontal padding of each tab label in points."));
+	descriptions.insert(u"tabVPadding"_s, tr("Vertical padding of each tab label in points."));
 	descriptions.insert(u"tabStyle"_s, tr("Tab layout: left, extend or join."));
 	return descriptions;
 }
@@ -238,10 +238,10 @@ QFont QuteTabContainer::labelFont() const
 QSize QuteTabContainer::minimumTabSize() const
 {
 	const QFontMetrics metrics(labelFont());
-	const int border = qMax(qMax(0, property("CSQT_borderWidth").toInt()),
-	                        qMax(0, property("CSQT_tabBorderWidth").toInt()));
-	const int hpad = qMax(0, property("CSQT_tabHPadding").toInt());
-	const int vpad = qMax(0, property("CSQT_tabVPadding").toInt());
+	const int border = qMax(qMax(0, propertyPixels("CSQT_borderWidth")),
+	                        qMax(0, propertyPixels("CSQT_tabBorderWidth")));
+	const int hpad = qMax(0, propertyPixels("CSQT_tabHPadding"));
+	const int vpad = qMax(0, propertyPixels("CSQT_tabVPadding"));
 	// The first tab shares the widget's left and top border, so only one
 	// border width is reserved on those sides.
 	int width = border;
@@ -265,9 +265,9 @@ QVector<QRectF> QuteTabContainer::tabRects() const
 {
 	QVector<QRectF> rects;
 	const QFontMetrics metrics(labelFont());
-	const int tabBorder = qMax(0, property("CSQT_tabBorderWidth").toInt());
-	const int hpad = qMax(0, property("CSQT_tabHPadding").toInt());
-	const int vpad = qMax(0, property("CSQT_tabVPadding").toInt());
+	const int tabBorder = qMax(0, propertyPixels("CSQT_tabBorderWidth"));
+	const int hpad = qMax(0, propertyPixels("CSQT_tabHPadding"));
+	const int vpad = qMax(0, propertyPixels("CSQT_tabVPadding"));
 	const qreal height = metrics.height() + 2 * vpad;
 
 	QVector<qreal> widths;
@@ -319,8 +319,8 @@ void QuteTabContainer::updateGeometryFromTabs()
 	if (width() < min.width() || height() < min.height()) {
 		const int w = qMax(width(), min.width());
 		const int h = qMax(height(), min.height());
-		setProperty("CSQT_width", w);
-		setProperty("CSQT_height", h);
+		setProperty("CSQT_width", pointsFromPixels(w));
+		setProperty("CSQT_height", pointsFromPixels(h));
 		setWidgetGeometry(x(), y(), w, h);
 	}
 	updateAppearance();
@@ -440,16 +440,16 @@ QString QuteTabContainer::getWidgetXmlText()
 	}
 
 	s.writeTextElement(u"font"_s, property("CSQT_font").toString());
-	s.writeTextElement(u"fontsize"_s, QString::number(property("CSQT_fontsize").toInt()));
-	s.writeTextElement(u"tabHPadding"_s, QString::number(property("CSQT_tabHPadding").toInt()));
-	s.writeTextElement(u"tabVPadding"_s, QString::number(property("CSQT_tabVPadding").toInt()));
+	s.writeTextElement(u"fontsize"_s, WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
+	s.writeTextElement(u"tabHPadding"_s, WidgetUi::formatPoints(property("CSQT_tabHPadding").toDouble()));
+	s.writeTextElement(u"tabVPadding"_s, WidgetUi::formatPoints(property("CSQT_tabVPadding").toDouble()));
 	s.writeTextElement(u"tabSelectedBold"_s,
 	                   property("CSQT_tabSelectedBold").toBool() ? u"true"_s : u"false"_s);
 	s.writeTextElement(u"tabUnselectedBold"_s,
 	                   property("CSQT_tabUnselectedBold").toBool() ? u"true"_s : u"false"_s);
 	s.writeTextElement(u"tabStyle"_s, tabStyleOf(this));
-	s.writeTextElement(u"tabBorderWidth"_s, QString::number(property("CSQT_tabBorderWidth").toInt()));
-	s.writeTextElement(u"borderWidth"_s, QString::number(property("CSQT_borderWidth").toInt()));
+	s.writeTextElement(u"tabBorderWidth"_s, WidgetUi::formatPoints(property("CSQT_tabBorderWidth").toDouble()));
+	s.writeTextElement(u"borderWidth"_s, WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
 
 	writeColorElement(s, u"color"_s, WidgetUi::colorProperty(this, "CSQT_color"));
 	writeColorElement(s, u"tabUnselectedBackground"_s,
@@ -518,10 +518,9 @@ void QuteTabContainer::createPropertiesDialog()
 	m_fontCombo = WidgetUi::createFontFamilyComboBox(styleGroup);
 	m_fontCombo->setCurrentText(
 	            BundledFonts::resolveFamily(property("CSQT_font").toString()));
-	m_fontSizeSpin = new QSpinBox(styleGroup);
-	m_fontSizeSpin->setRange(4, 200);
-	m_fontSizeSpin->setValue(property("CSQT_fontsize").toInt());
-	m_fontSizeSpin->setFixedWidth(70);
+	m_fontSizeSpin = WidgetUi::createPointSpinBox(styleGroup, 1.0, 200.0, 0.5);
+	m_fontSizeSpin->setValue(property("CSQT_fontsize").toDouble());
+	m_fontSizeSpin->setFixedWidth(72);
 	auto *fontRow = new QHBoxLayout;
 	fontRow->setContentsMargins(0, 0, 0, 0);
 	fontRow->setSpacing(6);
@@ -531,16 +530,14 @@ void QuteTabContainer::createPropertiesDialog()
 	styleLayout->addLayout(fontRow, row++, 1);
 
 	addLabel(row, tr("Padding"));
-	m_tabVPaddingSpin = new QSpinBox(styleGroup);
-	m_tabVPaddingSpin->setRange(0, 100);
-	m_tabVPaddingSpin->setValue(property("CSQT_tabVPadding").toInt());
-	m_tabVPaddingSpin->setFixedWidth(60);
-	m_tabVPaddingSpin->setToolTip(tr("Vertical padding (top and bottom), in pixels."));
-	m_tabHPaddingSpin = new QSpinBox(styleGroup);
-	m_tabHPaddingSpin->setRange(0, 100);
-	m_tabHPaddingSpin->setValue(property("CSQT_tabHPadding").toInt());
-	m_tabHPaddingSpin->setFixedWidth(60);
-	m_tabHPaddingSpin->setToolTip(tr("Horizontal padding (left and right), in pixels."));
+	m_tabVPaddingSpin = WidgetUi::createPointSpinBox(styleGroup, 0.0, 100.0);
+	m_tabVPaddingSpin->setValue(property("CSQT_tabVPadding").toDouble());
+	m_tabVPaddingSpin->setFixedWidth(72);
+	m_tabVPaddingSpin->setToolTip(tr("Vertical padding (top and bottom), in points."));
+	m_tabHPaddingSpin = WidgetUi::createPointSpinBox(styleGroup, 0.0, 100.0);
+	m_tabHPaddingSpin->setValue(property("CSQT_tabHPadding").toDouble());
+	m_tabHPaddingSpin->setFixedWidth(72);
+	m_tabHPaddingSpin->setToolTip(tr("Horizontal padding (left and right), in points."));
 	auto *paddingRow = new QHBoxLayout;
 	paddingRow->setContentsMargins(0, 0, 0, 0);
 	paddingRow->setSpacing(6);
@@ -550,9 +547,8 @@ void QuteTabContainer::createPropertiesDialog()
 	styleLayout->addLayout(paddingRow, row++, 1);
 
 	addLabel(row, tr("Border Width"));
-	m_tabBorderWidthSpin = new QSpinBox(styleGroup);
-	m_tabBorderWidthSpin->setRange(0, 32);
-	m_tabBorderWidthSpin->setValue(property("CSQT_tabBorderWidth").toInt());
+	m_tabBorderWidthSpin = WidgetUi::createPointSpinBox(styleGroup, 0.0, 32.0);
+	m_tabBorderWidthSpin->setValue(property("CSQT_tabBorderWidth").toDouble());
 	styleLayout->addWidget(m_tabBorderWidthSpin, row++, 1);
 
 	// Colour matrix: rows Background/Text/Bold, columns Selected/Unselected. Keep it
@@ -623,9 +619,8 @@ void QuteTabContainer::createPropertiesDialog()
 	containerLayout->addWidget(m_borderColorButton, 0, 3);
 	containerLayout->addWidget(new QLabel(tr("Border Width"), containerGroup), 1, 0,
 	                           Qt::AlignRight|Qt::AlignVCenter);
-	m_borderWidthSpin = new QSpinBox(containerGroup);
-	m_borderWidthSpin->setRange(0, 32);
-	m_borderWidthSpin->setValue(property("CSQT_borderWidth").toInt());
+	m_borderWidthSpin = WidgetUi::createPointSpinBox(containerGroup, 0.0, 32.0);
+	m_borderWidthSpin->setValue(property("CSQT_borderWidth").toDouble());
 	containerLayout->addWidget(m_borderWidthSpin, 1, 1);
 	containerLayout->addItem(new QSpacerItem(0, 0, QSizePolicy::Expanding,
 	                                         QSizePolicy::Minimum),

@@ -27,7 +27,7 @@
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>100</x>
@@ -230,7 +230,7 @@ blockquote {
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>11</fontsize>
+  <fontsize>14.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#eeeeee</color>

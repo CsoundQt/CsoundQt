@@ -222,7 +222,7 @@ i 3 0 0      ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>722</x>
@@ -628,7 +628,7 @@ OFF : MIDI</text>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>

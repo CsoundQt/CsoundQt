@@ -115,7 +115,7 @@ i 2 0.5 3600   ; Reverb instrument plays for 1 hour (and keeps performance going
 i 11 0.0 0.1   ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>73</x>

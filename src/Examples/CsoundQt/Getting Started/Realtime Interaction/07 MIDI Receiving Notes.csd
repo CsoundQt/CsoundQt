@@ -14,7 +14,7 @@ arguments passed to the instrument selected by massign
 */
 <CsoundSynthesizer>
 <CsOptions>
- --midi-key-cps=4 --midi-velocity-amp=5
+ --midi-key-cps=4 --midi-velocity=5
 </CsOptions>
 
 <CsInstruments>
@@ -22,11 +22,16 @@ arguments passed to the instrument selected by massign
 massign(0, 1)  ; assign all midi-channels to instr 1
 
 instr 1
-  gain:i = 0.2
-  note:a = oscili(p5*gain, p4) + oscili(p5*gain, p4+4)*cossegr:a(0, 1, 1, 1, 0)
+  gain:i = 1.0
+  vel:i = p5
+  amp:i = ampdb(ampmidicurve:i(vel, 40, 1))
+  note:a = oscili(amp*gain, p4) + oscili(amp*gain, p4+4)*cossegr:a(0, 1, 1, 1, 0)
   env:a  = madsr(0.01, 0.1, 0.9, 0.01)  
   note *= env
-  out(note)
+  outall(note)
+
+  msg:S = sprintf("Note: %d, vel: %d", ftom:i(p4), vel)
+  chnset(msg, "disp")
 endin
 
 instr monitor
@@ -35,7 +40,10 @@ instr monitor
   
   ; send the dB value of the first channel to the vu widget
   rmsval:k = rms(outsigs[0])
-  chnset(dbamp(lagud(rmsval, 0.1, 0.4)), "vu1")
+  amp:k = lagud(rmsval, 0.04, 0.4)
+  if metro(30) == 1 then
+    chnset(dbamp(amp), "vu1")
+  endif
 endin
 
 schedule(monitor, 0, -1)
@@ -47,7 +55,8 @@ schedule(monitor, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>803</x>
@@ -82,5 +91,70 @@ schedule(monitor, 0, -1)
   <bgcolor>#202020</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#bcbdbe</bordercolor>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>disp</objectName>
+  <x>123</x>
+  <y>130</y>
+  <width>138</width>
+  <height>43</height>
+  <uuid>{06a1d9e8-f736-44dc-9816-c452d01fcb06}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Note: 72, vel: 90</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <precision>3</precision>
+  <format/>
+  <padding>4</padding>
+  <color>#34393a</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>4</borderradius>
+  <borderwidth>1</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>14</x>
+  <y>309</y>
+  <width>320</width>
+  <height>186</height>
+  <uuid>{79c8943e-8667-4afb-bf32-4714b1b59344}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>**Configure MIDI in Settings/Audio or use the virtual MIDI Keyboard**
+-------------------
+
+The opcode **massign** can be used to make new connections between MIDI
+and csound instruments. In this case, "massign 0, 1" assigns all channels
+to instrument 1.
+
+The options **midi-key-cps** and **midi-velocity** place the
+frequency and velocity of each MIDI note event as the p4 and p5
+arguments passed to the instrument selected by `massign`</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>5</padding>
+  <textformat>markdown</textformat>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

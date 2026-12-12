@@ -77,7 +77,7 @@ i 10 0 3600  ; GUI
 i 2 0 3600  ; Instrument plays for 1 hour (and sustains realtime performance)
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>657</x>

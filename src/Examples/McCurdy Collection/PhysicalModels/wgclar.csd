@@ -158,7 +158,7 @@ i 2 0 3600  ; GUI
 i 4 0 0.1   ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>758</x>
@@ -238,9 +238,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amp</objectName>
   <x>8</x>
-  <y>54</y>
+  <y>57</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -252,6 +252,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amp</objectName>
@@ -409,9 +422,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq</objectName>
   <x>8</x>
-  <y>99</y>
+  <y>102</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{28514f48-2718-4dab-b43c-78c3cc4fba09}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -423,6 +436,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq_Value</objectName>
@@ -485,9 +511,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Stiff</objectName>
   <x>8</x>
-  <y>144</y>
+  <y>147</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{49a6777a-6ac7-430b-b827-547dc2686e49}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -499,6 +525,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Stiff</objectName>
@@ -561,9 +600,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>NoiseGain</objectName>
   <x>8</x>
-  <y>189</y>
+  <y>192</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{3439fd43-d6bf-41ba-88ab-efcbcda0122c}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -575,6 +614,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>NoiseGain</objectName>
@@ -637,9 +689,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Attack</objectName>
   <x>8</x>
-  <y>234</y>
+  <y>237</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{ab819133-79c9-448f-a33b-8cbd65c8d6af}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -651,6 +703,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Attack</objectName>
@@ -713,9 +778,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Decay</objectName>
   <x>8</x>
-  <y>279</y>
+  <y>282</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{8efddf99-5c6c-4272-8941-b63cbfa97d8e}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -727,6 +792,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Decay</objectName>
@@ -789,9 +867,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>VibFreq</objectName>
   <x>8</x>
-  <y>323</y>
+  <y>326</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{2dbff1a3-6cbb-402a-adc0-3f5c90b8bab1}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -803,6 +881,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>VibFreq</objectName>
@@ -865,9 +956,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>VibAmp</objectName>
   <x>8</x>
-  <y>368</y>
+  <y>371</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0d7af4e5-75ae-4266-ad8f-961bca178e91}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -879,6 +970,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>VibAmp</objectName>
@@ -941,9 +1045,9 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>MinFreq</objectName>
   <x>8</x>
-  <y>413</y>
+  <y>416</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{d9213109-8987-4c5f-87b1-1aea6078283d}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -955,6 +1059,19 @@ wgclar is a wave guide physical model of a clarinet based on work by Perry Cook 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>MinFreq_Value</objectName>

@@ -10,7 +10,8 @@ endin
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>592</x>
@@ -458,7 +459,7 @@ Labels can also show **Markdown** </label>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
-  <objectName/>
+  <objectName>c1_1</objectName>
   <x>112</x>
   <y>623</y>
   <width>20</width>
@@ -483,9 +484,10 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
-  <objectName/>
+  <objectName>c1_2</objectName>
   <x>131</x>
   <y>623</y>
   <width>20</width>
@@ -510,6 +512,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -537,6 +540,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -564,6 +568,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -675,6 +680,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -702,6 +708,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -729,6 +736,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -756,6 +764,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -865,6 +874,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -892,6 +902,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -919,6 +930,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -946,6 +958,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1057,6 +1070,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1084,6 +1098,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1111,6 +1126,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName/>
@@ -1138,6 +1154,7 @@ Labels can also show **Markdown** </label>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

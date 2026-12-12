@@ -182,11 +182,11 @@ private:
 	SelectColorButton *fillColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
 	QLabel *borderColorLabel = nullptr;
-	QSpinBox *borderWidthSpinBox = nullptr;
-	QSpinBox *borderRadiusSpinBox = nullptr;
-	QSpinBox *thumbWidthSpinBox = nullptr;
-	QSpinBox *thumbPaddingSpinBox = nullptr;
-	QSpinBox *thumbRadiusSpinBox = nullptr;
+	QDoubleSpinBox *borderWidthSpinBox = nullptr;
+	QDoubleSpinBox *borderRadiusSpinBox = nullptr;
+	QDoubleSpinBox *thumbWidthSpinBox = nullptr;
+	QDoubleSpinBox *thumbPaddingSpinBox = nullptr;
+	QDoubleSpinBox *thumbRadiusSpinBox = nullptr;
 	QComboBox *fillModeComboBox = nullptr;
 	QComboBox *backgroundModeComboBox = nullptr;
 	QComboBox *rulerComboBox = nullptr;

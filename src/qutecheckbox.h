@@ -110,11 +110,11 @@ private:
 	SelectColorButton *borderColorButton = nullptr;
 	QLabel *borderColorLabel = nullptr;
 	SelectColorButton *foregroundColorButton = nullptr;
-	QSpinBox *borderWidthSpinBox = nullptr;
-	QSpinBox *borderRadiusSpinBox = nullptr;
+	QDoubleSpinBox *borderWidthSpinBox = nullptr;
+	QDoubleSpinBox *borderRadiusSpinBox = nullptr;
 	QLabel *borderRadiusLabel = nullptr;
 	QCheckBox *circleCheckBox = nullptr;
-	QSpinBox *paddingSpinBox = nullptr;
+	QDoubleSpinBox *paddingSpinBox = nullptr;
 	QComboBox *checkStyleComboBox = nullptr;
 	QList<QWidget *> m_flatControls; // widgets enabled only when flat is on
 

@@ -57,7 +57,7 @@ CHANGING IT FROM CSOUND
 
 */
 
-instr 1
+instr Main
   ; Slow, gentle chord. Each partial has its own tremolo rate, so the
   ; horizontal bands in the spectrogram pulse at different speeds.
   kdrift = chnget:k("drift")
@@ -78,7 +78,7 @@ instr 1
   kmap = chnget:k("colormap")
   if changed(kmap) == 1 then
     Smap = invalue("colormap/getitem")
-    outvalue "spec/colormap", Smap
+    outvaluek "spec/colormap", Smap
   endif
   
   if changed(chnget:k("fftsize")) == 1 then
@@ -90,10 +90,9 @@ instr 1
   out(asig, asig)
 endin
 
+schedule(Main, 0, -1)
+
 </CsInstruments>
-<CsScore>
-i 1 0 3600
-</CsScore>
 </CsoundSynthesizer>
 
 
@@ -117,7 +116,9 @@ i 1 0 3600
 
 
 
-<bsbPanel>
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -131,37 +132,9 @@ i 1 0 3600
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>18</x>
-  <y>10</y>
-  <width>860</width>
-  <height>40</height>
-  <uuid>{e1000000-0000-4000-8000-000000000001}</uuid>
-  <widgetName>title</widgetName>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>## Spectrogram</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Noto Sans</font>
-  <fontsize>18</fontsize>
-  <padding>2</padding>
-  <textformat>markdown</textformat>
-  <locked>false</locked>
-  <color>#232627</color>
-  <bgcolor mode="nobackground">#efefef</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>18</x>
-  <y>58</y>
-  <width>857</width>
-  <height>182</height>
+  <y>9</y>
+  <width>858</width>
+  <height>251</height>
   <uuid>{e1000000-0000-4000-8000-000000000002}</uuid>
   <widgetName>description</widgetName>
   <visible>true</visible>
@@ -169,7 +142,11 @@ i 1 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>The widget reads the audio channel **spec** (`chnset asig, "spec"`). CsoundQt does the FFT and the drawing. New data enter at the right and the entire **history** fills the width. 
+  <label># Spectrogram
+
+-------------
+
+The widget reads the audio channel **spec** (`chnset asig, "spec"`). CsoundQt does the FFT and the drawing. New data enter at the right and the entire **history** fills the width.
 
 **Span** shows the visible time window.
 
@@ -184,7 +161,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>13</fontsize>
   <padding>4</padding>
   <textformat>markdown</textformat>
   <locked>false</locked>
@@ -197,8 +174,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>colormap</objectName>
-  <x>18</x>
-  <y>245</y>
+  <x>20</x>
+  <y>270</y>
   <width>100</width>
   <height>30</height>
   <uuid>{e1000000-0000-4000-8000-000000000003}</uuid>
@@ -240,9 +217,9 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
+  <selectedIndex>4</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -253,8 +230,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>drift</objectName>
-  <x>179</x>
-  <y>655</y>
+  <x>181</x>
+  <y>680</y>
   <width>300</width>
   <height>30</height>
   <uuid>{e1000000-0000-4000-8000-000000000004}</uuid>
@@ -268,7 +245,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <maximum>180.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>63.60000000</value>
+  <value>66.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -291,8 +268,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>glow</objectName>
-  <x>509</x>
-  <y>655</y>
+  <x>511</x>
+  <y>680</y>
   <width>300</width>
   <height>30</height>
   <uuid>{e1000000-0000-4000-8000-000000000005}</uuid>
@@ -306,7 +283,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.40333333</value>
+  <value>0.56000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -329,8 +306,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBSpectrogram" version="2">
   <objectName>spec</objectName>
-  <x>18</x>
-  <y>290</y>
+  <x>20</x>
+  <y>315</y>
   <width>860</width>
   <height>330</height>
   <uuid>{e1000000-0000-4000-8000-000000000006}</uuid>
@@ -340,7 +317,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Scrolling time/frequency image of the spectrum channel.</description>
-  <fftsize>8192</fftsize>
+  <fftsize>2048</fftsize>
   <updatefreq>20</updatefreq>
   <history>10</history>
   <windowtype>hann</windowtype>
@@ -353,8 +330,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>286</x>
-  <y>632</y>
+  <x>288</x>
+  <y>657</y>
   <width>80</width>
   <height>25</height>
   <uuid>{896a8dcf-2280-45f7-898a-a5c10120695a}</uuid>
@@ -380,8 +357,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>627</x>
-  <y>631</y>
+  <x>629</x>
+  <y>656</y>
   <width>80</width>
   <height>25</height>
   <uuid>{3ba2a385-c4a1-497a-b7a3-a358d34ef5c2}</uuid>
@@ -407,8 +384,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>drift</objectName>
-  <x>306</x>
-  <y>660</y>
+  <x>308</x>
+  <y>685</y>
   <width>43</width>
   <height>22</height>
   <uuid>{9f692277-6154-46e6-a1ca-d5522a35f659}</uuid>
@@ -418,7 +395,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>63.6</label>
+  <label>66.0</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -436,8 +413,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>glow</objectName>
-  <x>648</x>
-  <y>659</y>
+  <x>650</x>
+  <y>684</y>
   <width>43</width>
   <height>22</height>
   <uuid>{d4eec9cb-44b4-48de-9253-ef34ff9a7b6d}</uuid>
@@ -447,7 +424,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.40</label>
+  <label>0.56</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -465,8 +442,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>freq</objectName>
-  <x>32</x>
-  <y>636</y>
+  <x>34</x>
+  <y>661</y>
   <width>60</width>
   <height>60</height>
   <uuid>{3357e819-19a3-4afa-85f3-39e8f038c183}</uuid>
@@ -479,7 +456,7 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
   <minimum>80.00000000</minimum>
   <maximum>800.00000000</maximum>
   <exponent>2.00000000</exponent>
-  <value>331.73769680</value>
+  <value>230.96413520</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -497,8 +474,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>23</x>
-  <y>687</y>
+  <x>25</x>
+  <y>712</y>
   <width>80</width>
   <height>25</height>
   <uuid>{fd38c88c-f13b-4276-a487-224f5efcfb17}</uuid>
@@ -524,8 +501,8 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>fftsize</objectName>
-  <x>123</x>
-  <y>245</y>
+  <x>125</x>
+  <y>270</y>
   <width>100</width>
   <height>30</height>
   <uuid>{d656e1ae-002e-44e7-82e8-3ab5bf6574a5}</uuid>
@@ -557,9 +534,9 @@ The sliders move a partial and raise a harmonic so there is something to watch. 
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>3</selectedIndex>
+  <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>

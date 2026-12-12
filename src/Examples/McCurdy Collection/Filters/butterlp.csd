@@ -95,7 +95,7 @@ i 1 0 3600  ; Instrument 1 plays for 1 hour
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>377</x>

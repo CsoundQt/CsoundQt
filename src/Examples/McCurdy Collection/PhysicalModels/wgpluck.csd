@@ -200,7 +200,7 @@ i 3 0 0.1  ; Init
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>835</x>
@@ -268,9 +268,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>PluckPos</objectName>
   <x>8</x>
-  <y>41</y>
+  <y>44</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -286,7 +286,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -351,7 +351,7 @@ i 3 0 0.1  ; Init
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -392,9 +392,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>PickPos</objectName>
   <x>8</x>
-  <y>87</y>
+  <y>90</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{f5ebacc2-9a31-48e3-adb0-3cb090aec444}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -410,7 +410,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -484,9 +484,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Damping</objectName>
   <x>8</x>
-  <y>133</y>
+  <y>136</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{aaf82558-9229-4d61-8190-0286f3764e87}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -502,7 +502,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -576,9 +576,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Pitch</objectName>
   <x>8</x>
-  <y>179</y>
+  <y>182</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{4a2f399c-8a7b-40cf-84ab-839e1d7012f5}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -594,7 +594,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -668,9 +668,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amplitude</objectName>
   <x>8</x>
-  <y>225</y>
+  <y>228</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{fa94c4bb-3469-4fbf-9096-f6f7c115eb69}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -686,7 +686,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -760,9 +760,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>ImpGain</objectName>
   <x>8</x>
-  <y>315</y>
+  <y>318</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5c956305-dd8a-41c4-a8c8-f6810de98456}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -778,7 +778,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -852,9 +852,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>OutGain</objectName>
   <x>8</x>
-  <y>361</y>
+  <y>364</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5964ce8f-786f-4f9c-b7fd-4296524ae0d9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -870,7 +870,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -971,9 +971,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>NoiseDur</objectName>
   <x>8</x>
-  <y>490</y>
+  <y>493</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{6b9dfa56-4f64-43e4-917b-e67a1651cfa0}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -989,7 +989,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1063,9 +1063,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>SineTFreq</objectName>
   <x>8</x>
-  <y>536</y>
+  <y>539</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{bb541ae6-8236-40d8-a0d0-744c3296a512}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1081,7 +1081,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1155,9 +1155,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>SineBDur</objectName>
   <x>8</x>
-  <y>582</y>
+  <y>585</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{aa58e620-d673-4877-a5c8-0a970b666b12}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1173,7 +1173,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1247,9 +1247,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>SineBFreq</objectName>
   <x>8</x>
-  <y>628</y>
+  <y>631</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{d38266cc-b4dc-4933-9631-98588ff07969}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1265,7 +1265,7 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1346,7 +1346,7 @@ i 3 0 0.1  ; Init
   </bsbDropdownItemList>
   <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -1409,7 +1409,7 @@ I have included gain controls on the exitation signal and on the output signal o
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -1477,9 +1477,9 @@ I have included gain controls on the exitation signal and on the output signal o
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Filter</objectName>
   <x>8</x>
-  <y>270</y>
+  <y>273</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{f524826c-f8e9-42ef-bbbc-91b65da0382f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1495,7 +1495,7 @@ I have included gain controls on the exitation signal and on the output signal o
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>

@@ -1,5 +1,6 @@
 <CsoundSynthesizer>
 <CsOptions>
+-m128
 </CsOptions>
 <CsInstruments>
 
@@ -23,7 +24,7 @@ ksmps = 64
 nchnls = 2
 0dbfs = 1
 
-instr 1
+instr Synth
   ; a small synth driven by the "amp" and "cutoff" widgets
   kamp = chnget("amp")
   kcut = chnget("cutoff")
@@ -52,7 +53,15 @@ instr 2
   out aout, aout
 endin
 
-instr 99
+instr OutvalueS
+  ; use outvaluek in csound >= 7.1
+  addr:S = p4
+  msg:S = p5
+  outvalue addr, msg
+  turnoff
+endin
+
+instr Main
   kt   = eventtime()
   kamp = chnget("amp")
 
@@ -64,9 +73,9 @@ instr 99
     kgrn = 127 + 120*sin(kt*1.1 + 2.1)
     kblu = 127 + 120*sin(kt*1.5 + 4.2)
     Scol = sprintfk("#%02x%02x%02x", kred, kgrn, kblu)
-    outvalue "cutoff/color", Scol
-    outvalue "meter/color", Scol
-    outvalue "status/color", Scol
+    schedulek(OutvalueS, 0, 0, "cutoff/color", Scol)
+    schedulek(OutvalueS, 0, 0, "meter/color", Scol)
+    schedulek(OutvalueS, 0, 0, "status/color", Scol)
 
     ; --- position: glide the "mover" knob around (kept in the left column) ---
     kx = 15 + 80*(0.5 + 0.5*sin(kt*0.7))
@@ -75,10 +84,10 @@ instr 99
     outvalue "mover/y", int(ky)
     ; ...and re-colour it in counter-phase
     Smcol = sprintfk("#%02x%02x%02x",
-    120 + int(120*sin(kt*1.3)),
-    120 + int(120*sin(kt*1.3 + 2.1)),
-    120 + int(120*sin(kt*1.3 + 4.2)))
-    outvalue "mover/color", Smcol
+                     120 + int(120*sin(kt*1.3)),
+                     120 + int(120*sin(kt*1.3 + 2.1)),
+                     120 + int(120*sin(kt*1.3 + 4.2)))
+    schedulek(OutvalueS, 0, 0, "mover/color", Smcol)
 
     ; --- size: pulse the meter width ---
     outvalue "meter/width", int(180 + 120*(0.5 + 0.5*sin(kt*1.7)))
@@ -87,8 +96,7 @@ instr 99
     outvalue "pulse/visible", (int(kt*1.5) % 2)
 
     ; --- text: show the elapsed time on the button ---
-    Stext = sprintfk("t = %4.1f s", kt)
-    outvalue "pulse/text", Stext
+    schedulek(OutvalueS, 0, 0, "pulse/text", sprintfk("t = %4.1f s", kt))
 
     ; feed the meter and the display with numeric channels
     chnset kamp, "meter"
@@ -96,11 +104,10 @@ instr 99
   endif
 endin
 
+schedule(Synth, 0, -1)
+schedule(Main, 0, -1)
+
 </CsInstruments>
-<CsScore>
-i 1  0 3600
-i 99 0 3600
-</CsScore>
 </CsoundSynthesizer>
 
 
@@ -111,7 +118,8 @@ i 99 0 3600
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widget Animation</label>
  <objectName/>
  <x>0</x>
@@ -120,56 +128,14 @@ i 99 0 3600
  <height>313</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>235</r>
-  <g>235</g>
-  <b>240</b>
- </bgcolor>
+ <bgcolor mode="background">#ebebf0</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
-  <y>6</y>
-  <width>420</width>
-  <height>30</height>
-  <uuid>{a0000000-0000-4000-8000-000000000001}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Widget Animation Demo</label>
-  <alignment>center</alignment>
-  <valignment>center</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>20</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>
-   <r>20</r>
-   <g>20</g>
-   <b>40</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>10</x>
-  <y>40</y>
-  <width>420</width>
-  <height>50</height>
+  <y>15</y>
+  <width>457</width>
+  <height>134</height>
   <uuid>{a0000000-0000-4000-8000-000000000002}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -177,36 +143,29 @@ i 99 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Instrument 99 changes widget properties with outvalue "channel/property": colour (cutoff, meter, status, mover), position (mover, x/y), width (meter), visibility and text (pulse). The cutoff knob and amp slider still work normally.</label>
+  <label># Widget Animation Demo
+
+--------------------
+
+Instrument 99 changes widget properties with outvalue "channel/property": colour (cutoff, meter, status, mover), position (mover, x/y), width (meter), visibility and text (pulse). The cutoff knob and amp slider still work normally.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>11</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
-  <color>
-   <r>20</r>
-   <g>20</g>
-   <b>40</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bordercolor>
-  <bordermode>noborder</bordermode>
+  <color>#141428</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>cutoff</objectName>
   <x>20</x>
-  <y>95</y>
+  <y>170</y>
   <width>90</width>
   <height>90</height>
   <uuid>{a0000000-0000-4000-8000-000000000003}</uuid>
@@ -224,22 +183,21 @@ i 99 0 3600
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
-  <color>
-   <r>9</r>
-   <g>193</g>
-   <b>216</b>
-  </color>
+  <color>#c7388a</color>
   <textcolor>#512900</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>0</border>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>amp</objectName>
   <x>125</x>
-  <y>95</y>
+  <y>170</y>
   <width>300</width>
   <height>24</height>
   <uuid>{a0000000-0000-4000-8000-000000000004}</uuid>
@@ -251,17 +209,34 @@ i 99 0 3600
   <description>Amplitude.</description>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
-  <value>0.29666667</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.61333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">true</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>meter</objectName>
   <x>125</x>
-  <y>127</y>
-  <width>189</width>
+  <y>202</y>
+  <width>206</width>
   <height>30</height>
   <uuid>{a0000000-0000-4000-8000-000000000005}</uuid>
   <widgetName>meter</widgetName>
@@ -275,32 +250,22 @@ i 99 0 3600
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.29666667</xValue>
+  <xValue>0.61333333</xValue>
   <yValue>0.00000000</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
   <exponent>1.00000000</exponent>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
   <bordermode>border</bordermode>
   <borderColor>#5cb490</borderColor>
-  <color>
-   <r>9</r>
-   <g>193</g>
-   <b>216</b>
-  </color>
+  <borderWidth>1</borderWidth>
+  <color>#c7388a</color>
   <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>225</r>
-   <g>225</g>
-   <b>230</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <bgcolor>#e1e1e6</bgcolor>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>status</objectName>
   <x>125</x>
-  <y>165</y>
+  <y>240</y>
   <width>150</width>
   <height>38</height>
   <uuid>{a0000000-0000-4000-8000-000000000006}</uuid>
@@ -310,28 +275,17 @@ i 99 0 3600
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Elapsed time. Its colour is animated.</description>
-  <label>6.100</label>
+  <label>24.367</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Liberation Mono</font>
   <fontsize>18</fontsize>
   <precision>3</precision>
+  <format/>
   <padding>5</padding>
-  <color>
-   <r>9</r>
-   <g>193</g>
-   <b>216</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>240</r>
-   <g>132</g>
-   <b>132</b>
-  </bgcolor>
-  <bordercolor>
-   <r>176</r>
-   <g>59</g>
-   <b>59</b>
-  </bordercolor>
+  <color>#c7388a</color>
+  <bgcolor mode="nobackground">#f08484</bgcolor>
+  <bordercolor>#b03b3b</bordercolor>
   <bordermode>true</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
@@ -339,12 +293,12 @@ i 99 0 3600
  <bsbObject type="BSBButton" version="2">
   <objectName>pulse</objectName>
   <x>290</x>
-  <y>165</y>
+  <y>240</y>
   <width>135</width>
   <height>38</height>
   <uuid>{a0000000-0000-4000-8000-000000000007}</uuid>
   <widgetName>pulse</widgetName>
-  <visible>true</visible>
+  <visible>false</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
@@ -352,30 +306,30 @@ i 99 0 3600
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>t =  6.1 s</text>
-  <image>/</image>
+  <text>t = 24.4 s</text>
   <eventLine>i 2 0 4</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
+  <font/>
   <flatStyle>true</flatStyle>
-  <color>
-   <r>76</r>
-   <g>227</g>
-   <b>111</b>
-  </color>
+  <color>#4ce36f</color>
   <pressedColor>#143d1d</pressedColor>
   <borderColor>#a2f178</borderColor>
   <textColor>#000000</textColor>
   <pressedTextColor>#c5c5c5</pressedTextColor>
   <borderWidth>3</borderWidth>
   <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>mover</objectName>
-  <x>18</x>
-  <y>243</y>
+  <x>15</x>
+  <y>230</y>
   <width>100</width>
   <height>100</height>
   <uuid>{a0000000-0000-4000-8000-000000000008}</uuid>
@@ -388,21 +342,20 @@ i 99 0 3600
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>0.54000000</value>
+  <value>0.53000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
-  <color>
-   <r>239</r>
-   <g>48</g>
-   <b>75</b>
-  </color>
+  <color>#96cc04</color>
   <textcolor>#003040</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
   <border>2</border>
   <borderColor>#003040</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
 </bsbPanel>

@@ -217,7 +217,7 @@ i 11 0 0     ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>329</x>
@@ -816,7 +816,7 @@ If 'External' is chosen then audio is taken from the computer's right channel in
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

@@ -64,7 +64,7 @@ i 1 0 3600  ; Instrument 1 is active for 1 hour
 i 2 0 0     ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>505</x>

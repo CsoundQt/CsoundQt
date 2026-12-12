@@ -512,7 +512,7 @@ i 1000 0 3600     ; Loop indicators
 i 1001 0.01 0.01  ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>

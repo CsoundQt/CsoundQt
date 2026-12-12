@@ -35,7 +35,8 @@ i 1 0 1
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>100</x>
@@ -50,8 +51,8 @@ i 1 0 1
   <objectName/>
   <x>10</x>
   <y>10</y>
-  <width>601</width>
-  <height>205</height>
+  <width>600</width>
+  <height>355</height>
   <uuid>{3313e6cd-5971-4fd5-9538-184fa44ba154}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -80,10 +81,10 @@ Lines beginning with `;` are comments, they are ignored by Csound.</label>
  </bsbObject>
  <bsbObject type="BSBConsole" version="2">
   <objectName/>
-  <x>10</x>
-  <y>219</y>
+  <x>11</x>
+  <y>382</y>
   <width>600</width>
-  <height>187</height>
+  <height>280</height>
   <uuid>{f5110231-cdd7-4e10-9b34-694f0f0b7f40}</uuid>
   <widgetName/>
   <visible>true</visible>

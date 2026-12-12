@@ -12,7 +12,7 @@
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>613</x>

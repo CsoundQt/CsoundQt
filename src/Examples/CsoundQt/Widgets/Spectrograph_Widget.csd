@@ -80,7 +80,7 @@ CHANGING IT FROM CSOUND
     outvalue "spec/peakchannel", "peak"
 */
 
-instr 1
+instr Main
   ; A quiet chord. Each partial pulses at a different rate, so the
   ; peaks rise and fall 
   ka1 = 0.5 + 0.5 * oscili:k(1, 0.17)
@@ -104,7 +104,7 @@ instr 1
 
   if changed(chnget:k("mode")) == 1 then
     Smode = invalue("mode/getitem")
-    outvalue "spec/rendermode", Smode
+    outvaluek "spec/rendermode", Smode
   endif
 
   kpalette = chnget:k("colors")
@@ -112,17 +112,17 @@ instr 1
   if kpalette != kprevcolors then
     kprevcolors = kpalette
     if kpalette == 0 then
-      outvalue "spec/bgcolor", "#101010"
-      outvalue "spec/foreground", "#aaff7f"
-      outvalue "spec/gridcolor", "#00a34c"
+      outvaluek "spec/bgcolor", "#101010"
+      outvaluek "spec/foreground", "#aaff7f"
+      outvaluek "spec/gridcolor", "#00a34c"
     elseif kpalette == 1 then
-      outvalue "spec/bgcolor", "#181008"
-      outvalue "spec/foreground", "#ffb84d"
-      outvalue "spec/gridcolor", "#805c2e"
+      outvaluek "spec/bgcolor", "#181008"
+      outvaluek "spec/foreground", "#ffb84d"
+      outvaluek "spec/gridcolor", "#805c2e"
     else
-      outvalue "spec/bgcolor", "#08121c"
-      outvalue "spec/foreground", "#66d9ff"
-      outvalue "spec/gridcolor", "#2e6c80"
+      outvaluek "spec/bgcolor", "#08121c"
+      outvaluek "spec/foreground", "#66d9ff"
+      outvaluek "spec/gridcolor", "#2e6c80"
     endif
   endif
 
@@ -134,7 +134,7 @@ instr 1
   out(asig, asig)
 endin
 
-schedule(1, 0, -1)
+schedule(Main, 0, -1)
 
 </CsInstruments>
 </CsoundSynthesizer>
@@ -155,7 +155,8 @@ schedule(1, 0, -1)
 
 
 </CsoundSynthesizer>
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -168,38 +169,10 @@ schedule(1, 0, -1)
  <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>18</x>
-  <y>10</y>
-  <width>860</width>
-  <height>40</height>
-  <uuid>{f1000000-0000-4000-8000-000000000001}</uuid>
-  <widgetName>title</widgetName>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>## Spectrograph</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Noto Sans</font>
-  <fontsize>16</fontsize>
-  <padding>2</padding>
-  <textformat>markdown</textformat>
-  <locked>false</locked>
-  <color>#232627</color>
-  <bgcolor mode="nobackground">#efefef</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>18</x>
-  <y>52</y>
-  <width>858</width>
-  <height>185</height>
+  <x>19</x>
+  <y>5</y>
+  <width>857</width>
+  <height>278</height>
   <uuid>{f1000000-0000-4000-8000-000000000002}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -207,7 +180,12 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>The widget reads the audio channel **spec** (`chnset asig, "spec"`) and draws the current magnitude spectrum; the FFT runs in CsoundQt.
+  <label># Spectrograph
+
+
+-------------------
+
+The widget reads the audio channel **spec** (`chnset asig, "spec"`) and draws the current magnitude spectrum; the FFT runs in CsoundQt.
 
 **Analysis:** FFT 512-8192 (4096 here), 1-30 updates/s, Hann/Hanning/Kaiser with beta, frequency window, dB range. Four render modes: **line, fill, step, stepfill**. Background, Foreground and Grid colour are independent - the Colours menu changes all three through `outvalue "spec/bgcolor", "#101010"` and friends.
 
@@ -219,7 +197,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>13</fontsize>
   <padding>4</padding>
   <textformat>markdown</textformat>
   <locked>false</locked>
@@ -233,7 +211,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBDropdown" version="2">
   <objectName>mode</objectName>
   <x>20</x>
-  <y>338</y>
+  <y>376</y>
   <width>170</width>
   <height>30</height>
   <uuid>{f1000000-0000-4000-8000-000000000003}</uuid>
@@ -265,9 +243,9 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -279,7 +257,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBDropdown" version="2">
   <objectName>colors</objectName>
   <x>207</x>
-  <y>338</y>
+  <y>376</y>
   <width>170</width>
   <height>30</height>
   <uuid>{f1000000-0000-4000-8000-000000000004}</uuid>
@@ -306,9 +284,9 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>2</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -320,7 +298,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBHSlider" version="2">
   <objectName>shimmer</objectName>
   <x>390</x>
-  <y>252</y>
+  <y>290</y>
   <width>290</width>
   <height>30</height>
   <uuid>{f1000000-0000-4000-8000-000000000005}</uuid>
@@ -333,7 +311,8 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>0.40689655</value>
+  <step>0.00000000</step>
+  <value>0.32413793</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -357,7 +336,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBDisplay" version="2">
   <objectName>peakdisplay</objectName>
   <x>720</x>
-  <y>338</y>
+  <y>376</y>
   <width>155</width>
   <height>30</height>
   <uuid>{f1000000-0000-4000-8000-000000000006}</uuid>
@@ -385,7 +364,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBSpectrograph" version="2">
   <objectName>spec</objectName>
   <x>20</x>
-  <y>373</y>
+  <y>411</y>
   <width>860</width>
   <height>360</height>
   <uuid>{f1000000-0000-4000-8000-000000000007}</uuid>
@@ -405,14 +384,14 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <maxamp>0</maxamp>
   <rendermode>fill</rendermode>
   <peakchannel>peak</peakchannel>
-  <bgcolor>#101010</bgcolor>
-  <foreground>#aaff7f</foreground>
-  <gridcolor>#00a34c</gridcolor>
+  <bgcolor>#08121c</bgcolor>
+  <foreground>#66d9ff</foreground>
+  <gridcolor>#2e6c80</gridcolor>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>freq</objectName>
   <x>85</x>
-  <y>252</y>
+  <y>290</y>
   <width>290</width>
   <height>30</height>
   <uuid>{a42e853d-5bce-412a-b89c-3add6b5aeadc}</uuid>
@@ -425,7 +404,8 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <minimum>80.00000000</minimum>
   <maximum>800.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>226.48275862</value>
+  <step>0.00000000</step>
+  <value>343.17241379</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -449,7 +429,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBDisplay" version="2">
   <objectName>freq</objectName>
   <x>203</x>
-  <y>255</y>
+  <y>293</y>
   <width>60</width>
   <height>25</height>
   <uuid>{314c395b-d475-46c1-b7b0-9fd900a802be}</uuid>
@@ -459,7 +439,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>226</label>
+  <label>343</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -477,7 +457,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>20</x>
-  <y>256</y>
+  <y>294</y>
   <width>65</width>
   <height>23</height>
   <uuid>{3dff06ab-3df3-4f38-8eda-58edf634102c}</uuid>
@@ -504,7 +484,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>497</x>
-  <y>256</y>
+  <y>294</y>
   <width>65</width>
   <height>23</height>
   <uuid>{d9d520db-4eb6-4529-9246-9bfa630d3aff}</uuid>
@@ -531,7 +511,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vol</objectName>
   <x>81</x>
-  <y>292</y>
+  <y>330</y>
   <width>298</width>
   <height>36</height>
   <uuid>{f7c12ea0-c076-41a7-80c5-ba9e244001d8}</uuid>
@@ -544,7 +524,8 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.40000000</exponent>
-  <value>-7.24711142</value>
+  <step>0.00000000</step>
+  <value>-9.15465070</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -568,7 +549,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>20</x>
-  <y>291</y>
+  <y>329</y>
   <width>65</width>
   <height>23</height>
   <uuid>{2e646347-6434-46a9-a6f3-13d1da5e7c19}</uuid>

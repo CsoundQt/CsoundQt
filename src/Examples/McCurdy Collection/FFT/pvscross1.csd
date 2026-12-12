@@ -180,7 +180,7 @@ i 3 0 3600   ; Activate instrument 3 for 1 hour - also sustains realtime perform
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>493</x>

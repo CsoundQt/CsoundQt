@@ -120,7 +120,7 @@ private:
 	QLineEdit *pressedTextEdit = nullptr;
 	QLineEdit *line;
 	QLineEdit *propertyEdit = nullptr;
-    QSpinBox  *fontSizeSpinBox;
+    QDoubleSpinBox *fontSizeSpinBox;
     QComboBox *fontComboBox = nullptr;
 	QComboBox *hAlignComboBox = nullptr;
 	QCheckBox * useMomentaryMidiButtonCheckBox;
@@ -133,9 +133,9 @@ private:
 	QLabel *borderColorLabel = nullptr;
 	SelectColorButton *textColorButton = nullptr;
 	SelectColorButton *pressedTextColorButton = nullptr;
-	QSpinBox *borderWidthSpinBox = nullptr;
-	QSpinBox *borderRadiusSpinBox = nullptr;
-	QSpinBox *baselineSpinBox = nullptr;
+	QDoubleSpinBox *borderWidthSpinBox = nullptr;
+	QDoubleSpinBox *borderRadiusSpinBox = nullptr;
+	QDoubleSpinBox *baselineSpinBox = nullptr;
 	QSpinBox *pressTimeSpinBox = nullptr;
 	QList<QWidget *> m_flatControls; // widgets enabled only when flat is on
 	bool m_pressedColorSet = false;

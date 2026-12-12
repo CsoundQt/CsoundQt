@@ -33,7 +33,7 @@ e
 </CsScore>
 </CsoundSynthesizer>
 ; example written by Iain McCurdy
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>100</x>

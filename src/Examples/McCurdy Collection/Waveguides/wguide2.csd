@@ -151,7 +151,7 @@ i 3 0 0.01  ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1162</x>
@@ -258,7 +258,7 @@ i 3 0 0.01  ; Init
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -444,7 +444,7 @@ To prevent out of control resonance, the sum of both feedback parameters should 
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>

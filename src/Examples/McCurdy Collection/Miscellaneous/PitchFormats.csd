@@ -117,7 +117,7 @@ i 2 0 3600   ; Scan for changes to slider - update display boxes
 i 10 0 3600  ; Play a tone
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1151</x>

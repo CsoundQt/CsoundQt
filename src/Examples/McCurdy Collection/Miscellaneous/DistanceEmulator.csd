@@ -135,7 +135,7 @@ i 10 0 3600  ; GUI
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>329</x>
@@ -292,7 +292,7 @@ This example is operated by activating 'On/Off' button and then operating the 'm
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -328,7 +328,7 @@ This example is operated by activating 'On/Off' button and then operating the 'm
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

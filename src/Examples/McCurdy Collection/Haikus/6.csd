@@ -62,7 +62,7 @@ schedule("reverb",0,-1)
 e 3600
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>100</x>

@@ -39,7 +39,7 @@ i 2 0 0.01
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>73</x>

@@ -538,7 +538,7 @@ void SpectrographView::rebuildBackground()
 
     QPainter painter(&m_background);
     QFont font = painter.font();
-    font.setPixelSize(10);
+    font.setPixelSize(WidgetUi::pointsToPixels(this, 10));
     painter.setFont(font);
     const QFontMetrics metrics(font);
 
@@ -639,7 +639,7 @@ void SpectrographView::paintEvent(QPaintEvent *event)
         return;
 
     QFont font = painter.font();
-    font.setPixelSize(10);
+    font.setPixelSize(WidgetUi::pointsToPixels(this, 10));
     painter.setFont(font);
     const QFontMetrics metrics(font);
 

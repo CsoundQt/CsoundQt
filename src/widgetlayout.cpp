@@ -33,6 +33,7 @@
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMimeData>
 #include <QMessageBox>
 #include <QSet>
@@ -79,6 +80,7 @@
 #include "qutewaveform.h"
 #include "qutevumeter.h"
 #include "framewidget.h"
+#include "widgetwindow.h"
 
 #include "csoundqt.h" // For passing the actions from button reserved channels
 using namespace Qt::StringLiterals;
@@ -98,11 +100,45 @@ static bool newWidgetsUseFlatStyle()
     return settings.value("flatStyleNewWidgets", true).toBool();
 }
 
+// Per-file panel zoom. This is deliberately session state: it is never
+// written to the .csd, but it survives switching a document between the editor
+// and Widget-Only mode because the key is its file name.
+static QHash<QString, qreal> &sessionPanelZooms()
+{
+    static QHash<QString, qreal> zooms;
+    return zooms;
+}
+
+// Panel scale: points -> logical pixels. The application mirrors the setting
+// on qApp when options are applied; fall back to the saved value during
+// startup (layouts may be created before applySettings() runs).
+static qreal configuredWidgetScale()
+{
+    const QVariant mirrored = qApp->property("widgetScale");
+    const qreal scale = mirrored.isValid() ? mirrored.toDouble()
+                                           : QSettings("csoundqt", "csoundqt")
+                                             .value("Options/Editor/widgetScale", 1.0)
+                                             .toDouble();
+    return scale > 0.0 ? scale : 1.0;
+}
+
 static QString defaultWidgetFontFamily()
 {
     const QString family = qApp->property("defaultWidgetFont").toString().trimmed();
     return family.isEmpty() ? u"Liberation Sans"_s : family;
 }
+
+// Every code path that moves a widget must also write its stored point
+// position: the properties dialog, saving, copy/paste and undo read the
+// properties, not the live widget geometry.
+static void syncWidgetPosition(QuteWidget *widget)
+{
+    if (widget == nullptr)
+        return;
+    widget->setProperty("CSQT_x", widget->pointsFromPixels(widget->x()));
+    widget->setProperty("CSQT_y", widget->pointsFromPixels(widget->y()));
+}
+
 
 static void applyFlatStyleToNewWidget(QuteWidget *widget)
 {
@@ -409,9 +445,13 @@ protected:
     }
 };
 
-// Transparent overlay that reuses FrameWidget's name badge to show widget
-// names/channels on top of a non-editing panel while the configured modifier chord is held. Each
-// badge draws exactly like the edit-mode overlay, but ignores mouse input.
+// Transparent overlay that draws the widget name/channel (and shortcut)
+// badges in panel coordinates. It is used for the persistent overlay while
+// editing and for the transient peek chord. A frame is normally widget-sized,
+// but it is widened when the widget is too small to hold its badge, so the
+// badge can extend to the left (or right, near the panel's left edge) instead
+// of being suppressed. The extra area stays transparent: the badge only paints
+// the width its text needs.
 class NamePeekOverlay : public QWidget
 {
 public:
@@ -422,26 +462,78 @@ public:
         setFocusPolicy(Qt::NoFocus);
     }
 
-    void addWidget(QuteWidget *widget)
+    // Room a badge frame gets when the widget itself is narrower than the
+    // badge. Never less than the widget's own width.
+    static constexpr int kBadgeRoom = 96;
+
+    void rebuild(const QList<QuteWidget *> &widgets)
     {
-        auto *frame = new NamePeekFrame(this);
-        frame->setWidget(widget);
-        frame->setShowNameOverlay(true);
-        frame->setAttribute(Qt::WA_TransparentForMouseEvents);
-        frame->setFocusPolicy(Qt::NoFocus);
-        frame->setGeometry(widget->geometry());
-        frame->show();
-        m_frames.append(frame);
+        clear();
+        for (QuteWidget *widget : widgets) {
+            if (widget == nullptr)
+                continue;
+            auto *frame = new NamePeekFrame(this);
+            frame->setWidget(widget);
+            frame->setShowNameOverlay(true);
+            frame->setAttribute(Qt::WA_TransparentForMouseEvents);
+            frame->setFocusPolicy(Qt::NoFocus);
+            m_frames.insert(widget, frame);
+            updateWidget(widget);
+            frame->show();
+            m_list.append(frame);
+        }
+    }
+
+    void updateWidget(QuteWidget *widget)
+    {
+        FrameWidget *frame = m_frames.value(widget, nullptr);
+        if (frame == nullptr)
+            return;
+        const QRect widgetRect = widget->geometry();
+        const int lineHeight = FrameWidget::nameOverlayLineHeight();
+        const int room = qMax(widgetRect.width(), kBadgeRoom);
+
+        QRect frameRect = widgetRect;
+        FrameWidget::BadgeAnchor anchor = FrameWidget::BadgeAnchor::Right;
+        // Keep the badge's top-right corner on the widget when there is room to
+        // the left; otherwise mirror it so it grows to the right of the widget.
+        if (widgetRect.x() < room - widgetRect.width()) {
+            frameRect.setWidth(room);
+            anchor = FrameWidget::BadgeAnchor::Left;
+        } else {
+            frameRect.setLeft(widgetRect.right() - room + 1);
+        }
+
+        // A widget shorter than one line of badge text cannot show it inside;
+        // place the badge directly above it instead.
+        if (widgetRect.height() < lineHeight) {
+            frameRect.setTop(widgetRect.top() - lineHeight);
+            frameRect.setHeight(lineHeight);
+        }
+
+        frame->setGeometry(frameRect);
+        QRect area(QPoint(widgetRect.x() - frameRect.x(),
+                          widgetRect.y() - frameRect.y()),
+                   widgetRect.size());
+        if (widgetRect.height() < lineHeight)
+            area = QRect(widgetRect.x() - frameRect.x(), 0,
+                         widgetRect.width(), lineHeight);
+        frame->setBadgeWidgetRect(area, anchor);
+        // The caller only adds widgets that belong to the current state; a
+        // frame that changed tab visibility is removed by the next rebuild.
+        frame->setVisible(true);
     }
 
     void clear()
     {
-        qDeleteAll(m_frames);
         m_frames.clear();
+        qDeleteAll(m_list);
+        m_list.clear();
     }
 
 private:
-    QList<FrameWidget *> m_frames;
+    QHash<QuteWidget *, FrameWidget *> m_frames;
+    QList<FrameWidget *> m_list;
 };
 
 // Create button in the edit-mode overlay. A click creates the widget at the
@@ -526,6 +618,32 @@ private:
     bool m_dragged = false;
 };
 
+// Magnification indicator in the widget toolbar. Clicking it resets the panel
+// zoom, so the current magnification doubles as a "reset" button.
+class ZoomLabel : public QLabel
+{
+public:
+    explicit ZoomLabel(QWidget *parent) : QLabel(parent)
+    {
+        setCursor(Qt::PointingHandCursor);
+    }
+
+    std::function<void()> onClick;
+
+protected:
+    void mouseReleaseEvent(QMouseEvent *event) override
+    {
+        if (event->button() == Qt::LeftButton
+                && rect().contains(event->position().toPoint())) {
+            if (onClick)
+                onClick();
+            event->accept();
+            return;
+        }
+        QLabel::mouseReleaseEvent(event);
+    }
+};
+
 // Compact widget-type strip shown along the right edge of the panel in edit
 // mode. It mirrors the New Widget palette, but is always visible while editing.
 class WidgetCreateOverlay : public QWidget
@@ -548,6 +666,20 @@ public:
             m_column->addWidget(button, 0, Qt::AlignHCenter);
         }
         m_column->addStretch(1);
+        // Magnification indicator, kept below the name-overlay toggle. A click
+        // resets the zoom.
+        m_zoomLabel = new ZoomLabel(this);
+        m_zoomLabel->setAlignment(Qt::AlignCenter);
+        m_zoomLabel->onClick = [this]() {
+            if (m_layout != nullptr)
+                m_layout->setPanelZoom(1.0);
+        };
+        setZoomResetShortcut(QKeySequence());
+        QFont zoomFont = m_zoomLabel->font();
+        zoomFont.setPointSizeF(qMax(6.0, zoomFont.pointSizeF() - 2.0));
+        m_zoomLabel->setFont(zoomFont);
+        m_zoomLabel->setText(u"1.0x"_s);
+        m_column->addWidget(m_zoomLabel, 0, Qt::AlignHCenter);
         updateIcons();
     }
 
@@ -574,8 +706,38 @@ public:
         }
         m_toggleButton = createButton(action, false);
         m_column->addWidget(m_toggleButton, 0, Qt::AlignHCenter);
+        // The magnification label is the last item in the strip.
+        if (m_zoomLabel != nullptr) {
+            m_column->removeWidget(m_zoomLabel);
+            m_column->addWidget(m_zoomLabel, 0, Qt::AlignHCenter);
+        }
         updateButtonSizes();
         updateIcons();
+    }
+
+    // Show the effective panel magnification (global widget scale times the
+    // per-file panel zoom) below the name-overlay toggle.
+    void setZoomScale(qreal scale)
+    {
+        if (m_zoomLabel != nullptr)
+            m_zoomLabel->setText(u"%1x"_s.arg(scale, 0, 'f', 1));
+    }
+
+    // The reset shortcut is configurable; keep the label tooltip in sync.
+    void setZoomResetShortcut(const QKeySequence &shortcut)
+    {
+        if (m_zoomLabel == nullptr)
+            return;
+        if (shortcut.isEmpty()) {
+            m_zoomLabel->setToolTip(WidgetLayout::tr(
+                "Widget Magnification. Ctrl++ / Ctrl+- to modify; "
+                "no reset shortcut is assigned. Click to reset."));
+            return;
+        }
+        m_zoomLabel->setToolTip(WidgetLayout::tr(
+            "Widget Magnification. Ctrl++ / Ctrl+- to modify, "
+            "%1 to reset. Click to reset.")
+            .arg(shortcut.toString(QKeySequence::NativeText)));
     }
 
     void updateIcons()
@@ -647,7 +809,9 @@ private:
     {
         if (m_buttons.isEmpty())
             return;
-        const int available = qMax(0, height() - 4);
+        const int labelHeight = m_zoomLabel != nullptr
+                ? m_zoomLabel->sizeHint().height() : 0;
+        const int available = qMax(0, height() - 4 - labelHeight);
         const int buttonHeight = qBound(WidgetOverlayMinButtonHeight,
                                         available / m_buttons.size(),
                                         WidgetOverlayMaxButtonHeight);
@@ -665,6 +829,7 @@ private:
     QVBoxLayout *m_column = nullptr;
     QPointer<QAction> m_toggleAction;
     QToolButton *m_toggleButton = nullptr;
+    ZoomLabel *m_zoomLabel = nullptr;
     QList<QPair<QAction *, QToolButton *>> m_buttons;
 };
 
@@ -1064,6 +1229,8 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     closing = 0;
     mouseX = mouseY = mouseRelX = mouseRelY = mouseBut1 = mouseBut2 = 0;
     m_posx = m_posy =  m_w =  m_h = 0;
+    m_layoutZoom = configuredWidgetScale();
+    m_panelPoints = true;
     xOffset = yOffset = 0;
     mouseRelX = mouseRelY = 0;
     m_contained = false;
@@ -1327,6 +1494,23 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
                         m_createOverlay->updateIcons();
                 });
     }
+    // Zoom shortcuts: implemented with an application event filter instead of
+    // QShortcut because the editor's font zoom is an ApplicationShortcut on the
+    // same keys (Ctrl++/Ctrl+-). Accepting ShortcutOverride for the focused
+    // panel lets the panel win without an "ambiguous shortcut" conflict.
+    zoomInAct = new QAction(tr("Zoom In") + "\tCtrl++", this);
+    zoomInAct->setStatusTip(tr("Zoom the widget panel in by 10 %"));
+    connect(zoomInAct, &QAction::triggered, this,
+            [this]() { setPanelZoom(m_panelZoom * 1.1); });
+    zoomOutAct = new QAction(tr("Zoom Out") + "\tCtrl+-", this);
+    zoomOutAct->setStatusTip(tr("Zoom the widget panel out by 10 %"));
+    connect(zoomOutAct, &QAction::triggered, this,
+            [this]() { setPanelZoom(m_panelZoom / 1.1); });
+    zoomResetAct = new QAction(tr("Reset Zoom"), this);
+    zoomResetAct->setStatusTip(tr("Reset the widget panel zoom to 100 %"));
+    connect(zoomResetAct, &QAction::triggered, this,
+            [this]() { setPanelZoom(1.0); });
+    qApp->installEventFilter(this);
     m_updating = true;
     QTimer::singleShot(500, this, SLOT(updateData())); // Delay first update
     // updateData(); // Starts updateData timer
@@ -1559,6 +1743,7 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     }
     const bool hasPanelForeground =
             !p.toElement().firstChildElement("foreground").isNull();
+    m_panelPoints = p.toElement().attribute("units") == "pt";
     QDomNodeList c = p.childNodes();
     int version = 0;
     for (int i = 0; i < c.size(); i++) {
@@ -1729,14 +1914,14 @@ QString WidgetLayout::getWidgetsText()
 {
     // This function must be used with care as it accesses the widgets, which
     // may cause crashing since widgets are not reentrant
-    QStringList txts = {"<bsbPanel>\n"};
+    QStringList txts = {"<bsbPanel units=\"pt\">\n"};
     layoutMutex.lock();
     txts << "<label>" << m_label << "</label>\n"
          << "<objectName>" << m_objectName << "</objectName>\n"
-         << "<x>" << QString::number(m_posx) << "</x>\n"
-         << "<y>" << QString::number(m_posy) << "</y>\n"
-         << "<width>" << QString::number(m_w) << "</width>\n"
-         << "<height>" << QString::number(m_h) << "</height>\n"
+         << "<x>" << WidgetUi::formatPoints(m_posx) << "</x>\n"
+         << "<y>" << WidgetUi::formatPoints(m_posy) << "</y>\n"
+         << "<width>" << WidgetUi::formatPoints(m_w) << "</width>\n"
+         << "<height>" << WidgetUi::formatPoints(m_h) << "</height>\n"
          << "<visible>" << (m_visible ? QString("true"):QString("false")) << "</visible>\n"
          << "<uuid>" << m_uuid << "</uuid>\n";
     if (m_startupPreset >= 0) {
@@ -1779,7 +1964,7 @@ QString WidgetLayout::getPresetsText()
 QString WidgetLayout::getSelectedWidgetsText()
 {
     QString l;
-    l += "<bsbPanel>\n";
+    l += "<bsbPanel units=\"pt\">\n";
     widgetsMutex.lock();
     for (int i = 0; i < editWidgets.size(); i++) {
         if (editWidgets[i]->isSelected()) {
@@ -1793,7 +1978,9 @@ QString WidgetLayout::getSelectedWidgetsText()
 
 QRect WidgetLayout::getOuterGeometry()
 {
-    return QRect(m_posx, m_posy, m_w, m_h);
+    const qreal scale = unitScale();
+    return QRect(qRound(m_posx * scale), qRound(m_posy * scale),
+                 qRound(m_w * scale), qRound(m_h * scale));
 }
 
 void WidgetLayout::setKeyRepeatMode(bool repeat)
@@ -1863,26 +2050,173 @@ void WidgetLayout::setDisplayValue(QString channelName, double value)
 
 void WidgetLayout::setOuterGeometry(QRect r)
 {
-    if (!r.isValid()) {
+    if (!r.isValid())
         r = this->geometry();
-        m_posx = r.x();
-        m_posy = r.y();
-        m_w = r.width();
-        m_h = r.height();
-        return;
-    }
-    int newx = r.x();
-    int newy = r.y();
-    int neww = r.width();
-    int newh = r.height();
-    if (newx > 0 && newy > 0 ) {
-        m_posx = newx >= 0 && newx < 4096? newx : m_posx;
-        m_posy = newy >= 0 && newy < 4096? newy : m_posy;
-        m_w = neww >= 0 && neww < 4096? neww : m_w;
-        m_h = newh >= 0 && newh < 4096? newh : m_h;
+    if (r.x() > 0 && r.y() > 0) {
+        m_posx = r.x() >= 0 && r.x() < 4096
+                ? WidgetUi::pixelsToPoints(this, r.x()) : m_posx;
+        m_posy = r.y() >= 0 && r.y() < 4096
+                ? WidgetUi::pixelsToPoints(this, r.y()) : m_posy;
+        m_w = r.width() >= 0 && r.width() < 4096
+                ? WidgetUi::pixelsToPoints(this, r.width()) : m_w;
+        m_h = r.height() >= 0 && r.height() < 4096
+                ? WidgetUi::pixelsToPoints(this, r.height()) : m_h;
     }
 }
 
+qreal WidgetLayout::unitScale() const
+{
+    return WidgetUi::unitScale(this);
+}
+
+void WidgetLayout::setLayoutZoom(qreal zoom)
+{
+    if (zoom <= 0.0 || qFuzzyCompare(zoom, m_layoutZoom))
+        return;
+    m_layoutZoom = zoom;
+    applyZoom();
+}
+
+void WidgetLayout::setPanelZoom(qreal zoom)
+{
+    zoom = qBound(0.25, zoom, 4.0);
+    if (qFuzzyCompare(zoom, m_panelZoom))
+        return;
+    m_panelZoom = zoom;
+    const QString key = panelZoomKey();
+    if (!key.isEmpty())
+        sessionPanelZooms().insert(key, zoom);
+    applyZoom();
+}
+
+void WidgetLayout::applyZoom()
+{
+    // Re-applying a widget can reset its live value (e.g. a display's current
+    // text), so preserve the runtime state across the re-render.
+    const QHash<QString, RuntimeState> runtimeState = captureRuntimeState();
+    // Re-render the whole panel at the new scale. The stored properties keep
+    // their point values; only their pixel representation changes.
+    for (QuteWidget *widget : m_widgets)
+        widget->applyInternalProperties();
+    const int count = qMin(m_widgets.size(), editWidgets.size());
+    for (int i = 0; i < count; ++i) {
+        if (m_widgets[i] != nullptr && editWidgets[i] != nullptr)
+            editWidgets[i]->setGeometry(m_widgets[i]->geometry());
+    }
+    adjustWidgetSize();
+    adjustLayoutSize();
+    if (m_createOverlay != nullptr)
+        updateCreateOverlayGeometry();
+    updateZoomLabel();
+    if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
+        updateNameOverlay(true);
+    restoreRuntimeState(runtimeState);
+}
+
+void WidgetLayout::updateZoomLabel()
+{
+    const QKeySequence shortcut = m_zoomResetAction != nullptr
+            ? m_zoomResetAction->shortcut() : QKeySequence();
+    if (m_createOverlay != nullptr) {
+        m_createOverlay->setZoomScale(unitScale());
+        m_createOverlay->setZoomResetShortcut(shortcut);
+    }
+    if (zoomResetAct != nullptr) {
+        // The context-menu entry advertises the configurable shortcut.
+        zoomResetAct->setText(shortcut.isEmpty()
+                ? tr("Reset Zoom")
+                : tr("Reset Zoom") + u"\t"_s
+                  + shortcut.toString(QKeySequence::NativeText));
+    }
+}
+
+QString WidgetLayout::panelZoomKey() const
+{
+    if (m_documentFileName.isEmpty()
+            || m_documentFileName.startsWith(':'_L1)) {
+        return QString();
+    }
+    return QFileInfo(m_documentFileName).absoluteFilePath();
+}
+
+bool WidgetLayout::handleZoomKeyEvent(QObject *watched, QKeyEvent *event)
+{
+    const QEvent::Type type = event->type();
+    if (type != QEvent::ShortcutOverride && type != QEvent::KeyPress)
+        return false;
+    auto *receiver = qobject_cast<QWidget *>(watched);
+    if (receiver == nullptr)
+        return false;
+    // In the editor the panel shares its window with the editor, so only a
+    // focused panel may zoom. A Widget-Only window owns the whole window, so
+    // there the keys work wherever the focus is inside it.
+    bool active = receiver == this || isAncestorOf(receiver);
+    if (!active) {
+        if (qobject_cast<WidgetWindow *>(window()) != nullptr)
+            active = receiver->window() == window();
+    }
+    if (!active)
+        return false;
+
+    // Reset is configurable (Settings/Shortcuts). Handle it here so that a
+    // widget-panel assignment wins over the editor's Ctrl+Shift+0 while the
+    // panel has focus, exactly like the zoom keys below.
+    if (m_zoomResetAction != nullptr) {
+        const QKeySequence shortcut = m_zoomResetAction->shortcut();
+        if (shortcut.count() == 1
+                && shortcut.matches(QKeySequence(event->keyCombination()))
+                   == QKeySequence::ExactMatch) {
+            if (type == QEvent::ShortcutOverride) {
+                event->accept();
+                return true;
+            }
+            setPanelZoom(1.0);
+            event->accept();
+            return true;
+        }
+    }
+
+    const Qt::KeyboardModifiers mods = event->modifiers()
+            & (Qt::ControlModifier | Qt::ShiftModifier
+               | Qt::AltModifier | Qt::MetaModifier);
+    if (!(mods & Qt::ControlModifier)
+            || (mods & (Qt::AltModifier | Qt::MetaModifier))) {
+        return false;
+    }
+    // Prefer the produced character: on layouts where '+' is a shifted digit
+    // the virtual key differs, while the text is exactly what the user typed.
+    // Ctrl often clears the text, so fall back to key codes when it is empty
+    // (or unrelated). Reset is a configurable action, not handled here.
+    const QString text = event->text();
+    const int key = event->key();
+    const bool shift = mods & Qt::ShiftModifier;
+    enum ZoomAction { None, ZoomIn, ZoomOut } action = None;
+    if (text == "+"_L1)
+        action = ZoomIn;
+    else if (text == "-"_L1)
+        action = ZoomOut;
+    else if (key == Qt::Key_Plus || (key == Qt::Key_Equal && shift))
+        action = ZoomIn;
+    else if (key == Qt::Key_Minus && !shift)
+        action = ZoomOut;
+    if (action == None)
+        return false;
+
+    if (type == QEvent::ShortcutOverride) {
+        // Claim the key so the editor's ApplicationShortcut is not ambiguous
+        // with the panel zoom; the KeyPress is handled below.
+        event->accept();
+        return true;
+    }
+
+    switch (action) {
+    case ZoomIn:  setPanelZoom(m_panelZoom * 1.1); break;
+    case ZoomOut: setPanelZoom(m_panelZoom / 1.1); break;
+    case None:    break;
+    }
+    event->accept();
+    return true;
+}
 
 void WidgetLayout::setValue(QString channelName, double value)
 {
@@ -2334,42 +2668,58 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
             widget->setProperty(nodeName.toLocal8Bit(), node.firstChild().nodeValue().toDouble());
         }
         else if (nodeName == "x") {
-            auto value = node.firstChild().nodeValue().toInt();
-            if(offset)
-                value += 20;
+            qreal value = node.firstChild().nodeValue().toDouble();
+            if (offset)
+                value += 20; // offset for pasted widgets, in panel points
             widget->setProperty("CSQT_x", value);
         }
-        else if (nodeName == "y") {  // INT type (with offset)
-            auto value = node.firstChild().nodeValue().toInt();
-            if(offset)
+        else if (nodeName == "y") {
+            qreal value = node.firstChild().nodeValue().toDouble();
+            if (offset)
                 value += 20;
             widget->setProperty("CSQT_y", value);
         }
         else if (nodeName == "width" || nodeName == "height"
                  || nodeName == "fontsize"
-                 || nodeName == "fftsize"
-                 || nodeName == "updatefreq"
-                 || nodeName == "history"
-                 || nodeName == "precision"
                  || nodeName == "padding"
                  || nodeName == "borderwidth"
                  || nodeName == "borderradius"
                  || nodeName == "borderWidth"
                  || nodeName == "borderRadius"
+                 || nodeName == "border"
                  || nodeName == "baseline"
-                 || nodeName == "pressTime"
                  || nodeName == "thumbWidth"
                  || nodeName == "thumbPadding"
                  || nodeName == "thumbRadius"
                  || nodeName == "linewidth"
                  || nodeName == "pointradius"
-                 || nodeName == "selectedIndex"
-                 || nodeName == "prefixBaseline"
-                 || nodeName == "prefixVSize"
-                 || nodeName == "prefixHSize" ) {  // INT type
+                 || nodeName == "cursorwidth"
+                 || nodeName == "pointsize"
+                 || nodeName == "tabHPadding"
+                 || nodeName == "tabVPadding"
+                 || nodeName == "tabBorderWidth"
+                 || nodeName == "prefixBaseline") {  // LOGICAL DIMENSION
             QDomNode n = node.firstChild();
             if (nodeName == "borderWidth" || nodeName == "borderwidth")
                 hasBorderWidth = true;
+            qreal value = n.nodeValue().toDouble();
+            if (!m_panelPoints && nodeName == "fontsize"
+                    && (type == "BSBButton" || type == "BSBDropdown")) {
+                // These two stored their font size in Qt typographic points.
+                value = WidgetUi::legacyPointFontSize(value);
+            }
+            nodeName.prepend("CSQT_");
+            widget->setProperty(nodeName.toLocal8Bit(), value);
+        }
+        else if (nodeName == "fftsize"
+                 || nodeName == "updatefreq"
+                 || nodeName == "history"
+                 || nodeName == "precision"
+                 || nodeName == "pressTime"
+                 || nodeName == "selectedIndex"
+                 || nodeName == "prefixVSize"
+                 || nodeName == "prefixHSize" ) {  // INTEGER, NOT A LENGTH
+            QDomNode n = node.firstChild();
             nodeName.prepend("CSQT_");
             widget->setProperty(nodeName.toLocal8Bit(), n.nodeValue().toInt());
         }
@@ -2480,7 +2830,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     if (widget->getWidgetTypeID() == QuteWidgetType::CONTROLLER) {
         const QVariant oldBorder = widget->property("CSQT_border");
         if (oldBorder.isValid()) {
-            widget->setProperty("CSQT_borderWidth", oldBorder.toBool() ? 1 : 0);
+            widget->setProperty("CSQT_borderWidth", oldBorder.toBool() ? 1 : 0.0);
         } else {
             const QString oldMode = widget->property("CSQT_bordermode")
                     .toString().trimmed().toLower();
@@ -2657,6 +3007,10 @@ void WidgetLayout::registerWidget(QuteWidget * widget)
     // applyInternalProperties(), and a plain show() would undo it. In edit
     // mode the frame represents a hidden widget, so keep the widget hidden.
     widget->setVisible(widget->property("CSQT_visible").toBool());
+    if (!m_loadingWidgets && m_namePeekOverlay != nullptr
+            && m_namePeekOverlay->isVisible()) {
+        updateNameOverlay(true);
+    }
 }
 
 void WidgetLayout::publishChannelSnapshotLocked()
@@ -2921,10 +3275,7 @@ void WidgetLayout::setWidgetNameOverlayVisible(bool show)
     if (m_showWidgetNameOverlay == show)
         return;
     m_showWidgetNameOverlay = show;
-    for (FrameWidget *frame : editWidgets) {
-        if (frame != nullptr)
-            frame->setShowNameOverlay(show);
-    }
+    updateNameOverlay(true);
     // The overlay shows the widget name and channel, so the tooltip must be
     // rebuilt to drop that information while the overlay is enabled.
     showWidgetTooltips(m_tooltips);
@@ -2939,31 +3290,61 @@ void WidgetLayout::setNamePeekModifiers(Qt::KeyboardModifiers modifiers)
         setPeekNameOverlayVisible(false);
 }
 
+void WidgetLayout::updateNameOverlay(bool rebuild)
+{
+    const bool wanted = (m_showWidgetNameOverlay && m_editMode)
+            || m_peekNameOverlay;
+    if (!wanted) {
+        if (m_namePeekOverlay != nullptr)
+            m_namePeekOverlay->hide();
+        return;
+    }
+    if (m_namePeekOverlay == nullptr)
+        m_namePeekOverlay = new NamePeekOverlay(this);
+    auto *overlay = static_cast<NamePeekOverlay *>(m_namePeekOverlay);
+    if (rebuild) {
+        // While editing, a widget that is authored-invisible still has an edit
+        // frame (so it can be selected and shown again); its badge must be
+        // drawn too. A widget hidden by an inactive tab must not be.
+        const bool persistent = m_editMode && m_showWidgetNameOverlay;
+        QList<QuteWidget *> visibleWidgets;
+        widgetsMutex.lock();
+        for (QuteWidget *widget : m_widgets) {
+            if (widget == nullptr)
+                continue;
+            if (persistent ? widget->editFrameVisible() : widget->isVisible())
+                visibleWidgets.append(widget);
+        }
+        widgetsMutex.unlock();
+        overlay->rebuild(visibleWidgets);
+    }
+    overlay->setGeometry(rect());
+    overlay->raise();
+    overlay->show();
+}
+
+void WidgetLayout::updateNameOverlayWidget(QuteWidget *widget)
+{
+    if (m_namePeekOverlay == nullptr || !m_namePeekOverlay->isVisible()
+            || widget == nullptr) {
+        return;
+    }
+    static_cast<NamePeekOverlay *>(m_namePeekOverlay)->updateWidget(widget);
+    m_namePeekOverlay->raise();
+}
+
+void WidgetLayout::raiseNameOverlay()
+{
+    if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
+        m_namePeekOverlay->raise();
+}
+
 void WidgetLayout::setPeekNameOverlayVisible(bool visible)
 {
     if (m_peekNameOverlay == visible)
         return;
     m_peekNameOverlay = visible;
-    if (m_namePeekOverlay == nullptr)
-        m_namePeekOverlay = new NamePeekOverlay(this);
-    auto *overlay = static_cast<NamePeekOverlay *>(m_namePeekOverlay);
-    overlay->clear();
-    if (!visible) {
-        overlay->hide();
-        return;
-    }
-    overlay->setGeometry(rect());
-    widgetsMutex.lock();
-    for (QuteWidget *widget : m_widgets) {
-        // In edit mode the persistent overlay already draws these badges.
-        if (widget == nullptr || !widget->isVisible()
-                || (m_editMode && m_showWidgetNameOverlay))
-            continue;
-        overlay->addWidget(widget);
-    }
-    widgetsMutex.unlock();
-    overlay->raise();
-    overlay->show();
+    updateNameOverlay(true);
 }
 
 void WidgetLayout::setWidgetToolTip(QuteWidget *widget, WidgetTooltipMode mode)
@@ -3045,6 +3426,20 @@ void WidgetLayout::setDocumentFileName(const QString &fileName)
 {
     m_documentFileName = fileName;
     updateWindowTitle();
+    const QString key = panelZoomKey();
+    if (key.isEmpty())
+        return;
+    const auto stored = sessionPanelZooms().constFind(key);
+    if (stored != sessionPanelZooms().constEnd()) {
+        if (!qFuzzyCompare(stored.value(), m_panelZoom)) {
+            m_panelZoom = stored.value();
+            applyZoom();
+        }
+    } else {
+        // First time this file is seen in this session (including the first
+        // save of an untitled document): adopt the zoom the panel already has.
+        sessionPanelZooms().insert(key, m_panelZoom);
+    }
 }
 
 QString WidgetLayout::normalizeInstrumentIdentifier(const QString &identifier)
@@ -3164,6 +3559,23 @@ void WidgetLayout::setWidgetNameOverlayAction(QAction *action)
     m_widgetNameOverlayAction = action;
     if (m_createOverlay != nullptr)
         m_createOverlay->setToggleAction(action);
+}
+
+void WidgetLayout::setZoomResetAction(QAction *action)
+{
+    if (m_zoomResetAction == action)
+        return;
+    if (m_zoomResetAction != nullptr)
+        disconnect(m_zoomResetAction, nullptr, this, nullptr);
+    m_zoomResetAction = action;
+    if (action != nullptr) {
+        // The shortcut is editable in Settings/Shortcuts; keep the toolbar
+        // tooltip and the context-menu entry in sync.
+        connect(action, &QAction::changed, this, [this]() {
+            updateZoomLabel();
+        });
+    }
+    updateZoomLabel();
 }
 
 void WidgetLayout::appendCurve(WINDAT *windat)
@@ -3530,6 +3942,7 @@ void WidgetLayout::ensureCreateOverlay()
     }
     updateCreateOverlayGeometry();
     m_createOverlay->raise();
+    updateZoomLabel();
 }
 
 void WidgetLayout::updateCreateOverlayVisibility()
@@ -4021,8 +4434,8 @@ void WidgetLayout::widgetMoved(QPair<int, int> delta)
         widget->move(newx, newy);
         if (i < editWidgets.size())
             editWidgets[i]->move(newx, newy);
-        widget->setProperty("CSQT_x", newx);
-        widget->setProperty("CSQT_y", newy);
+        widget->setProperty("CSQT_x", widget->pointsFromPixels(newx));
+        widget->setProperty("CSQT_y", widget->pointsFromPixels(newy));
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -4052,8 +4465,8 @@ void WidgetLayout::widgetResized(QPair<int, int> delta)
             const int actualH = m_widgets[i]->height();
             editWidgets[i]->resize(actualW, actualH);
 			// set the position to properties otherwis MidiLearn -> applyInetrnalProperties sets it to wrong (old) position
-			m_widgets[i]->setProperty("CSQT_width", actualW);
-			m_widgets[i]->setProperty("CSQT_height", actualH);
+			m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(actualW));
+			m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(actualH));
         }
     }
     widgetsMutex.unlock();
@@ -4102,10 +4515,10 @@ void WidgetLayout::widgetResizedTopLeft(QPair<int, int> delta)
         }
         editWidgets[i]->setGeometry(actualX, actualY, actualW, actualH);
         // Keep the properties in sync (see widgetResized()).
-        m_widgets[i]->setProperty("CSQT_x", actualX);
-        m_widgets[i]->setProperty("CSQT_y", actualY);
-        m_widgets[i]->setProperty("CSQT_width", actualW);
-        m_widgets[i]->setProperty("CSQT_height", actualH);
+        m_widgets[i]->setProperty("CSQT_x", m_widgets[i]->pointsFromPixels(actualX));
+        m_widgets[i]->setProperty("CSQT_y", m_widgets[i]->pointsFromPixels(actualY));
+        m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(actualW));
+        m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(actualH));
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -4248,6 +4661,8 @@ void WidgetLayout::applyTabVisibility()
 	for (int i = 0; i < m_widgets.size() && i < editWidgets.size(); ++i) {
 		editWidgets[i]->setVisible(m_widgets[i]->editFrameVisible());
 	}
+	if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
+		updateNameOverlay(true);
 }
 
 void WidgetLayout::tabContainerChanged()
@@ -4303,8 +4718,8 @@ void WidgetLayout::adjustWidgetSize()
         // shown, so make it a no-op only for the standalone-window case.
         adjustLayoutSize();
     } else {
-        this->resize(m_w, m_h);
-        this->move(m_posx, m_posy);
+        this->resize(qRound(m_w * unitScale()), qRound(m_h * unitScale()));
+        this->move(qRound(m_posx * unitScale()), qRound(m_posy * unitScale()));
     }
 }
 
@@ -4348,8 +4763,8 @@ QString WidgetLayout::createNewSlider(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "slider" + QString::number(m_widgets.size());
@@ -4372,8 +4787,8 @@ QString WidgetLayout::createNewLabel(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "label" + QString::number(m_widgets.size());
@@ -4400,8 +4815,8 @@ QString WidgetLayout::createNewDisplay(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "display" + QString::number(m_widgets.size());
@@ -4437,8 +4852,8 @@ QString WidgetLayout::createNewScrollNumber(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "scroll" + QString::number(m_widgets.size());
@@ -4463,8 +4878,8 @@ QString WidgetLayout::createNewLineEdit(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "line" + QString::number(m_widgets.size());
@@ -4489,8 +4904,8 @@ QString WidgetLayout::createNewSpinBox(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "spinbox" + QString::number(m_widgets.size());
@@ -4523,8 +4938,8 @@ QString WidgetLayout::createNewButton(int x, int y, QString channel)
     qDebug() << "WidgetLayout::createNewButton";
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "button" + QString::number(m_widgets.size());
@@ -4548,8 +4963,8 @@ QString WidgetLayout::createNewKnob(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "knob" + QString::number(m_widgets.size());
@@ -4580,8 +4995,8 @@ QString WidgetLayout::createNewCheckBox(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "checkbox" + QString::number(m_widgets.size());
@@ -4603,8 +5018,8 @@ QString WidgetLayout::createNewMenu(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "menu" + QString::number(m_widgets.size());
@@ -4629,8 +5044,8 @@ QString WidgetLayout::createNewMeter(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "meter" + QString::number(m_widgets.size());
@@ -4655,8 +5070,8 @@ QString WidgetLayout::createNewConsole(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "console" + QString::number(m_widgets.size());
@@ -4677,8 +5092,8 @@ QString WidgetLayout::createNewGraph(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "graph" + QString::number(m_widgets.size());
@@ -4699,8 +5114,8 @@ QString WidgetLayout::createNewTableDisplay(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "graph" + QString::number(m_widgets.size());
@@ -4720,8 +5135,8 @@ QString WidgetLayout::createNewTableDisplay(int x, int y, QString channel)
 QString WidgetLayout::createNewWaveform(int x, int y, QString channel)
 {
     Q_UNUSED(channel);
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     QString uuid = createWaveform(posx, posy, 500, 160);
     widgetChanged();
@@ -4735,8 +5150,8 @@ QString WidgetLayout::createNewWaveform(int x, int y, QString channel)
 QString WidgetLayout::createNewVUMeter(int x, int y, QString channel)
 {
     Q_UNUSED(channel);
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     QString uuid = createVUMeter(posx, posy, 32, 140);
     applyVUMeterCreationDefaults(m_widgets.last(), panelBackgroundIsDark());
@@ -4751,8 +5166,8 @@ QString WidgetLayout::createNewVUMeter(int x, int y, QString channel)
 QString WidgetLayout::createNewImage(int x, int y, QString channel)
 {
     Q_UNUSED(channel);
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     QString uuid = createImage(posx, posy, 160, 120);
     widgetChanged();
@@ -4766,8 +5181,8 @@ QString WidgetLayout::createNewImage(int x, int y, QString channel)
 QString WidgetLayout::createNewTextBrowser(int x, int y, QString channel)
 {
     Q_UNUSED(channel);
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
 
     auto *widget = new QuteTextBrowser(this);
@@ -4792,8 +5207,8 @@ QString WidgetLayout::createNewTextBrowser(int x, int y, QString channel)
 
 QString WidgetLayout::createNewTabContainer(int x, int y, QString channel)
 {
-	const int posx = x >= 0 ? x : currentPosition.x();
-	const int posy = y >= 0 ? y : currentPosition.y();
+	const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+	const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
 	deselectAll();
 
 	auto *widget = new QuteTabContainer(this);
@@ -4831,8 +5246,8 @@ QString WidgetLayout::createNewScope(int x, int y, QString channel)
 {
     QString uuid;
     bool dialog;
-    int posx = x >= 0 ? x : currentPosition.x();
-    int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
         channel = "scope" + QString::number(m_widgets.size());
@@ -4852,8 +5267,8 @@ QString WidgetLayout::createNewScope(int x, int y, QString channel)
 
 QString WidgetLayout::createNewSpectrogram(int x, int y, QString channel)
 {
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     const QString uuid = createSpectrogram(posx, posy, 500, 300, channel);
     widgetChanged();
@@ -4866,8 +5281,8 @@ QString WidgetLayout::createNewSpectrogram(int x, int y, QString channel)
 
 QString WidgetLayout::createNewSpectrograph(int x, int y, QString channel)
 {
-    const int posx = x >= 0 ? x : currentPosition.x();
-    const int posy = y >= 0 ? y : currentPosition.y();
+    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
+    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     const QString uuid = createSpectrograph(posx, posy, 500, 220, channel);
     widgetChanged();
@@ -4897,6 +5312,12 @@ void WidgetLayout::clearWidgets()
 void WidgetLayout::clearWidgetLayout()
 {
     //   qDebug("WidgetLayout::clearWidgetLayout()");
+    // Drop the badge frames before their widgets go away; a reload rebuilds
+    // the overlay when it finishes.
+    if (m_namePeekOverlay != nullptr) {
+        static_cast<NamePeekOverlay *>(m_namePeekOverlay)->clear();
+        m_namePeekOverlay->hide();
+    }
     widgetsMutex.lock();
     m_activeWidgets = 0;
     // Retire the widgets instead of deleting them: the Csound performance
@@ -5080,6 +5501,7 @@ void WidgetLayout::alignLeft()
             if (editWidgets[i]->isSelected()) {
                 editWidgets[i]->move(leftmost, editWidgets[i]->y());
                 m_widgets[i]->move(leftmost, editWidgets[i]->y());
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5108,6 +5530,7 @@ void WidgetLayout::alignRight()
                 int x = rightmost - editWidgets[i]->width();
                 editWidgets[i]->move(x, editWidgets[i]->y());
                 m_widgets[i]->move(x, editWidgets[i]->y());
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5135,6 +5558,7 @@ void WidgetLayout::alignTop()
             if (editWidgets[i]->isSelected()) {
                 editWidgets[i]->move(editWidgets[i]->x(), top);
                 m_widgets[i]->move(editWidgets[i]->x(), top);
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5163,6 +5587,7 @@ void WidgetLayout::alignBottom()
                 int y = bottom - editWidgets[i]->height();
                 editWidgets[i]->move(editWidgets[i]->x(), y);
                 m_widgets[i]->move(editWidgets[i]->x(), y);
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5204,6 +5629,7 @@ void WidgetLayout::sendToBack()
     for (QuteWidget *w : m_widgets) w->raise();
     for (FrameWidget *f : editWidgets) f->raise();
     widgetsMutex.unlock();
+    raiseNameOverlay();
 
     markHistory();
     setModified(true);
@@ -5240,6 +5666,7 @@ void WidgetLayout::sendToFront()
     for (QuteWidget *w : m_widgets) w->raise();
     for (FrameWidget *f : editWidgets) f->raise();
     widgetsMutex.unlock();
+    raiseNameOverlay();
 
     markHistory();
     setModified(true);
@@ -5278,8 +5705,10 @@ void WidgetLayout::distributeHorizontal()
                 }
             }
         }
-        if (num < 3)
-            return;  // do nothing for less than three selected
+        if (num < 3) {
+            widgetsMutex.unlock();  // do nothing for less than three selected
+            return;
+        }
         emptySpace = max - min - widgetWidth;
         int accum = min;
         for (int i = 1; i < order.size() - 1 ; i++) { // Don't touch first and last
@@ -5288,6 +5717,7 @@ void WidgetLayout::distributeHorizontal()
             accum += spacing + editWidgets[order[i-1]]->width();
             editWidgets[order[i]]->move(accum, editWidgets[order[i]]->y());
             m_widgets[order[i]]->move(accum, editWidgets[order[i]]->y());
+            syncWidgetPosition(m_widgets[order[i]]);
         }
         widgetsMutex.unlock();
         markHistory();
@@ -5327,8 +5757,10 @@ void WidgetLayout::distributeVertical()
                 }
             }
         }
-        if (num < 3)
-            return;  // do nothing for less than three selected
+        if (num < 3) {
+            widgetsMutex.unlock();  // do nothing for less than three selected
+            return;
+        }
         emptySpace = max - min - widgetHeight;
         //    qDebug() << "WidgetLayout::distributeHorizontal " << emptySpace <<  "---" << order;
         int accum = min;
@@ -5338,6 +5770,7 @@ void WidgetLayout::distributeVertical()
             accum += spacing + editWidgets[order[i-1]]->height();
             editWidgets[order[i]]->move(editWidgets[order[i]]->x(), accum);
             m_widgets[order[i]]->move(editWidgets[order[i]]->x(), accum);
+            syncWidgetPosition(m_widgets[order[i]]);
         }
         widgetsMutex.unlock();
         markHistory();
@@ -5363,6 +5796,7 @@ void WidgetLayout::alignCenterHorizontal()
                 int newx = center -  (editWidgets[i]->width()/2);
                 editWidgets[i]->move(newx, editWidgets[i]->y());
                 m_widgets[i]->move(newx, m_widgets[i]->y());
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5389,6 +5823,7 @@ void WidgetLayout::alignCenterVertical()
                 int newy = center -  (editWidgets[i]->height()/2);
                 editWidgets[i]->move(editWidgets[i]->x(), newy);
                 m_widgets[i]->move(m_widgets[i]->x(), newy);
+                syncWidgetPosition(m_widgets[i]);
             }
         }
         widgetsMutex.unlock();
@@ -5441,19 +5876,23 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
             break;
         }
         case Qt::Key_Left:
-            this->moveSelected(-quant, 0, quant);
+            this->moveSelected(-WidgetUi::pointsToPixels(this, quant), 0,
+                               WidgetUi::pointsToPixels(this, quant));
             event->accept();
             return;
         case Qt::Key_Right:
-            this->moveSelected(quant, 0, quant);
+            this->moveSelected(WidgetUi::pointsToPixels(this, quant), 0,
+                               WidgetUi::pointsToPixels(this, quant));
             event->accept();
             return;
         case Qt::Key_Up:
-            this->moveSelected(0, -quant, quant);
+            this->moveSelected(0, -WidgetUi::pointsToPixels(this, quant),
+                               WidgetUi::pointsToPixels(this, quant));
             event->accept();
             return;
         case Qt::Key_Down:
-            this->moveSelected(0, quant, quant);
+            this->moveSelected(0, WidgetUi::pointsToPixels(this, quant),
+                               WidgetUi::pointsToPixels(this, quant));
             event->accept();
             return;
         case Qt::Key_S:
@@ -5657,6 +6096,35 @@ void WidgetLayout::keyReleaseEvent(QKeyEvent *event)
         emit keyReleased(key);
     }
     QWidget::keyReleaseEvent(event); // Propagate event
+}
+
+void WidgetLayout::wheelEvent(QWheelEvent *event)
+{
+    // Browser-like zoom: Ctrl+wheel over the panel background changes the
+    // magnification. Widgets that use the wheel (sliders, spin boxes, ...)
+    // consume it themselves, so this only sees the bare panel.
+    if (!zoomFromWheel(event))
+        QWidget::wheelEvent(event);
+}
+
+bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
+{
+    if (!(event->modifiers() & Qt::ControlModifier))
+        return false;
+    int delta = event->angleDelta().y();
+    if (delta == 0)
+        delta = event->pixelDelta().y();
+    if (delta == 0)
+        return false;
+    // Fine-grained, proportional zoom: one classic 120-unit wheel notch changes
+    // the magnification by 3 %. High-resolution wheels and touchpads send
+    // smaller deltas per event, so they zoom smoothly instead of jumping 10 %
+    // per event. Clamp a single event so a large flick cannot skip the range.
+    delta = qBound(-240, delta, 240);
+    const qreal factor = 1.0 + 0.03 * delta / 120.0;
+    setPanelZoom(m_panelZoom * factor);
+    event->accept();
+    return true;
 }
 
 void WidgetLayout::widgetChanged(QuteWidget* widget)
@@ -5971,7 +6439,6 @@ void WidgetLayout::highlightChannel(const QString &channel)
 			break;
 		}
 	}
-	qApp->installEventFilter(this);
 }
 
 void WidgetLayout::clearChannelHighlights()
@@ -5981,16 +6448,53 @@ void WidgetLayout::clearChannelHighlights()
 	m_channelHighlightActive = false;
 	m_channelHighlightChannel.clear();
 	m_channelHighlightMouseInside = false;
-	if (qApp)
-		qApp->removeEventFilter(this);
 	while (!m_channelHighlightFrames.isEmpty())
 		delete m_channelHighlightFrames.takeLast();
 }
 
 bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 {
+	// Ctrl+wheel over the panel zooms, browser-like, wherever the pointer is:
+	// the layout background, a widget or the widget toolbar strip.
+	if (event->type() == QEvent::Wheel
+	        && (static_cast<QWheelEvent *>(event)->modifiers()
+	            & Qt::ControlModifier)) {
+		bool onPanel = false;
+		const QWidget *panelParent = parentWidget();
+		for (const QObject *ancestor = watched; ancestor != nullptr;
+		     ancestor = ancestor->parent()) {
+			if (ancestor == this || ancestor == panelParent) {
+				onPanel = true;
+				break;
+			}
+		}
+		if (onPanel && zoomFromWheel(static_cast<QWheelEvent *>(event)))
+			return true;
+	}
 	if (m_shiftPressReplaying)
 		return QWidget::eventFilter(watched, event);
+
+	if ((event->type() == QEvent::ShortcutOverride
+	     || event->type() == QEvent::KeyPress)
+	        && handleZoomKeyEvent(watched, static_cast<QKeyEvent *>(event))) {
+		return true;
+	}
+
+	// Keep the panel-level name/channel badges aligned while widgets move,
+	// resize or change visibility. Only the edit frames are tracked (their
+	// badges are drawn by the overlay, not by the frame itself).
+	if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible()
+	        && (event->type() == QEvent::Move || event->type() == QEvent::Resize
+	            || event->type() == QEvent::Show
+	            || event->type() == QEvent::Hide)) {
+		if (watched == this) {
+			m_namePeekOverlay->setGeometry(rect());
+			m_namePeekOverlay->raise();
+		} else if (auto *frame = qobject_cast<FrameWidget *>(watched);
+		           frame != nullptr && frame->parentWidget() == this) {
+			updateNameOverlayWidget(frame->getWidget());
+		}
+	}
 
 	// A Shift+click outside edit mode is a focus gesture. Hold the press back
 	// until we know whether it was a click or the start of a drag.
@@ -6000,7 +6504,11 @@ bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 		        && (press->modifiers() & Qt::ShiftModifier)
 		        && !(press->modifiers() & Qt::ControlModifier)) {
 			QuteWidget *widget = hoveredWidgetFor(watched);
-			if (widget != nullptr && acceptsFocusIndicator(widget->getWidgetTypeID())) {
+			// The waveform uses Shift+drag for its selection overlay, so it
+			// must receive the press instead of the focus gesture.
+			if (widget != nullptr
+			        && widget->getWidgetTypeID() != QuteWidgetType::WAVEFORM
+			        && acceptsFocusIndicator(widget->getWidgetTypeID())) {
 				beginShiftFocus(widget, qobject_cast<QWidget *>(watched), *press);
 				return true;
 			}
@@ -6551,19 +7059,19 @@ int WidgetLayout::parseXmlNode(QDomNode node)
         }
     }
     else if (name == "x") {
-        int newx = node.firstChild().nodeValue().toInt();
+        qreal newx = node.firstChild().nodeValue().toDouble();
         m_posx = newx >= 0 && newx < 4096? newx : m_posx;
     }
     else if (name == "y") {
-        int newy = node.firstChild().nodeValue().toInt();
+        qreal newy = node.firstChild().nodeValue().toDouble();
         m_posy = newy >= 0 && newy < 4096? newy : m_posy;
     }
     else if (name == "width") {
-        int neww = node.firstChild().nodeValue().toInt();
+        qreal neww = node.firstChild().nodeValue().toDouble();
         m_w = neww >= 0 && neww < 4096? neww : m_w;
     }
     else if (name == "height") {
-        int newh = node.firstChild().nodeValue().toInt();
+        qreal newh = node.firstChild().nodeValue().toDouble();
         m_h = newh >= 0 && newh < 4096? newh : m_h;
     }
     else if (name == "visible") {
@@ -6599,7 +7107,7 @@ int WidgetLayout::parseXmlNode(QDomNode node)
     return ret;
 }
 
-QString WidgetLayout::createSlider(int x, int y, int width, int height,
+QString WidgetLayout::createSlider(qreal x, qreal y, qreal width, qreal height,
                                    const QString &channel,
                                    double minimum, double maximum, double value)
 {
@@ -6617,12 +7125,12 @@ QString WidgetLayout::createSlider(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createText(int x, int y, int width, int height,
+QString WidgetLayout::createText(qreal x, qreal y, qreal width, qreal height,
                                  const QString &textType,
                                  const QString &channel,
                                  const QString &alignment,
                                  const QString &font,
-                                 int fontSize,
+                                 qreal fontSize,
                                  const QColor &fgColor,
                                  const QColor &bgColor,
                                  bool bgMode,
@@ -6650,11 +7158,11 @@ QString WidgetLayout::createText(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createScrollNumber(int x, int y, int width, int height,
+QString WidgetLayout::createScrollNumber(qreal x, qreal y, qreal width, qreal height,
                                                  const QString &channel,
                                                  const QString &alignment,
                                                  const QString &font,
-                                                 int fontSize,
+                                                 qreal fontSize,
                                                  const QColor &fgColor,
                                                  const QColor &bgColor,
                                                  bool bgMode,
@@ -6685,11 +7193,11 @@ QString WidgetLayout::createScrollNumber(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createLineEdit(int x, int y, int width, int height,
+QString WidgetLayout::createLineEdit(qreal x, qreal y, qreal width, qreal height,
                                              const QString &channel,
                                              const QString &alignment,
                                              const QString &font,
-                                             int fontSize,
+                                             qreal fontSize,
                                              const QColor &fgColor,
                                              const QColor &bgColor,
                                              bool bgMode,
@@ -6716,11 +7224,11 @@ QString WidgetLayout::createLineEdit(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createSpinBox(int x, int y, int width, int height,
+QString WidgetLayout::createSpinBox(qreal x, qreal y, qreal width, qreal height,
                                            const QString &channel,
                                            const QString &alignment,
                                            const QString &font,
-                                           int fontSize,
+                                           qreal fontSize,
                                            const QColor &fgColor,
                                            const QColor &bgColor,
                                            bool bgMode,
@@ -6749,7 +7257,7 @@ QString WidgetLayout::createSpinBox(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createButton(int x, int y, int width, int height,
+QString WidgetLayout::createButton(qreal x, qreal y, qreal width, qreal height,
                                    const QString &channel,
                                    const QString &buttonType,
                                    double pressedValue,
@@ -6774,7 +7282,7 @@ QString WidgetLayout::createButton(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createKnob(int x, int y, int width, int height,
+QString WidgetLayout::createKnob(qreal x, qreal y, qreal width, qreal height,
                                  const QString &channel,
                                  double minimum, double maximum,
                                  double resolution, double value)
@@ -6794,7 +7302,7 @@ QString WidgetLayout::createKnob(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createCheckBox(int x, int y, int width, int height,
+QString WidgetLayout::createCheckBox(qreal x, qreal y, qreal width, qreal height,
                                          const QString &channel, bool checked)
 {
     QuteCheckBox *widget = new QuteCheckBox(this);
@@ -6809,7 +7317,7 @@ QString WidgetLayout::createCheckBox(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createMenu(int x, int y, int width, int height,
+QString WidgetLayout::createMenu(qreal x, qreal y, qreal width, qreal height,
                                  const QString &channel,
                                  const QString &items, int selectedIndex)
 {
@@ -6826,13 +7334,13 @@ QString WidgetLayout::createMenu(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createMeter(int x, int y, int width, int height,
+QString WidgetLayout::createMeter(qreal x, qreal y, qreal width, qreal height,
                                   const QString &channel,
                                   const QString &channel2,
                                   const QColor &color,
                                   const QString &meterType,
                                   double xValue, double yValue,
-                                  int pointSize)
+                                  qreal pointSize)
 {
     QuteMeter *widget = new QuteMeter(this);
     widget->setProperty("CSQT_x", x);
@@ -6855,7 +7363,7 @@ QString WidgetLayout::createMeter(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createConsole(int x, int y, int width, int height)
+QString WidgetLayout::createConsole(qreal x, qreal y, qreal width, qreal height)
 {
     QuteConsole *widget = new QuteConsole(this);
     widget->setProperty("CSQT_x", x);
@@ -6868,7 +7376,7 @@ QString WidgetLayout::createConsole(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createGraph(int x, int y, int width, int height)
+QString WidgetLayout::createGraph(qreal x, qreal y, qreal width, qreal height)
 {
     QuteGraph *widget = new QuteGraph(this);
     widget->setProperty("CSQT_x", x);
@@ -6887,7 +7395,7 @@ QString WidgetLayout::createGraph(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createScope(int x, int y, int width, int height,
+QString WidgetLayout::createScope(qreal x, qreal y, qreal width, qreal height,
                                   const QString &scopeType, double zoom, int channels)
 {
     QuteScope *widget = new QuteScope(this);
@@ -6905,7 +7413,7 @@ QString WidgetLayout::createScope(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createSpectrogram(int x, int y, int width, int height,
+QString WidgetLayout::createSpectrogram(qreal x, qreal y, qreal width, qreal height,
                                         const QString &channel)
 {
     auto *widget = new QuteSpectrogram(this);
@@ -6934,7 +7442,7 @@ QString WidgetLayout::createSpectrogram(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createSpectrograph(int x, int y, int width, int height,
+QString WidgetLayout::createSpectrograph(qreal x, qreal y, qreal width, qreal height,
                                          const QString &channel)
 {
     auto *widget = new QuteSpectrograph(this);
@@ -6965,7 +7473,7 @@ QString WidgetLayout::createSpectrograph(int x, int y, int width, int height,
     return widget->getUuid();
 }
 
-QString WidgetLayout::createTableDisplay(int x, int y, int width, int height)
+QString WidgetLayout::createTableDisplay(qreal x, qreal y, qreal width, qreal height)
 {
     QuteTable *widget = new QuteTable(this);
     widget->setProperty("CSQT_x", x);
@@ -6980,7 +7488,7 @@ QString WidgetLayout::createTableDisplay(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createWaveform(int x, int y, int width, int height)
+QString WidgetLayout::createWaveform(qreal x, qreal y, qreal width, qreal height)
 {
     auto *widget = new QuteWaveform(this);
     connect(widget, SIGNAL(queueEventSignal(QString)),
@@ -6999,7 +7507,7 @@ QString WidgetLayout::createWaveform(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createVUMeter(int x, int y, int width, int height)
+QString WidgetLayout::createVUMeter(qreal x, qreal y, qreal width, qreal height)
 {
     auto *widget = new QuteVUMeter(this);
     widget->setProperty("CSQT_x", x);
@@ -7011,7 +7519,7 @@ QString WidgetLayout::createVUMeter(int x, int y, int width, int height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createImage(int x, int y, int width, int height)
+QString WidgetLayout::createImage(qreal x, qreal y, qreal width, qreal height)
 {
     auto *widget = new QuteImage(this);
     widget->setProperty("CSQT_x", x);
@@ -7042,6 +7550,18 @@ void WidgetLayout::setBackground(bool bg, QColor bgColor)
         w->setPalette(QPalette());
     w->setBackgroundRole(QPalette::Window);
     w->setAutoFillBackground(bg);
+    if (m_contained) {
+        // Some styles paint the scroll area itself, not only its viewport.
+        // Keep both the same colour so the panel background covers the whole
+        // area (including the space behind the scroll bars).
+        if (QWidget *container = w->parentWidget()) {
+            if (qobject_cast<QScrollArea *>(container) != nullptr) {
+                container->setPalette(bg ? QPalette(bgColor) : QPalette());
+                container->setBackgroundRole(QPalette::Window);
+                container->setAutoFillBackground(bg);
+            }
+        }
+    }
     layoutMutex.unlock();
     this->setProperty("CSQT_bg", QVariant(bg));
     this->setProperty("CSQT_bgcolor", QVariant(bgColor));
@@ -7066,6 +7586,12 @@ void WidgetLayout::restoreBackgroundFromProperties()
     m_restoringBackground = true;
     setBackground(property("CSQT_bg").toBool(), bgColor);
     m_restoringBackground = false;
+}
+
+void WidgetLayout::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    restoreBackgroundFromProperties();
 }
 
 void WidgetLayout::changeEvent(QEvent *event)
@@ -7837,6 +8363,7 @@ void WidgetLayout::setEditMode(bool active)
     selectDownAct->setEnabled(active);
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(active && !getSelectedWidgets().isEmpty());
+    updateNameOverlay(true);
 }
 
 void WidgetLayout::setDrawingEnabled(bool enabled)
@@ -7879,6 +8406,7 @@ void WidgetLayout::setNameOverlayOpacity(double opacity)
         m_namePeekOverlay->update();
         for (QWidget *child : m_namePeekOverlay->findChildren<QWidget *>())
             child->update();
+        updateNameOverlay(true);
     }
 }
 
@@ -7893,6 +8421,7 @@ void WidgetLayout::setNameOverlayCrisp(bool crisp)
         m_namePeekOverlay->update();
         for (QWidget *child : m_namePeekOverlay->findChildren<QWidget *>())
             child->update();
+        updateNameOverlay(true);
     }
 }
 
@@ -7901,7 +8430,9 @@ void WidgetLayout::createEditFrame(QuteWidget* widget)
     // This function should be locked from outside always
     FrameWidget * frame = new FrameWidget(this);
     frame->setWidget(widget);
-    frame->setShowNameOverlay(m_showWidgetNameOverlay);
+    // Badges are drawn by the panel-level name overlay, which can extend them
+    // beyond widgets that are too small to hold them.
+    frame->setShowNameOverlay(false);
     installHoverFilter(this, frame);
     // The constructor runs before the widget is bound, so refresh now that the
     // locked flag is known (locked widgets get a dotted frame).
@@ -8008,10 +8539,10 @@ void WidgetLayout::applyHistoryGeometry(const QHash<QString, QRect> &geometry)
         if (r.width() <= 0 || r.height() <= 0) {
             continue;
         }
-        widget->setProperty("CSQT_x", r.x());
-        widget->setProperty("CSQT_y", r.y());
-        widget->setProperty("CSQT_width", r.width());
-        widget->setProperty("CSQT_height", r.height());
+        widget->setProperty("CSQT_x", widget->pointsFromPixels(r.x()));
+        widget->setProperty("CSQT_y", widget->pointsFromPixels(r.y()));
+        widget->setProperty("CSQT_width", widget->pointsFromPixels(r.width()));
+        widget->setProperty("CSQT_height", widget->pointsFromPixels(r.height()));
         widget->setWidgetGeometry(r.x(), r.y(), r.width(), r.height());
         if (i < editWidgets.size()) {
             editWidgets[i]->setGeometry(r);
@@ -8087,6 +8618,8 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
     retireWidgetLocked(widget);
     publishChannelSnapshotLocked();
     widgetsMutex.unlock();
+    if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
+        updateNameOverlay(true);
     widgetChanged(widget);
     // An image that carried its picture in the document leaves no orphaned
     // <CsFileB> entry behind. Another widget may share the same entry.
@@ -8391,6 +8924,9 @@ void WidgetLayout::moveSelected(int horiz, int vert, int grid) {
         int y = pos.y() + dy;
         m_widgets[i]->move(x, y);
         editWidgets[i]->move(x, y);
+        // Keep the stored geometry in sync, as mouse dragging does in
+        // widgetMoved().
+        syncWidgetPosition(m_widgets[i]);
         widgetsMutex.lock();
     }
     widgetsMutex.unlock();

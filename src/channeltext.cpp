@@ -106,9 +106,20 @@ ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
     int commentStart = -1;
     const QList<CsoundLineToken> tokens = tokenizeCsoundLine(line, &commentStart);
 
+    // Opcodes whose string argument names a channel. The getters take the
+    // channel first; the setters take the value first and the channel after
+    // the comma. The i/a/S array forms and the k-rate string forms follow the
+    // same argument order.
     static const QSet<QString> channelOpcodes = {
-        u"chnget"_s, u"chnset"_s,
-        u"invalue"_s, u"outvalue"_s
+        u"chnget"_s, u"chngetk"_s, u"chngetks"_s,
+        u"chngeti"_s, u"chngeta"_s, u"chngets"_s,
+        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
+        u"invalue"_s, u"outvalue"_s, u"outvaluek"_s
+    };
+    static const QSet<QString> channelSetterOpcodes = {
+        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s
     };
 
     int opcodeIndex = -1;
@@ -136,7 +147,7 @@ ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
         return ChannelTextResult();
 
     const QString &opcode = tokens.at(opcodeIndex).text;
-    const int channelIndex = (opcode == "chnset"_L1) ? 1 : 0;
+    const int channelIndex = channelSetterOpcodes.contains(opcode) ? 1 : 0;
     int i = opcodeIndex + 1;
     // Optional Csound 7 type annotation, e.g. chnget:k "channel".
     if (i + 1 < tokens.size()

@@ -485,6 +485,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	            m_options->namePeekModifiers.testFlag(Qt::MetaModifier));
 	tooltipsComboBox->setCurrentIndex(static_cast<int>(m_options->widgetTooltips));
 	flatStyleNewWidgetsCheckBox->setChecked(m_options->flatStyleNewWidgets);
+	widgetScaleSpinBox->setValue(qRound(m_options->widgetScale * 100.0));
 	editModeWhilePlayingCheckBox->setChecked(m_options->editModeWhilePlaying);
     graphUpdateRateSpinBox->setValue(m_options->graphUpdateRate);
 	openPropertiesCheckBox->setChecked(m_options->openProperties);
@@ -1170,6 +1171,7 @@ void ConfigDialog::apply()
 	m_options->widgetTooltips = static_cast<WidgetTooltipMode>(tooltipsComboBox->currentIndex());
 	m_options->defaultWidgetFont = defaultFontComboBox->currentText();
 	m_options->flatStyleNewWidgets = flatStyleNewWidgetsCheckBox->isChecked();
+	m_options->widgetScale = widgetScaleSpinBox->value() / 100.0;
 	m_options->editModeWhilePlaying = editModeWhilePlayingCheckBox->isChecked();
 	m_options->openProperties = openPropertiesCheckBox->isChecked();
     m_options->graphUpdateRate = graphUpdateRateSpinBox->value();

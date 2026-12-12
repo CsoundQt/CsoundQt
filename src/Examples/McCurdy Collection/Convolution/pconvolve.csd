@@ -107,7 +107,7 @@ i 2 0 3600
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>235</x>
@@ -165,7 +165,7 @@ i 2 0 3600
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -443,7 +443,7 @@ The sounds used in these recordings is often a starting pistol or a balloon burs
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -484,7 +484,7 @@ The sounds used in these recordings is often a starting pistol or a balloon burs
   </bsbDropdownItemList>
   <selectedIndex>2</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -568,7 +568,7 @@ The sounds used in these recordings is often a starting pistol or a balloon burs
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -654,7 +654,7 @@ The sounds used in these recordings is often a starting pistol or a balloon burs
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>

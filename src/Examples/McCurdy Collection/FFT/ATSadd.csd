@@ -101,7 +101,7 @@ i 3 0 0     ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>251</x>
@@ -260,7 +260,7 @@ The maximum partial number that can be with this example is 311. Certain combina
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -1202,7 +1202,7 @@ Increment</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

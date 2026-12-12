@@ -321,7 +321,7 @@ i 2 0 3600  ; Ping-pong delay and reverb
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>262</x>

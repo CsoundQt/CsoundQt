@@ -21,6 +21,7 @@
 
 #include "widgetruler.h"
 #include "bundledfonts.h"
+#include "qutewidget.h"
 
 #include <QFontMetrics>
 #include <QPainter>
@@ -55,24 +56,27 @@ QString WidgetRuler::modeToString(Mode mode)
 	}
 }
 
-QFont WidgetRuler::rulerFont()
+QFont WidgetRuler::rulerFont(const QWidget *context)
 {
 	QFont font;
 	font.setFamily(BundledFonts::rulerFamily());
-	font.setPixelSize(BundledFonts::rulerPixelSize());
+	font.setPixelSize(qMax(1, qRound(BundledFonts::rulerPixelSize()
+	                               * WidgetUi::widgetScale(context))));
 	return font;
 }
 
 WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
                                           Mode mode, const QString &minLabel,
                                           const QString &maxLabel,
-                                          const QString &widestLabel)
+                                          const QString &widestLabel,
+                                          const QWidget *context)
 {
 	Geometry geometry;
 	geometry.full = full;
 	geometry.vertical = vertical;
 
-	const QFontMetrics fm(rulerFont());
+	const QFontMetrics fm(rulerFont(context));
+	const qreal scale = WidgetUi::widgetScale(context);
 	const int minLabelWidth = fm.horizontalAdvance(minLabel);
 	const int maxLabelWidth = fm.horizontalAdvance(maxLabel);
 	const int labelLen = widestLabel.isEmpty()
@@ -80,7 +84,8 @@ WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
 			: fm.horizontalAdvance(widestLabel);
 	int rulerSize = 0;
 	if (mode != Hide) {
-		rulerSize = vertical ? labelLen + 6 : fm.height() + 4;
+		rulerSize = vertical ? labelLen + qRound(6 * scale)
+		                     : fm.height() + qRound(4 * scale);
 	}
 
 	// Leave half a ruler label at both ends (top+bottom for a vertical ruler,
@@ -103,13 +108,13 @@ WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
 	geometry.labels = (mode != Hide);
 	if (mode != Hide) {
 		if (vertical) {
-			if (meter.width() - rulerSize >= 4) {
+			if (meter.width() - rulerSize >= qRound(4 * scale)) {
 				bar.setWidth(meter.width() - rulerSize);
 			} else {
 				geometry.labels = false;
 			}
 		} else {
-			if (meter.height() - rulerSize >= 4) {
+			if (meter.height() - rulerSize >= qRound(4 * scale)) {
 				bar.setHeight(meter.height() - rulerSize);
 			} else {
 				geometry.labels = false;
@@ -219,7 +224,7 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
                        const QVector<double> &alwaysLabel,
                        const MinorGenerator &minorGenerator,
                        double majorStep, int minorSubdivisions,
-                       bool discreteMinorTicks)
+                       bool discreteMinorTicks, const QWidget *context)
 {
 	if (!geometry.valid || mode == Hide) {
 		return;
@@ -233,11 +238,12 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 	painter.setRenderHint(QPainter::Antialiasing, false);
 
 	const bool vertical = geometry.vertical;
+	const qreal panelScale = WidgetUi::widgetScale(context);
 	const QRectF &full = geometry.full;
 	const QRectF &bar = geometry.bar;
 	const QRectF &scale = geometry.scale;
 
-	QFont font = rulerFont();
+	QFont font = rulerFont(context);
 	painter.setFont(font);
 	painter.setPen(color);
 	const QFontMetrics fm(font);
@@ -369,14 +375,14 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 				}
 				for (int j = 1; j < subdivisions; ++j) {
 					const double value = a + (b - a) * j / subdivisions;
-					drawTickAt(tickPos(value), 2);
+					drawTickAt(tickPos(value), qMax(1, qRound(2 * panelScale)));
 				}
 			}
 		}
 		// Every major tick is drawn long, even when a label had to be dropped
 		// to avoid overlap.
 		for (double value : majors) {
-			drawTickAt(tickPos(value), 4);
+			drawTickAt(tickPos(value), qMax(1, qRound(4 * panelScale)));
 		}
 	} else {
 		// Candidate-based behaviour (used by the VU meter's dB scale).

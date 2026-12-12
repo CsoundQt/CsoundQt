@@ -89,7 +89,8 @@ schedule(102, 0, -1)
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Dec. 2009) - Incontri HMT-Hannover 
 ; modernized 2026
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1013</x>
@@ -263,7 +264,7 @@ schedule(102, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.90675241</value>
+  <value>0.48874598</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -328,7 +329,7 @@ schedule(102, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.21150000</value>
+  <value>0.43950000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -366,7 +367,7 @@ schedule(102, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.85750000</value>
+  <value>0.64850000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -606,7 +607,7 @@ schedule(102, 0, -1)
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>18</x>
-  <y>46</y>
+  <y>43</y>
   <width>273</width>
   <height>25</height>
   <uuid>{93d0d968-20d9-4e1a-b1c0-224bf6a4f360}</uuid>
@@ -619,14 +620,14 @@ schedule(102, 0, -1)
   <label>Filterfrequency Control for Instr 1</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
@@ -699,10 +700,10 @@ schedule(102, 0, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>time_delay</objectName>
-  <x>244</x>
-  <y>210</y>
+  <x>245</x>
+  <y>205</y>
   <width>20</width>
-  <height>34</height>
+  <height>42</height>
   <uuid>{dbbb958e-b6de-42b2-8431-57fad39abc2c}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -710,11 +711,11 @@ schedule(102, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.211</label>
+  <label>0.439</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
-  <fontsize>9</fontsize>
+  <fontsize>10</fontsize>
   <textorientation>vertical-up</textorientation>
   <precision>3</precision>
   <format/>
@@ -730,9 +731,9 @@ schedule(102, 0, -1)
  <bsbObject type="BSBDisplay" version="2">
   <objectName>feedb_delay</objectName>
   <x>313</x>
-  <y>207</y>
+  <y>205</y>
   <width>20</width>
-  <height>34</height>
+  <height>42</height>
   <uuid>{658a0fdf-605c-4a89-ad5c-b28491ed76d2}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -740,11 +741,11 @@ schedule(102, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.857</label>
+  <label>0.648</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
-  <fontsize>9</fontsize>
+  <fontsize>10</fontsize>
   <textorientation>vertical-up</textorientation>
   <precision>3</precision>
   <format/>
@@ -770,7 +771,7 @@ schedule(102, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.91</label>
+  <label>0.49</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>

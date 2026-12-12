@@ -76,7 +76,7 @@ i 10 0 3600  ; GUI
 i 3 0 0.1    ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>754</x>
@@ -187,9 +187,9 @@ i 3 0 0.1    ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amplitude</objectName>
   <x>8</x>
-  <y>57</y>
+  <y>60</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -201,6 +201,19 @@ i 3 0 0.1    ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amplitude</objectName>
@@ -263,9 +276,9 @@ i 3 0 0.1    ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>dettack</objectName>
   <x>8</x>
-  <y>92</y>
+  <y>95</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{84cd664e-fb67-4dd4-aac3-adbcf2c81fe6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -277,6 +290,19 @@ i 3 0 0.1    ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>dettack_Value</objectName>
@@ -339,9 +365,9 @@ i 3 0 0.1    ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Num</objectName>
   <x>8</x>
-  <y>126</y>
+  <y>129</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0f952e77-ff9b-4621-b1af-23252bb9c2a6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -353,6 +379,19 @@ i 3 0 0.1    ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Num</objectName>
@@ -415,9 +454,9 @@ i 3 0 0.1    ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Damp</objectName>
   <x>8</x>
-  <y>161</y>
+  <y>164</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{2800fb88-347a-402c-88ed-fc97af6a36be}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -429,6 +468,19 @@ i 3 0 0.1    ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Damp</objectName>
@@ -491,9 +543,9 @@ i 3 0 0.1    ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>EnergyFB</objectName>
   <x>8</x>
-  <y>196</y>
+  <y>199</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{7a83bb1f-f25d-47e0-bf2d-9c5c86e0756b}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -505,6 +557,19 @@ i 3 0 0.1    ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>EnergyFB</objectName>
@@ -662,9 +727,9 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq</objectName>
   <x>8</x>
-  <y>232</y>
+  <y>235</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0341fedb-6323-4661-b4c3-8207291fcd90}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -676,6 +741,19 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq_Value</objectName>
@@ -738,9 +816,9 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq1</objectName>
   <x>8</x>
-  <y>267</y>
+  <y>270</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0d1e6fed-dbaa-41fb-b87e-200d37910c8b}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -752,6 +830,19 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq1_Value</objectName>
@@ -814,9 +905,9 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq2</objectName>
   <x>8</x>
-  <y>301</y>
+  <y>304</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5f9e5340-c5e3-4362-8c84-1e09b5e9a084}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -828,6 +919,19 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq2_Value</objectName>
@@ -890,9 +994,9 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
  <bsbObject type="BSBHSlider" version="2">
   <objectName>DripSpeed</objectName>
   <x>8</x>
-  <y>336</y>
+  <y>339</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{05fa803d-d951-4b74-8b73-889d979e519d}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -904,6 +1008,19 @@ dripwater is a semi-physical model of dripping water. It is one of the PhISEM pe
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>DripSpeed</objectName>

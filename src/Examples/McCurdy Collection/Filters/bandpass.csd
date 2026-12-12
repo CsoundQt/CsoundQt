@@ -183,7 +183,7 @@ i 2 0.1 0    ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>73</x>
@@ -340,7 +340,7 @@ This example is an implementation of a bandpass filter using Csound's butterwort
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -476,7 +476,7 @@ This example is an implementation of a bandpass filter using Csound's butterwort
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -691,7 +691,7 @@ This example is an implementation of a bandpass filter using Csound's butterwort
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -727,7 +727,7 @@ This example is an implementation of a bandpass filter using Csound's butterwort
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

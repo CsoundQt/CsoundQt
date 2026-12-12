@@ -96,7 +96,7 @@ i 10 0 3600  ; GUI
 i 3 0 0.1  ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>
@@ -176,9 +176,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amp</objectName>
   <x>8</x>
-  <y>90</y>
+  <y>93</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -190,6 +190,19 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amp</objectName>
@@ -347,9 +360,9 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq</objectName>
   <x>8</x>
-  <y>136</y>
+  <y>139</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{f5ebacc2-9a31-48e3-adb0-3cb090aec444}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -361,6 +374,19 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq_Value</objectName>
@@ -423,9 +449,9 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>FiltReso</objectName>
   <x>8</x>
-  <y>182</y>
+  <y>185</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{aaf82558-9229-4d61-8190-0286f3764e87}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -437,6 +463,19 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>FiltReso</objectName>
@@ -499,9 +538,9 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>FiltRate</objectName>
   <x>8</x>
-  <y>228</y>
+  <y>231</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{4a2f399c-8a7b-40cf-84ab-839e1d7012f5}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -513,6 +552,19 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>FiltRate</objectName>
@@ -575,9 +627,9 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>VibFreq</objectName>
   <x>8</x>
-  <y>274</y>
+  <y>277</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{fa94c4bb-3469-4fbf-9096-f6f7c115eb69}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -589,6 +641,19 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>VibFreq</objectName>
@@ -651,9 +716,9 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>VibAmp</objectName>
   <x>8</x>
-  <y>320</y>
+  <y>323</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{6f93a49e-55f6-42d1-81f0-88dc52e071ed}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -665,6 +730,19 @@ The 'moog' opcode is a model of a tone created by a Moog synthesizer. Only some 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>VibAmp</objectName>

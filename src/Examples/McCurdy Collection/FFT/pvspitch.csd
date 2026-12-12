@@ -47,7 +47,7 @@ f 0 3600
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>736</x>
@@ -205,7 +205,7 @@ Threshold can be used to define a threshold beneath which sound components will 
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

@@ -27,7 +27,8 @@ schedule(2, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>383</x>
@@ -82,7 +83,7 @@ schedule(2, 0, -1)
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#000000</color>
@@ -195,7 +196,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
@@ -206,6 +207,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -230,7 +232,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
@@ -241,6 +243,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -265,7 +268,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
@@ -276,6 +279,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -300,7 +304,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
@@ -311,6 +315,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -335,7 +340,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#d4e0e6</color>
@@ -346,6 +351,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>0</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -424,7 +430,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#3a7bd5</color>
@@ -435,6 +441,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>1</borderWidth>
   <borderRadius>10</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -460,7 +467,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e8e8e8</color>
@@ -471,6 +478,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>1</borderWidth>
   <borderRadius>17</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -496,7 +504,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
@@ -507,6 +515,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -558,7 +567,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
@@ -569,6 +578,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -593,7 +603,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
@@ -604,6 +614,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -628,7 +639,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
@@ -639,6 +650,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>14</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -663,7 +675,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#202020</color>
@@ -674,6 +686,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -698,7 +711,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#202020</color>
@@ -709,6 +722,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -733,7 +747,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#202020</color>
@@ -744,6 +758,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -768,7 +783,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>16</fontsize>
+  <fontsize>21.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e7e7</color>
@@ -779,6 +794,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>1</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -803,7 +819,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>26</fontsize>
+  <fontsize>34.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e7e7</color>
@@ -814,6 +830,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>1</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -892,7 +909,7 @@ Buttons can be set to "latch".</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e8e8e8</color>
@@ -903,6 +920,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>12</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut>B</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -927,7 +945,7 @@ Buttons can be set to "latch".</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e8e8e8</color>
@@ -938,6 +956,7 @@ Buttons can be set to "latch".</label>
   <borderWidth>2</borderWidth>
   <borderRadius>12</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut>A</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>

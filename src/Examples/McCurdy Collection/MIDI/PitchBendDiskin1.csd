@@ -57,7 +57,7 @@ f 0 86400  ; Allows realtime MIDI playing for 1 day
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>740</x>
@@ -145,7 +145,7 @@ At each note the audio file is loaded (init).</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>

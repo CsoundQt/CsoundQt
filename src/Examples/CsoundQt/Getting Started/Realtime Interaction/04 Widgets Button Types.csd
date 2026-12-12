@@ -37,7 +37,8 @@ endin
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1013</x>
@@ -61,7 +62,7 @@ endin
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>2. Run Csound with the button below!</label>
+  <label>Run Csound with the button below</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
@@ -71,14 +72,14 @@ endin
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>movefader</objectName>
-  <x>37</x>
-  <y>78</y>
+  <x>107</x>
+  <y>141</y>
   <width>25</width>
   <height>136</height>
   <uuid>{954093bc-bde7-4825-b1c7-9fe9a9b9b774}</uuid>
@@ -86,18 +87,18 @@ endin
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.00000000</value>
+  <value>0.62000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#434343</bgcolor>
   <foreground>#daeff3</foreground>
   <fillcolor>#828282</fillcolor>
@@ -115,8 +116,8 @@ endin
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>movefader</objectName>
-  <x>33</x>
-  <y>235</y>
+  <x>80</x>
+  <y>290</y>
   <width>80</width>
   <height>25</height>
   <uuid>{c9c2fb70-e2e0-44bb-a5a7-bc0779c99317}</uuid>
@@ -126,8 +127,8 @@ endin
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.000</label>
-  <alignment>left</alignment>
+  <label>0.620</label>
+  <alignment>center</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
@@ -141,39 +142,12 @@ endin
   <borderradius>3</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>32</x>
-  <y>215</y>
-  <width>112</width>
-  <height>21</height>
-  <uuid>{ed434eea-f1c1-45b5-a365-6fb7ecd397c8}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Display Values:</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
-  <x>35</x>
-  <y>37</y>
-  <width>100</width>
-  <height>30</height>
+  <x>45</x>
+  <y>45</y>
+  <width>155</width>
+  <height>64</height>
   <uuid>{07e6521d-fa43-4400-b438-b27145bfcf06}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -189,60 +163,33 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
-  <color>#0c0c0c</color>
+  <fontsize>20</fontsize>
+  <font>Noto Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#065e98</color>
   <pressedColor>#3c3c3c</pressedColor>
-  <borderColor>#525252</borderColor>
-  <textColor>#dfdfdf</textColor>
+  <borderColor>#2f83c3</borderColor>
+  <textColor>#eeeeee</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName/>
-  <x>135</x>
-  <y>37</y>
-  <width>201</width>
-  <height>184</height>
-  <uuid>{54d6d435-1afb-48c6-809f-8f2063919f77}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Look into the buttons properties: "Channel name: _Play"</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <format/>
-  <padding>5</padding>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b1485</objectName>
-  <x>33</x>
-  <y>282</y>
+  <x>70</x>
+  <y>365</y>
   <width>100</width>
-  <height>30</height>
+  <height>54</height>
   <uuid>{5b60623f-edba-48f3-b0bd-1d309d4cb022}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
@@ -252,8 +199,8 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
+  <fontsize>15</fontsize>
+  <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <pressedColor>#3c3c3c</pressedColor>
@@ -263,51 +210,24 @@ endin
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName/>
-  <x>138</x>
-  <y>282</y>
-  <width>198</width>
-  <height>113</height>
-  <uuid>{d4071760-571f-4e86-8f1f-d565ec6a674f}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>This button is in event mode. When pressed, it sends a score line. Here it starts instrument 1."i1 0 5"</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <format/>
-  <padding>5</padding>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
-  <x>33</x>
-  <y>410</y>
+  <x>70</x>
+  <y>480</y>
   <width>100</width>
-  <height>30</height>
+  <height>54</height>
   <uuid>{c5a28bd5-80cf-4ee9-9150-50a5ac207c6d}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Stop Csound</text>
@@ -315,8 +235,8 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
+  <fontsize>15</fontsize>
+  <font>Liberation Sans</font>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <pressedColor>#3c3c3c</pressedColor>
@@ -326,43 +246,16 @@ endin
   <borderWidth>1</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBDisplay" version="2">
-  <objectName/>
-  <x>144</x>
-  <y>409</y>
-  <width>182</width>
-  <height>31</height>
-  <uuid>{0927aac1-4f96-4c85-a917-6164e7caad6a}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Reserved Channel: _Stop</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <format/>
-  <padding>5</padding>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>136</x>
-  <y>115</y>
-  <width>203</width>
-  <height>117</height>
+  <x>225</x>
+  <y>145</y>
+  <width>236</width>
+  <height>122</height>
   <uuid>{8cc654c8-64f8-4d08-a799-ca91dedc29ab}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -373,15 +266,97 @@ endin
   <label>_Play is a reserved channel to control CsoundQt functionality. (Run Csound) The button has to be in value mode, to send this message. </label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <padding>5</padding>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
   <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#065990</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
+  <bordermode>false</bordermode>
+  <borderradius>8</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>225</x>
+  <y>45</y>
+  <width>236</width>
+  <height>63</height>
+  <uuid>{e847dccd-3bf8-47f5-8265-a6b2bd9bd2ae}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Look into the button's properties. The channel name is "_Play"</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#065990</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>8</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>225</x>
+  <y>350</y>
+  <width>236</width>
+  <height>89</height>
+  <uuid>{6eaa82fa-4009-4969-ae6f-70edf2e8c415}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>This button is in "event" mode. When pressed, it sends a score event.</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#065990</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>8</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>225</x>
+  <y>485</y>
+  <width>236</width>
+  <height>46</height>
+  <uuid>{07f2c500-a00a-4e7e-920c-a1b40981b972}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Reserved Channel: **_Stop**</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>12</padding>
+  <textformat>markdown</textformat>
+  <locked>false</locked>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#065990</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>8</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

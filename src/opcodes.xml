@@ -398,6 +398,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kscl =<opcodename>scale</opcodename>(kinput, kmax, kmin[, kimax, kimin])</synopsis>
 </opcode>
 <opcode><desc>Arbitrary signal scaling with optional smoothing.</desc>
+<synopsis>iscl = scale2:<opcodename>i</opcodename>(iinput, imin, imax [,iinmin, iinmax])</synopsis>
+</opcode>
+<opcode><desc>Arbitrary signal scaling with optional smoothing.</desc>
 <synopsis>kscl =<opcodename>scale2</opcodename>(kinput, kmin, kmax [,kimin, kimax, ihtime])</synopsis>
 </opcode>
 <opcode><desc>Constructs a user-definable envelope.</desc>
@@ -538,6 +541,14 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode><desc>Semi-physical model of a stick sound.</desc>
 <synopsis>ares =<opcodename>stix</opcodename>(iamp, idettack [,inum, idamp, imaxshake])</synopsis>
+</opcode>
+<opcode><desc>Stuart-Landau oscillator driven by external audio signals, single or as a bank of coupled oscillators.</desc>
+<synopsis>re:a, im:a =<opcodename>strlfosc</opcodename>(amp:k, freq:k, lambda:k, beta:k, force:a, gain:k [,amp0:i, phs:i, enable:k, reset:k])</synopsis>
+<synopsis>re:a[], im:a[] =<opcodename>strlfosc</opcodename>(amp:k[], freq:k[], lambda:k[], beta:k[], W:k[][], K:k, F:a[], G:k[][], amp0:i[], phs:i[] [,enable:k, reset:k])</synopsis>
+</opcode>
+<opcode><desc>Stuart-Landau oscillator, single or as a bank of coupled oscillators.</desc>
+<synopsis>re:a, im:a =<opcodename>strlosc</opcodename>(amp:k, freq:k, lambda:k, beta:k [,amp0:i, phs:i, enable:k, reset:k])</synopsis>
+<synopsis>re:a[], im:a[] =<opcodename>strlosc</opcodename>(amp:k[], freq:k[], lambda:k[], beta:k[], W:k[][], K:k, amp0:i[], phs:i[] [,enable:k, reset:k])</synopsis>
 </opcode>
 <opcode><desc>Semi-physical model of a tambourine sound.</desc>
 <synopsis>ares =<opcodename>tambourine</opcodename>(kamp, idettack [,inum, idamp, imaxshake, ifreq, ifreq1, ifreq2])</synopsis>
@@ -1190,6 +1201,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>outvalue</opcodename>("channel name", kvalue)</synopsis>
 <synopsis><opcodename>outvalue</opcodename>("channel name", "string")</synopsis>
 </opcode>
+<opcode><desc>Sends a string to a user-defined channel at performance time ## Syntax === "Modern" csound-orc outvaluek(Schannel, Smessage) === "Classic" csound-orc outvaluek Schannel, Smessage ### Performance Schannel -- Channel name Smessage -- The string or string variable sent to the channel NB: outvaluek Schannel, Svalue works only at performance.</desc>
+<synopsis><opcodename>outvaluek</opcodename>(Schannel, Smessage)</synopsis>
+</opcode>
 <opcode deprecated="true"><desc>Writes 16-channel audio data to an external device or stream.</desc>
 <synopsis><opcodename>outx</opcodename>(asig1, asig2, asig3, asig4, asig5, asig6, asig7, asig8, asig9, asig10, asig11, asig12, asig13, asig14, asig15, asig16)</synopsis>
 </opcode>
@@ -1397,8 +1411,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>Adjust one audio signal according to the values of another.</desc>
 <synopsis>ares =<opcodename>balance2</opcodename>(asig, acomp [,ihp, iskip])</synopsis>
 </opcode>
-<opcode><desc>Clips an a-rate signal to a predefined limit, in a &amp;#8220;soft&amp;#8221; manner, using one of three methods.</desc>
+<opcode><desc>Clips an a-rate signal to a given limit, in a &amp;#8220;soft&amp;#8221; manner, using one of three methods.</desc>
 <synopsis>ares =<opcodename>clip</opcodename>(asig, imeth, ilimit [,iarg])</synopsis>
+<synopsis>ares =<opcodename>clip</opcodename>(asig, kmeth, klimit [,karg])</synopsis>
 </opcode>
 <opcode><desc>Compress, limit, expand, duck or gate an audio signal.</desc>
 <synopsis>ar =<opcodename>compress</opcodename>(aasig, acsig, kthresh, kloknee, khiknee, kratio, katt, krel, ilook)</synopsis>
@@ -1729,6 +1744,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>Returns an init-type equivalent of a k-rate argument or array element or directly returns an i-rate argument.</desc>
 <synopsis><opcodename>i</opcodename>(x) (control-rate or init-rate arg)</synopsis>
 <synopsis><opcodename>i</opcodename>(karray,index1, …) (k-array with indices)</synopsis>
+<synopsis>result:<opcodename>i</opcodename>= ival + 1               ; rather than  result:i i ival + 1</synopsis>
+<synopsis>result:i =<opcodename>i</opcodename>(values, 1)           ; rather than  result:i i values[1]</synopsis>
+<synopsis>next:i =<opcodename>i</opcodename>(kvalue) + 1            ; rather than  next:i = i(kvalue + 1)</synopsis>
+<synopsis>first:i =<opcodename>i</opcodename>(values, i(index) + 1) ; rather than  first:i = i(values, index + 1)</synopsis>
 </opcode>
 <opcode><desc>Converts a i-rate parameter to an k-rate value or an a-rate value to a k-rate value by down-sampling.</desc>
 <synopsis><opcodename>k</opcodename>(x) (i-rate args only)</synopsis>
@@ -1806,6 +1825,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>A hi-pass filter whose transfer functions are the complements of the tone opcode.</desc>
 <synopsis>ares =<opcodename>atone</opcodename>(asig, khp [,iskip])</synopsis>
 </opcode>
+<opcode><desc>A look-ahead first-order high-pass filter equivalent to atone.</desc>
+<synopsis>ares =<opcodename>atonela</opcodename>(asig, khp [,iskip])</synopsis>
+</opcode>
 <opcode><desc>Emulates a stack of filters using the atone opcode.</desc>
 <synopsis>ares =<opcodename>atonex</opcodename>(asig, khp [,inumlayer, iskip])</synopsis>
 <synopsis>ares =<opcodename>atonex</opcodename>(asig, ahp [,inumlayer, iskip])</synopsis>
@@ -1867,6 +1889,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode><desc>A first-order recursive low-pass filter with variable frequency response.</desc>
 <synopsis>ares =<opcodename>tone</opcodename>(asig, khp [,iskip])</synopsis>
+</opcode>
+<opcode><desc>A look-ahead first-order recursive low-pass filter equivalent to tone.</desc>
+<synopsis>ares =<opcodename>tonela</opcodename>(asig, khp [,iskip])</synopsis>
 </opcode>
 <opcode><desc>Emulates a stack of filters using the tone opcode.</desc>
 <synopsis>ares =<opcodename>tonex</opcodename>(asig, khp [,inumlayer, iskip])</synopsis>
@@ -2757,6 +2782,90 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode deprecated="true"><desc>Sense the cursor position in an output window.</desc>
 <synopsis>kx, ky =<opcodename>xyin</opcodename>(iprd, ixmin, ixmax, iymin, iymax [,ixinit, iyinit])</synopsis>
+</opcode>
+</category>
+<category name="Instrument Control:State Machine Graphs">
+<opcode><desc>Adds edges from one node to several possible targets.</desc>
+<synopsis><opcodename>stmaddcondedge</opcodename>(ibuilder, Sfrom, Stargets[])</synopsis>
+</opcode>
+<opcode><desc>Adds a directed edge between two nodes of a graph builder.</desc>
+<synopsis><opcodename>stmaddedge</opcodename>(ibuilder, Sfrom, Sto)</synopsis>
+</opcode>
+<opcode><desc>Adds a named node to a graph builder.</desc>
+<synopsis><opcodename>stmaddnode</opcodename>(ibuilder, Sname)</synopsis>
+</opcode>
+<opcode><desc>Applies the pending transition request of a runner and moves its clock.</desc>
+<synopsis>kstatus, kfrom, kto =<opcodename>stmadvance</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Saves the state of a runner under a name.</desc>
+<synopsis>kdone =<opcodename>stmcall</opcodename>(irunner, Sname, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Freezes a graph builder into an immutable definition.</desc>
+<synopsis>idef =<opcodename>stmcompile</opcodename>(ibuilder)</synopsis>
+</opcode>
+<opcode><desc>Creates an empty graph builder.</desc>
+<synopsis>ibuilder =<opcodename>stmcreate</opcodename>()</synopsis>
+</opcode>
+<opcode><desc>Returns the name of the current node of a runner.</desc>
+<synopsis>Snode =<opcodename>stmcurrent</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Returns the id of the current node of a runner.</desc>
+<synopsis>kid =<opcodename>stmcurrentid</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Stops a runner for good.</desc>
+<synopsis><opcodename>stmdelete</opcodename>(irunner, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Returns the number of edges in the graph of a runner.</desc>
+<synopsis>kcount =<opcodename>stmedgecount</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Sets the entry node of a graph builder.</desc>
+<synopsis><opcodename>stmentry</opcodename>(ibuilder, Snode)</synopsis>
+</opcode>
+<opcode><desc>Reads the event history of a runner, one event per call.</desc>
+<synopsis>kkind, kseq, koverflow, kavailable, kfrom, kto =<opcodename>stmevent</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Creates a runner from a graph definition.</desc>
+<synopsis>irunner =<opcodename>stminstance</opcodename>(idef)</synopsis>
+</opcode>
+<opcode><desc>Requests a transition to another node.</desc>
+<synopsis><opcodename>stmnext</opcodename>(irunner, Snode)</synopsis>
+<synopsis><opcodename>stmnext</opcodename>(irunner, knode)</synopsis>
+</opcode>
+<opcode><desc>Returns the number of nodes in the graph of a runner.</desc>
+<synopsis>kcount =<opcodename>stmnodecount</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Returns the id of a node from its name.</desc>
+<synopsis>kid =<opcodename>stmnodeid</opcodename>(irunner, Sname)</synopsis>
+</opcode>
+<opcode><desc>Returns the name of a node from its id.</desc>
+<synopsis>Sname =<opcodename>stmnodename</opcodename>(irunner, kid)</synopsis>
+</opcode>
+<opcode><desc>Returns how long the current node of a runner has been current, in seconds.</desc>
+<synopsis>ktime =<opcodename>stmnodetime</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Outputs 1 when a node of a runner has just been entered.</desc>
+<synopsis>ktrig =<opcodename>stmonenter</opcodename>(irunner, Snode)</synopsis>
+</opcode>
+<opcode><desc>Outputs 1 when a node of a runner has just been left.</desc>
+<synopsis>ktrig =<opcodename>stmonexit</opcodename>(irunner, Snode)</synopsis>
+</opcode>
+<opcode><desc>Pauses a runner.</desc>
+<synopsis><opcodename>stmpause</opcodename>(irunner, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Restores a saved state of a runner.</desc>
+<synopsis>kdone =<opcodename>stmrecall</opcodename>(irunner, Sname, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Returns a runner to its entry node and restarts its clock.</desc>
+<synopsis><opcodename>stmreset</opcodename>(irunner, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Resumes a paused runner.</desc>
+<synopsis><opcodename>stmresume</opcodename>(irunner, ktrig)</synopsis>
+</opcode>
+<opcode><desc>Returns how many times a runner has been advanced.</desc>
+<synopsis>ktick =<opcodename>stmtick</opcodename>(irunner)</synopsis>
+</opcode>
+<opcode><desc>Returns the time of a runner's clock, in seconds.</desc>
+<synopsis>ktime =<opcodename>stmtime</opcodename>(irunner)</synopsis>
 </opcode>
 </category>
 <category name="Instrument Control:Subinstrument Control">
@@ -3748,13 +3857,13 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kMidiNoteNum, kTrigger =<opcodename>midiarp</opcodename>(kRate[, kMode])</synopsis>
 </opcode>
 <opcode><desc>Generates MIDI note messages at k-rate.</desc>
-<synopsis><opcodename>midion</opcodename>(kchn, knum, kvel)</synopsis>
+<synopsis><opcodename>midion</opcodename>(kchn, knum, kvel [,iport])</synopsis>
 </opcode>
 <opcode><desc>Sends noteon and noteoff messages to the MIDI OUT port when triggered by a value different than zero.</desc>
 <synopsis><opcodename>midion2</opcodename>(kchn, knum, kvel, ktrig[, iport])</synopsis>
 </opcode>
 <opcode><desc>Sends a stream of the MIDI notes.</desc>
-<synopsis><opcodename>moscil</opcodename>(kchn, knum, kvel, kdur, kpause)</synopsis>
+<synopsis><opcodename>moscil</opcodename>(kchn, knum, kvel, kdur, kpause [,iport])</synopsis>
 </opcode>
 <opcode><desc>Send a noteoff message to the MIDI OUT port.</desc>
 <synopsis><opcodename>noteoff</opcodename>(ichn, inum, ivel, iport)</synopsis>
@@ -3773,7 +3882,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>Gets a MIDI channel's aftertouch value.</desc>
 <synopsis><opcodename>midichannelaftertouch</opcodename>(xchannelaftertouch [,ilow, ihigh])</synopsis>
 </opcode>
-<opcode><desc>Returns the MIDI channel number (1 - 16) from which the note was activated.</desc>
+<opcode><desc>Returns the MIDI channel number from which the note was activated: 1 to 16, or up to 1024 for input mapped from multiple ports.</desc>
 <synopsis>ichn =<opcodename>midichn</opcodename>()</synopsis>
 </opcode>
 <opcode><desc>Gets a MIDI control change value.</desc>
@@ -4186,6 +4295,37 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>Streaming partial track additive synthesis with cubic phase interpolation.</desc>
 <synopsis>asig =<opcodename>sinsyn</opcodename>(fin, kscal, kmaxtracks, ifn)</synopsis>
 </opcode>
+<opcode><desc>Resynthesises an SWT stream using per-subband additive oscillators.</desc>
+<synopsis>aout =<opcodename>swtaddsyn</opcodename>(wswt, kratio, kstretch, kshift, kthresh, kslew)</synopsis>
+</opcode>
+<opcode><desc>Applies subband gain and optional waveshaping saturation to a stationary wavelet transform (SWT) stream.</desc>
+<synopsis>wout:swt =<opcodename>swtamp</opcodename>(wIn, kgain[, ksatmode, kdrive, kfn])</synopsis>
+</opcode>
+<opcode><desc>Generates a stationary wavelet transform (SWT) stream from a mono audio signal.</desc>
+<synopsis>w:swt =<opcodename>swtanal</opcodename>(asig, iN, iH, ifamily, iorder [,ilevels [,iboundary [,iwindow [,iola]]]])</synopsis>
+</opcode>
+<opcode><desc>Creates a filtered copy of a streaming wavelet transform (SWT) with per-band gain control.</desc>
+<synopsis>wout:swt =<opcodename>swtfilter</opcodename>(wswt, xmode, xband, xslope)</synopsis>
+</opcode>
+<opcode><desc>Reads one coefficient band from an SWT stream into a k-rate vector.</desc>
+<synopsis>kcoeffs:k[] =<opcodename>swtget</opcodename>(wswt, iband)</synopsis>
+</opcode>
+<opcode><desc>Mixes two compatible stationary wavelet transform (SWT) streams coefficient by coefficient.</desc>
+<synopsis>wout:swt =<opcodename>swtmix</opcodename>(w1, w2)</synopsis>
+<synopsis>wout:swt =<opcodename>swtmix</opcodename>(w1, w2, kbal)</synopsis>
+</opcode>
+<opcode><desc>Combines two compatible SWT streams by selecting a winner per subband and crossfading between successive winners.</desc>
+<synopsis>wout:swt =<opcodename>swtseamix</opcodename>(w1, w2, kmode, kparam)</synopsis>
+</opcode>
+<opcode><desc>Creates a modified copy of an SWT stream by writing coefficients from a k-rate vector.</desc>
+<synopsis>wout =<opcodename>swtset</opcodename>(wswt, kcoeffs [,iband])</synopsis>
+</opcode>
+<opcode><desc>Resynthesises an SWT stream as audio.</desc>
+<synopsis>aout =<opcodename>swtsynth</opcodename>(wswt)</synopsis>
+</opcode>
+<opcode><desc>Applies modulator-derived subband gains to a carrier SWT stream.</desc>
+<synopsis>wout:swt =<opcodename>swtvoc</opcodename>(wcar, wmod, kmode, kdepth, kwinmode, kwinsize, ksmooth)</synopsis>
+</opcode>
 <opcode><desc>Copies amplitude and frequency data from k-rate arrays into an f-signal.</desc>
 <synopsis>fsig =<opcodename>tab2pvs</opcodename>(karr[] [,ihopsize, iwinsize, iwintype])</synopsis>
 <synopsis>fsig =<opcodename>tab2pvs</opcodename>(kmags[], kfreqs[] [,ihopsize, iwinsize, iwintype])</synopsis>
@@ -4258,10 +4398,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kcent =<opcodename>centroid</opcodename>(asig, ktrig, ifftsize)</synopsis>
 </opcode>
 <opcode><desc>Phase-locked vocoder processing with onset detection/processing, 'tempo-scaling'.</desc>
-<synopsis>asig [,asig2] =<opcodename>filescal</opcodename>(ktimescal, kamp, kpitch, Sfile, klock [,ifftsize, idecim, ithresh])</synopsis>
+<synopsis>asig [,asig2] =<opcodename>filescal</opcodename>(ktimescal, kamp, kpitch, Sfile, klock [,ifftsize, idecim, konset, koffset, kthresh, ibeta, kkeepform, kcoefs])</synopsis>
 </opcode>
 <opcode><desc>Phase-locked vocoder processing.</desc>
-<synopsis>asig =<opcodename>mincer</opcodename>(atimpt, kamp, kpitch, ktab, klock [ ,ifftsize, idecim])</synopsis>
+<synopsis>asig =<opcodename>mincer</opcodename>(atimpt, kamp, kpitch, ktab, klock [ ,ifftsize, idecim, ibeta, kkeepform, kcoefs])</synopsis>
 </opcode>
 <opcode><desc>Phase-locked vocoder processing with onset detection/processing, 'tempo-scaling'.</desc>
 <synopsis>asig, asig2, ktime =<opcodename>mp3scal</opcodename>(Sfile, ktimescal, kpitch, kamp [,iskip, ifftsize, idecim, klock, kinterp])</synopsis>
@@ -4269,8 +4409,11 @@ This file is distributed under the GNU Free Documentation Licence-->
 <opcode><desc>Extreme time-stretching algorithm by Nasca Octavian Paul.</desc>
 <synopsis>asig =<opcodename>paulstretch</opcodename>(istretch, iwindowsize, ift)</synopsis>
 </opcode>
+<opcode><desc>Phase-locked pitch shifting of a live audio signal, with optional formant scaling.</desc>
+<synopsis>asig, idel =<opcodename>pshifter</opcodename>(ain, kpitch, kfscal, klock, kkeepform [,ifftsize, idecim, ibeta, kcoefs])</synopsis>
+</opcode>
 <opcode><desc>Phase-locked vocoder processing with onset detection/processing, 'tempo-scaling'.</desc>
-<synopsis>asig =<opcodename>temposcal</opcodename>(ktimescal, kamp, kpitch, ktab, klock [,ifftsize, idecim, ithresh])</synopsis>
+<synopsis>asig =<opcodename>temposcal</opcodename>(ktimescal, kamp, kpitch, ktab, klock [,ifftsize, idecim, konset, koffset, kthresh, ibeta, kkeepform, kcoefs])</synopsis>
 </opcode>
 </category>
 <category name="Strings:Definition">
@@ -4769,6 +4912,12 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode><desc>Shifts the contents of a 1-dimensional array into an audio variable.</desc>
 <synopsis>asig =<opcodename>shiftout</opcodename>(kIn[] [,ioff])</synopsis>
+</opcode>
+<opcode><desc>Create a shared, non-copying view into a range of another array.</desc>
+<synopsis>iarray[] =<opcodename>sliceview</opcodename>(iinarray[], istart [,iend])</synopsis>
+<synopsis>karray[] =<opcodename>sliceview</opcodename>(kinarray[], kstart [,kend])</synopsis>
+<synopsis>aarray[] =<opcodename>sliceview</opcodename>(ainarray[], kstart [,kend])</synopsis>
+<synopsis>Sarray[] =<opcodename>sliceview</opcodename>(Sinarray[], kstart [,kend])</synopsis>
 </opcode>
 <opcode><desc>Returns the sum of all elements in a numeric array.</desc>
 <synopsis>ksum =<opcodename>sumarray</opcodename>(karray)</synopsis>

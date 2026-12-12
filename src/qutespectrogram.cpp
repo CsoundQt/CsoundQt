@@ -30,6 +30,7 @@
 #include <QPainter>
 #include <QResizeEvent>
 #include <QSpinBox>
+#include <QTimer>
 #include <QWheelEvent>
 
 #include <algorithm>
@@ -486,22 +487,48 @@ void SpectrogramView::renderHistory()
     ensureImage();
     if (m_image.isNull())
         return;
-    m_image.fill(backgroundRgb());
     updateRowMapping();
-    drawVisibleColumns();
-    update();
+    m_recolorNextX = 0;
+    scheduleRecolorStep();
 }
 
-void SpectrogramView::drawVisibleColumns()
+void SpectrogramView::scheduleRecolorStep()
 {
-    if (m_image.isNull() || m_columns.empty())
+    if (m_recolorStepPending)
         return;
-    const int columns = m_image.width();
-    for (int x = 0; x < columns; ++x) {
+    m_recolorStepPending = true;
+    // A short timer (rather than a zero timer) returns to the event loop
+    // between slices, so pending paints and input events are processed.
+    QTimer::singleShot(1, this, [this]() {
+        m_recolorStepPending = false;
+        recolorHistoryStep();
+    });
+}
+
+void SpectrogramView::recolorHistoryStep()
+{
+    if (m_image.isNull())
+        return;
+    constexpr int columnsPerStep = 48;
+    const int start = m_recolorNextX;
+    const int end = std::min(m_image.width(), start + columnsPerStep);
+    const QRgb background = backgroundRgb();
+    for (int x = start; x < end; ++x) {
         const int index = columnIndexAtPixel(x);
-        if (index >= 0)
+        if (index >= 0) {
             drawColumn(m_image, x, m_columns.at(index));
+        } else {
+            // Clear this column instead of filling the whole image up front:
+            // the old history stays visible while a colormap change is
+            // recoloured in place.
+            for (int y = 0; y < m_image.height(); ++y)
+                reinterpret_cast<QRgb *>(m_image.scanLine(y))[x] = background;
+        }
     }
+    m_recolorNextX = end;
+    update(QRect(start, 0, end - start, m_image.height()));
+    if (end < m_image.width())
+        scheduleRecolorStep();
 }
 
 void SpectrogramView::updateRowMapping()
@@ -704,7 +731,7 @@ void SpectrogramView::paintEvent(QPaintEvent *event)
 
     // Frequency grid and labels.
     QFont font = painter.font();
-    font.setPixelSize(10);
+    font.setPixelSize(WidgetUi::pointsToPixels(this, 10));
     painter.setFont(font);
     const QFontMetrics metrics(font);
 

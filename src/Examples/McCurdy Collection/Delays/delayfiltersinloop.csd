@@ -131,7 +131,7 @@ i 2 0 -1   ; Instrument 2 plays a held note
 f 0 3600  ; 'Dummy' score event keeps realtime performance going for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>

@@ -224,7 +224,7 @@ i 10 0 3600  ; Instrument 10 plays for 1 hour
 i 4 0.1 0  ; init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>275</x>

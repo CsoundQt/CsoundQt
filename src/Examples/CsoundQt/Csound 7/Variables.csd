@@ -178,7 +178,8 @@ endin
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>411</x>
@@ -237,7 +238,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -248,6 +249,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -272,7 +274,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -283,6 +285,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -307,7 +310,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -318,6 +321,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -342,7 +346,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -353,6 +357,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -369,66 +374,25 @@ endin
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label># Global variables
+  <label># Old way (before Csound 7)
 
-Before Csound 7 a global variable started with `g`, for example `gkFreq` or `gaReverb`. 
-Csound 7 uses the `@global` specifier instead. Here the global audio variable `dry` is 
-sent to another instrument for reverberation:
+Variable names had to start with `i`, `k`, `a` or `S` to declare their
+type: i-rate, k-rate, a-rate or string. This is a typical example:
 
 ```csound
+instr Old
 
-dry@global:a init 0
-  
-instr Globals
+  iFreq = p4
+  iDb = p5
 
-  dry += diskin:a("fox.wav") / 3
-  dry += pinkish(.05)
-  schedule(GlobalsReverb,0,p3+3)
-
-endin
-
-instr GlobalsReverb
-
-  wet:a = reverb2(dry,2,.5)
-  outall(dry/5+wet/2)
-  dry = 0
+  kGliss = randomi:k(iFreq*0.9,iFreq*1.1,3,3)
+  aSound = vco2(ampdb(iDb),kGliss)
+  outall(linenr:a(aSound,.1,.1,.01))
 
 endin
 ```</label>
-  <css>h1, h2, h3 {
-    color: #2c3e50;
-    font-weight: bold;
-    margin-top: 8px;
-    margin-bottom: 8px;
-}
-
-p {
-    color: #232627;
-    font-size: 14px;
-    line-height: 110%;
-    margin-top: 6px;
-    margin-bottom: 6px;
-}
-
-code {
-    font-family: monospace;
-    font-size: 14px;
-    background-color: #f0e8f0;
-}
-
-pre {
-    font-family: monospace;
-    font-size: 11px;
-    background-color: #f0e8f0;
-}
-
-blockquote {
-    color: #a03030;
-    background-color: #f7f7f7;
-}
-</css>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>14</fontsize>
   <padding>10</padding>
   <color>#232627</color>
   <bgcolor mode="background">#f8f8fc</bgcolor>

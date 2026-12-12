@@ -82,15 +82,15 @@ private:
 	QComboBox *m_formatCombo = nullptr;
 	QComboBox *m_linksCombo = nullptr;
 	QComboBox *m_fontCombo = nullptr;
-	QSpinBox *m_fontSizeSpin = nullptr;
+	QDoubleSpinBox *m_fontSizeSpin = nullptr;
 	SelectColorButton *m_textColorButton = nullptr;
 	SelectColorButton *m_bgColorButton = nullptr;
 	QCheckBox *m_bgCheckBox = nullptr;
 	QCheckBox *m_visibleCheckBox = nullptr;
 	SelectColorButton *m_borderColorButton = nullptr;
-	QSpinBox *m_borderWidthSpin = nullptr;
-	QSpinBox *m_borderRadiusSpin = nullptr;
-	QSpinBox *m_paddingSpin = nullptr;
+	QDoubleSpinBox *m_borderWidthSpin = nullptr;
+	QDoubleSpinBox *m_borderRadiusSpin = nullptr;
+	QDoubleSpinBox *m_paddingSpin = nullptr;
 	// Child of the dialog's QTextDocument: QPointer clears itself when the
 	// base class deletes the closed dialog.
 	QPointer<MarkdownHighlighter> m_markdownHighlighter;

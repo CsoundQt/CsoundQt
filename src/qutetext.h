@@ -86,13 +86,13 @@ protected:
     QCheckBox *lockedCheckBox = nullptr; // labels only
     QCheckBox *boldCheckBox = nullptr;   // displays only
     // QCheckBox *border;
-	QSpinBox *borderRadius;
-	QSpinBox *borderWidth;
-    QSpinBox *paddingSpinBox = nullptr;
+	QDoubleSpinBox *borderRadius;
+	QDoubleSpinBox *borderWidth;
+    QDoubleSpinBox *paddingSpinBox = nullptr;
     QSpinBox *precisionSpinBox;
     QLineEdit *formatLineEdit = nullptr; // Display widgets only
 	QComboBox  *font;
-	QSpinBox * fontSize;
+	QDoubleSpinBox * fontSize;
 	QComboBox * alignment;
     QComboBox * vertAlignmentComboBox;
     QComboBox * textFormatComboBox = nullptr; // labels only
@@ -169,7 +169,7 @@ protected:
 	QDoubleSpinBox *minSpinBox;
 	QDoubleSpinBox *maxSpinBox;
 	QCheckBox *triangleCheckBox = nullptr;
-	QSpinBox *prefixBaselineSpinBox = nullptr;
+	QDoubleSpinBox *prefixBaselineSpinBox = nullptr;
 	QSpinBox *prefixVSizeSpinBox = nullptr;
 	QSpinBox *prefixHSizeSpinBox = nullptr;
 	int m_places;

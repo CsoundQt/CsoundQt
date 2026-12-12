@@ -31,7 +31,6 @@
 #include <QTextOption>
 #include <math.h>
 
-#define USEFONTPIXELSIZE
 using namespace Qt::StringLiterals;
 
 // Qt stylesheet colour with opacity, for the label/display background.
@@ -497,6 +496,11 @@ void QuteText::updateLabelText()
             textLabel->setVertical(false);
             textLabel->setVerticalText(QString(), Qt::PlainText);
             label->setTextFormat(format);
+            // QLabel caches the parsed Markdown when the text string is
+            // unchanged, so a font change alone leaves inline code spans at
+            // their old size. Clear the text to force a re-import.
+            if (format == Qt::MarkdownText)
+                label->setText(QString());
             label->setText(m_stringValue);
         }
         return;
@@ -539,8 +543,8 @@ void QuteText::updateTextOrientation()
         color = QuteWidget::disabledColor(color);
 
     textLabel->setVerticalStyle(font, color,
-            property("CSQT_padding").toInt(),
-            property("CSQT_borderwidth").toInt(),
+            propertyPixels("CSQT_padding"),
+            propertyPixels("CSQT_borderwidth"),
             static_cast<QLabel *>(m_widget)->alignment());
 }
 
@@ -620,7 +624,10 @@ void QuteText::applyInternalProperties()
     m_stringValue = property("CSQT_label").toString();
 	m_value = m_stringValue.toDouble();
 	m_valueChanged = true;
-    updateLabelText();
+    // The stylesheet carries the magnified font. Apply it before importing the
+    // text: the Markdown importer captures the current font for inline code, so
+    // updating the stylesheet afterwards would leave code spans at the old size.
+    // (updateLabelText() is called below, after setStyleSheet().)
 
     Qt::Alignment align;
     QString horizontalAlignment = property("CSQT_alignment").toString();
@@ -643,7 +650,7 @@ void QuteText::applyInternalProperties()
 	static_cast<QLabel*>(m_widget)->setAlignment(align);
 	QColor textColor = property("CSQT_color").value<QColor>();
 	setTextColor(textColor);
-    int borderWidth = property("CSQT_borderwidth").toInt();
+    int borderWidth = propertyPixels("CSQT_borderwidth");
     QString bordermode = property("CSQT_bordermode").toString();
     if(bordermode == "noborder" && borderWidth > 0) {
         setProperty("CSQT_borderwidth", 0);
@@ -658,9 +665,8 @@ void QuteText::applyInternalProperties()
         borderCol = textColor;
     }
 
-    double fontSize = property("CSQT_fontsize").toDouble();
-
     /*
+
 	while (totalHeight < fontSize + 1) {
         new_fontSize += 2;
         font.setPointSize(new_fontSize);
@@ -679,23 +685,24 @@ void QuteText::applyInternalProperties()
     QString paddingStr;
     if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY
             || m_typeid == QuteWidgetType::SCROLLNUMBER) {
-        paddingStr = "; padding:" + QString::number(property("CSQT_padding").toInt()) + "px";
+        paddingStr = "; padding:" + QString::number(propertyPixels("CSQT_padding")) + "px";
     }
 
     m_widget->setStyleSheet(
         "QLabel{ font-family:\"" + property("CSQT_font").toString() + "\""
-            // + "; font-size: " + QString::number(new_fontSize) + "pt"
-            + "; font-size: " + QString::number(fontSize) + "px"
+            + "; font-size: " + QString::number(fontPixelSize()) + "px"
             + bgstr
             + paddingStr
             + "; color:" + textColor.name()
             + "; border-color:" + borderCol.name()
-            + "; border-radius:" + QString::number(property("CSQT_borderradius").toInt()) + "px"
+            + "; border-radius:" + QString::number(propertyPixels("CSQT_borderradius")) + "px"
             + "; border-width: " + QString::number(borderWidth) + "px"
             + "; border-style: " + borderStyle
             // A stylesheet color would otherwise survive setEnabled(false), so
             // grey the text explicitly for the disabled state.
             + "; } QLabel:disabled { color:" + disabledColor(textColor).name() + "; }");
+
+    updateLabelText();
 
     // Displays can opt into a bold face. Keep it on the widget font rather than
     // in the stylesheet so a runtime "bold" toggle does not need to rebuild the
@@ -810,7 +817,7 @@ QString QuteText::getWidgetXmlText()
 
 
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY) {
 		const QString orientation = property("CSQT_textorientation").toString()
 				.trimmed().toLower();
@@ -825,7 +832,7 @@ QString QuteText::getWidgetXmlText()
 	// existing files stay unchanged.
 	if (m_typeid == QuteWidgetType::DISPLAY && property("CSQT_bold").toBool())
 		s.writeTextElement("bold", "true");
-	s.writeTextElement("padding", QString::number(property("CSQT_padding").toInt()));
+	s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
 	if (m_typeid == QuteWidgetType::LABEL) {
 		// "plain" is the default, so only an explicit Markdown label needs the
 		// extra element. This keeps existing files unchanged on save.
@@ -848,8 +855,8 @@ QString QuteText::getWidgetXmlText()
 	// Only persist an explicit border color; an absent one means "text color".
 	writeBorderColorElement(s, property("CSQT_bordercolor"));
 	s.writeTextElement("bordermode", property("CSQT_bordermode").toString());
-	s.writeTextElement("borderradius", QString::number(property("CSQT_borderradius").toInt()));
-	s.writeTextElement("borderwidth", QString::number(property("CSQT_borderwidth").toInt()));
+	s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
+	s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -1014,9 +1021,7 @@ void QuteText::createPropertiesDialog()
     labelPtrs["font"] = label;
 
     font = WidgetUi::createFontFamilyComboBox(dialog);
-    fontSize = new QSpinBox(dialog);
-    fontSize->unsetLocale();
-	fontSize->setMaximum(999); // allow also very big fonts
+    fontSize = WidgetUi::createPointSpinBox(dialog, 1.0, 999.0, 0.5); // allow also very big fonts
 
     // Keep the size field right next to the font family, regardless of the
     // grid's label-column widths.
@@ -1130,16 +1135,13 @@ void QuteText::createPropertiesDialog()
 
     QLabel *borderWidthLabel = new QLabel(tr("Width"), dialog);
     labelPtrs["borderWidth"] = borderWidthLabel;
-    borderWidth = new QSpinBox(dialog);
-    borderWidth->unsetLocale();
-    borderWidth->setMinimum(0);
-    borderWidth->setMaximumWidth(52);
-    borderWidth->setToolTip(tr("Border width in pixels. Set to 0 to hide the border."));
+    borderWidth = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+    borderWidth->setMaximumWidth(72);
+    borderWidth->setToolTip(tr("Border width in points. Set to 0 to hide the border."));
     QLabel *borderRadiusLabel = new QLabel(tr("Radius"), dialog);
     labelPtrs["borderRadius"] = borderRadiusLabel;
-    borderRadius = new QSpinBox(dialog);
-    borderRadius->unsetLocale();
-    borderRadius->setMaximumWidth(52);
+    borderRadius = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+    borderRadius->setMaximumWidth(72);
     auto *borderRow = new QHBoxLayout;
     borderRow->setContentsMargins(0, 0, 0, 0);
     borderRow->setSpacing(6);
@@ -1161,12 +1163,12 @@ void QuteText::createPropertiesDialog()
         if (borderLabel != nullptr)
             borderLabel->setToolTip(borderTip);
         borderColor->setToolTip(borderTip);
-        auto updateBorderColorState = [this, borderLabel](int width) {
+        auto updateBorderColorState = [this, borderLabel](qreal width) {
             borderColor->setEnabled(width > 0);
             if (borderLabel != nullptr)
                 borderLabel->setEnabled(width > 0);
         };
-        connect(borderWidth, QOverload<int>::of(&QSpinBox::valueChanged),
+        connect(borderWidth, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
                 this, updateBorderColorState);
         updateBorderColorState(borderWidth->value());
     }
@@ -1204,14 +1206,12 @@ void QuteText::createPropertiesDialog()
             || m_typeid == QuteWidgetType::SCROLLNUMBER) {
         label = new QLabel(dialog);
         label->setText(tr("Padding"));
-        label->setToolTip(tr("Space between the border and the text, in pixels."));
+        label->setToolTip(tr("Space between the border and the text, in points."));
         layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
         labelPtrs["padding"] = label;
 
-        paddingSpinBox = new QSpinBox(dialog);
-        paddingSpinBox->unsetLocale();
-        paddingSpinBox->setRange(0, 999);
-        paddingSpinBox->setValue(property("CSQT_padding").toInt());
+        paddingSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+        paddingSpinBox->setValue(property("CSQT_padding").toDouble());
         layout->addWidget(paddingSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
         ++row;
     }
@@ -1256,9 +1256,9 @@ void QuteText::createPropertiesDialog()
 
     bg->setChecked(property("CSQT_bgcolormode").toBool());
     font->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
-	fontSize->setValue(property("CSQT_fontsize").toInt());
-	borderRadius->setValue(property("CSQT_borderradius").toInt());
-	borderWidth->setValue(property("CSQT_borderwidth").toInt());
+	fontSize->setValue(property("CSQT_fontsize").toDouble());
+	borderRadius->setValue(property("CSQT_borderradius").toDouble());
+	borderWidth->setValue(property("CSQT_borderwidth").toDouble());
 
     QString currentAlignment = property("CSQT_alignment").toString();
     if (currentAlignment == "left")
@@ -1444,7 +1444,7 @@ QString QuteLineEdit::getWidgetXmlText()
 	s.writeTextElement("alignment", property("CSQT_alignment").toString());
 
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement("precision", QString::number(property("CSQT_precision").toInt()));
 
 	QColor color = m_widget->palette().color(QPalette::WindowText);
@@ -1455,9 +1455,9 @@ QString QuteLineEdit::getWidgetXmlText()
 
 	s.writeTextElement("background", m_widget->autoFillBackground()? "background":"nobackground");
 	writeBorderColorElement(s, property("CSQT_bordercolor"));
-	s.writeTextElement("bordermode", property("CSQT_borderwidth").toInt() > 0 ? "border" : "noborder");
-	s.writeTextElement("borderradius", QString::number(property("CSQT_borderradius").toInt()));
-	s.writeTextElement("borderwidth", QString::number(property("CSQT_borderwidth").toInt()));
+	s.writeTextElement("bordermode", property("CSQT_borderwidth").toDouble() > 0.0 ? "border" : "noborder");
+	s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
+	s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -1539,40 +1539,16 @@ void QuteLineEdit::applyInternalProperties()
 	static_cast<QLineEdit*>(m_widget)->setAlignment(align);
 	QColor textColor = property("CSQT_color").value<QColor>();
 	setTextColor(textColor);
-	int borderWidth = property("CSQT_borderwidth").toInt();
-	int borderRadius = property("CSQT_borderradius").toInt();
+	int borderWidth = propertyPixels("CSQT_borderwidth");
+	int borderRadius = propertyPixels("CSQT_borderradius");
 	QString borderStyle = borderWidth > 0 ? "solid" : "none";
 	// Border color falls back to the text color when not set explicitly.
 	QColor borderCol = WidgetUi::colorFromProperty(property("CSQT_bordercolor"));
 	if (!borderCol.isValid()) {
 		borderCol = textColor;
 	}
-
-	double fontSize = property("CSQT_fontsize").toDouble();
-
-#ifdef USEFONTPIXELSIZE
-    m_widget->setStyleSheet("QLineEdit { font-family:\"" + property("CSQT_font").toString()
-                            + "\"; font-size: " + QString::number(fontSize) + "px"
-                            + (property("CSQT_bgcolormode").toBool() ?
-                                   QString("; background-color:") + property("CSQT_bgcolor").value<QColor>().name() : QString("; "))
-                            + "; color:" + textColor.name()
-                            + "; border-color:" + borderCol.name()
-                            + "; border-radius:" + QString::number(borderRadius) + "px"
-                            + "; border-width:" + QString::number(borderWidth) + "px"
-                            + "; border-style: " + borderStyle
-                            + "; } QLineEdit:disabled { color:" + disabledColor(textColor).name() + "; }");
-#else
-    int new_fontSize = 0;
-    int totalHeight = 0;
-	while (totalHeight < fontSize + 1) {
-		new_fontSize++;
-		QFont font(property("CSQT_font").toString(), new_fontSize);
-		QFontMetricsF fm(font);
-		totalHeight = fm.ascent() + fm.descent();
-	}
-
 	m_widget->setStyleSheet("QLineEdit { font-family:\"" + property("CSQT_font").toString()
-							+ "\"; font-size: " + QString::number(new_fontSize)  + "pt"
+							+ "\"; font-size: " + QString::number(fontPixelSize()) + "px"
 							+ (property("CSQT_bgcolormode").toBool() ?
 								   QString("; background-color:") + property("CSQT_bgcolor").value<QColor>().name() : QString("; "))
 							+ "; color:" + textColor.name()
@@ -1582,7 +1558,6 @@ void QuteLineEdit::applyInternalProperties()
 							+ "; border-style: " + borderStyle
 							// A stylesheet color would otherwise survive setEnabled(false).
 							+ "; } QLineEdit:disabled { color:" + disabledColor(textColor).name() + "; }");
-#endif
 	//  qDebug() << "QuteLineEdit::applyInternalProperties() sylesheet" <<  m_widget->styleSheet();
 }
 
@@ -1785,10 +1760,10 @@ void QuteScrollNumber::applyTriangleStyle()
 {
 	auto *w = static_cast<ScrollNumberWidget*>(m_widget);
 	const bool visible = property("CSQT_showTriangle").toBool();
-	const int fontSize = qMax(1, qRound(property("CSQT_fontsize").toDouble()));
-	const int borderWidth = qMax(0, property("CSQT_borderwidth").toInt());
-	const int padding = qMax(0, property("CSQT_padding").toInt());
-	const int baseline = property("CSQT_prefixBaseline").toInt();
+	const int fontSize = qMax(1, propertyPixels("CSQT_fontsize"));
+	const int borderWidth = propertyPixels("CSQT_borderwidth");
+	const int padding = propertyPixels("CSQT_padding");
+	const int baseline = propertyPixels("CSQT_prefixBaseline");
 	const int vSize = property("CSQT_prefixVSize").toInt();
 	const int hSize = property("CSQT_prefixHSize").toInt();
 	w->setTriangle(visible, fontSize, borderWidth, padding,
@@ -1851,7 +1826,7 @@ QString QuteScrollNumber::getWidgetXmlText()
 #endif
 	s.writeTextElement("alignment", property("CSQT_alignment").toString());
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 
 	QColor color = property("CSQT_color").value<QColor>();
 	writeColorElement(s, "color", color);
@@ -1865,13 +1840,13 @@ QString QuteScrollNumber::getWidgetXmlText()
 	s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble(), 'f', 8));
 	writeBorderColorElement(s, property("CSQT_bordercolor"));
 	s.writeTextElement("bordermode", property("CSQT_bordermode").toString());
-	s.writeTextElement("borderradius", QString::number(property("CSQT_borderradius").toInt()));
-	s.writeTextElement("borderwidth", QString::number(property("CSQT_borderwidth").toInt()));
-	s.writeTextElement("padding", QString::number(property("CSQT_padding").toInt()));
+	s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
+	s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
+	s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
 	if (property("CSQT_showTriangle").toBool()) {
 		// Off by default, so only write the prefix settings when enabled.
 		s.writeTextElement("showTriangle", "true");
-		s.writeTextElement("prefixBaseline", QString::number(property("CSQT_prefixBaseline").toInt()));
+		s.writeTextElement("prefixBaseline", WidgetUi::formatPoints(property("CSQT_prefixBaseline").toDouble()));
 		s.writeTextElement("prefixVSize", QString::number(property("CSQT_prefixVSize").toInt()));
 		s.writeTextElement("prefixHSize", QString::number(property("CSQT_prefixHSize").toInt()));
 	}
@@ -2030,10 +2005,8 @@ void QuteScrollNumber::createPropertiesDialog()
 	borderRadius->setMaximumWidth(52);
 
 	if (paddingSpinBox == nullptr) {
-		paddingSpinBox = new QSpinBox(dialog);
-		paddingSpinBox->unsetLocale();
-		paddingSpinBox->setRange(0, 999);
-		paddingSpinBox->setValue(property("CSQT_padding").toInt());
+		paddingSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+		paddingSpinBox->setValue(property("CSQT_padding").toDouble());
 	}
 
 	auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
@@ -2052,7 +2025,7 @@ void QuteScrollNumber::createPropertiesDialog()
 	fontRow->addStretch();
 	appearanceLayout->addLayout(fontRow, 0, 1, 1, 3,
 	                            Qt::AlignLeft|Qt::AlignVCenter);
-	fontSize->setToolTip(tr("Font size in pixels"));
+	fontSize->setToolTip(tr("Font size in points"));
 
 	appearanceLayout->addWidget(new QLabel(tr("Text"), appearanceGroup), 1, 0,
 	                            Qt::AlignRight|Qt::AlignVCenter);
@@ -2101,14 +2074,12 @@ void QuteScrollNumber::createPropertiesDialog()
 	prefixLayout->addWidget(triangleCheckBox, 0, 0, 1, 2,
 	                        Qt::AlignLeft|Qt::AlignVCenter);
 
-	prefixBaselineSpinBox = new QSpinBox(prefixGroup);
-	prefixBaselineSpinBox->unsetLocale();
-	prefixBaselineSpinBox->setRange(-999, 999);
-	prefixBaselineSpinBox->setValue(property("CSQT_prefixBaseline").toInt());
+	prefixBaselineSpinBox = WidgetUi::createPointSpinBox(prefixGroup, -999.0, 999.0);
+	prefixBaselineSpinBox->setValue(property("CSQT_prefixBaseline").toDouble());
 	QLabel *prefixBaselineLabel = addField(prefixLayout, 0, 3, tr("Baseline"),
 	                                       prefixBaselineSpinBox);
 	prefixBaselineLabel->setToolTip(
-				tr("Vertical offset of the triangle in pixels. Positive moves "
+				tr("Vertical offset of the triangle in points. Positive moves "
 				   "it up, negative moves it down. 0 centres it."));
 
 	prefixVSizeSpinBox = new QSpinBox(prefixGroup);

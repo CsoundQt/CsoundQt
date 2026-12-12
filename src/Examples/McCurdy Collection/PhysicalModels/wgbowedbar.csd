@@ -88,7 +88,7 @@ i 2 0 3600  ; GUI
 i 4 0 0.1   ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>879</x>
@@ -168,9 +168,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amp</objectName>
   <x>8</x>
-  <y>54</y>
+  <y>57</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -182,6 +182,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amp</objectName>
@@ -244,9 +257,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Freq</objectName>
   <x>8</x>
-  <y>89</y>
+  <y>92</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{84cd664e-fb67-4dd4-aac3-adbcf2c81fe6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -258,6 +271,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Freq_Value</objectName>
@@ -320,9 +346,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>BowPos</objectName>
   <x>8</x>
-  <y>123</y>
+  <y>126</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0f952e77-ff9b-4621-b1af-23252bb9c2a6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -334,6 +360,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>BowPos</objectName>
@@ -396,9 +435,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>BowPress</objectName>
   <x>8</x>
-  <y>158</y>
+  <y>161</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{2800fb88-347a-402c-88ed-fc97af6a36be}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -410,6 +449,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>BowPress</objectName>
@@ -472,9 +524,9 @@ i 4 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>GainFilter</objectName>
   <x>8</x>
-  <y>193</y>
+  <y>196</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{7a83bb1f-f25d-47e0-bf2d-9c5c86e0756b}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -486,6 +538,19 @@ i 4 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>GainFilter</objectName>
@@ -643,9 +708,9 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Integ</objectName>
   <x>8</x>
-  <y>229</y>
+  <y>232</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{0341fedb-6323-4661-b4c3-8207291fcd90}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -657,6 +722,19 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Integ</objectName>
@@ -774,9 +852,9 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>BowPosVel</objectName>
   <x>8</x>
-  <y>315</y>
+  <y>318</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{425f3e46-5220-46e0-b7a4-b5870b5bf6e2}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -788,6 +866,19 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>BowPosVel</objectName>
@@ -850,9 +941,9 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>LowFreq</objectName>
   <x>8</x>
-  <y>351</y>
+  <y>354</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{b85e90b9-8ce7-4088-ae01-027e8f281a5e}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -864,6 +955,19 @@ wgbowedbar is a wave guide physical model of a bowed bar based on work by Perry 
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>LowFreq</objectName>

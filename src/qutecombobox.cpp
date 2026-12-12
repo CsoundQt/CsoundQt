@@ -78,12 +78,14 @@ void FlatComboBox::paintEvent(QPaintEvent *event)
 	painter.setBrush(m_background);
 	painter.drawRoundedRect(body, m_borderRadius, m_borderRadius);
 
-	const int arrowWidth = 8;
-	const int arrowHeight = 5;
-	const int rightPadding = 7;
-	const int leftPadding = m_borderWidth + 6;
+	const qreal scale = WidgetUi::unitScale(this);
+	const int arrowWidth = qMax(1, qRound(8 * scale));
+	const int arrowHeight = qMax(1, qRound(5 * scale));
+	const int rightPadding = qRound(7 * scale);
+	const int leftPadding = m_borderWidth + qRound(6 * scale);
 	QRect textRect = rect().adjusted(leftPadding, 0,
-	                                 -(rightPadding + arrowWidth + 2), 0);
+	                                 -(rightPadding + arrowWidth
+	                                   + qRound(2 * scale)), 0);
 	QColor textColor = m_foreground;
 	if (!isEnabled())
 		textColor.setAlpha(130);
@@ -111,14 +113,19 @@ void FlatComboBox::applyPopupStyle()
 	if (itemView == nullptr)
 		return;
 	itemView->setFont(font());
+	const qreal scale = WidgetUi::unitScale(this);
+	const int itemV = qRound(3 * scale);
+	const int itemH = qRound(6 * scale);
 	const QString sheet = QStringLiteral(
 	            "QListView { background-color: %1; color: %2;"
 	            " border: %3px solid %4; outline: 0; }"
-	            "QListView::item { padding: 3px 6px; }"
+	            "QListView::item { padding: %5px %6px; }"
 	            "QListView::item:selected { background-color: %2; color: %1; }")
 	        .arg(m_background.name(), m_foreground.name())
 	        .arg(m_borderWidth)
-	        .arg(m_borderColor.name());
+	        .arg(m_borderColor.name())
+	        .arg(itemV)
+	        .arg(itemH);
 	itemView->setStyleSheet(sheet);
 	if (QWidget *popup = itemView->window(); popup != this) {
 		if (m_styledPopup != nullptr && m_styledPopup != popup)
@@ -183,7 +190,8 @@ QuteComboBox::QuteComboBox(QWidget *parent) : QuteWidget(parent)
 	if (fontSize <= 0)
 		fontSize = 10;
 	setProperty("CSQT_font", BundledFonts::defaultFamily());
-	setProperty("CSQT_fontsize", fontSize);
+	// Drop-downs historically used Qt typographic points for their font.
+	setProperty("CSQT_fontsize", WidgetUi::legacyPointFontSize(fontSize));
 }
 
 QuteComboBox::~QuteComboBox()
@@ -213,13 +221,13 @@ QString QuteComboBox::getWidgetXmlText()
 	s.writeEndElement();
 	s.writeTextElement("selectedIndex", QString::number(((QComboBox *)m_widget)->currentIndex()));
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
 	writeColorElement(s, "bgcolor", WidgetUi::colorFromProperty(property("CSQT_bgcolor")));
 	writeColorElement(s, "foreground", WidgetUi::colorFromProperty(property("CSQT_foreground")));
 	writeColorElement(s, "bordercolor", WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
-	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
-	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
+	s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
+	s.writeTextElement("borderRadius", WidgetUi::formatPoints(property("CSQT_borderRadius").toDouble()));
 	s.writeStartElement("randomizable");
 	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
 	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
@@ -435,10 +443,7 @@ void QuteComboBox::updateFlatStyle()
 	const QString family = property("CSQT_font").toString().trimmed();
 	if (!family.isEmpty())
 		font.setFamily(BundledFonts::resolveFamily(family));
-	int fontSize = property("CSQT_fontsize").toInt();
-	if (fontSize <= 0)
-		fontSize = 10;
-	font.setPointSize(fontSize);
+	font.setPixelSize(fontPixelSize());
 	combo->setFont(font);
 	if (combo->view() != nullptr)
 		combo->view()->setFont(font);
@@ -446,8 +451,8 @@ void QuteComboBox::updateFlatStyle()
 	combo->setFlatProperties(property("CSQT_flatStyle").toBool(),
 	                         WidgetUi::colorFromProperty(property("CSQT_bgcolor")),
 	                         WidgetUi::colorFromProperty(property("CSQT_foreground")),
-	                         property("CSQT_borderWidth").toInt(),
-	                         property("CSQT_borderRadius").toInt(),
+	                         propertyPixels("CSQT_borderWidth"),
+	                         propertyPixels("CSQT_borderRadius"),
 	                         WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 }
 
@@ -501,9 +506,8 @@ void QuteComboBox::createPropertiesDialog()
 	fontComboBox->setCurrentText(
 	            BundledFonts::resolveFamily(property("CSQT_font").toString()));
 
-	fontSizeSpinBox = new QSpinBox(dialog);
-	fontSizeSpinBox->setRange(1, 200);
-	fontSizeSpinBox->setValue(property("CSQT_fontsize").toInt());
+	fontSizeSpinBox = WidgetUi::createPointSpinBox(dialog, 1.0, 200.0, 0.5);
+	fontSizeSpinBox->setValue(property("CSQT_fontsize").toDouble());
 
 	// Font family and size sit together, without a "Size" label.
 	auto *fontRow = new QHBoxLayout;
@@ -567,18 +571,16 @@ void QuteComboBox::createPropertiesDialog()
 	QLabel *borderWidthLabel = new QLabel(tr("Width"), flatGroup);
 	flatLayout->addWidget(borderWidthLabel, 2, 2,
 	                      Qt::AlignRight|Qt::AlignVCenter);
-	borderWidthSpinBox = new QSpinBox(flatGroup);
-	borderWidthSpinBox->setRange(0, 20);
-	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
+	borderWidthSpinBox = WidgetUi::createPointSpinBox(flatGroup, 0.0, 20.0);
+	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
 	flatLayout->addWidget(borderWidthSpinBox, 2, 3,
 	                      Qt::AlignLeft|Qt::AlignVCenter);
 
 	QLabel *borderRadiusLabel = new QLabel(tr("Border Radius"), flatGroup);
 	flatLayout->addWidget(borderRadiusLabel, 3, 0,
 	                      Qt::AlignRight|Qt::AlignVCenter);
-	borderRadiusSpinBox = new QSpinBox(flatGroup);
-	borderRadiusSpinBox->setRange(0, 50);
-	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
+	borderRadiusSpinBox = WidgetUi::createPointSpinBox(flatGroup, 0.0, 50.0);
+	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toDouble());
 	flatLayout->addWidget(borderRadiusSpinBox, 3, 1,
 	                      Qt::AlignLeft|Qt::AlignVCenter);
 
@@ -601,14 +603,14 @@ void QuteComboBox::createPropertiesDialog()
 	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
 	borderColorLabel->setToolTip(borderTip);
 	borderColorButton->setToolTip(borderTip);
-	auto updateBorderColorState = [this](int width) {
+	auto updateBorderColorState = [this](qreal width) {
 		const bool flat = flatStyleCheckBox == nullptr
 		        || flatStyleCheckBox->isChecked();
 		const bool enabled = flat && width > 0;
 		borderColorButton->setEnabled(enabled);
 		borderColorLabel->setEnabled(enabled);
 	};
-	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
 	        this, updateBorderColorState);
 	if (flatStyleCheckBox != nullptr) {
 		connect(flatStyleCheckBox, &QCheckBox::toggled, this,

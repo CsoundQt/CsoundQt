@@ -57,7 +57,7 @@ i3 0 20         .1      600     1       0.001   0.001
 </CsScore>
 </CsoundSynthesizer>
 ;example by martin neukom
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

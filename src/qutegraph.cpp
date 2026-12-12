@@ -126,7 +126,7 @@ QuteGraph::QuteGraph(QWidget *parent) : QuteWidget(parent)
     palette.setColor(QPalette::WindowText, QColor(150, 150, 150));
 	m_label->setPalette(palette);
     // m_label->setText("");
-    m_label->setFont(QFont({"Helvetica", 7}));
+    m_label->setFont(WidgetUi::scaledPaintedFont(this, QFont({"Helvetica", 7})));
     m_label->move(120, -4);
 	m_label->resize(500, 25);
     m_label->setFocusPolicy(Qt::NoFocus);
@@ -134,7 +134,7 @@ QuteGraph::QuteGraph(QWidget *parent) : QuteWidget(parent)
     m_pageComboBox = new QComboBox(this);
     m_pageComboBox->setMinimumWidth(120);
     m_pageComboBox->setMaximumHeight(14);
-    m_pageComboBox->setFont(QFont({"Sans", 7}));
+    m_pageComboBox->setFont(WidgetUi::scaledPaintedFont(this, QFont({"Sans", 7})));
     m_pageComboBox->setFocusPolicy(Qt::NoFocus);
     m_pageComboBox->setStyleSheet("QComboBox QAbstractItemView"
                                   "{ min-width: 150px; }");
@@ -904,11 +904,11 @@ void QuteGraph::addCurve(Curve * curve)
     markerText->setDefaultTextColor(markerpen.color());
     markerText->setVisible(false);
     markerText->setFlags(QGraphicsItem::ItemIgnoresTransformations);
-    markerText->setFont(QFont("Sans", 8));
+    markerText->setFont(WidgetUi::scaledPaintedFont(this, QFont("Sans", 8)));
     scene->addItem(markerText);
     m_spectrumPeakTexts.append(markerText);
     m_dbRange = 100;
-    auto gridTextFont = QFont("Sans", 6);
+    const QFont gridTextFont = WidgetUi::scaledPaintedFont(this, QFont("Sans", 6));
 
     if(graphType == GraphType::GRAPH_SPECTRUM) {
         for (int i = 0 ; i < numTicksY; i++) {
@@ -1144,9 +1144,42 @@ void QuteGraph::setWidgetEnabled(bool enabled)
 	}
 }
 
+void QuteGraph::updateScaledChrome()
+{
+	if (m_label != nullptr) {
+		m_label->setFont(WidgetUi::scaledPaintedFont(this, QFont({"Helvetica", 7})));
+		m_label->move(WidgetUi::pointsToPixels(this, 120),
+		              WidgetUi::pointsToPixels(this, -4));
+		m_label->resize(WidgetUi::pointsToPixels(this, 500),
+		                WidgetUi::pointsToPixels(this, 25));
+	}
+	if (m_pageComboBox != nullptr) {
+		m_pageComboBox->setFont(WidgetUi::scaledPaintedFont(this, QFont({"Sans", 7})));
+		m_pageComboBox->setMinimumWidth(WidgetUi::pointsToPixels(this, 120));
+		m_pageComboBox->setMaximumHeight(WidgetUi::pointsToPixels(this, 14));
+	}
+	const QFont gridTextFont = WidgetUi::scaledPaintedFont(this, QFont("Sans", 6));
+	for (const auto &row : m_gridTextsX)
+		for (QGraphicsTextItem *item : row)
+			item->setFont(gridTextFont);
+	for (const auto &row : m_gridTextsY)
+		for (QGraphicsTextItem *item : row)
+			item->setFont(gridTextFont);
+	const QFont peakFont = WidgetUi::scaledPaintedFont(this, QFont("Sans", 8));
+	for (QGraphicsTextItem *item : m_spectrumPeakTexts)
+		item->setFont(peakFont);
+}
+
+void QuteTableWidget::updatePanelFonts()
+{
+	gridFont.setPixelSize(WidgetUi::pointsToPixels(this, BundledFonts::rulerPixelSize()));
+	gridFontMetrics = QFontMetrics(gridFont);
+}
+
 void QuteGraph::applyInternalProperties()
 {
 	QuteWidget::applyInternalProperties();
+	updateScaledChrome();
     if(property("CSQT_showSelector").toBool()) {
         m_pageComboBox->show();
     } else {
@@ -2865,10 +2898,10 @@ QHash<QString, QString> QuteTable::propertyDescriptions() const
              "seconds). Zero selects auto mode: the table's sample rate when "
              "it defines one, otherwise 1") },
         { u"showGrid"_s, tr("Show the value grid") },
-        { u"linewidth"_s, tr("Width of the plotted line in pixels") },
+        { u"linewidth"_s, tr("Width of the plotted line in points") },
         { u"plottype"_s, tr("Plot type: \"line\", \"bar\" or \"filledline\"") },
         { u"pointradius"_s,
-          tr("Radius of the point markers in pixels (0 hides them). Markers "
+          tr("Radius of the point markers in points (0 hides them). Markers "
              "are only drawn when the plot is wider than the visible points") },
         { u"axiscolor"_s,
           tr("Colour of the tick marks and labels. Unset follows the "
@@ -2912,7 +2945,7 @@ bool QuteTable::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_linewidth") {
-		w->setLineWidth(property("CSQT_linewidth").toInt());
+		w->setLineWidth(propertyPixels("CSQT_linewidth"));
 		return true;
 	}
 	if (name == "CSQT_plottype") {
@@ -2920,7 +2953,7 @@ bool QuteTable::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_pointradius") {
-		w->setPointRadius(property("CSQT_pointradius").toInt());
+		w->setPointRadius(propertyPixels("CSQT_pointradius"));
 		return true;
 	}
 	if (name == "CSQT_zoom") {
@@ -2955,10 +2988,11 @@ void QuteTable::applyInternalProperties() {
     w->setSampleRate(property("CSQT_samplerate").toDouble());
     w->setRange(property("CSQT_range").toDouble());
     w->showGrid(property("CSQT_showGrid").toBool());
-    w->setLineWidth(property("CSQT_linewidth").toInt());
+    w->setLineWidth(propertyPixels("CSQT_linewidth"));
     w->setPlotType(tablePlotTypeFromString(property("CSQT_plottype").toString()));
-    w->setPointRadius(property("CSQT_pointradius").toInt());
+    w->setPointRadius(propertyPixels("CSQT_pointradius"));
     w->setZoom(property("CSQT_zoom").toDouble());
+    w->updatePanelFonts();
 }
 
 void QuteTable::createPropertiesDialog() {
@@ -3069,10 +3103,8 @@ void QuteTable::createPropertiesDialog() {
 
     QLabel *lineWidthLabel = new QLabel(tr("Line width"), dialog);
     layout->addWidget(lineWidthLabel, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-    lineWidthSpinBox = new QSpinBox(dialog);
-    lineWidthSpinBox->unsetLocale();
-    lineWidthSpinBox->setRange(1, 64);
-    lineWidthSpinBox->setValue(property("CSQT_linewidth").toInt());
+    lineWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+    lineWidthSpinBox->setValue(property("CSQT_linewidth").toDouble());
     layout->addWidget(lineWidthSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 
     auto updateLineWidthEnabled = [this, lineWidthLabel]() {
@@ -3090,10 +3122,8 @@ void QuteTable::createPropertiesDialog() {
                          "only available when the plot is wider than the "
                          "visible points, otherwise they would overlap."));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-    pointRadiusSpinBox = new QSpinBox(dialog);
-    pointRadiusSpinBox->unsetLocale();
-    pointRadiusSpinBox->setRange(0, 64);
-    pointRadiusSpinBox->setValue(property("CSQT_pointradius").toInt());
+    pointRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+    pointRadiusSpinBox->setValue(property("CSQT_pointradius").toDouble());
     pointRadiusSpinBox->setToolTip(label->toolTip());
     layout->addWidget(pointRadiusSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
     {
@@ -3187,10 +3217,10 @@ QString QuteTable::getWidgetXmlText() {
     auto range = property("CSQT_range").toDouble();
     s.writeTextElement("range", QString::number(range, 'f', 2));
     s.writeTextElement("linewidth",
-                       QString::number(property("CSQT_linewidth").toInt()));
+                       WidgetUi::formatPoints(property("CSQT_linewidth").toDouble()));
     s.writeTextElement("plottype", property("CSQT_plottype").toString());
     s.writeTextElement("pointradius",
-                       QString::number(property("CSQT_pointradius").toInt()));
+                       WidgetUi::formatPoints(property("CSQT_pointradius").toDouble()));
     s.writeTextElement("zoom",
                        QString::number(property("CSQT_zoom").toDouble(), 'f', 6));
 

@@ -1,7 +1,7 @@
 <CsoundSynthesizer>
 <CsInstruments>
 
-gitab = ftgen(0, 0, 10, 2, 0)
+tab1@global:i = ftgen(0, 0, 10, 2, 0)
 
 instr 1
   asig  = oscil(1, lag(chnget:k("freq"), 0.2), -1)
@@ -11,12 +11,12 @@ endin
 
 instr sliders
   if eventcycles() == 0 then
-    chnset gitab, "plot"
+    chnset tab1, "plot"
   endif
   if metro(20) == 1 then
-    for idx:k in [0 ... ftlen(gitab) - 1] do
+    for idx:k in [0 ... ftlen(tab1) - 1] do
       kval = chnget(sprintfk("v%d", idx))
-      tabw kval, idx, gitab 
+      tabw kval, idx, tab1
     od
     outvalue "plot/update", k(1)
   endif
@@ -63,7 +63,8 @@ schedule(1, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>608</x>
@@ -76,10 +77,10 @@ schedule(1, 0, -1)
  <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>35</x>
-  <y>334</y>
-  <width>411</width>
-  <height>456</height>
+  <x>9</x>
+  <y>335</y>
+  <width>450</width>
+  <height>453</height>
   <uuid>{78867b15-5b45-44c7-8d01-f9c321d1b1fc}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -92,7 +93,7 @@ schedule(1, 0, -1)
   <valignment>top</valignment>
   <font>Noto Sans</font>
   <fontsize>14</fontsize>
-  <padding>12</padding>
+  <padding>8</padding>
   <locked>false</locked>
   <color>#1f2223</color>
   <bgcolor mode="background">#d8d8d8</bgcolor>
@@ -103,37 +104,10 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>9</x>
-  <y>9</y>
-  <width>178</width>
-  <height>45</height>
-  <uuid>{c5f4063e-4a46-4f9d-96db-839bea9a983f}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Slider Widget</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Noto Sans</font>
-  <fontsize>24</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#000000</color>
-  <bgcolor mode="nobackground">#bfccea</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>10</x>
-  <y>59</y>
-  <width>396</width>
-  <height>87</height>
+  <x>8</x>
+  <y>10</y>
+  <width>451</width>
+  <height>318</height>
   <uuid>{7650f5b0-e83a-46a4-ba7f-45a47f71997e}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -141,12 +115,17 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Sliders are used to send and receive data from the running Csound using channels. If a slider's width is greater than its height it becomes a horizontal slider. You can set a slider's range in it's properties.</label>
+  <label># Slider Widget
+
+------
+
+Sliders are used to send and receive data from the running Csound using channels. If a slider's width is greater than its height it becomes a horizontal slider. You can set a slider's range in it's properties.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>8</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="background">#cbd2ea</bgcolor>
@@ -172,7 +151,7 @@ schedule(1, 0, -1)
   <maximum>0.50000000</maximum>
   <exponent>2.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.16820000</value>
+  <value>0.21125000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -210,7 +189,7 @@ schedule(1, 0, -1)
   <maximum>1000.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>100.00000000</step>
-  <value>700.00000000</value>
+  <value>600.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -317,8 +296,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v0</objectName>
-  <x>67</x>
-  <y>465</y>
+  <x>71</x>
+  <y>472</y>
   <width>24</width>
   <height>150</height>
   <uuid>{83e2a3e1-f8fb-4e78-b94e-1ad2105d6414}</uuid>
@@ -332,7 +311,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.52000000</value>
+  <value>0.48666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -355,8 +334,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v1</objectName>
-  <x>102</x>
-  <y>465</y>
+  <x>106</x>
+  <y>472</y>
   <width>24</width>
   <height>150</height>
   <uuid>{7d445a12-9789-4a91-88d7-7d6845416677}</uuid>
@@ -370,7 +349,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.86000000</value>
+  <value>0.45333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -417,8 +396,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v2</objectName>
-  <x>137</x>
-  <y>465</y>
+  <x>141</x>
+  <y>472</y>
   <width>24</width>
   <height>150</height>
   <uuid>{adfd8ec9-34b3-431e-8ef1-68f69f7809b1}</uuid>
@@ -432,7 +411,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.44666667</value>
+  <value>0.75333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -455,8 +434,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v3</objectName>
-  <x>173</x>
-  <y>465</y>
+  <x>177</x>
+  <y>472</y>
   <width>24</width>
   <height>150</height>
   <uuid>{4bf0700f-78c3-43eb-a487-713d9cce8e34}</uuid>
@@ -470,7 +449,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.38000000</value>
+  <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -493,8 +472,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v4</objectName>
-  <x>209</x>
-  <y>465</y>
+  <x>213</x>
+  <y>472</y>
   <width>12</width>
   <height>150</height>
   <uuid>{2466397f-3167-4684-905a-665404779fdc}</uuid>
@@ -508,7 +487,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.79333333</value>
+  <value>0.54000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -531,8 +510,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v5</objectName>
-  <x>233</x>
-  <y>465</y>
+  <x>237</x>
+  <y>472</y>
   <width>12</width>
   <height>150</height>
   <uuid>{f7070ca2-64ea-4be9-953e-3160576b1b14}</uuid>
@@ -546,7 +525,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.38666667</value>
+  <value>0.68666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -569,8 +548,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v6</objectName>
-  <x>257</x>
-  <y>465</y>
+  <x>261</x>
+  <y>472</y>
   <width>12</width>
   <height>150</height>
   <uuid>{27f8e484-ebee-4b56-b6a8-b3fa0238a7bb}</uuid>
@@ -584,7 +563,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.96666667</value>
+  <value>0.78666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -607,8 +586,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v7</objectName>
-  <x>281</x>
-  <y>460</y>
+  <x>285</x>
+  <y>465</y>
   <width>32</width>
   <height>161</height>
   <uuid>{9240c149-8862-45c2-bf22-bce27b082111}</uuid>
@@ -622,7 +601,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.52795031</value>
+  <value>0.70186335</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -645,8 +624,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v8</objectName>
-  <x>325</x>
-  <y>357</y>
+  <x>329</x>
+  <y>362</y>
   <width>34</width>
   <height>264</height>
   <uuid>{abc09ac8-879d-439d-8757-e3afc5adf03c}</uuid>
@@ -660,7 +639,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.26515152</value>
+  <value>0.69696970</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -683,8 +662,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v9</objectName>
-  <x>371</x>
-  <y>357</y>
+  <x>375</x>
+  <y>362</y>
   <width>34</width>
   <height>264</height>
   <uuid>{2185b81d-1c5d-448c-acb4-879fa17a7dee}</uuid>
@@ -698,7 +677,7 @@ schedule(1, 0, -1)
   <maximum>1.00000000</maximum>
   <exponent>2.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.65708219</value>
+  <value>0.38121270</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -721,10 +700,10 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>44</x>
-  <y>363</y>
-  <width>273</width>
-  <height>91</height>
+  <x>20</x>
+  <y>365</y>
+  <width>301</width>
+  <height>89</height>
   <uuid>{df505870-b5d9-4b6f-b17c-582264989c5b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -736,7 +715,7 @@ schedule(1, 0, -1)
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#434343</color>
@@ -759,7 +738,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.168</label>
+  <label>0.211</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -777,8 +756,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>v1</objectName>
-  <x>102</x>
-  <y>513</y>
+  <x>106</x>
+  <y>520</y>
   <width>24</width>
   <height>54</height>
   <uuid>{241c4d98-9333-4d4a-aa9e-bbcf3e61f13a}</uuid>
@@ -788,7 +767,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.860</label>
+  <label>0.453</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>

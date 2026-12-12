@@ -151,7 +151,9 @@ schedule(2, 0, -1)
 
 
 
-<bsbPanel>
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>326</x>
@@ -165,7 +167,7 @@ schedule(2, 0, -1)
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
-  <y>467</y>
+  <y>477</y>
   <width>463</width>
   <height>319</height>
   <uuid>{f024dfc1-5a4e-4cd0-85a4-655fd457eb39}</uuid>
@@ -178,8 +180,8 @@ schedule(2, 0, -1)
   <label>Scope displays audio from a named channel</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#ffaa00</color>
@@ -191,37 +193,10 @@ schedule(2, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>144</x>
-  <y>0</y>
-  <width>191</width>
-  <height>39</height>
-  <uuid>{22e4de93-d80c-453b-8a76-a6ad3bb5c4b8}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Scope Widget</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>24</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#000000</color>
-  <bgcolor mode="nobackground">#bfccea</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>10</x>
-  <y>36</y>
-  <width>465</width>
-  <height>54</height>
+  <x>15</x>
+  <y>10</y>
+  <width>462</width>
+  <height>122</height>
   <uuid>{5a8df46b-c8e6-46ce-bb0d-80380ff2884a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -229,13 +204,17 @@ schedule(2, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>The Scope widget is an **oscilloscope** which can show any audio signal. The oscilloscope can show individual output channels, the sum of all output channels or any audio sent to it via **chnset**. 
+  <label># Scope Widget
+
+------------------------
+
+The Scope widget is an **oscilloscope** which can show any audio signal. The oscilloscope can show individual output channels, the sum of all output channels or any audio sent to it via **chnset**.
 Clicking on a Scope widget freezes it.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>10</fontsize>
-  <padding>5</padding>
+  <fontsize>12</fontsize>
+  <padding>8</padding>
   <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#000000</color>
@@ -248,7 +227,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>15</x>
-  <y>95</y>
+  <y>148</y>
   <width>465</width>
   <height>80</height>
   <uuid>{14105eb1-daf6-406d-845b-f4f1895cb1f3}</uuid>
@@ -278,7 +257,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>15</x>
-  <y>175</y>
+  <y>228</y>
   <width>465</width>
   <height>80</height>
   <uuid>{09dd2a94-dcc8-49cc-b819-890da8bd1506}</uuid>
@@ -308,7 +287,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>15</x>
-  <y>255</y>
+  <y>308</y>
   <width>465</width>
   <height>80</height>
   <uuid>{41f59e5e-61e3-445d-833a-7b9624803ad9}</uuid>
@@ -338,7 +317,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>15</x>
-  <y>385</y>
+  <y>395</y>
   <width>231</width>
   <height>80</height>
   <uuid>{b65d33f6-9d4a-4330-acdb-a097f4ca52b2}</uuid>
@@ -367,10 +346,10 @@ Clicking on a Scope widget freezes it.</label>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>15</x>
-  <y>340</y>
-  <width>465</width>
-  <height>40</height>
+  <x>487</x>
+  <y>397</y>
+  <width>261</width>
+  <height>109</height>
   <uuid>{7c7b875f-7bff-4359-9a43-ebc3ca6b92ac}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -382,20 +361,20 @@ Clicking on a Scope widget freezes it.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>10</fontsize>
-  <padding>5</padding>
+  <fontsize>12</fontsize>
+  <padding>8</padding>
   <locked>false</locked>
-  <color>#000000</color>
+  <color>#212121</color>
   <bgcolor mode="background">#bfccea</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
-  <borderradius>5</borderradius>
+  <borderradius>8</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>250</x>
-  <y>385</y>
+  <y>395</y>
   <width>226</width>
   <height>80</height>
   <uuid>{edce6d38-8f7b-435e-8ced-a81d92e1af20}</uuid>
@@ -425,7 +404,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBKnob" version="2">
   <objectName>freq</objectName>
   <x>485</x>
-  <y>87</y>
+  <y>140</y>
   <width>80</width>
   <height>80</height>
   <uuid>{a8e7f48f-cdfd-4b90-8620-34b479088dc6}</uuid>
@@ -438,7 +417,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>100.00000000</minimum>
   <maximum>2000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>419.77000000</value>
+  <value>491.02000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -457,7 +436,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>485</x>
-  <y>172</y>
+  <y>225</y>
   <width>83</width>
   <height>38</height>
   <uuid>{f7bc5048-75ac-4422-9b37-e03695421ebd}</uuid>
@@ -484,7 +463,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>404</x>
-  <y>387</y>
+  <y>397</y>
   <width>73</width>
   <height>28</height>
   <uuid>{a5f816e1-bf92-4c2d-b56e-c86e35431271}</uuid>
@@ -512,7 +491,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>85</x>
-  <y>491</y>
+  <y>510</y>
   <width>330</width>
   <height>120</height>
   <uuid>{cbbb5b65-37c5-4e81-805d-4a8c03736e1f}</uuid>
@@ -542,7 +521,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBKnob" version="2">
   <objectName>db</objectName>
   <x>485</x>
-  <y>557</y>
+  <y>567</y>
   <width>80</width>
   <height>80</height>
   <uuid>{306097e3-bce9-4931-bb48-f487c50cac65}</uuid>
@@ -555,7 +534,7 @@ Clicking on a Scope widget freezes it.</label>
   <minimum>-90.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>0.70000000</exponent>
-  <value>-50.13079970</value>
+  <value>-35.57170331</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -574,7 +553,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>485</x>
-  <y>642</y>
+  <y>652</y>
   <width>83</width>
   <height>38</height>
   <uuid>{7a9f125c-6da1-405d-85ea-0f82b33f0181}</uuid>
@@ -601,7 +580,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>405</x>
-  <y>255</y>
+  <y>308</y>
   <width>73</width>
   <height>28</height>
   <uuid>{5191cfbe-5e29-44f8-932d-e22b80de05d7}</uuid>
@@ -629,7 +608,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>405</x>
-  <y>95</y>
+  <y>148</y>
   <width>73</width>
   <height>28</height>
   <uuid>{f596498b-aca0-4d45-b1af-26b3612fd560}</uuid>
@@ -656,7 +635,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>405</x>
-  <y>175</y>
+  <y>228</y>
   <width>73</width>
   <height>28</height>
   <uuid>{2b8d5c63-96d7-4fb0-a6e8-ccb950659f16}</uuid>
@@ -683,7 +662,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>85</x>
-  <y>647</y>
+  <y>665</y>
   <width>330</width>
   <height>120</height>
   <uuid>{725edd4c-6d71-4094-b7fa-801d13b8ea16}</uuid>
@@ -713,7 +692,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
-  <y>622</y>
+  <y>632</y>
   <width>265</width>
   <height>27</height>
   <uuid>{dbf922fc-d9ed-479d-ab7b-cd136c9942e4}</uuid>
@@ -727,8 +706,8 @@ Clicking on a Scope widget freezes it.</label>
 </label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>11</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#ffaa00</color>
@@ -741,7 +720,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>listen1</objectName>
   <x>487</x>
-  <y>229</y>
+  <y>282</y>
   <width>20</width>
   <height>20</height>
   <uuid>{4f3644f8-2a3b-4810-849f-2a6308daa6c5}</uuid>
@@ -769,7 +748,7 @@ Clicking on a Scope widget freezes it.</label>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>506</x>
-  <y>228</y>
+  <y>281</y>
   <width>80</width>
   <height>25</height>
   <uuid>{7833acde-6545-46d3-80c7-5cf00404e571}</uuid>

@@ -42,7 +42,7 @@ i . . 6    .         6.3       .         [1/15]
 </CsScore>
 </CsoundSynthesizer>
 ;example by Andrés Cabrera and Joachim Heintz
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

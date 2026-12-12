@@ -301,9 +301,9 @@ QString QuteCheckBox::getWidgetXmlText()
 	writeColorElement(s, "color", WidgetUi::colorFromProperty(property("CSQT_color")));
 	s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
 	s.writeTextElement("textColor", property("CSQT_textColor").toString());
-	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
-	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
-	s.writeTextElement("padding", QString::number(property("CSQT_padding").toInt()));
+	s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
+	s.writeTextElement("borderRadius", WidgetUi::formatPoints(property("CSQT_borderRadius").toDouble()));
+	s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
 	s.writeTextElement("checkstyle", property("CSQT_checkstyle").toString());
 	s.writeTextElement("circle", property("CSQT_circle").toBool() ? "true" : "false");
 	s.writeTextElement("keyboardShortcut",
@@ -386,15 +386,15 @@ bool QuteCheckBox::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_borderWidth") {
-		checkbox()->setBorderWidth(property("CSQT_borderWidth").toInt());
+		checkbox()->setBorderWidth(propertyPixels("CSQT_borderWidth"));
 		return true;
 	}
 	if (name == "CSQT_borderRadius") {
-		checkbox()->setBorderRadius(property("CSQT_borderRadius").toInt());
+		checkbox()->setBorderRadius(propertyPixels("CSQT_borderRadius"));
 		return true;
 	}
 	if (name == "CSQT_padding") {
-		checkbox()->setPadding(property("CSQT_padding").toInt());
+		checkbox()->setPadding(propertyPixels("CSQT_padding"));
 		return true;
 	}
 	if (name == "CSQT_checkstyle") {
@@ -421,9 +421,10 @@ void QuteCheckBox::applyInternalProperties()
 	w->setBackgroundColor(WidgetUi::colorFromProperty(property("CSQT_color")));
 	w->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_borderColor")));
 	w->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_textColor")));
-	w->setBorderWidth(property("CSQT_borderWidth").toInt());
-	w->setBorderRadius(property("CSQT_borderRadius").toInt());
-	w->setPadding(property("CSQT_padding").toInt());
+	w->setBorderWidth(propertyPixels("CSQT_borderWidth"));
+	w->setBorderRadius(propertyPixels("CSQT_borderRadius"));
+	w->setPadding(propertyPixels("CSQT_padding"));
+	w->setFont(WidgetUi::widgetFont(this));
 	w->setCheckStyle(property("CSQT_checkstyle").toString());
 	w->setCircle(property("CSQT_circle").toBool());
 	w->setFlatStyle(property("CSQT_flatStyle").toBool());
@@ -570,10 +571,8 @@ void QuteCheckBox::createPropertiesDialog()
 	label = new QLabel("Width", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	borderWidthSpinBox = new QSpinBox(dialog);
-	borderWidthSpinBox->unsetLocale();
-	borderWidthSpinBox->setRange(0, 64);
-	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
+	borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
 	layout->addWidget(borderWidthSpinBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderWidthSpinBox;
 	++row;
@@ -582,10 +581,8 @@ void QuteCheckBox::createPropertiesDialog()
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	borderRadiusLabel = label;
 	m_flatControls << label;
-	borderRadiusSpinBox = new QSpinBox(dialog);
-	borderRadiusSpinBox->unsetLocale();
-	borderRadiusSpinBox->setRange(0, 999);
-	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
+	borderRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toDouble());
 	layout->addWidget(borderRadiusSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << borderRadiusSpinBox;
 
@@ -598,13 +595,11 @@ void QuteCheckBox::createPropertiesDialog()
 	++row;
 
 	label = new QLabel("Padding", dialog);
-	label->setToolTip(tr("Space in pixels between the check mark and the border."));
+	label->setToolTip(tr("Space in points between the check mark and the border."));
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	paddingSpinBox = new QSpinBox(dialog);
-	paddingSpinBox->unsetLocale();
-	paddingSpinBox->setRange(0, 999);
-	paddingSpinBox->setValue(property("CSQT_padding").toInt());
+	paddingSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 999.0);
+	paddingSpinBox->setValue(property("CSQT_padding").toDouble());
 	layout->addWidget(paddingSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << paddingSpinBox;
 	++row;
@@ -624,14 +619,14 @@ void QuteCheckBox::createPropertiesDialog()
 	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
 	borderColorLabel->setToolTip(borderTip);
 	borderColorButton->setToolTip(borderTip);
-	auto updateBorderColorState = [this](int width) {
+	auto updateBorderColorState = [this](qreal width) {
 		const bool flat = flatStyleCheckBox == nullptr
 		        || flatStyleCheckBox->isChecked();
 		const bool enabled = flat && width > 0;
 		borderColorButton->setEnabled(enabled);
 		borderColorLabel->setEnabled(enabled);
 	};
-	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
 	        this, updateBorderColorState);
 	if (flatStyleCheckBox != nullptr) {
 		connect(flatStyleCheckBox, &QCheckBox::toggled, this,

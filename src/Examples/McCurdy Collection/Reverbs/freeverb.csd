@@ -131,7 +131,7 @@ i 2 0.0 3600   ; Reverb instrument plays for 1 hour (and keeps performance going
 i 11 0.0 0.1   ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>543</x>
@@ -206,7 +206,7 @@ i 11 0.0 0.1   ; Init
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -468,7 +468,7 @@ In this example the user can choose between a sound file input or the computer's
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

@@ -161,7 +161,8 @@ schedule 20, 0, 100
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -174,8 +175,8 @@ schedule 20, 0, 100
  <foreground>#202020</foreground>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot2</objectName>
-  <x>370</x>
-  <y>139</y>
+  <x>375</x>
+  <y>125</y>
   <width>360</width>
   <height>220</height>
   <uuid>{0c6062cd-26ee-44ec-8b8c-2e57adfd1916}</uuid>
@@ -197,37 +198,10 @@ schedule 20, 0, 100
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>7</x>
-  <y>11</y>
-  <width>271</width>
-  <height>56</height>
-  <uuid>{cb8cacc9-7f4f-4465-af4f-b8c31fca1acb}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Table Plot Widget</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>36</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#434343</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>7</x>
-  <y>71</y>
-  <width>488</width>
-  <height>61</height>
+  <x>8</x>
+  <y>10</y>
+  <width>636</width>
+  <height>106</height>
   <uuid>{ce9539a1-5f6f-4a93-8e67-2e45899088cb}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -235,14 +209,18 @@ schedule 20, 0, 100
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>This widget allows to visualize the contents of a table in real-time. To set the table number to plot send the table number to its channel. To update the plot just send -1 and the last set table will be updated. 
+  <label># Table Plot Widget
+--------------
+
+This widget allows to visualize the contents of a table in real-time. To set the table number to plot send the table number to its channel. To update the plot just send -1 and the last set table will be updated.
 
 </label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>12</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#343434</color>
   <bgcolor mode="nobackground">#444444</bgcolor>
@@ -254,7 +232,7 @@ schedule 20, 0, 100
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot3</objectName>
   <x>10</x>
-  <y>546</y>
+  <y>350</y>
   <width>360</width>
   <height>220</height>
   <uuid>{2d733211-e9d5-4e84-9995-0d0cad55b228}</uuid>
@@ -267,7 +245,7 @@ schedule 20, 0, 100
   <foreground>#ffc103</foreground>
   <background>#181818</background>
   <gridcolor>#48a0a0a0</gridcolor>
-  <samplerate>750</samplerate>
+  <samplerate>1500</samplerate>
   <range>0.00</range>
   <linewidth>1</linewidth>
   <plottype>line</plottype>
@@ -276,8 +254,8 @@ schedule 20, 0, 100
  </bsbObject>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot4</objectName>
-  <x>378</x>
-  <y>545</y>
+  <x>375</x>
+  <y>350</y>
   <width>360</width>
   <height>220</height>
   <uuid>{64ef48e6-e480-4140-99be-f360365148d6}</uuid>
@@ -300,8 +278,8 @@ schedule 20, 0, 100
  </bsbObject>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot1</objectName>
-  <x>8</x>
-  <y>139</y>
+  <x>10</x>
+  <y>125</y>
   <width>360</width>
   <height>220</height>
   <uuid>{de99af7a-d3d5-4e8f-a18a-86c66ec2481b}</uuid>
@@ -321,13 +299,13 @@ schedule 20, 0, 100
   <pointradius>0</pointradius>
   <zoom>1.000000</zoom>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
+ <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
-  <x>7</x>
-  <y>370</y>
-  <width>492</width>
-  <height>160</height>
-  <uuid>{7373ad53-744a-4f3a-81bc-6cc116e4c11d}</uuid>
+  <x>15</x>
+  <y>580</y>
+  <width>636</width>
+  <height>204</height>
+  <uuid>{8a787465-32af-4539-994e-444aad0155f5}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
@@ -336,22 +314,20 @@ schedule 20, 0, 100
   <description/>
   <label>Table plots can be configured in many ways (background, foreground and grid colors, samplerate, range). The samplerate can be set as 0, then, if the table was read from a soundfile (gen1), the sr of the file will be used for the x axes. 
 
-Tableplots also define useful methods:
+---------------------
 
-1. update: outvalue("&lt;channel>/update, k(1)) to update the plot
-2. setmaxrange, setminrange:  outvalue("&lt;channel>/setmaxrange", 2.) to set the upper y range to 2
-3. samplerate: outvalue("&lt;channel>/samplerate, ...) to set the samplerate of the plot. </label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>12</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#343434</color>
-  <bgcolor mode="nobackground">#444444</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>3</borderradius>
+Tableplots also define useful *methods*:
+
+1. **update**: `outvalue("&lt;channel>/update, k(1))` to update the plot
+2. **setmaxrange**, **setminrange**:  `outvalue("&lt;channel>/setmaxrange", 2.)` to set the upper y range to 2
+3. **samplerate**: `outvalue("&lt;channel>/samplerate, ...)` to set the samplerate of the plot. </label>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>4</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>0</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

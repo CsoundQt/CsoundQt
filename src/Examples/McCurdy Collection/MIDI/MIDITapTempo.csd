@@ -64,7 +64,7 @@ i 1 0 0.001  ; Instr 1 (short note)
 i 4 0 3600   ; Instr 4 (delay) plays for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>915</x>

@@ -60,7 +60,7 @@ i 1 0 3600  ; Senses keyboard activity instrument
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>941</x>

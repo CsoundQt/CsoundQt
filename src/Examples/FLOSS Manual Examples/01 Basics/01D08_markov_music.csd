@@ -108,7 +108,7 @@ schedule trigger_note, 0, 100
 
 ;example by joachim heintz
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

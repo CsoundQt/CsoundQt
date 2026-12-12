@@ -78,7 +78,7 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 	const QVector<double> dbCandidates = WidgetRuler::dbMajorTicks();
 
 	// Reserve space for the widest candidate label, not only the two ends.
-	const QFontMetrics labelMetrics(WidgetRuler::rulerFont());
+	const QFontMetrics labelMetrics(WidgetRuler::rulerFont(this));
 	QString widestLabel = WidgetRuler::dbLabel(m_min);
 	int widestWidth = labelMetrics.horizontalAdvance(widestLabel);
 	auto considerLabel = [&](const QString &text) {
@@ -97,7 +97,8 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 
 	const WidgetRuler::Geometry rulerGeometry = WidgetRuler::layout(
 			full, vertical, toWidgetRulerMode(m_rulerMode),
-			WidgetRuler::dbLabel(m_min), WidgetRuler::dbLabel(m_max), widestLabel);
+			WidgetRuler::dbLabel(m_min), WidgetRuler::dbLabel(m_max), widestLabel,
+			this);
 	if (!rulerGeometry.valid) {
 		return;
 	}
@@ -189,7 +190,7 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 		WidgetRuler::draw(p, rulerGeometry, toWidgetRulerMode(m_rulerMode),
 		                  m_rulerColor, ValueMapping{m_min, m_max, m_exponent},
 		                  [](double db) { return WidgetRuler::dbLabel(db); },
-		                  dbCandidates, {0.0}, {}, 0.0, 0, true);
+		                  dbCandidates, {0.0}, {}, 0.0, 0, true, this);
 	}
 
 	// Cursor (second channel): a line across the meter at the cursor's dB value
@@ -285,7 +286,7 @@ void QuteVUMeter::applyInternalProperties()
 	w->setRulerColor(QColor(property("CSQT_rulercolor").toString()));
 	w->setExponent(property("CSQT_exponent").toDouble());
 	w->setCursorColor(QColor(property("CSQT_cursorcolor").toString()));
-	w->setCursorWidth(property("CSQT_cursorwidth").toInt());
+	w->setCursorWidth(propertyPixels("CSQT_cursorwidth"));
 	w->setCursorVisible(!m_channel2.isEmpty());
 	w->setCursor(m_value2);
 	w->setBgColor(property("CSQT_bgcolor").value<QColor>());
@@ -323,7 +324,7 @@ bool QuteVUMeter::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_cursorwidth") {
-		w->setCursorWidth(property("CSQT_cursorwidth").toInt());
+		w->setCursorWidth(propertyPixels("CSQT_cursorwidth"));
 		return true;
 	}
 	if (name == "CSQT_bgcolor") {
@@ -357,7 +358,7 @@ QString QuteVUMeter::getWidgetXmlText()
 	s.writeTextElement("rulercolor", property("CSQT_rulercolor").toString());
 	s.writeTextElement("exponent", QString::number(property("CSQT_exponent").toDouble(), 'f', 8));
 	s.writeTextElement("cursorcolor", property("CSQT_cursorcolor").toString());
-	s.writeTextElement("cursorwidth", QString::number(property("CSQT_cursorwidth").toInt()));
+	s.writeTextElement("cursorwidth", WidgetUi::formatPoints(property("CSQT_cursorwidth").toDouble()));
 
 	writeColorElement(s, "bgcolor", property("CSQT_bgcolor").value<QColor>());
 	s.writeTextElement("bgcolormode", property("CSQT_bgcolormode").toBool() ? "true" : "false");
@@ -486,10 +487,8 @@ void QuteVUMeter::createPropertiesDialog()
 	label = new QLabel("Cursor width =", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 
-	cursorWidthSpinBox = new QSpinBox(dialog);
-	cursorWidthSpinBox->unsetLocale();
-	cursorWidthSpinBox->setRange(1, 20);
-	cursorWidthSpinBox->setValue(property("CSQT_cursorwidth").toInt());
+	cursorWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 20.0);
+	cursorWidthSpinBox->setValue(property("CSQT_cursorwidth").toDouble());
 	layout->addWidget(cursorWidthSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 

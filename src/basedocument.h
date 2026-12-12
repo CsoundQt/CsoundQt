@@ -60,6 +60,8 @@ public:
 	//    void setOpcodeNameList(QStringList opcodeNameList);
 	// Get internal components
 	WidgetLayout *getWidgetLayout();  // Needed to pass for placing in widget dock panel
+	// All widget layouts of this document (normally exactly one).
+	QList<WidgetLayout *> widgetLayouts() const { return m_widgetLayouts; }
 	// Transfer ownership of the layouts to the caller, so a widget-only
 	// window can delete them deterministically before the event loop ends.
 	QList<WidgetLayout *> takeWidgetLayouts();

@@ -333,7 +333,7 @@ schedule(Setup, 0.02, -1)
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -500,7 +500,7 @@ schedule(Setup, 0.02, -1)
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>9</fontsize>
+  <fontsize>12</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -551,7 +551,7 @@ schedule(Setup, 0.02, -1)
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
@@ -770,7 +770,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -862,7 +862,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -927,7 +927,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -992,7 +992,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -1057,7 +1057,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -1122,7 +1122,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -1187,7 +1187,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -1252,7 +1252,7 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
@@ -1582,7 +1582,7 @@ schedule(Setup, 0.02, -1)
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
@@ -1707,7 +1707,7 @@ schedule(Setup, 0.02, -1)
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>

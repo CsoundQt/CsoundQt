@@ -245,7 +245,7 @@ private:
     SelectColorButton *backgroundColorButton;
     QCheckBox      *useBackgroundCheckBox;
     QComboBox      *formatComboBox = nullptr;
-    QSpinBox  *borderWidthSpinBox;
+    QDoubleSpinBox *borderWidthSpinBox;
     SelectColorButton *borderColorButton;
     QLabel *borderColorLabel = nullptr;
 

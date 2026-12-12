@@ -93,7 +93,7 @@ $RECORD_PLAY_INSTRS(6'501'502)
 i 10 0 3600  ; GUI
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>

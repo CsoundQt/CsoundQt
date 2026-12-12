@@ -93,6 +93,74 @@ the panel; the container records which tab each one belongs to.
   ProggyTinyTT at size 12 without antialiasing; otherwise it uses bold Noto
   Sans at size 7.
 
+### Widget fixes
+
+* The zoomed widget panel now also scales the details that used to stay
+  fixed: the downward triangle and row padding of flat menus, and the waveform
+  widget's amplitude/time axis margins, tick labels and channel labels.
+  Inline code in Markdown-rendered labels no longer keeps its original size;
+  the text is re-imported after a font-size change so code spans follow the
+  magnification.
+* Shift+drag on the waveform widget marks a selection again. The Shift+click
+  focus gesture no longer intercepts the press for waveform widgets, which use
+  Shift for their selection overlay.
+
+* Name/channel badges are no longer silently dropped on widgets that are too
+  small to hold them, such as the 20 × 20 checkboxes in
+  `Checkbox_Widget.csd`. The badges are now drawn by a panel-level overlay:
+  when a widget is narrower (or shorter) than its badge, the badge extends
+  beyond the widget, to the left when there is room and to the right near the
+  panel's left edge. The overlay follows widgets while they are moved, resized,
+  shown or hidden, and the peek chord uses the same rendering.
+
+* Settings → Widgets is tidier: the numeric spin boxes have a bounded width,
+  and the **Selected**/**Unselected** frame colour buttons sit next to each
+  other with their right edge lined up with the drop-downs above and below.
+
+* Moving widgets with the keyboard (arrow keys) or the align/distribute
+  commands now updates the stored coordinates, so the properties dialog and the
+  saved file agree with the panel. Distributing fewer than three widgets no
+  longer leaves the panel locked.
+* Spectrogram colormap and amplitude-range changes are recoloured in small
+  slices instead of one long pass. Changing them from Csound with
+  `outvaluek "spec/colormap", ...` therefore no longer stalls the GUI and
+  causes audio xruns; the properties dialog benefits as well.
+* Channel highlighting, reference underlining and channel-name completion now
+  recognise the k-rate and i-rate channel opcodes too: `chngetks`, `chnsetks`,
+  `chnsetk`, `chnseti`, `outvaluek` and the other k/i/a/S variants.
+
+### Logical units and panel scale
+
+* Widget geometry, fonts and visual dimensions are now stored in one abstract
+  unit, the **csoundqt point** (`pt`). At the default scale, one point is one
+  pixel, so panel files stay easy to read: a 1 pt border is 1 px and a 20 pt
+  label is 20 px wide. Qt's own typographic points are a separate unit and are
+  only used internally for font rendering.
+* **Settings → Widgets → Widget scale** (25–400 %, default 100 %) scales every
+  open panel coherently: positions, sizes, fonts, borders, paddings, ruler
+  ticks, plot labels and edit frames keep their proportions. The setting is
+  global; panels are re-rendered in place and are not marked as modified.
+* Panels are saved as `<bsbPanel units="pt">`. Files without the marker are
+  read as legacy pixel panels: geometry carries over unchanged, and the font
+  sizes of buttons and drop-downs (the only widgets that stored typographic
+  points) are converted once so old panels look the same at 100 %.
+* Widget property dialogs accept fractional dimensions. No unit suffix is
+  shown because every widget size is in points.
+* The widget panel can be zoomed in place with **Ctrl++** and **Ctrl+-**
+  (10 % steps). **Ctrl+wheel** over the panel zooms the
+  same way, like in a web browser, but in fine proportional steps (about 3 %
+  per classic wheel notch; high-resolution wheels and touchpads zoom even more
+  smoothly). The current magnification is shown at the
+  bottom of the edit-mode widget toolbar, below the name-overlay toggle;
+  clicking that label resets the zoom. The reset is also available as the
+  **Reset Widget Magnification** action in Settings → Shortcuts (default
+  **Ctrl+Shift+0**). Slider and VU-meter rulers follow the magnification: their
+  tick lengths, label font and reserved space scale with the panel. The
+  zoom is per open file and
+  session-only — it is not written to the .csd. While the panel is docked in
+  the editor, the shortcuts only act when the panel (or one of its widgets) has
+  focus; in Widget-Only mode they work anywhere in the widget window.
+
 ### Paths relative to the .csd
 
 * The directory of the document being performed is passed to Csound as
@@ -163,6 +231,10 @@ the panel; the container records which tab each one belongs to.
   the screenshots above.
 * `--debug-render-widgets-as-png FILE` renders a CSD's widget panel to a PNG
   and exits.
+* `util/dev/migrate-widget-panels.py` migrates example panels ahead of time:
+  it adds `<bsbPanel units="pt">` and converts the legacy button/drop-down
+  font sizes. It is a dry run unless `--write` is passed, so individual files
+  or folders can be inspected before anything is modified.
 * Shared `WidgetUi` helpers now centralise colour parsing, bundled-font combo
   boxes, widget fonts, editor-font lookup, panel darkness, derived colour
   buttons and value emission across the widget implementations.

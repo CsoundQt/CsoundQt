@@ -75,6 +75,9 @@ public:
     int findCurve(CurveType type, QStringView text);
 	virtual void applyInternalProperties();
 	virtual bool applyProperty(const QString &name);
+	// Re-create the fonts of the text chrome (page label, grid and peak
+	// labels) at the current panel scale.
+	void updateScaledChrome();
 	QStringList transitoryProperties() const override;
 	virtual void setWidgetEnabled(bool enabled);
     size_t spectrumGetPeak(Curve *curve, double freq, double relativeBandwidth);
@@ -259,15 +262,16 @@ public:
         , gridFont(BundledFonts::rulerFamily())
         , gridFontMetrics(QFont(BundledFonts::rulerFamily()))
     {
-        // Dense numeric labels: the bundled Noto Sans at a small fixed pixel
-        // size, like the other ruler-style widgets.
-        gridFont.setPixelSize(BundledFonts::rulerPixelSize());
-        gridFontMetrics = QFontMetrics(gridFont);
+        // Dense numeric labels: the bundled Noto Sans, sized in panel points
+        // like the other ruler-style widgets.
+        updatePanelFonts();
     }
     virtual ~QuteTableWidget() override;
     void setUserData(CsoundUserData *ud) {
         mutex.lock(); m_ud = ud; mutex.unlock(); }
     void updateData(int tabnum);
+    // Axis/tick font, kept in step with the panel scale.
+    void updatePanelFonts();
     void setRunningStatus(int running) { m_running = running; }
     int currentTableNumber() { return m_tabnum; }
     void updatePath();
@@ -479,8 +483,8 @@ protected:
     QDoubleSpinBox *rangeSpinBox;
     QCheckBox *gridCheckBox;
     QComboBox *plotTypeComboBox;
-    QSpinBox *lineWidthSpinBox;
-    QSpinBox *pointRadiusSpinBox;
+    QDoubleSpinBox *lineWidthSpinBox;
+    QDoubleSpinBox *pointRadiusSpinBox;
     QDoubleSpinBox *zoomSpinBox;
     QMutex mutex;
     bool m_csoundRunning;

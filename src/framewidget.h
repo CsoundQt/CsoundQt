@@ -48,6 +48,22 @@ public:
 	// Draw the widget name/channel as a small overlay while editing.
 	void setShowNameOverlay(bool show);
 	bool showNameOverlay() const { return m_showNameOverlay; }
+	// The badge is normally drawn inside the frame, anchored at its top-right.
+	// A panel-level overlay can make the frame larger than the widget so that a
+	// badge can extend outside a tiny widget; this maps the widget rectangle
+	// inside the frame. An empty rectangle means the whole frame is the widget.
+	// Anchor::Left draws the badge from the widget's top-left edge toward the
+	// right (used when there is no room to the left of the widget).
+	enum class BadgeAnchor { Right, Left };
+	void setBadgeWidgetRect(const QRect &rect,
+	                        BadgeAnchor anchor = BadgeAnchor::Right)
+	{
+		m_badgeWidgetRect = rect;
+		m_badgeAnchor = anchor;
+	}
+	// Height of one line of badge text. Used by the overlay to decide whether
+	// a short widget needs its badge placed above it.
+	static int nameOverlayLineHeight();
 
 	// Edit-frame colours, set from Settings/Widgets. Static because the setting
 	// is global; every frame reads the current values.
@@ -116,6 +132,9 @@ private:
 	bool m_clickPending = false;
 	bool m_selected;
 	bool m_showNameOverlay = false;
+	// Maps the widget inside the frame when the badge may extend outside it.
+	QRect m_badgeWidgetRect;
+	BadgeAnchor m_badgeAnchor = BadgeAnchor::Right;
 	bool m_changed;
 	bool m_dragStarted;
 	QPoint m_lastGlobal;

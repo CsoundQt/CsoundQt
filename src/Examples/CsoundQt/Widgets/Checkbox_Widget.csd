@@ -54,7 +54,7 @@ schedule(2, 0, 1000)
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>691</x>

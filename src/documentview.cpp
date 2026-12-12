@@ -448,13 +448,13 @@ static CompletionContext completionContext(const QString &textBeforeCursor)
         static const QRegularExpression scheduleQuotedRx(
             uR"(\b(schedulek?)(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
         static const QRegularExpression chngetQuotedRx(
-            uR"(\bchnget(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
+            uR"(\b(?:chnget(?:ks|k|i|a|s)?)(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
         static const QRegularExpression chnsetLegacyQuotedRx(
-            uR"(\bchnset(?:\s*:\s*[akiSpfxbw]\b)?\s+[^,]+,\s*$)"_s);
+            uR"(\b(?:chnset(?:ks|k|i|a|s)?)(?:\s*:\s*[akiSpfxbw]\b)?\s+[^,]+,\s*$)"_s);
         static const QRegularExpression chnsetFunctionQuotedRx(
-            uR"(\bchnset(?:\s*:\s*[akiSpfxbw]\b)?\s*\([^,]*,\s*$)"_s);
+            uR"(\b(?:chnset(?:ks|k|i|a|s)?)(?:\s*:\s*[akiSpfxbw]\b)?\s*\([^,]*,\s*$)"_s);
         static const QRegularExpression outvalueQuotedRx(
-            uR"(\boutvalue(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
+            uR"(\boutvalue(?:k)?(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
         static const QRegularExpression invalueQuotedRx(
             uR"(\binvalue(?:\s*:\s*[akiSpfxbw]\b)?\s*(?:\(\s*)?$)"_s);
         if (includeQuotedRx.match(beforeQuote).hasMatch()) {

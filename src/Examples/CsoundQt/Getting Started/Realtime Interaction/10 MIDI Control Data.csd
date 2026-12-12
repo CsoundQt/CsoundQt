@@ -79,7 +79,8 @@ e
 </CsoundSynthesizer>
 ; written by Alex Hofmann (Dec. 2009) - Incontri HMT-Hannover 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -597,7 +598,7 @@ e
   <objectName/>
   <x>19</x>
   <y>44</y>
-  <width>273</width>
+  <width>316</width>
   <height>25</height>
   <uuid>{5f7f6f96-32f1-47ba-a896-ca4f6e4eaf11}</uuid>
   <widgetName/>
@@ -610,13 +611,13 @@ e
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>

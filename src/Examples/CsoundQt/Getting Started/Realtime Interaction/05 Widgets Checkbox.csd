@@ -54,7 +54,8 @@ schedule(1, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1013</x>
@@ -67,8 +68,8 @@ schedule(1, 0, -1)
  <foreground>#f0f0f0</foreground>
  <bsbObject type="BSBController" version="2">
   <objectName>point_y</objectName>
-  <x>30</x>
-  <y>195</y>
+  <x>29</x>
+  <y>214</y>
   <width>318</width>
   <height>253</height>
   <uuid>{7b88d65c-1539-4552-8c37-0c566fb3c631}</uuid>
@@ -83,8 +84,8 @@ schedule(1, 0, -1)
   <xMax>1.00000000</xMax>
   <yMin>0.00000000</yMin>
   <yMax>1.00000000</yMax>
-  <xValue>0.45312612</xValue>
-  <yValue>0.47480076</yValue>
+  <xValue>0.57646669</xValue>
+  <yValue>0.54641181</yValue>
   <type>point</type>
   <pointsize>7</pointsize>
   <exponent>1.00000000</exponent>
@@ -124,8 +125,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>26</x>
-  <y>124</y>
+  <x>25</x>
+  <y>151</y>
   <width>135</width>
   <height>73</height>
   <uuid>{a61ce639-4796-4143-9d31-67e36f6ce9d5}</uuid>
@@ -151,8 +152,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>357</x>
-  <y>123</y>
+  <x>356</x>
+  <y>150</y>
   <width>120</width>
   <height>70</height>
   <uuid>{85a10aea-c364-4c4e-a872-505d4d0c0776}</uuid>
@@ -178,8 +179,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>178</x>
-  <y>124</y>
+  <x>177</x>
+  <y>151</y>
   <width>161</width>
   <height>64</height>
   <uuid>{224f540f-525e-43d3-98b1-f5367dd76d89}</uuid>
@@ -205,9 +206,9 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>30</x>
-  <y>66</y>
-  <width>514</width>
+  <x>29</x>
+  <y>85</y>
+  <width>401</width>
   <height>39</height>
   <uuid>{5e3f1106-b2bd-4a74-98a1-2023743bda81}</uuid>
   <widgetName/>
@@ -233,9 +234,9 @@ schedule(1, 0, -1)
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
   <x>175</x>
-  <y>30</y>
+  <y>20</y>
   <width>100</width>
-  <height>30</height>
+  <height>50</height>
   <uuid>{b8851d94-4074-488b-95f4-9cfb9d01a4aa}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -246,13 +247,13 @@ schedule(1, 0, -1)
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>Run Csound</text>
+  <text>Start</text>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
+  <fontsize>15</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#bce30c</color>
   <pressedColor>#00aa00</pressedColor>
@@ -262,13 +263,14 @@ schedule(1, 0, -1)
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>read</objectName>
   <x>30</x>
-  <y>103</y>
+  <y>125</y>
   <width>20</width>
   <height>20</height>
   <uuid>{15e01f48-48f0-4107-8a0d-ca8e9a9c2b5f}</uuid>
@@ -295,8 +297,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>sound</objectName>
-  <x>183</x>
-  <y>103</y>
+  <x>182</x>
+  <y>125</y>
   <width>20</width>
   <height>20</height>
   <uuid>{cfba4b21-f2fd-4235-bd00-2d1078632488}</uuid>
@@ -323,8 +325,8 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>dance</objectName>
-  <x>360</x>
-  <y>105</y>
+  <x>359</x>
+  <y>125</y>
   <width>20</width>
   <height>20</height>
   <uuid>{281f87bc-d138-4dbf-b70e-fc8ca1ed78ab}</uuid>
@@ -334,7 +336,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <selected>true</selected>
+  <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
   <randomizable group="0">false</randomizable>
@@ -351,10 +353,10 @@ schedule(1, 0, -1)
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
-  <x>280</x>
-  <y>30</y>
+  <x>281</x>
+  <y>20</y>
   <width>100</width>
-  <height>30</height>
+  <height>50</height>
   <uuid>{1c1d134d-8d23-4f33-8eed-8205e3cabcda}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -365,13 +367,13 @@ schedule(1, 0, -1)
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>Stop Csound</text>
+  <text>Stop</text>
   <eventLine>i1 0 10</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
+  <fontsize>15</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#bce30c</color>
   <pressedColor>#00aa00</pressedColor>
@@ -381,6 +383,7 @@ schedule(1, 0, -1)
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>

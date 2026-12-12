@@ -57,7 +57,10 @@ QString selectionTimeLabel(double seconds)
 QFont axisFont(const QFont &base)
 {
 	QFont f = base;
-	f.setPointSizeF(qMax(7.0, f.pointSizeF() - 2.0));
+	if (f.pointSizeF() > 0.0)
+		f.setPointSizeF(qMax(7.0, f.pointSizeF() - 2.0));
+	else
+		f.setPixelSize(qMax(1, f.pixelSize() - 2));
 	return f;
 }
 
@@ -682,6 +685,10 @@ void WaveformView::drawAxes(QPainter &painter, const QRect &widgetRect, const QR
 {
 	const QFont originalFont = painter.font();
 	painter.setFont(axisFont(originalFont));
+	const QFontMetrics axisMetrics(painter.font());
+	const int lineHeight = qMax(1, axisMetrics.height());
+	const qreal scale = WidgetUi::unitScale(this);
+	const int labelGap = qRound(4 * scale);
 
 	QColor grid = m_color;
 	grid.setAlpha(60);
@@ -716,7 +723,8 @@ void WaveformView::drawAxes(QPainter &painter, const QRect &widgetRect, const QR
 			}
 			painter.setPen(textColor);
 			const QString label = QString::number(a, 'g', 3);
-			painter.drawText(QRectF(0, y - 8, lane.left() - 4, 16),
+			painter.drawText(QRectF(0, y - lineHeight / 2.0,
+			                        qMax(0, lane.left() - labelGap), lineHeight),
 							 Qt::AlignRight | Qt::AlignVCenter, label);
 		}
 	}
@@ -744,7 +752,9 @@ void WaveformView::drawAxes(QPainter &painter, const QRect &widgetRect, const QR
 		painter.setPen(textColor);
 		const QString label = timeMode ? QString::number(t, 'f', decimals) + "s"
 									   : QString::number(qRound(t));
-		painter.drawText(QRectF(x - 40, waveRect.bottom() + 2, 80,
+		painter.drawText(QRectF(x - qRound(40 * scale),
+								waveRect.bottom() + qRound(2 * scale),
+								qRound(80 * scale),
 								widgetRect.bottom() - waveRect.bottom() - 1),
 						 Qt::AlignHCenter | Qt::AlignTop, label);
 	}
@@ -852,6 +862,9 @@ void WaveformView::rebuildBase()
 	m_base.fill(m_bgcolor);
 
 	QPainter painter(&m_base);
+	// QPainter on a pixmap starts with the application default font; the axes
+	// are drawn relative to the view font, which is kept in panel points.
+	painter.setFont(font());
 	drawBase(painter);
 }
 
@@ -875,9 +888,13 @@ void WaveformView::drawBase(QPainter &painter)
 
 	// Fit the left margin to the amplitude labels instead of wasting a fixed
 	// 52 px on them.
-	m_waveLeft = m_showAxes ? amplitudeLabelWidth(miny, maxy) + 8 : 0;
+	const qreal scale = WidgetUi::unitScale(this);
+	m_waveLeft = m_showAxes ? amplitudeLabelWidth(miny, maxy) + qRound(8 * scale)
+	                        : 0;
 
-	const int bottomMargin = m_showAxes ? 20 : 0;
+	const QFontMetrics axisMetrics(axisFont(font()));
+	const int bottomMargin = m_showAxes
+			? axisMetrics.height() + qRound(6 * scale) : 0;
 	const QRect waveRect(waveLeft(), 4, waveWidth(),
 						 qMax(1, r.height() - 4 - bottomMargin));
 	if (waveRect.width() < 4 || waveRect.height() < 4) {
@@ -892,12 +909,15 @@ void WaveformView::drawBase(QPainter &painter)
 
 	// Channel labels for stacked multichannel tables.
 	if (m_channels > 1) {
-		painter.setFont(QFont(painter.font().family(),
-							  qMax(7.0, painter.font().pointSizeF() - 2.0)));
+		painter.setFont(axisFont(painter.font()));
+		const QFontMetrics channelMetrics(painter.font());
+		const int channelLineHeight = qMax(1, channelMetrics.height());
 		for (int c = 0; c < m_channels; ++c) {
 			const QRect lane = channelRect(waveRect, c);
 			painter.setPen(channelColor(c));
-			painter.drawText(QRect(lane.left() + 4, lane.top() + 2, 40, 16),
+			painter.drawText(QRect(lane.left() + qRound(4 * scale),
+								   lane.top() + qRound(2 * scale),
+								   qRound(40 * scale), channelLineHeight),
 							 Qt::AlignLeft | Qt::AlignTop, QString::number(c + 1));
 		}
 	}
@@ -975,7 +995,7 @@ void WaveformView::paintEvent(QPaintEvent *)
 			if (rate > 0.0) {
 				painter.setFont(axisFont(painter.font()));
 				const QFontMetrics fm(painter.font());
-				const int pad = 3;
+				const int pad = qRound(3 * WidgetUi::unitScale(this));
 				const QRect inner = QRect(left, waveRect.top(), right - left,
 										  waveRect.height())
 						.adjusted(pad, pad, -pad, -pad);
@@ -1509,6 +1529,7 @@ void QuteWaveform::applyInternalProperties()
 	}
 	m_value2 = property("CSQT_cursor").toDouble();
 
+	view->setPanelFont(WidgetUi::scaledPaintedFont(this, QApplication::font()));
 	view->setColor(property("CSQT_color").value<QColor>());
 	view->setBgColor(property("CSQT_bgcolor").value<QColor>());
 	view->setCursorColor(property("CSQT_cursorcolor").value<QColor>());

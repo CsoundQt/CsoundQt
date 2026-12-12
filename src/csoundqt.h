@@ -735,6 +735,7 @@ private:
 	QAction *duplicateAct;
 	QAction *toggleLockedWidgetAct;
 	QAction *toggleWidgetNameOverlayAct = nullptr;
+	QAction *resetWidgetZoomAct = nullptr;
 	QAction *toggleWidgetToolbarAct = nullptr;
 	QAction *newWidgetAct = nullptr;
 	QAction *evaluateAct;

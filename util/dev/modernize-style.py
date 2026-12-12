@@ -146,7 +146,8 @@ def desaturate_panel(panel, max_sat, stats, max_dark_pct=10.0):
     panel = re.sub(r"<(%s)>(.*?)</\1>" % "|".join(HEX_TAGS), tag_repl, panel)
     return panel
 
-PANEL_RE = re.compile(r"<bsbPanel>.*</bsbPanel>", re.DOTALL)
+# The panel start tag may carry attributes, e.g. <bsbPanel units="pt">.
+PANEL_RE = re.compile(r"<bsbPanel\b[^>]*>.*?</bsbPanel>", re.DOTALL)
 OBJECT_RE = re.compile(r'<bsbObject type="(\w+)".*?</bsbObject>', re.DOTALL)
 PANEL_BG_RE = re.compile(
     r'(?P<ind> *)<bgcolor mode="background">\n'
@@ -233,7 +234,7 @@ def style_generic(block):
 
 def style_panel(panel, stats, notes, name, max_sat=DEFAULT_MAX_SATURATION,
                 max_dark_pct=10.0):
-    """Apply the style rules to a <bsbPanel>...</bsbPanel> string."""
+    """Apply the style rules to a <bsbPanel ...>...</bsbPanel> string."""
     panel, n = PANEL_BG_RE.subn(_panel_bg_new, panel, count=1)
     if n:
         stats["panel"] += 1

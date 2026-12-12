@@ -80,6 +80,14 @@ int main(int argc, char **argv)
     for (int i = 0; i < 60; ++i)
         veryLongLine += QStringLiteral(" + linlin(k%1, 0, 1, 0, 0)").arg(i);
 
+    // The channel-name forms of the chnget/chnset family, including the
+    // k-rate and i-rate variants, must resolve like the plain opcodes.
+    const QString chnsetkLine = QStringLiteral("chnsetk 10, \"menu1\"");
+    const QString chnsetiLine = QStringLiteral("chnseti(20, \"menu2\")");
+    const QString chnsetksLine = QStringLiteral("chnsetks \"v\", \"str1\"");
+    const QString chngetksLine = QStringLiteral("chngetks \"str2\"");
+    const QString outvaluekLine = QStringLiteral("outvaluek \"ovk\", k1");
+    const QString chngetiLine = QStringLiteral("chngeti \"iarr\"");
     if (findChannelLiteral(shortLine,
                            shortLine.indexOf(QStringLiteral("foo")) + 1).channel
             != QStringLiteral("foo")
@@ -88,7 +96,25 @@ int main(int argc, char **argv)
             != QStringLiteral("vu1")
             || findChannelLiteral(veryLongLine,
                                   veryLongLine.indexOf(QStringLiteral("long-channel-name")) + 1).channel
-            != QStringLiteral("long-channel-name")) {
+            != QStringLiteral("long-channel-name")
+            || findChannelLiteral(chnsetkLine,
+                                  chnsetkLine.indexOf(QStringLiteral("menu1")) + 1).channel
+            != QStringLiteral("menu1")
+            || findChannelLiteral(chnsetiLine,
+                                  chnsetiLine.indexOf(QStringLiteral("menu2")) + 1).channel
+            != QStringLiteral("menu2")
+            || findChannelLiteral(chnsetksLine,
+                                  chnsetksLine.indexOf(QStringLiteral("str1")) + 1).channel
+            != QStringLiteral("str1")
+            || findChannelLiteral(chngetksLine,
+                                  chngetksLine.indexOf(QStringLiteral("str2")) + 1).channel
+            != QStringLiteral("str2")
+            || findChannelLiteral(outvaluekLine,
+                                  outvaluekLine.indexOf(QStringLiteral("ovk")) + 1).channel
+            != QStringLiteral("ovk")
+            || findChannelLiteral(chngetiLine,
+                                  chngetiLine.indexOf(QStringLiteral("iarr")) + 1).channel
+            != QStringLiteral("iarr")) {
         std::fprintf(stderr, "benchmark input did not resolve as expected\n");
         return 2;
     }

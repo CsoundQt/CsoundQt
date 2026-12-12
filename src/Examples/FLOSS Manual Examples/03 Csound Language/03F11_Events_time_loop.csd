@@ -73,7 +73,7 @@ i 1 0 300 ;try this, or the next line (or both)
 </CsoundSynthesizer>
 ;example by joachim heintz
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

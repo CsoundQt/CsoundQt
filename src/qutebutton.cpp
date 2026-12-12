@@ -179,7 +179,8 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_momentaryMidiButton", false); // used for latched button if bound to MIDI controller
     // setProperty("CSQT_latched", false);
     m_latched = false;
-    setProperty("CSQT_fontsize", 10);
+    // Buttons historically used Qt typographic points for their font.
+    setProperty("CSQT_fontsize", WidgetUi::legacyPointFontSize(10.0));
 
 	// Flat style. Disabled by default, so existing buttons keep the native
 	// look. When enabled the button paints itself (see QutePushButton).
@@ -391,7 +392,7 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("momentaryMidiButton", property("CSQT_momentaryMidiButton").toString());
 	// s.writeTextElement("latched", property("CSQT_latched").toString());
 	s.writeTextElement("latched", QVariant(m_latched).toString());
-    s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+    s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement("font", property("CSQT_font").toString());
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
 	writeColorElement(s, "color", property("CSQT_color").value<QColor>());
@@ -399,9 +400,9 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
 	s.writeTextElement("textColor", property("CSQT_textColor").toString());
 	s.writeTextElement("pressedTextColor", property("CSQT_pressedTextColor").toString());
-	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
-	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
-	s.writeTextElement("baseline", QString::number(property("CSQT_baseline").toInt()));
+	s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
+	s.writeTextElement("borderRadius", WidgetUi::formatPoints(property("CSQT_borderRadius").toDouble()));
+	s.writeTextElement("baseline", WidgetUi::formatPoints(property("CSQT_baseline").toDouble()));
 	s.writeTextElement("halign", property("CSQT_halign").toString());
 	s.writeTextElement("keyboardShortcut",
 	                   property("CSQT_keyboardShortcut").toString());
@@ -418,7 +419,7 @@ QHash<QString, QString> QuteButton::propertyDescriptions() const
 	return {
 		{u"pressedText"_s, tr("Caption while the button is pressed or latched. "
 		                     "Empty uses the normal text.")},
-		{u"baseline"_s, tr("Vertical offset of the button text in pixels. "
+		{u"baseline"_s, tr("Vertical offset of the button text in points. "
 		                 "Positive values move it up, negative values down.")},
 		{u"halign"_s, tr("Horizontal alignment of the caption: left, center or right.")},
 		{u"property"_s, tr("For Property buttons: <widgetname>/<property> to set "
@@ -629,11 +630,8 @@ void QuteButton::createPropertiesDialog()
 
 	m_flatControls.clear();
 
-	fontSizeSpinBox = new QSpinBox(textGroup);
-	fontSizeSpinBox->unsetLocale();
-	fontSizeSpinBox->setMinimum(6);
-	fontSizeSpinBox->setMaximum(999);
-	fontSizeSpinBox->setValue(property("CSQT_fontsize").toInt());
+	fontSizeSpinBox = WidgetUi::createPointSpinBox(textGroup, 1.0, 999.0, 0.5);
+	fontSizeSpinBox->setValue(property("CSQT_fontsize").toDouble());
 
 	QLabel *fontFamilyLabel = new QLabel(tr("Font"), textGroup);
 	fontFamilyLabel->setToolTip(tr("Font family used by the flat button."));
@@ -651,15 +649,13 @@ void QuteButton::createPropertiesDialog()
 	fontRow->addWidget(fontComboBox);
 	fontRow->addWidget(fontSizeSpinBox);
 	auto *baselineLabel = new QLabel(tr("Baseline"), textGroup);
-	const QString baselineTip = tr("Vertical offset of the button text in pixels. "
+	const QString baselineTip = tr("Vertical offset of the button text in points. "
 	                               "Positive values move it up, negative values down.");
 	baselineLabel->setToolTip(baselineTip);
 	fontRow->addWidget(baselineLabel);
-	baselineSpinBox = new QSpinBox(textGroup);
-	baselineSpinBox->unsetLocale();
-	baselineSpinBox->setRange(-24, 24);
-	baselineSpinBox->setFixedWidth(52);
-	baselineSpinBox->setValue(property("CSQT_baseline").toInt());
+	baselineSpinBox = WidgetUi::createPointSpinBox(textGroup, -24.0, 24.0);
+	baselineSpinBox->setFixedWidth(72);
+	baselineSpinBox->setValue(property("CSQT_baseline").toDouble());
 	baselineSpinBox->setToolTip(baselineTip);
 	fontRow->addWidget(baselineSpinBox);
 	fontRow->addStretch();
@@ -768,20 +764,16 @@ void QuteButton::createPropertiesDialog()
 
 	QLabel *widthLabel = new QLabel(tr("Width"), appearanceGroup);
 	m_flatControls << widthLabel;
-	borderWidthSpinBox = new QSpinBox(appearanceGroup);
-	borderWidthSpinBox->unsetLocale();
-	borderWidthSpinBox->setRange(0, 64);
-	borderWidthSpinBox->setFixedWidth(52);
-	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
+	borderWidthSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 64.0);
+	borderWidthSpinBox->setFixedWidth(72);
+	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
 	m_flatControls << borderWidthSpinBox;
 
 	QLabel *radiusLabel = new QLabel(tr("Radius"), appearanceGroup);
 	m_flatControls << radiusLabel;
-	borderRadiusSpinBox = new QSpinBox(appearanceGroup);
-	borderRadiusSpinBox->unsetLocale();
-	borderRadiusSpinBox->setRange(0, 1000);
-	borderRadiusSpinBox->setFixedWidth(52);
-	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
+	borderRadiusSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 1000.0);
+	borderRadiusSpinBox->setFixedWidth(72);
+	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toDouble());
 	m_flatControls << borderRadiusSpinBox;
 
 	auto addAppearanceRow = [this, appearance, labelWidth, swatchWidth](
@@ -836,14 +828,14 @@ void QuteButton::createPropertiesDialog()
 	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
 	borderColorLabel->setToolTip(borderTip);
 	borderColorButton->setToolTip(borderTip);
-	auto updateBorderColorState = [this](int width) {
+	auto updateBorderColorState = [this](qreal width) {
 		const bool flat = flatStyleCheckBox == nullptr
 		        || flatStyleCheckBox->isChecked();
 		const bool enabled = flat && width > 0;
 		borderColorButton->setEnabled(enabled);
 		borderColorLabel->setEnabled(enabled);
 	};
-	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
 	        this, updateBorderColorState);
 	connect(flatStyleCheckBox, &QCheckBox::toggled, this,
 	        [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
@@ -1033,11 +1025,11 @@ bool QuteButton::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_borderWidth") {
-		button()->setBorderWidth(property("CSQT_borderWidth").toInt());
+		button()->setBorderWidth(propertyPixels("CSQT_borderWidth"));
 		return true;
 	}
 	if (name == "CSQT_borderRadius") {
-		button()->setBorderRadius(property("CSQT_borderRadius").toInt());
+		button()->setBorderRadius(propertyPixels("CSQT_borderRadius"));
 		return true;
 	}
 	if (name == "CSQT_pressedText") {
@@ -1045,7 +1037,7 @@ bool QuteButton::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_baseline") {
-		button()->setBaseline(property("CSQT_baseline").toInt());
+		button()->setBaseline(propertyPixels("CSQT_baseline"));
 		return true;
 	}
 	if (name == "CSQT_halign") {
@@ -1080,9 +1072,9 @@ void QuteButton::applyInternalProperties()
 	b->setTextColor(QColor(property("CSQT_textColor").toString()));
 	b->setPressedTextColor(QColor(property("CSQT_pressedTextColor").toString()));
 	b->setPressedText(property("CSQT_pressedText").toString());
-	b->setBorderWidth(property("CSQT_borderWidth").toInt());
-	b->setBorderRadius(property("CSQT_borderRadius").toInt());
-	b->setBaseline(property("CSQT_baseline").toInt());
+	b->setBorderWidth(propertyPixels("CSQT_borderWidth"));
+	b->setBorderRadius(propertyPixels("CSQT_borderRadius"));
+	b->setBaseline(propertyPixels("CSQT_baseline"));
 	b->setHorizontalAlignment(buttonAlignment(this));
 	b->setFlatStyle(flat);
 
@@ -1093,15 +1085,10 @@ void QuteButton::applyInternalProperties()
         // keep the application font.
         f.setFamily(flat ? BundledFonts::resolveFamily(property("CSQT_font").toString())
                          : QApplication::font().family());
-        auto fontsizeProperty = property("CSQT_fontsize");
-        if(!fontsizeProperty.isValid()) {
+        if (!property("CSQT_fontsize").isValid()) {
             qDebug() << "Button: fontsize invalid / not present. Setting to default";
         } else {
-            int fontsize = fontsizeProperty.toInt();
-            if(fontsize <= 0)
-                qDebug() << "Invalid font size for button, skipping";
-            else
-                f.setPointSize(fontsize);
+            f.setPixelSize(fontPixelSize());
         }
         w->setFont(f);
         w->setText(property("CSQT_text").toString());

@@ -22,7 +22,7 @@ e
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>308</x>
@@ -224,7 +224,7 @@ e
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>false</flatStyle>
   <color>
    <r>212</r>

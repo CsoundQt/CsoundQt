@@ -6869,6 +6869,23 @@ void CsoundQt::applySettings()
         applyWidgetModeChange();
     applyWidgetStyle();
     qApp->setProperty("flatStyleNewWidgets", m_options->flatStyleNewWidgets);
+    // New layouts read this while constructing their widgets.
+    qApp->setProperty("widgetScale", m_options->widgetScale);
+    auto applyWidgetScale = [this](BaseDocument *document) {
+        if (document == nullptr)
+            return;
+        for (WidgetLayout *layout : document->widgetLayouts()) {
+            if (layout != nullptr)
+                layout->setLayoutZoom(m_options->widgetScale);
+        }
+    };
+    for (DocumentPage *page : documentPages)
+        applyWidgetScale(page);
+    // Detached Widget-Only windows keep their page outside documentPages.
+    for (WidgetWindow *window : m_widgetWindows) {
+        if (window != nullptr)
+            applyWidgetScale(window->page());
+    }
     qApp->setProperty("editModeWhilePlaying", m_options->editModeWhilePlaying);
     qApp->setProperty("showWidgetToolbar", m_options->showWidgetToolbar);
     qApp->setProperty("defaultWidgetFont", m_options->defaultWidgetFont);
@@ -7216,6 +7233,17 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setNameOverlayOpacity(m_options->nameOverlayOpacity);
     p->setNameOverlayCrisp(m_options->nameOverlayCrisp);
     p->setNamePeekModifiers(m_options->namePeekModifiers);
+    if (WidgetLayout *layout = p->getWidgetLayout()) {
+        // The configurable reset-magnification shortcut is handled by the
+        // panel's key filter for single chords (so it can take precedence over
+        // the editor's Ctrl+Shift+0 while the panel has focus). Registering the
+        // action as well lets Qt handle multi-chord sequences.
+        layout->setZoomResetAction(resetWidgetZoomAct);
+        if (resetWidgetZoomAct != nullptr
+                && !layout->actions().contains(resetWidgetZoomAct)) {
+            layout->addAction(resetWidgetZoomAct);
+        }
+    }
     p->setKeyRepeatMode(m_options->keyRepeat);
     p->setOpenProperties(m_options->openProperties);
     p->setGraphUpdateRate(m_options->graphUpdateRate);
@@ -7701,6 +7729,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     pasteAct->setShortcut(tr("Ctrl+V"));
     duplicateAct->setShortcut(tr("Ctrl+D"));
     toggleLockedWidgetAct->setShortcut(tr("Ctrl+L"));
+    resetWidgetZoomAct->setShortcut(tr("Ctrl+Shift+0"));
     newWidgetAct->setShortcut(tr("N"));
     inToGetAct->setShortcut(tr(""));
     getToInAct->setShortcut(tr(""));
@@ -8550,6 +8579,31 @@ void CsoundQt::createActions()
     connect(toggleLockedWidgetAct, &QAction::triggered,
             this, &CsoundQt::toggleLockedWidgets);
 
+    resetWidgetZoomAct = new QAction(tr("Reset Widget Magnification"), this);
+    resetWidgetZoomAct->setObjectName(u"resetWidgetZoomAct"_s);
+    resetWidgetZoomAct->setProperty("shortcutKey", u"Reset Widget Magnification"_s);
+    resetWidgetZoomAct->setStatusTip(
+                tr("Reset the magnification of the widget panel to 100 %"));
+    // The shortcut is handled by the focused panel's key filter so that it can
+    // override the editor's Ctrl+Shift+0 while the panel has focus.
+    resetWidgetZoomAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+    resetWidgetZoomAct->setProperty("shortcutScope", "widgetPanel");
+    // Single-chord assignments are handled by the focused panel's key filter;
+    // this also covers multi-chord sequences when Qt triggers the action.
+    connect(resetWidgetZoomAct, &QAction::triggered, this, [this]() {
+        WidgetLayout *layout = nullptr;
+        if (WidgetWindow *window = activeWidgetWindow()) {
+            if (DocumentPage *page = window->page())
+                layout = page->getWidgetLayout();
+        }
+        if (layout == nullptr) {
+            if (DocumentPage *page = getCurrentDocumentPage())
+                layout = page->getWidgetLayout();
+        }
+        if (layout != nullptr)
+            layout->setPanelZoom(1.0);
+    });
+
     toggleWidgetToolbarAct = new QAction(tr("Widget Toolbar"), this);
     toggleWidgetToolbarAct->setCheckable(true);
     toggleWidgetToolbarAct->setChecked(m_options->showWidgetToolbar);
@@ -8718,6 +8772,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(pasteAct);
     m_keyActions.append(duplicateAct);
     m_keyActions.append(toggleLockedWidgetAct);
+    m_keyActions.append(resetWidgetZoomAct);
     m_keyActions.append(toggleWidgetNameOverlayAct);
     m_keyActions.append(newWidgetAct);
     m_keyActions.append(inToGetAct);
@@ -8880,6 +8935,7 @@ void CsoundQt::connectActions()
         layout->setToggleLockedAction(toggleLockedWidgetAct);
         layout->setEditModeAction(editAct);
         layout->setWidgetNameOverlayAction(toggleWidgetNameOverlayAct);
+        layout->setZoomResetAction(resetWidgetZoomAct);
         layout->updateCreateOverlayVisibility();
     }
 
@@ -9848,6 +9904,9 @@ void CsoundQt::readSettings()
     m_options->defaultWidgetFont =
             settings.value("defaultWidgetFont", "Liberation Sans").toString();
     m_options->flatStyleNewWidgets = settings.value("flatStyleNewWidgets", true).toBool();
+    m_options->widgetScale = settings.value("widgetScale", 1.0).toDouble();
+    if (m_options->widgetScale <= 0.0)
+        m_options->widgetScale = 1.0;
     m_options->editModeWhilePlaying = settings.value("editModeWhilePlaying", false).toBool();
     m_options->openProperties = settings.value("openProperties", true).toBool();
     m_options->graphUpdateRate = settings.value("graphUpdateRate", 30).toInt();
@@ -10169,6 +10228,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("namePeekModifiers", m_options->namePeekModifiers.toInt());
     settings.setValue("defaultWidgetFont", m_options->defaultWidgetFont);
     settings.setValue("flatStyleNewWidgets", m_options->flatStyleNewWidgets);
+    settings.setValue("widgetScale", m_options->widgetScale);
     settings.setValue("editModeWhilePlaying", m_options->editModeWhilePlaying);
     settings.setValue("openProperties", m_options->openProperties);
     settings.setValue("debugPort", m_options->debugPort);

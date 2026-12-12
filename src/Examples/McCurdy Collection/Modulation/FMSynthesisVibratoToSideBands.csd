@@ -60,7 +60,7 @@ f 0 3600  ; Dummy score event - keeps realtime performance going for one hour
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>310</x>

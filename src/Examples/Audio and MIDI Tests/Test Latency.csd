@@ -127,18 +127,21 @@ instr Measure
   ratio:k = cmax / (second + 1e-12)
 
   println("\n--- LATENCY TEST ---")
-  println("capture %.2f s | input peak %.3f | correlation %.3f | peak/sidelobe %.1f", totalDur, xpk, conf, ratio)
+  println("capture %.2f s | input peak %.3f | correlation %.3f | peak/sidelobe %.1f",
+          totalDur, xpk, conf, ratio)
   if ex < 1e-9 then
     println("NO SIGNAL: input is silent. Enable audio input and select the right channel.")
   elseif xpk >= 0.995 then
     println("WARNING: input is clipping (peak %.3f). Lower the input gain.", xpk)
   endif
   if ratio < 2.0 || conf < 0.02 then
-    println("NO LOOPBACK DETECTED: the input does not contain the test sweep.")
+    println("NO LOOPBACK DETECTED: input does not contain the test sweep.")
     println("Connect output to input, then check channel and gain.")
   else
     latMs:k = (lat / sr) * 1000
-    println("\n>>> ROUND-TRIP LATENCY = %d samples / sr = %dHz = %.2f ms <<<", lat, sr, latMs)
+    println("\n>>> ROUND-TRIP LATENCY = %d samples / sr = %dHz = %.2f ms <<<",
+            lat, sr, latMs)
+    chnset latMs, "latency"
   endif
   turnoff
 endin
@@ -146,6 +149,7 @@ endin
 
 instr Start
   ; do not allow a second measurement while one is recording
+  chnset 0, "latency"
   if active(2) == 0 then
     schedule(Sweep, 0, sweepDur)
     schedule(RecordSweep, 0, totalDur)
@@ -155,6 +159,9 @@ instr Start
   endif
   turnoff()
 endin
+
+
+chnset 0, "latency"
 
 </CsInstruments>
 </CsoundSynthesizer>
@@ -167,7 +174,9 @@ endin
 
 
 
-<bsbPanel>
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -237,10 +246,10 @@ If you need to REDUCE the latency:
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="background">#f7ebd0</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
+  <bordercolor>#eadec5</bordercolor>
+  <bordermode>true</bordermode>
   <borderradius>8</borderradius>
-  <borderwidth>0</borderwidth>
+  <borderwidth>1</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -348,8 +357,8 @@ If you need to REDUCE the latency:
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>96</x>
-  <y>437</y>
+  <x>90</x>
+  <y>442</y>
   <width>219</width>
   <height>70</height>
   <uuid>{ceae40bf-f9b7-4c1b-9ee5-734af4c223fb}</uuid>
@@ -367,7 +376,7 @@ If you need to REDUCE the latency:
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#a8ff83</color>
@@ -378,6 +387,7 @@ If you need to REDUCE the latency:
   <borderWidth>3</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -428,5 +438,60 @@ If you need to REDUCE the latency:
   <colormap>viridis</colormap>
   <minamp>-90</minamp>
   <maxamp>0</maxamp>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>latency</objectName>
+  <x>90</x>
+  <y>530</y>
+  <width>219</width>
+  <height>65</height>
+  <uuid>{1ad43efb-8a3b-437a-bb60-4b28ba8a165a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>48.8 ms</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>24</fontsize>
+  <precision>3</precision>
+  <format>%.1f ms</format>
+  <padding>4</padding>
+  <color>#34393a</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>8</borderradius>
+  <borderwidth>2</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>92</x>
+  <y>529</y>
+  <width>51</width>
+  <height>25</height>
+  <uuid>{0ea0f4db-ef26-4cb4-9635-a144b81e9848}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>latency</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>10</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#626262</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

@@ -45,6 +45,33 @@ QFont widgetFont(const QuteWidget *widget);
 QComboBox *createFontFamilyComboBox(QWidget *parent);
 QString editorFontFamily();
 
+// Logical units. Widget geometry, fonts and visual dimensions are stored in
+// csoundqt points (pt). One point is one logical pixel at the default widget
+// scale (1.0), independent of the display DPI:
+//
+//     pixels = points * widgetScale()
+//
+// Qt's own typographic points are a different unit and are only used inside
+// font rendering. The scale is a user setting (Settings > Widgets) applied to
+// every panel, so all distances keep their proportions.
+qreal widgetScale(const QWidget *widget);
+qreal unitScale(const QWidget *widget);
+int pointsToPixels(const QWidget *widget, qreal points);
+qreal pixelsToPoints(const QWidget *widget, qreal pixels);
+// Pixel size for a font whose size is stored in points.
+int fontPixelSize(const QWidget *widget, qreal points);
+// Legacy button/dropdown font sizes were stored in Qt typographic points.
+// Convert them once so their rendered size does not change.
+qreal legacyPointFontSize(qreal qtPoints);
+// Convert a font whose size came from an older hardcoded Qt point size (or a
+// hardcoded pixel size) to a pixel size that follows the panel scale.
+QFont scaledPaintedFont(const QWidget *widget, const QFont &base);
+// Compact decimal representation for XML round-tripping.
+QString formatPoints(qreal points, int decimals = 4);
+// A spin box for editing a stored point value. Keeps fractional values intact.
+QDoubleSpinBox *createPointSpinBox(QWidget *parent, qreal minimum,
+                                   qreal maximum, qreal step = 0.25);
+
 bool panelBackgroundIsDark(const QWidget *widget);
 
 // Keep a derived colour (e.g. pressed colour) equal to its primary colour until
@@ -81,6 +108,18 @@ public:
 	~QuteWidget();
 
 	virtual void setWidgetGeometry(int x, int y, int w, int h);
+	// Stored geometry and visual dimensions are in points. These helpers
+	// convert them to/from the logical pixels Qt uses for layout.
+	qreal unitScale() const;
+	int pixelsFromPoints(qreal points) const;
+	qreal pointsFromPixels(qreal pixels) const;
+	int propertyPixels(const char *name) const;
+	// Store an effective pixel dimension back as panel points, but only when
+	// the stored value would not already render at that pixel size. This keeps
+	// fractional point values stable across scale changes.
+	void updatePointProperty(const char *name, int pixels);
+	qreal fontSizePoints() const;
+	int fontPixelSize() const;
 	virtual void setValue(double);  // These should only be reimplemented if something special needs to be done with the value.
 	virtual void setValue2(double);
 	virtual void setValue(QString);
@@ -227,10 +266,10 @@ public slots:
 	void openProperties();
 
 protected:
-	QSpinBox *xSpinBox;
-	QSpinBox *ySpinBox;
-	QSpinBox *wSpinBox;
-	QSpinBox *hSpinBox;
+	QDoubleSpinBox *xSpinBox;
+	QDoubleSpinBox *ySpinBox;
+	QDoubleSpinBox *wSpinBox;
+	QDoubleSpinBox *hSpinBox;
 	QLabel *channelLabel;
 	QLineEdit *nameLineEdit;
     QLineEdit *widgetNameLineEdit;

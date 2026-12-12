@@ -34,7 +34,9 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
 
 
 
-<bsbPanel>
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>692</x>
@@ -77,8 +79,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>7</x>
-  <y>333</y>
+  <x>5</x>
+  <y>345</y>
   <width>418</width>
   <height>234</height>
   <uuid>{399dce6a-681a-4961-8ae8-7b8fb6d03fdf}</uuid>
@@ -91,11 +93,11 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <label>File browsing</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>6</padding>
   <locked>false</locked>
-  <color>#212121</color>
+  <color>#4d4d4d</color>
   <bgcolor mode="background">#74a37b</bgcolor>
   <bordercolor>#212121</bordercolor>
   <bordermode>false</bordermode>
@@ -104,8 +106,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Browse1</objectName>
-  <x>327</x>
-  <y>343</y>
+  <x>325</x>
+  <y>355</y>
   <width>80</width>
   <height>25</height>
   <uuid>{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}</uuid>
@@ -113,9 +115,9 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Browse A</text>
@@ -123,26 +125,27 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>204</x>
-  <y>344</y>
+  <x>203</x>
+  <y>356</y>
   <width>118</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{4f643090-f06a-4ea7-8f4d-771e6a7b3a36}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -150,12 +153,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Browse1 channel </label>
+  <label>**_Browse1** channel </label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -166,8 +170,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Browse2</objectName>
-  <x>327</x>
-  <y>377</y>
+  <x>325</x>
+  <y>389</y>
   <width>80</width>
   <height>25</height>
   <uuid>{43808bcd-4a67-4a87-89e1-3001c45a33c3}</uuid>
@@ -175,9 +179,9 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Browse B</text>
@@ -185,26 +189,27 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>204</x>
-  <y>378</y>
+  <x>203</x>
+  <y>389</y>
   <width>118</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{09e70074-0e92-426b-ba43-bbf301d6ae94}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -212,12 +217,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Browse2 channel </label>
+  <label>**_Browse2** channel </label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -228,8 +234,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_Browse1</objectName>
-  <x>22</x>
-  <y>408</y>
+  <x>20</x>
+  <y>420</y>
   <width>387</width>
   <height>25</height>
   <uuid>{42da76ac-45e4-4f72-98be-6362be9ea398}</uuid>
@@ -255,8 +261,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_Browse2</objectName>
-  <x>22</x>
-  <y>463</y>
+  <x>20</x>
+  <y>475</y>
   <width>387</width>
   <height>25</height>
   <uuid>{04667b55-26f5-4e76-9849-7fdbf28a49dd}</uuid>
@@ -282,8 +288,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>22</x>
-  <y>380</y>
+  <x>20</x>
+  <y>392</y>
   <width>118</width>
   <height>24</height>
   <uuid>{c251528e-0c77-480c-a88f-dcf672ab3bb8}</uuid>
@@ -309,8 +315,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>22</x>
-  <y>437</y>
+  <x>20</x>
+  <y>449</y>
   <width>118</width>
   <height>24</height>
   <uuid>{b63de630-9bb9-4897-b5e6-153e703aea6e}</uuid>
@@ -339,7 +345,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <x>6</x>
   <y>140</y>
   <width>418</width>
-  <height>184</height>
+  <height>200</height>
   <uuid>{474ddc50-8726-482c-a758-b314f7a5acde}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -350,11 +356,11 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <label>Transport</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>6</padding>
   <locked>false</locked>
-  <color>#212121</color>
+  <color>#4d4d4d</color>
   <bgcolor mode="background">#74a37b</bgcolor>
   <bordercolor>#212121</bordercolor>
   <bordermode>false</bordermode>
@@ -363,7 +369,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
-  <x>315</x>
+  <x>329</x>
   <y>158</y>
   <width>78</width>
   <height>26</height>
@@ -382,23 +388,24 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.33</fontsize>
   <font>Liberation Sans</font>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
-  <x>315</x>
+  <x>327</x>
   <y>223</y>
   <width>80</width>
   <height>26</height>
@@ -409,7 +416,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>1</stringvalue>
   <text>Stop</text>
@@ -417,26 +424,27 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>210</x>
-  <y>158</y>
-  <width>101</width>
-  <height>24</height>
+  <x>224</x>
+  <y>159</y>
+  <width>102</width>
+  <height>28</height>
   <uuid>{e8e89a83-2bb8-4a66-a4f9-2b21a9229b54}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -444,12 +452,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Play channel</label>
+  <label>**_Play** channel</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -460,10 +469,10 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>210</x>
+  <x>224</x>
   <y>223</y>
   <width>101</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{c2b21ba5-15a9-4a20-a2eb-415285fdac1f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -471,12 +480,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Stop channel</label>
+  <label>**_Stop** channel</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
   <fontsize>11</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -487,7 +497,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Render</objectName>
-  <x>315</x>
+  <x>327</x>
   <y>268</y>
   <width>80</width>
   <height>25</height>
@@ -496,9 +506,9 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>1</stringvalue>
   <text>Render</text>
@@ -506,26 +516,27 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>186</x>
+  <x>200</x>
   <y>255</y>
   <width>126</width>
-  <height>53</height>
+  <height>77</height>
   <uuid>{8fe255b4-f448-4fa1-babb-902a789dcd1f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -533,7 +544,10 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Render channel
+  <label>**_Render** channel
+
+---------------------
+
 Run offline
 (non-realtime)</label>
   <alignment>right</alignment>
@@ -541,6 +555,7 @@ Run offline
   <font>Noto Sans</font>
   <fontsize>11</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -562,10 +577,10 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>2</label>
+  <label>7</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Mono</font>
+  <font>JetBrains Mono</font>
   <fontsize>64</fontsize>
   <precision>3</precision>
   <format/>
@@ -606,7 +621,7 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Pause</objectName>
-  <x>315</x>
+  <x>329</x>
   <y>189</y>
   <width>78</width>
   <height>26</height>
@@ -625,26 +640,27 @@ Run offline
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.33</fontsize>
   <font>Liberation Sans</font>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>210</x>
-  <y>188</y>
+  <x>224</x>
+  <y>189</y>
   <width>101</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{1396d5e8-585a-46c9-bd76-b12d218261bf}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -652,13 +668,14 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_Pause channel
+  <label>**_Pause** channel
 </label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -669,8 +686,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_MBrowse</objectName>
-  <x>284</x>
-  <y>501</y>
+  <x>282</x>
+  <y>513</y>
   <width>124</width>
   <height>25</height>
   <uuid>{77158a8c-3e82-49c6-93b4-0b6609df4451}</uuid>
@@ -678,9 +695,9 @@ Run offline
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <type>value</type>
+  <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Browse Multiple</text>
@@ -688,26 +705,27 @@ Run offline
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <font>Liberation Sans</font>
+  <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
-  <borderColor>#adadad</borderColor>
+  <borderColor>#6f6f6f</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
-  <borderWidth>1</borderWidth>
+  <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>156</x>
-  <y>502</y>
+  <x>154</x>
+  <y>514</y>
   <width>123</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{91b7ceb5-d03d-460b-ac07-dc07d712410b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -715,12 +733,13 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_MBrowse channel </label>
+  <label>**_MBrowse** channel </label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -731,8 +750,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_MBrowse</objectName>
-  <x>22</x>
-  <y>530</y>
+  <x>20</x>
+  <y>542</y>
   <width>387</width>
   <height>25</height>
   <uuid>{b8e0ccf4-85f9-4796-9daf-ed969397268f}</uuid>
@@ -758,10 +777,10 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>7</x>
-  <y>574</y>
+  <x>5</x>
+  <y>586</y>
   <width>418</width>
-  <height>113</height>
+  <height>134</height>
   <uuid>{b2673d42-3f27-4ff2-87c6-2aad0e0cb943}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -772,11 +791,11 @@ Run offline
   <label>Presets</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>6</padding>
   <locked>false</locked>
-  <color>#212121</color>
+  <color>#4d4d4d</color>
   <bgcolor mode="background">#74a37b</bgcolor>
   <bordercolor>#212121</bordercolor>
   <bordermode>false</bordermode>
@@ -785,10 +804,10 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>15</x>
-  <y>651</y>
+  <x>10</x>
+  <y>675</y>
   <width>155</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{7801bc93-343b-4de3-82cd-3ae912a1855d}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -796,12 +815,13 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_GetPresetNumber channel -></label>
+  <label>**_GetPresetNumber**</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -812,10 +832,10 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>15</x>
-  <y>623</y>
+  <x>10</x>
+  <y>645</y>
   <width>155</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{04543569-031c-4aba-bff8-10a0fe3cebbd}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -823,12 +843,13 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_GetPresetName channel</label>
+  <label>**_GetPresetName**</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -839,8 +860,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>_GetPresetNumber</objectName>
-  <x>169</x>
-  <y>651</y>
+  <x>167</x>
+  <y>678</y>
   <width>66</width>
   <height>25</height>
   <uuid>{68a4de7a-92b1-4778-b644-a9f9e516abe4}</uuid>
@@ -869,8 +890,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>_SetPreset</objectName>
-  <x>293</x>
-  <y>607</y>
+  <x>325</x>
+  <y>615</y>
   <width>65</width>
   <height>25</height>
   <uuid>{20d9fb5d-ca06-4568-a17f-9edf28ff2d2a}</uuid>
@@ -894,10 +915,10 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>272</x>
-  <y>584</y>
+  <x>285</x>
+  <y>590</y>
   <width>105</width>
-  <height>24</height>
+  <height>28</height>
   <uuid>{2e7090d7-317c-4364-8f34-8671b3cd3fed}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -905,39 +926,13 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>_SetPreset channel:</label>
+  <label>**_SetPreset**</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>11</fontsize>
+  <fontsize>12</fontsize>
   <padding>5</padding>
-  <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>249</x>
-  <y>633</y>
-  <width>152</width>
-  <height>24</height>
-  <uuid>{a4407b84-550a-4096-a377-a369d31885bd}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>_SetPresetIndex channel:</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Noto Sans</font>
-  <fontsize>11</fontsize>
-  <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -948,8 +943,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>_SetPresetIndex</objectName>
-  <x>270</x>
-  <y>655</y>
+  <x>278</x>
+  <y>677</y>
   <width>112</width>
   <height>25</height>
   <uuid>{45dfd95c-441a-4feb-9f87-4bb41c90e896}</uuid>
@@ -957,7 +952,7 @@ Run offline
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
   <bsbDropdownItemList>
    <bsbDropdownItem>
@@ -983,8 +978,8 @@ Run offline
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <flatStyle>false</flatStyle>
+  <fontsize>13.33</fontsize>
+  <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
   <bordercolor>#adbdc2</bordercolor>
@@ -994,8 +989,8 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>_GetPresetName</objectName>
-  <x>172</x>
-  <y>624</y>
+  <x>170</x>
+  <y>645</y>
   <width>60</width>
   <height>25</height>
   <uuid>{95339516-1766-4c98-b283-af952eb58970}</uuid>
@@ -1019,6 +1014,60 @@ Run offline
   <bordermode>true</bordermode>
   <borderradius>4</borderradius>
   <borderwidth>1</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>270</x>
+  <y>650</y>
+  <width>120</width>
+  <height>28</height>
+  <uuid>{6bae4b49-32ca-471d-aaba-c46d668afbe4}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>**_SetPresetIndex**</label>
+  <alignment>right</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>5</padding>
+  <textformat>markdown</textformat>
+  <locked>false</locked>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBTextBrowser" version="2">
+  <objectName/>
+  <x>427</x>
+  <y>21</y>
+  <width>481</width>
+  <height>87</height>
+  <uuid>{a8cc453e-978d-47a4-9f9a-8bd4638607f9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>| Channel | Syntax | Description |
+| --------|--------|-------------|
+| **_Locate** | `outvalue "_Locate", Sfile` | Locates the given filename in an external file browse |
+</label>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>4</padding>
+  <color>#f0f0f0</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>0</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>

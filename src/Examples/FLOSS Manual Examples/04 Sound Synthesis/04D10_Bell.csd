@@ -30,7 +30,7 @@ i "bell_like" 0 9
 </CsScore>
 </CsoundSynthesizer>
 ;example by Alex Hofmann
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

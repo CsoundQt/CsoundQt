@@ -138,7 +138,8 @@ schedule 2, 0.2, -1
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -191,7 +192,7 @@ schedule 2, 0.2, -1
   <description>Click to set the cursor, Shift-Drag to set a loop</description>
   <value>101</value>
   <objectName2>waveCursor</objectName2>
-  <cursor>232705</cursor>
+  <cursor>842286</cursor>
   <color>#50c8ff</color>
   <bgcolor>#181818</bgcolor>
   <cursorcolor>#ff9600</cursorcolor>
@@ -235,7 +236,7 @@ When the selection is modified (via **Shift-drag**), the instrument set in "Sele
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>13</fontsize>
+  <fontsize>14</fontsize>
   <padding>10</padding>
   <textformat>markdown</textformat>
   <locked>false</locked>
@@ -302,6 +303,7 @@ When the selection is modified (via **Shift-drag**), the instrument set in "Sele
   <borderColor>#f7a34f</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>auto</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
@@ -309,7 +311,7 @@ When the selection is modified (via **Shift-drag**), the instrument set in "Sele
   <x>34</x>
   <y>319</y>
   <width>100</width>
-  <height>50</height>
+  <height>61</height>
   <uuid>{f8d0095d-f980-424a-aded-e5707096f251}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -326,17 +328,20 @@ When the selection is modified (via **Shift-drag**), the instrument set in "Sele
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>14</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#214231</color>
   <pressedColor>#5c9375</pressedColor>
-  <borderColor>#5c9375</borderColor>
+  <borderColor>#8bddb0</borderColor>
   <textColor>#ffffff</textColor>
   <pressedTextColor>#000000</pressedTextColor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>ampdb</objectName>
@@ -367,6 +372,7 @@ When the selection is modified (via **Shift-drag**), the instrument set in "Sele
   <borderColor>#f7a34f</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
+  <format>int</format>
   <integerMode>true</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">

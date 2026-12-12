@@ -123,7 +123,7 @@ i 1 0 3600  ; Instrument 1 plays for 1 hour
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>320</x>
@@ -277,7 +277,7 @@ pvadd performs FFT resynthesis on a analysis data file that has been created usi
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -412,7 +412,7 @@ pvadd performs FFT resynthesis on a analysis data file that has been created usi
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

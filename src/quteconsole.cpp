@@ -54,7 +54,7 @@ QString QuteConsole::getWidgetXmlText()
 	widgetLock.lockForRead();
 #endif
 	s.writeTextElement("font", property("CSQT_font").toString());
-	s.writeTextElement("fontsize", QString::number(property("CSQT_fontsize").toInt()));
+	s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 
 	QColor color = property("CSQT_color").value<QColor>();
 	writeColorElement(s, "color", color);

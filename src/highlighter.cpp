@@ -207,20 +207,29 @@ QString opcodeBaseName(const QString &name)
 int channelArgumentIndex(const QString &name)
 {
     const QString base = opcodeBaseName(name);
-    // "chnget \"chan\"", "invalue \"chan\"", "outvalue \"chan\", value"
-    if (base == QLatin1StringView("chnget")
-            || base == QLatin1StringView("invalue")
-            || base == QLatin1StringView("outvalue"))
+    // Getters: the channel is the first argument, e.g. "chnget \"chan\"",
+    // "chngetks \"chan\"", "invalue \"chan\"", "outvaluek \"chan\", kvalue".
+    static const QSet<QString> channelFirstOpcodes = {
+        u"chnget"_s, u"chngetk"_s, u"chngetks"_s,
+        u"chngeti"_s, u"chngeta"_s, u"chngets"_s,
+        u"invalue"_s, u"outvalue"_s, u"outvaluek"_s
+    };
+    if (channelFirstOpcodes.contains(base))
         return 0;
-    // "chnset value, \"chan\"", "chnmix value, \"chan\""
-    if (base == QLatin1StringView("chnset")
-            || base == QLatin1StringView("chnmix"))
+    // Setters: the channel follows the value, e.g. "chnset value, \"chan\"",
+    // "chnsetk kval, \"chan\"", "chnmix value, \"chan\"".
+    static const QSet<QString> channelSecondOpcodes = {
+        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
+        u"chnmix"_s
+    };
+    if (channelSecondOpcodes.contains(base))
         return 1;
     return -1;
 }
 
 const QRegularExpression channelSecondArgRx(
-        u"\\b(chnset|chnmix)(?:\\s*:\\s*[A-Za-z]+)?\\b"_s);
+        u"\\b(chnset(?:ks|k|i|a|s)?|chnmix)(?:\\s*:\\s*[A-Za-z]+)?\\b"_s);
 
 // Whole-word search used to find the lines of a variable that changed type.
 bool containsWholeWord(const QString &text, const QString &word)

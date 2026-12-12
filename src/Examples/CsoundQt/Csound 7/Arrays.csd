@@ -32,9 +32,11 @@ opcode selectOption(mess:S, instrnum:i):()
   endif
 endop
 
+
 instr Arr_1
 
-  mess:S = {{# Literal arrays
+  mess:S = {{
+# Literal arrays
 
 It is now possible to write an array in the way we know from other programming languages:
 
@@ -46,7 +48,7 @@ where `type` is `i`, `k`, `a` or `S`, for i-rate, k-rate, a-rate or string array
 
 ```csound
 myarray:i[] = [1,2,3,5,8]
-  prints("Elements in myarray:\n")
+  prints("Elements in myarray:\\n")
   show:S = "  "
   for item:i in myarray do
     show = strcat(show, sprintf("%d ", item))
@@ -103,13 +105,12 @@ The code
 
 ```csound
 myarray:S[] = ["one","two","three","five","eight"]
-prints("Elements in myarray:")
+prints("Elements in myarray:\\n")
 show:S = "  "
 for item:S in myarray do
   show = strcat(show,sprintf("\"%s\" ", item))
 od
 prints(show)
-prints("\n")
 ```
 
 returns:
@@ -123,12 +124,8 @@ Elements in myarray:
 
   myarray:S[] = ["one","two","three","five","eight"]
   prints("Elements in myarray:\n")
-  show:S = "  "
-  for item:S in myarray do
-    show = strcat(show,sprintf("\"%s\" ", item))
-  od
-  prints(show)
-  prints("\n")
+  printarray(myarray)
+  turnoff
 endin
 
 instr Arr_3
@@ -236,7 +233,8 @@ endin
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -295,7 +293,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -306,6 +304,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -326,11 +325,11 @@ endin
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>String arrays</text>
-  <eventLine>i "Arr_2" 0 0</eventLine>
+  <eventLine>i "Arr_2" 0 0.1</eventLine>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.67</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -341,6 +340,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -365,7 +365,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -376,6 +376,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -400,7 +401,7 @@ endin
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>14</fontsize>
+  <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#e7e5ff</color>
@@ -411,6 +412,7 @@ endin
   <borderWidth>2</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -459,40 +461,8 @@ content of myarr2:
   200 300 400 500 600 700 800 900 1000 1100
   1200 1300 1400 1500 1600 1700 1800 1900 2000
 ```</label>
-  <css>h1, h2, h3 {
-    color: #2c3e50;
-    font-weight: bold;
-    margin-top: 8px;
-    margin-bottom: 8px;
-}
-
-p {
-    color: #232627;
-    font-size: 14px;
-    line-height: 110%;
-    margin-top: 6px;
-    margin-bottom: 6px;
-}
-
-code {
-    font-family: monospace;
-    font-size: 14px;
-    background-color: #f0e8f0;
-}
-
-pre {
-    font-family: monospace;
-    font-size: 11px;
-    background-color: #f0e8f0;
-}
-
-blockquote {
-    color: #a03030;
-    background-color: #f7f7f7;
-}
-</css>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>14</fontsize>
   <padding>10</padding>
   <color>#232627</color>
   <bgcolor mode="background">#f8f8fc</bgcolor>

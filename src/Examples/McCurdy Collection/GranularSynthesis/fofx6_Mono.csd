@@ -436,7 +436,7 @@ i 4 0 3600    ; Dry output
 i 300 0 3600  ; Resetting of global audio variables
 i 400 0.1 0   ; Init
 </CsScore>
-</CsoundSynthesizer><bsbPanel>
+</CsoundSynthesizer><bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>340</x>

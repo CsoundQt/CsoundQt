@@ -228,7 +228,7 @@ i 200 0 0.1   ; Init
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>
@@ -325,9 +325,9 @@ i 200 0 0.1   ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>StrFreq</objectName>
   <x>8</x>
-  <y>57</y>
+  <y>60</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -342,6 +342,19 @@ i 200 0 0.1   ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>StrFreq_Value</objectName>
@@ -404,7 +417,7 @@ i 200 0 0.1   ; Init
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -504,9 +517,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Stiffness</objectName>
   <x>8</x>
-  <y>147</y>
+  <y>150</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{436e054c-3a03-4bcb-95be-d3d4182eb85c}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -521,6 +534,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Stiffness</objectName>
@@ -604,9 +630,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Detuning</objectName>
   <x>8</x>
-  <y>102</y>
+  <y>105</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{86b4ad35-b12a-4ab9-b344-09172118e0b5}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -621,6 +647,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Detuning</objectName>
@@ -704,9 +743,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>30DT</objectName>
   <x>8</x>
-  <y>192</y>
+  <y>195</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{690f907d-2cd9-47de-a7dc-327507391fb9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -721,6 +760,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>30DT</objectName>
@@ -804,9 +856,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>HFLoss</objectName>
   <x>8</x>
-  <y>237</y>
+  <y>240</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{a118f008-d3cd-4b4b-8382-0b95756b7f05}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -821,6 +873,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>HFLoss</objectName>
@@ -904,9 +969,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>HammerMass</objectName>
   <x>8</x>
-  <y>282</y>
+  <y>285</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{d17a0978-b780-493c-9a30-3dc8d5883146}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -921,6 +986,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>HammerMass</objectName>
@@ -1004,9 +1082,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>HammerInitPos</objectName>
   <x>8</x>
-  <y>372</y>
+  <y>375</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{88eb1332-f82d-41d1-81e6-708c546d9d32}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1021,6 +1099,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>HammerInitPos</objectName>
@@ -1104,9 +1195,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>HammerFreq</objectName>
   <x>8</x>
-  <y>327</y>
+  <y>330</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{42134457-b4cf-4163-889a-6e8bdbf7a18d}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1121,6 +1212,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>HammerFreq_Value</objectName>
@@ -1204,9 +1308,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>HammerPosStr</objectName>
   <x>8</x>
-  <y>417</y>
+  <y>420</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{63b8e4cc-0721-4001-854a-cd1a1702a526}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1221,6 +1325,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>HammerPosStr</objectName>
@@ -1304,9 +1421,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>StringVel</objectName>
   <x>8</x>
-  <y>462</y>
+  <y>465</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{c0712931-0b9f-41e0-89f6-423c7168d3d8}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1321,6 +1438,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>StringVel</objectName>
@@ -1404,9 +1534,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>ScanFreq</objectName>
   <x>8</x>
-  <y>507</y>
+  <y>510</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{170052ec-d982-474d-a790-941d150a418b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1421,6 +1551,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>ScanFreq</objectName>
@@ -1504,9 +1647,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>OutGain</objectName>
   <x>517</x>
-  <y>552</y>
+  <y>555</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{1219981f-96c7-4c4e-b323-5618efbc38b1}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1521,6 +1664,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>OutGain</objectName>
@@ -1604,9 +1760,9 @@ Example written by Iain McCurdy.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>ScanFreqSpread</objectName>
   <x>8</x>
-  <y>552</y>
+  <y>555</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{c85f37ac-5428-491d-bfa1-3ab2a861ecc9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1621,6 +1777,19 @@ Example written by Iain McCurdy.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>ScanFreqSpread</objectName>
@@ -2273,7 +2442,7 @@ Ratio</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>
@@ -2679,7 +2848,7 @@ Ratio</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <color>
    <r>203</r>

@@ -129,7 +129,7 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>
@@ -187,7 +187,7 @@ f 0 3600  ; Dummy score event keeps realtime performance going for 1 hour
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -585,7 +585,7 @@ Some experimentation with the setting for 'Delay Time' can enhance the resultant
   </bsbDropdownItemList>
   <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -707,7 +707,7 @@ Some experimentation with the setting for 'Delay Time' can enhance the resultant
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>

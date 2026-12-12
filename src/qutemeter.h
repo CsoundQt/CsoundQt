@@ -87,14 +87,14 @@ private:
     QLabel *borderColorLabel = nullptr;
 
 	QComboBox* typeComboBox;
-	QSpinBox* pointSizeSpinBox;
+	QDoubleSpinBox* pointSizeSpinBox;
 	QDoubleSpinBox* m_xMinBox;
 	QDoubleSpinBox* m_xMaxBox;
 	QDoubleSpinBox* m_yMinBox;
 	QDoubleSpinBox* m_yMaxBox;
     QCheckBox *flatCheckBox;
     QDoubleSpinBox *exponentSpinBox;
-    QSpinBox *borderWidthSpinBox;
+    QDoubleSpinBox *borderWidthSpinBox;
 
 	double m_xMin = 0.0;
 	double m_xMax = 1.0;

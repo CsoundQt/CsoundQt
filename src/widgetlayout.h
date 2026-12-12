@@ -215,6 +215,9 @@ public:
 	// The application's name-overlay toggle action, shown at the bottom of the
 	// edit-mode widget toolbar.
 	void setWidgetNameOverlayAction(QAction *action);
+	// The application's configurable reset-magnification action. The layout
+	// mirrors its shortcut in the toolbar tooltip and context menu.
+	void setZoomResetAction(QAction *action);
 	// While the configured modifier chord is held, show names/channels on top
 	// of the widgets even when the panel is not in edit mode. The persistent
 	// name-overlay setting is untouched. An empty chord disables the peek.
@@ -235,6 +238,18 @@ public:
 	// Outer geometry refers to the geometry of the parent panel if not separate window
 	void setOuterGeometry(QRect r);
 	QRect getOuterGeometry();
+
+	// Points are the canonical unit for panel/widget geometry and visual
+	// dimensions. Qt works in logical pixels; this scale converts between the
+	// two, including the global widget scale and the per-file panel zoom.
+	qreal unitScale() const;
+	qreal layoutZoom() const { return m_layoutZoom * m_panelZoom; }
+	// Global scale from Settings/Widgets.
+	void setLayoutZoom(qreal zoom);
+	// Per-file panel zoom on top of the global scale (shortcuts only; never
+	// written to the document).
+	qreal panelZoom() const { return m_panelZoom; }
+	void setPanelZoom(qreal zoom);
 
 	//    void getValues(QVector<QString> *channelNames,
 	//                   QVector<double> *values,
@@ -385,6 +400,10 @@ public:
 	QAction *alignRightAct;
 	QAction *alignTopAct;
 	QAction *alignBottomAct;
+	// Panel zoom (Ctrl++ / Ctrl+- / Ctrl+=)
+	QAction *zoomInAct = nullptr;
+	QAction *zoomOutAct = nullptr;
+	QAction *zoomResetAct = nullptr;
 	QAction *sendToBackAct;
     QAction *sendToFrontAct;
 	// Directional selection (edit mode, Ctrl+arrows)
@@ -579,9 +598,11 @@ protected:
 	virtual void dropEvent(QDropEvent *event) override;
 	virtual void keyPressEvent(QKeyEvent *event);
 	virtual void keyReleaseEvent(QKeyEvent *event);
+	virtual void wheelEvent(QWheelEvent *event) override;
 	virtual bool focusNextPrevChild(bool next) override;
 	virtual void contextMenuEvent(QContextMenuEvent *event);
 	virtual bool eventFilter(QObject *watched, QEvent *event) override;
+	virtual void showEvent(QShowEvent *event) override;
 	virtual void changeEvent(QEvent *event) override;
 	void setHoveredWidget(QuteWidget *widget);
 	QuteWidget *hoveredWidgetFor(QObject *watched) const;
@@ -619,6 +640,18 @@ protected:
 
 private:
 	void updateWindowTitle();
+	// Persistent (edit mode) and peek name/channel badges share one overlay.
+	// rebuild recreates the badge frames after the widget list or the visibility
+	// changed; geometry-only updates come from the frame move/resize events.
+	void updateNameOverlay(bool rebuild);
+	void updateNameOverlayWidget(QuteWidget *widget);
+	void raiseNameOverlay();
+	// Reflect the effective panel magnification in the widget toolbar.
+	void updateZoomLabel();
+	bool zoomFromWheel(QWheelEvent *event);
+	void applyZoom();
+	bool handleZoomKeyEvent(QObject *watched, QKeyEvent *event);
+	QString panelZoomKey() const;
 	// Reveal a file in the file manager. Relative paths are resolved against
 	// the directory of the document owning this panel.
 	void locateFile(const QString &path);
@@ -644,7 +677,10 @@ private:
 	unsigned long m_ksmpscount;  // Ksmps counter for Csound engine (Really needed here?)
 
 	// Properties of the panel (saved to xml file)
-	int m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget)
+	qreal m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget), in points
+	qreal m_layoutZoom = 1.0;
+	qreal m_panelZoom = 1.0;
+	bool m_panelPoints = false; // XML panel explicitly stores logical units
 	QString m_objectName;
 	QString m_documentFileName; // File name of the document owning this panel
 	// Debounce for the _Locate action channel: outvalue also runs at init and
@@ -664,6 +700,7 @@ private:
 	bool m_enableEdit; // Enable editing and properties dialog
 	QAction *m_editModeAction = nullptr;
 	QPointer<QAction> m_widgetNameOverlayAction;
+	QPointer<QAction> m_zoomResetAction;
 	WidgetTooltipMode m_tooltips = WidgetTooltipMode::Description;
 	bool m_showWidgetNameOverlay = false; // Edit-mode widget name/channel overlay
 	int mouseX, mouseY, mouseRelX, mouseRelY, mouseBut1, mouseBut2;
@@ -798,27 +835,27 @@ private:
 	void restoreRuntimeState(const QHash<QString, RuntimeState> &state);
 
 	int parseXmlNode(QDomNode node);
-	QString createSlider(int x, int y, int width, int height, const QString &channel, double minimum, double maximum, double value);
-	QString createText(int x, int y, int width, int height, const QString &textType, const QString &channel, const QString &alignment, const QString &font, int fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
-	QString createScrollNumber(int x, int y, int width, int height, const QString &channel, const QString &alignment, const QString &font, int fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
-	QString createLineEdit(int x, int y, int width, int height, const QString &channel, const QString &alignment, const QString &font, int fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
-	QString createSpinBox(int x, int y, int width, int height, const QString &channel, const QString &alignment, const QString &font, int fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
-	QString createButton(int x, int y, int width, int height, const QString &channel, const QString &buttonType, double pressedValue, const QString &text, const QString &eventLine);
-	QString createKnob(int x, int y, int width, int height, const QString &channel, double minimum, double maximum, double resolution, double value);
-	QString createCheckBox(int x, int y, int width, int height, const QString &channel, bool checked);
-	QString createMenu(int x, int y, int width, int height, const QString &channel, const QString &items, int selectedIndex);
-	QString createMeter(int x, int y, int width, int height, const QString &channel, const QString &channel2, const QColor &color, const QString &meterType, double xValue, double yValue, int pointSize);
-	QString createConsole(int x, int y, int width, int height);
-	QString createGraph(int x, int y, int width, int height);
-	QString createScope(int x, int y, int width, int height, const QString &scopeType, double zoom, int channels);
-    QString createSpectrogram(int x, int y, int width, int height,
+	QString createSlider(qreal x, qreal y, qreal width, qreal height, const QString &channel, double minimum, double maximum, double value);
+	QString createText(qreal x, qreal y, qreal width, qreal height, const QString &textType, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
+	QString createScrollNumber(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
+	QString createLineEdit(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
+	QString createSpinBox(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
+	QString createButton(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &buttonType, double pressedValue, const QString &text, const QString &eventLine);
+	QString createKnob(qreal x, qreal y, qreal width, qreal height, const QString &channel, double minimum, double maximum, double resolution, double value);
+	QString createCheckBox(qreal x, qreal y, qreal width, qreal height, const QString &channel, bool checked);
+	QString createMenu(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &items, int selectedIndex);
+	QString createMeter(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &channel2, const QColor &color, const QString &meterType, double xValue, double yValue, qreal pointSize);
+	QString createConsole(qreal x, qreal y, qreal width, qreal height);
+	QString createGraph(qreal x, qreal y, qreal width, qreal height);
+	QString createScope(qreal x, qreal y, qreal width, qreal height, const QString &scopeType, double zoom, int channels);
+    QString createSpectrogram(qreal x, qreal y, qreal width, qreal height,
                               const QString &channel = QString());
-    QString createSpectrograph(int x, int y, int width, int height,
+    QString createSpectrograph(qreal x, qreal y, qreal width, qreal height,
                                const QString &channel = QString());
-    QString createTableDisplay(int x, int y, int width, int height);
-    QString createWaveform(int x, int y, int width, int height);
-    QString createVUMeter(int x, int y, int width, int height);
-    QString createImage(int x, int y, int width, int height);
+    QString createTableDisplay(qreal x, qreal y, qreal width, qreal height);
+    QString createWaveform(qreal x, qreal y, qreal width, qreal height);
+    QString createVUMeter(qreal x, qreal y, qreal width, qreal height);
+    QString createImage(qreal x, qreal y, qreal width, qreal height);
 
 
 	void setBackground(bool bg, QColor bgColor);

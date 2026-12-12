@@ -67,10 +67,10 @@ static bool hasOldFlatDefaults(const QuteWidget *widget)
 	const bool oldDark = bg == QColor("#0c0c0c") && fg == QColor("#dfdfdf")
 	        && border == QColor("#525252") && ruler == QColor("#929292");
 	return (oldLight || oldDark)
-	        && widget->property("CSQT_borderWidth").toInt() == 1
-	        && widget->property("CSQT_thumbWidth").toInt() == 12
-	        && widget->property("CSQT_thumbPadding").toInt() == 2
-	        && widget->property("CSQT_thumbRadius").toInt() == 0
+	        && WidgetUi::pointsToPixels(widget, widget->property("CSQT_borderWidth").toDouble()) == 1
+	        && WidgetUi::pointsToPixels(widget, widget->property("CSQT_thumbWidth").toDouble()) == 12
+	        && WidgetUi::pointsToPixels(widget, widget->property("CSQT_thumbPadding").toDouble()) == 2
+	        && WidgetUi::pointsToPixels(widget, widget->property("CSQT_thumbRadius").toDouble()) == 0
 	        && widget->property("CSQT_fillMode").toString() == "fill"
 	        && widget->property("CSQT_rulermode").toString() == "hide";
 }
@@ -218,7 +218,7 @@ double QuteSliderControl::majorTickStep(double axisLength) const
 
 	// Keep enough room between labels. Vertical labels need a font-height gap;
 	// horizontal ones need the width of the widest possible number.
-	const QFontMetrics metrics(WidgetRuler::rulerFont());
+	const QFontMetrics metrics(WidgetRuler::rulerFont(this));
 	const double labelSpacing = isVertical()
 			? metrics.height() + 6.0
 			: metrics.horizontalAdvance(u"-000.0"_s) + 12.0;
@@ -252,7 +252,7 @@ QString QuteSliderControl::widestRulerLabel(double majorStep) const
 	// -0.5 between -1 and 1). Measure the actual major ticks so the ruler
 	// reserves enough room and the labels are not clipped to their first
 	// character.
-	const QFontMetrics metrics(WidgetRuler::rulerFont());
+	const QFontMetrics metrics(WidgetRuler::rulerFont(this));
 	QString widest = formatValue(m_minimum, majorStep);
 	int widestWidth = metrics.horizontalAdvance(widest);
 	auto consider = [&](const QString &text) {
@@ -283,7 +283,7 @@ QString QuteSliderControl::widestDbRulerLabel() const
 {
 	// Match the VU meter: reserve room for the widest dB label in range, not
 	// only for the two ends.
-	const QFontMetrics metrics(WidgetRuler::rulerFont());
+	const QFontMetrics metrics(WidgetRuler::rulerFont(this));
 	QString widest = WidgetRuler::dbLabel(m_minimum);
 	int widestWidth = metrics.horizontalAdvance(widest);
 	auto consider = [&](const QString &text) {
@@ -322,7 +322,7 @@ WidgetRuler::Geometry QuteSliderControl::rulerGeometry() const
 		// the small end margins make it a close approximation.
 		const WidgetRuler::Geometry preliminary = WidgetRuler::layout(
 				rect(), isVertical(), m_rulerMode,
-				formatValue(m_minimum), formatValue(m_maximum));
+				formatValue(m_minimum), formatValue(m_maximum), QString(), this);
 		const double axisLength = preliminary.valid
 				? (isVertical() ? preliminary.scale.height()
 				                : preliminary.scale.width())
@@ -334,7 +334,8 @@ WidgetRuler::Geometry QuteSliderControl::rulerGeometry() const
 	}
 
 	WidgetRuler::Geometry geometry = WidgetRuler::layout(
-			rect(), isVertical(), m_rulerMode, minLabel, maxLabel, widestLabel);
+			rect(), isVertical(), m_rulerMode, minLabel, maxLabel, widestLabel,
+			this);
 	if (!dbScale && geometry.valid && m_borderWidth > 0) {
 		// The ticks should span the inside of the border, not its outer edge.
 		// Without this the maximum tick sits half a border beyond the visible
@@ -574,7 +575,8 @@ void QuteSliderControl::paintEvent(QPaintEvent *event)
 				WidgetRuler::draw(
 						painter, ruler, m_rulerMode, m_rulerColor, mapping(),
 						[](double db) { return WidgetRuler::dbLabel(db); },
-						WidgetRuler::dbMajorTicks(), {0.0}, {}, 0.0, 0, true);
+						WidgetRuler::dbMajorTicks(), {0.0}, {}, 0.0, 0, true,
+						this);
 			} else {
 				const double axisLength = isVertical() ? ruler.scale.height()
 				                                       : ruler.scale.width();
@@ -596,14 +598,15 @@ void QuteSliderControl::paintEvent(QPaintEvent *event)
 					WidgetRuler::draw(
 							painter, ruler, m_rulerMode, m_rulerColor, mapping(),
 							[this, step](double value) { return formatValue(value, step); },
-							ticks, {}, {}, 0.0, 0);
+							ticks, {}, {}, 0.0, 0, false, this);
 				} else {
 					const double step = majorTickStep(axisLength);
 					const int subdivisions = minorSubdivisions(axisLength, step);
 					WidgetRuler::draw(
 							painter, ruler, m_rulerMode, m_rulerColor, mapping(),
 							[this, step](double value) { return formatValue(value, step); },
-							QVector<double>(), {}, {}, step, subdivisions);
+							QVector<double>(), {}, {}, step, subdivisions, false,
+							this);
 				}
 			}
 		}
@@ -872,37 +875,37 @@ bool QuteSlider::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_borderWidth" || name == "CSQT_borderRadius") {
-		w->setBorder(property("CSQT_borderWidth").toInt(),
-		             property("CSQT_borderRadius").toInt());
+		w->setBorder(propertyPixels("CSQT_borderWidth"),
+		             propertyPixels("CSQT_borderRadius"));
 		return true;
 	}
 	if (name == "CSQT_thumbWidth" || name == "CSQT_thumbPadding"
 	        || name == "CSQT_thumbRadius") {
 		const bool fill = property("CSQT_fillMode").toString().trimmed().toLower()
 				!= "thumb"_L1;
-		int thumbWidth = property("CSQT_thumbWidth").toInt();
+		int thumbWidth = propertyPixels("CSQT_thumbWidth");
 		if (!fill && thumbWidth < 1) {
 			// A hidden thumb is only meaningful in fill mode.
 			thumbWidth = 1;
-			setProperty("CSQT_thumbWidth", thumbWidth);
+			setProperty("CSQT_thumbWidth", pointsFromPixels(thumbWidth));
 		}
 		w->setThumb(thumbWidth,
-		            property("CSQT_thumbPadding").toInt(),
-		            property("CSQT_thumbRadius").toInt());
+		            propertyPixels("CSQT_thumbPadding"),
+		            propertyPixels("CSQT_thumbRadius"));
 		return true;
 	}
 	if (name == "CSQT_fillMode") {
 		const bool fill = property("CSQT_fillMode").toString().trimmed().toLower()
 				!= "thumb"_L1;
-		int thumbWidth = property("CSQT_thumbWidth").toInt();
+		int thumbWidth = propertyPixels("CSQT_thumbWidth");
 		if (!fill && thumbWidth < 1) {
 			thumbWidth = 1;
-			setProperty("CSQT_thumbWidth", thumbWidth);
+			setProperty("CSQT_thumbWidth", pointsFromPixels(thumbWidth));
 		}
 		w->setFillMode(fill);
 		w->setThumb(thumbWidth,
-		            property("CSQT_thumbPadding").toInt(),
-		            property("CSQT_thumbRadius").toInt());
+		            propertyPixels("CSQT_thumbPadding"),
+		            propertyPixels("CSQT_thumbRadius"));
 		return true;
 	}
 	if (name == "CSQT_backgroundMode") {
@@ -953,19 +956,19 @@ void QuteSlider::applyInternalProperties()
 	w->setForegroundColor(WidgetUi::colorFromProperty(property("CSQT_foreground")));
 	w->setFillColor(WidgetUi::colorFromProperty(property("CSQT_fillcolor")));
 	w->setBorderColor(WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
-	w->setBorder(property("CSQT_borderWidth").toInt(),
-	             property("CSQT_borderRadius").toInt());
+	w->setBorder(propertyPixels("CSQT_borderWidth"),
+	             propertyPixels("CSQT_borderRadius"));
 	const bool fillMode = property("CSQT_fillMode").toString().trimmed().toLower()
 			!= "thumb"_L1;
-	int thumbWidth = property("CSQT_thumbWidth").toInt();
+	int thumbWidth = propertyPixels("CSQT_thumbWidth");
 	if (!fillMode && thumbWidth < 1) {
 		thumbWidth = 1;
-		setProperty("CSQT_thumbWidth", thumbWidth);
+		setProperty("CSQT_thumbWidth", pointsFromPixels(thumbWidth));
 	}
 	w->setFillMode(fillMode);
 	w->setThumb(thumbWidth,
-	            property("CSQT_thumbPadding").toInt(),
-	            property("CSQT_thumbRadius").toInt());
+	            propertyPixels("CSQT_thumbPadding"),
+	            propertyPixels("CSQT_thumbRadius"));
 	w->setBackgroundMode(property("CSQT_backgroundMode").toString().trimmed().toLower()
 	                     == "nudge"_L1
 	                     ? QuteSliderControl::Nudge
@@ -1066,11 +1069,11 @@ QString QuteSlider::getWidgetXmlText()
 		s.writeTextElement("fillcolor", QString());
 	}
 	writeColorElement(s, "bordercolor", WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
-	s.writeTextElement("borderWidth", QString::number(property("CSQT_borderWidth").toInt()));
-	s.writeTextElement("borderRadius", QString::number(property("CSQT_borderRadius").toInt()));
-	s.writeTextElement("thumbWidth", QString::number(property("CSQT_thumbWidth").toInt()));
-	s.writeTextElement("thumbPadding", QString::number(property("CSQT_thumbPadding").toInt()));
-	s.writeTextElement("thumbRadius", QString::number(property("CSQT_thumbRadius").toInt()));
+	s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
+	s.writeTextElement("borderRadius", WidgetUi::formatPoints(property("CSQT_borderRadius").toDouble()));
+	s.writeTextElement("thumbWidth", WidgetUi::formatPoints(property("CSQT_thumbWidth").toDouble()));
+	s.writeTextElement("thumbPadding", WidgetUi::formatPoints(property("CSQT_thumbPadding").toDouble()));
+	s.writeTextElement("thumbRadius", WidgetUi::formatPoints(property("CSQT_thumbRadius").toDouble()));
 	s.writeTextElement("fillMode", property("CSQT_fillMode").toString());
 	s.writeTextElement("backgroundMode", property("CSQT_backgroundMode").toString());
 	s.writeTextElement("rulermode", property("CSQT_rulermode").toString());
@@ -1098,11 +1101,11 @@ QHash<QString, QString> QuteSlider::propertyDescriptions() const
 		{u"foreground"_s, u"Thumb colour"_s},
 		{u"fillcolor"_s, u"Fill colour up to the thumb (defaults to the foreground)"_s},
 		{u"bordercolor"_s, u"Border colour"_s},
-		{u"borderWidth"_s, u"Border width in pixels (0 = no border)"_s},
-		{u"borderRadius"_s, u"Corner radius in pixels (0 = square)"_s},
-		{u"thumbWidth"_s, u"Thumb length along the track in pixels"_s},
-		{u"thumbPadding"_s, u"Gap in pixels between the thumb and the slider edges"_s},
-		{u"thumbRadius"_s, u"Thumb corner radius in pixels"_s},
+		{u"borderWidth"_s, u"Border width in points (0 = no border)"_s},
+		{u"borderRadius"_s, u"Corner radius in points (0 = square)"_s},
+		{u"thumbWidth"_s, u"Thumb length along the track in points"_s},
+		{u"thumbPadding"_s, u"Gap in points between the thumb and the slider edges"_s},
+		{u"thumbRadius"_s, u"Thumb corner radius in points"_s},
 		{u"fillMode"_s, u"Slider mode: \"thumb\" or \"fill\""_s},
 		{u"backgroundMode"_s, u"Background click mode: \"nudge\" or \"jump\""_s},
 		{u"exponent"_s, u"Skew of the value curve (1 = linear)"_s},
@@ -1266,11 +1269,11 @@ void QuteSlider::createPropertiesDialog()
 	thumbGrid->addWidget(thumbWidthHeader, 0, 2, Qt::AlignHCenter);
 	QLabel *thumbRadiusHeader = new QLabel(tr("Radius"), dialog);
 	thumbRadiusHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
-	thumbRadiusHeader->setToolTip(tr("Corner radius in pixels."));
+	thumbRadiusHeader->setToolTip(tr("Corner radius in points."));
 	thumbGrid->addWidget(thumbRadiusHeader, 0, 3, Qt::AlignHCenter);
 	QLabel *padHeader = new QLabel(tr("Pad"), dialog);
 	padHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
-	padHeader->setToolTip(tr("Gap in pixels between the thumb and the slider edges."));
+	padHeader->setToolTip(tr("Gap in points between the thumb and the slider edges."));
 	thumbGrid->addWidget(padHeader, 0, 4, Qt::AlignHCenter);
 
 	label = new QLabel(tr("Thumb"), dialog);
@@ -1282,24 +1285,18 @@ void QuteSlider::createPropertiesDialog()
 	foregroundColorButton->setToolTip(tr("Colour of the thumb."));
 	thumbGrid->addWidget(foregroundColorButton, 1, 1, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << foregroundColorButton;
-	thumbWidthSpinBox = new QSpinBox(dialog);
-	thumbWidthSpinBox->unsetLocale();
-	thumbWidthSpinBox->setRange(0, 1000); // 0 hides the thumb in fill mode
-	thumbWidthSpinBox->setValue(property("CSQT_thumbWidth").toInt());
+	thumbWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0); // 0 hides the thumb in fill mode
+	thumbWidthSpinBox->setValue(property("CSQT_thumbWidth").toDouble());
 	thumbWidthSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbWidthSpinBox, 1, 2, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbWidthSpinBox;
-	thumbRadiusSpinBox = new QSpinBox(dialog);
-	thumbRadiusSpinBox->unsetLocale();
-	thumbRadiusSpinBox->setRange(0, 1000);
-	thumbRadiusSpinBox->setValue(property("CSQT_thumbRadius").toInt());
+	thumbRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	thumbRadiusSpinBox->setValue(property("CSQT_thumbRadius").toDouble());
 	thumbRadiusSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbRadiusSpinBox, 1, 3, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbRadiusSpinBox;
-	thumbPaddingSpinBox = new QSpinBox(dialog);
-	thumbPaddingSpinBox->unsetLocale();
-	thumbPaddingSpinBox->setRange(0, 1000);
-	thumbPaddingSpinBox->setValue(property("CSQT_thumbPadding").toInt());
+	thumbPaddingSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	thumbPaddingSpinBox->setValue(property("CSQT_thumbPadding").toDouble());
 	thumbPaddingSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbPaddingSpinBox, 1, 4, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbPaddingSpinBox;
@@ -1314,17 +1311,13 @@ void QuteSlider::createPropertiesDialog()
 	borderColorButton->setToolTip(tr("Colour of the border. A border is shown only when the width is greater than 0."));
 	thumbGrid->addWidget(borderColorButton, 2, 1, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderColorButton;
-	borderWidthSpinBox = new QSpinBox(dialog);
-	borderWidthSpinBox->unsetLocale();
-	borderWidthSpinBox->setRange(0, 64);
-	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toInt());
+	borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
 	borderWidthSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(borderWidthSpinBox, 2, 2, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderWidthSpinBox;
-	borderRadiusSpinBox = new QSpinBox(dialog);
-	borderRadiusSpinBox->unsetLocale();
-	borderRadiusSpinBox->setRange(0, 1000);
-	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toInt());
+	borderRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toDouble());
 	borderRadiusSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(borderRadiusSpinBox, 2, 3, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderRadiusSpinBox;
@@ -1394,14 +1387,14 @@ void QuteSlider::createPropertiesDialog()
 	const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
 	borderColorLabel->setToolTip(borderTip);
 	borderColorButton->setToolTip(borderTip);
-	auto updateBorderColorState = [this](int width) {
+	auto updateBorderColorState = [this](qreal width) {
 		const bool flat = flatStyleCheckBox == nullptr
 		        || flatStyleCheckBox->isChecked();
 		const bool enabled = flat && width > 0;
 		borderColorButton->setEnabled(enabled);
 		borderColorLabel->setEnabled(enabled);
 	};
-	connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+	connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
 	        this, updateBorderColorState);
 	if (flatStyleCheckBox != nullptr) {
 		connect(flatStyleCheckBox, &QCheckBox::toggled, this,

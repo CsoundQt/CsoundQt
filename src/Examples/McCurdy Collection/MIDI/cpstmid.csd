@@ -80,7 +80,7 @@ f 99 0 2048 10 1 0.5 0.2 .1 .05 .025 .0125 .00625
 f 0 3600  ; Dummy score event - permits realtime performance for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>654</x>

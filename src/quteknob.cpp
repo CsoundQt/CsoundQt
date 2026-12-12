@@ -371,7 +371,7 @@ bool QuteKnob::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_border" || name == "CSQT_borderColor") {
-		w->setBorder(property("CSQT_border").toInt(),
+		w->setBorder(propertyPixels("CSQT_border"),
 		             property("CSQT_borderColor").toString());
 		return true;
 	}
@@ -406,7 +406,7 @@ void QuteKnob::applyInternalProperties()
     w->setDisplayRange(property("CSQT_minimum").toDouble(),
                        property("CSQT_maximum").toDouble());
     w->setExponent(property("CSQT_exponent").toDouble());
-    w->setBorder(property("CSQT_border").toInt(), property("CSQT_borderColor").toString());
+    w->setBorder(propertyPixels("CSQT_border"), property("CSQT_borderColor").toString());
 }
 
 void QuteKnob::setWidgetGeometry(int x, int y, int width, int height)
@@ -421,10 +421,10 @@ void QuteKnob::setWidgetGeometry(int x, int y, int width, int height)
         x += (width - side) / 2;
         y += (height - side) / 2;
         width = height = side;
-        setProperty("CSQT_x", x);
-        setProperty("CSQT_y", y);
-        setProperty("CSQT_width", side);
-        setProperty("CSQT_height", side);
+        updatePointProperty("CSQT_x", x);
+        updatePointProperty("CSQT_y", y);
+        updatePointProperty("CSQT_width", side);
+        updatePointProperty("CSQT_height", side);
     }
 
 	QuteWidget::setWidgetGeometry(x,y,width,height);
@@ -493,7 +493,7 @@ QString QuteKnob::getWidgetXmlText()
                       property("CSQT_backgroundColor").value<QColor>());
     s.writeTextElement("usebackground",
                        property("CSQT_usebackground").toBool() ? "true" : "false");
-    s.writeTextElement("border", QString::number(property("CSQT_border").toInt()));
+    s.writeTextElement("border", WidgetUi::formatPoints(property("CSQT_border").toDouble()));
     s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
     s.writeTextElement("showvalue",
                        property("CSQT_showvalue").toBool() ? "true" : "false");
@@ -673,11 +673,9 @@ void QuteKnob::createPropertiesDialog()
     label = new QLabel("Border", dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    borderWidthSpinBox = new QSpinBox(dialog);
-    borderWidthSpinBox->unsetLocale();
-    borderWidthSpinBox->setValue(property("CSQT_border").toInt());
-    borderWidthSpinBox->setRange(0, 8);
-    borderWidthSpinBox->setToolTip("Set to 1 or more to draw a border around the knob in flat mode");
+    borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 8.0);
+    borderWidthSpinBox->setValue(property("CSQT_border").toDouble());
+    borderWidthSpinBox->setToolTip("Set to a value above 0 to draw a border around the knob in flat mode");
     layout->addWidget(borderWidthSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
     label = new QLabel("Border Color", dialog);
@@ -718,14 +716,14 @@ void QuteKnob::createPropertiesDialog()
     const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
     borderColorLabel->setToolTip(borderTip);
     borderColorButton->setToolTip(borderTip);
-    auto updateBorderColorState = [this](int width) {
+    auto updateBorderColorState = [this](qreal width) {
         const bool flat = flatStyleCheckBox == nullptr
                 || flatStyleCheckBox->isChecked();
         const bool enabled = flat && width > 0;
         borderColorButton->setEnabled(enabled);
         borderColorLabel->setEnabled(enabled);
     };
-    connect(borderWidthSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+    connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
             this, updateBorderColorState);
     if (flatStyleCheckBox != nullptr) {
         connect(flatStyleCheckBox, &QCheckBox::toggled, this,
@@ -787,9 +785,9 @@ void QuteKnob::applyProperties()
 
     QColor bordercolor = borderColorButton->getColor();
     setProperty("CSQT_borderColor", bordercolor.name());
-    int borderwidth = borderWidthSpinBox->value();
+    const qreal borderwidth = borderWidthSpinBox->value();
     setProperty("CSQT_border", borderwidth);
-    w->setBorder(borderwidth, bordercolor);
+    w->setBorder(pixelsFromPoints(borderwidth), bordercolor);
 
 #ifdef  USE_WIDGET_MUTEX
     widgetLock.unlock();

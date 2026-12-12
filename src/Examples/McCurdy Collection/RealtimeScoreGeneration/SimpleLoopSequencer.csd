@@ -112,7 +112,7 @@ endin
 i 1 0 300
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1030</x>

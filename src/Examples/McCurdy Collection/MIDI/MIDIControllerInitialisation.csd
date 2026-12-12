@@ -87,7 +87,7 @@ f 1 0 1024 10 1  ; Sine wave
 f 0 600
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>726</x>

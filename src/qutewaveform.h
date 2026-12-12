@@ -48,6 +48,9 @@ public:
 	explicit WaveformView(QWidget *parent = nullptr);
 
 	void setUserData(CsoundUserData *ud) { m_ud = ud; }
+	// The axes and labels are drawn with the view font; keep it in panel points
+	// and drop the cached base image when it changes.
+	void setPanelFont(const QFont &font) { setFont(font); invalidateBase(); }
 	void setRunning(bool running) {
 		if (m_running == running)
 			return;

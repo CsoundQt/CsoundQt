@@ -124,7 +124,7 @@ f 0 3600  ; 'Dummy' score event keeps realtime performance going for 1 hour
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>72</x>
@@ -405,7 +405,7 @@ A gain control is provided to control the gain of the live input.</label>
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
@@ -782,7 +782,7 @@ A gain control is provided to control the gain of the live input.</label>
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>
@@ -868,7 +868,7 @@ A gain control is provided to control the gain of the live input.</label>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>true</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
   <color>#cbceff</color>

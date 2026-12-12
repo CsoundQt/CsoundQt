@@ -439,7 +439,7 @@ i 101 0 0    ; Set initial pattern
 </CsoundSynthesizer>
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>

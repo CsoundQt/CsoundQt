@@ -23,7 +23,8 @@
 # may contain characters that are invalid in XML.
 #
 # Usage:
-#   python3 util/dev/migrate-sliders.py [--slidersize N] file.csd
+#   python3 util/dev/migrate-sliders.py [--slidersize N] FILE.csd [FILE.csd ...]
+#   python3 util/dev/migrate-sliders.py [--slidersize N] DIRECTORY
 
 import argparse
 import re
@@ -207,28 +208,45 @@ def positive_int(value):
     return number
 
 
+def collect(paths):
+    """Expand files and directories into the list of .csd files to migrate."""
+    files = []
+    for path in paths:
+        if path.is_dir():
+            files.extend(sorted(path.rglob("*.csd")))
+        elif path.is_file():
+            files.append(path)
+        else:
+            print(f"{path}: no such file or directory", file=sys.stderr)
+    return files
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Migrate native sliders in a .csd to the flat slider style."
+        description="Migrate native sliders in .csd files to the flat slider style."
     )
     parser.add_argument("--slidersize", type=positive_int, default=DEFAULT_SLIDER_SIZE,
                         metavar="N",
                         help="cross-axis size of the migrated slider (default: %(default)s)")
-    parser.add_argument("file", type=Path, metavar="FILE.csd")
+    parser.add_argument("paths", nargs="+", type=Path, metavar="FILE|DIR",
+                        help=".csd file(s) or directorie(s, recursive)")
     args = parser.parse_args()
 
-    try:
-        count, panel = migrate_file(args.file, args.slidersize)
-    except OSError as error:
-        print(f"{args.file}: {error}", file=sys.stderr)
-        return 1
+    failed = False
+    for path in collect(args.paths):
+        try:
+            count, panel = migrate_file(path, args.slidersize)
+        except OSError as error:
+            print(f"{path}: {error}", file=sys.stderr)
+            failed = True
+            continue
 
-    if count == 0:
-        print(f"{args.file}: no non-flat sliders found.")
-    else:
-        tone = "light" if is_light_color(panel) else "dark"
-        print(f"{args.file}: migrated {count} slider(s) using {tone}-panel colours.")
-    return 0
+        if count == 0:
+            print(f"{path}: no non-flat sliders found.")
+        else:
+            tone = "light" if is_light_color(panel) else "dark"
+            print(f"{path}: migrated {count} slider(s) using {tone}-panel colours.")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

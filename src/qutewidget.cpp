@@ -65,13 +65,86 @@ QColor blendColors(const QColor &background, const QColor &foreground,
 	              qRound(background.alpha() * (1.0 - amount) + foreground.alpha() * amount));
 }
 
+qreal widgetScale(const QWidget *widget)
+{
+	for (const QWidget *w = widget; w != nullptr; w = w->parentWidget()) {
+		if (const auto *layout = qobject_cast<const WidgetLayout *>(w))
+			return layout->layoutZoom();
+	}
+	// Widgets are created before they are reparented to their layout.
+	const qreal scale = qApp->property("widgetScale").toDouble();
+	return scale > 0.0 ? scale : 1.0;
+}
+
+qreal unitScale(const QWidget *widget)
+{
+	return widgetScale(widget);
+}
+
+int pointsToPixels(const QWidget *widget, qreal points)
+{
+	return qRound(points * unitScale(widget));
+}
+
+qreal pixelsToPoints(const QWidget *widget, qreal pixels)
+{
+	const qreal scale = unitScale(widget);
+	return scale > 0.0 ? pixels / scale : pixels;
+}
+
+int fontPixelSize(const QWidget *widget, qreal points)
+{
+	return qMax(1, pointsToPixels(widget, points));
+}
+
+qreal legacyPointFontSize(qreal qtPoints)
+{
+	// A Qt point rendered as 4/3 logical pixels at 96 DPI. Panel points are
+	// pixels at scale 1, so a typographic size keeps its look at 4/3 of its
+	// number.
+	return qtPoints * 4.0 / 3.0;
+}
+
+QFont scaledPaintedFont(const QWidget *widget, const QFont &base)
+{
+	QFont font = base;
+	if (base.pointSizeF() > 0.0) {
+		font.setPixelSize(fontPixelSize(widget,
+		                                legacyPointFontSize(base.pointSizeF())));
+	}
+	else if (base.pixelSize() > 0) {
+		font.setPixelSize(fontPixelSize(widget, base.pixelSize()));
+	}
+	return font;
+}
+
+QString formatPoints(qreal points, int decimals)
+{
+	QString text = QString::number(points, 'f', decimals);
+	while (text.contains(u'.') && (text.endsWith(u'0') || text.endsWith(u'.'))) {
+		text.chop(1);
+	}
+	return text == u"-0"_s ? u"0"_s : text;
+}
+
+QDoubleSpinBox *createPointSpinBox(QWidget *parent, qreal minimum,
+                                   qreal maximum, qreal step)
+{
+	auto *spinBox = new QDoubleSpinBox(parent);
+	spinBox->unsetLocale();
+	spinBox->setDecimals(2);
+	spinBox->setRange(minimum, maximum);
+	spinBox->setSingleStep(step);
+	return spinBox;
+}
+
 QFont widgetFont(const QuteWidget *widget)
 {
 	QFont font;
 	if (widget != nullptr) {
 		const QString family = widget->property("CSQT_font").toString();
 		font.setFamily(BundledFonts::resolveFamily(family));
-		font.setPixelSize(qMax(1, widget->property("CSQT_fontsize").toInt()));
+		font.setPixelSize(widget->fontPixelSize());
 	}
 	return font;
 }
@@ -410,6 +483,43 @@ QSize QuteWidget::constrainedWidgetSize(int w, int h) const
 	return QSize();
 }
 
+qreal QuteWidget::unitScale() const
+{
+	return WidgetUi::unitScale(this);
+}
+
+int QuteWidget::pixelsFromPoints(qreal points) const
+{
+	return WidgetUi::pointsToPixels(this, points);
+}
+
+qreal QuteWidget::pointsFromPixels(qreal pixels) const
+{
+	return WidgetUi::pixelsToPoints(this, pixels);
+}
+
+int QuteWidget::propertyPixels(const char *name) const
+{
+	return qMax(0, pixelsFromPoints(property(name).toDouble()));
+}
+
+void QuteWidget::updatePointProperty(const char *name, int pixels)
+{
+	if (pixelsFromPoints(property(name).toDouble()) == pixels)
+		return;
+	setProperty(name, pointsFromPixels(pixels));
+}
+
+qreal QuteWidget::fontSizePoints() const
+{
+	return property("CSQT_fontsize").toDouble();
+}
+
+int QuteWidget::fontPixelSize() const
+{
+	return WidgetUi::fontPixelSize(this, fontSizePoints());
+}
+
 void QuteWidget::setWidgetGeometry(int x, int y, int w, int h)
 {
 	//  qDebug() << "QuteWidget::setWidgetGeometry" <<x<<y<<w<<h;
@@ -426,8 +536,8 @@ void QuteWidget::setWidgetGeometry(int x, int y, int w, int h)
 		// (drag resize, properties, runtime width/height messages, undo).
 		const int side = qMax(w, h);
 		w = h = side;
-		setProperty("CSQT_width", side);
-		setProperty("CSQT_height", side);
+		updatePointProperty("CSQT_width", side);
+		updatePointProperty("CSQT_height", side);
 	}
 	else {
 		const QSize constrained = constrainedWidgetSize(w, h);
@@ -670,10 +780,10 @@ void QuteWidget::createXmlWriter(QXmlStreamWriter &s)
 	s.writeAttribute("version", CSQT_CURRENT_XML_VERSION);  // Only for compatibility with blue (absolute values)
 
 	s.writeTextElement("objectName", m_channel);
-	s.writeTextElement("x", QString::number(x()));
-	s.writeTextElement("y", QString::number(y()));
-	s.writeTextElement("width", QString::number(width()));
-	s.writeTextElement("height", QString::number(height()));
+	s.writeTextElement("x", WidgetUi::formatPoints(property("CSQT_x").toDouble()));
+	s.writeTextElement("y", WidgetUi::formatPoints(property("CSQT_y").toDouble()));
+	s.writeTextElement("width", WidgetUi::formatPoints(property("CSQT_width").toDouble()));
+	s.writeTextElement("height", WidgetUi::formatPoints(property("CSQT_height").toDouble()));
 	s.writeTextElement("uuid", property("CSQT_uuid").toString());
 	s.writeTextElement("widgetName", property("CSQT_widgetName").toString());
 	s.writeTextElement("visible", property("CSQT_visible").toBool() ? "true":"false");
@@ -885,10 +995,10 @@ QString QuteWidget::propertyDescription(const QString &name) const
         return specific.value(name);
 
     static const QHash<QString, QString> common = {
-        {u"x"_s, u"Horizontal position in pixels"_s},
-        {u"y"_s, u"vertical position in pixels"_s},
-        {u"width"_s, u"Width in pixels"_s},
-        {u"height"_s, u"Height in pixels"_s},
+        {u"x"_s, u"Horizontal position in points"_s},
+        {u"y"_s, u"Vertical position in points"_s},
+        {u"width"_s, u"Width in points"_s},
+        {u"height"_s, u"Height in points"_s},
         {u"visible"_s, u"Whether the widget is shown"_s},
         {u"enabled"_s, u"Does the widget accept input/value updates?"_s},
         {u"locked"_s, u"Prevent moving/resizing"_s},
@@ -900,7 +1010,7 @@ QString QuteWidget::propertyDescription(const QString &name) const
         {u"textColor"_s, u"Text colour"_s},
         {u"pressedTextColor"_s, u"Text colour while pressed"_s},
         {u"font"_s, u"Font family"_s},
-        {u"fontsize"_s, u"Font size"_s},
+        {u"fontsize"_s, u"Font size in points"_s},
         {u"text"_s, u"Text displayed by the widget"_s},
         {u"label"_s, u"Label displayed by the widget"_s},
         {u"value"_s, u"Current numeric value"_s},
@@ -909,14 +1019,14 @@ QString QuteWidget::propertyDescription(const QString &name) const
         {u"mode"_s, u"Display or behaviour mode"_s},
         {u"minimum"_s, u"Minimum value"_s},
         {u"maximum"_s, u"Maximum value"_s},
-        {u"borderWidth"_s, u"Border width in pixels"_s},
-        {u"borderRadius"_s, u"Corner radius in pixels"_s},
+        {u"borderWidth"_s, u"Border width in points"_s},
+        {u"borderRadius"_s, u"Corner radius in points"_s},
         {u"bordercolor"_s, u"Border colour"_s},
         {u"foreground"_s, u"Main/foreground colour"_s},
         {u"fillcolor"_s, u"Fill colour (defaults to the foreground)"_s},
-        {u"thumbWidth"_s, u"Length of the slider thumb along the track"_s},
-        {u"thumbPadding"_s, u"Gap between the thumb and the sides of the track"_s},
-        {u"thumbRadius"_s, u"Corner radius of the thumb"_s},
+        {u"thumbWidth"_s, u"Length of the slider thumb along the track in points"_s},
+        {u"thumbPadding"_s, u"Gap in points between the thumb and the sides of the track"_s},
+        {u"thumbRadius"_s, u"Corner radius of the thumb in points"_s},
         {u"fillMode"_s, u"Slider mode: thumb only or fill up to the thumb"_s},
         {u"backgroundMode"_s, u"Behaviour when the slider background is clicked"_s},
         {u"rulermode"_s, u"Value ruler: hide, full or compact"_s},
@@ -938,9 +1048,9 @@ QString QuteWidget::propertyDescription(const QString &name) const
         {u"type"_s, u"Widget or button variant"_s},
         {u"alignment"_s, u"Horizontal text alignment"_s},
         {u"valignment"_s, u"Vertical text alignment"_s},
-        {u"padding"_s, u"Inner padding in pixels"_s},
+        {u"padding"_s, u"Inner padding in points"_s},
         {u"showTriangle"_s, u"Draw a triangle prefix at the left edge"_s},
-        {u"prefixBaseline"_s, u"Prefix baseline in pixels (positive = up)"_s},
+        {u"prefixBaseline"_s, u"Prefix baseline in points (positive = up)"_s},
         {u"prefixVSize"_s, u"Prefix height as a percentage of the font size"_s},
         {u"prefixHSize"_s, u"Prefix width as a percentage of a regular triangle"_s},
         {u"midicc"_s, u"MIDI controller number"_s},
@@ -1058,10 +1168,10 @@ void QuteWidget::applyInternalProperties()
 	widgetLock.lockForRead();
 #endif
 	int x,y,width, height;
-	x = property("CSQT_x").toInt();
-	y = property("CSQT_y").toInt();
-	width = property("CSQT_width").toInt();
-	height = property("CSQT_height").toInt();
+	x = propertyPixels("CSQT_x");
+	y = propertyPixels("CSQT_y");
+	width = qMax(1, propertyPixels("CSQT_width"));
+	height = qMax(1, propertyPixels("CSQT_height"));
 	setWidgetGeometry(x,y,width, height);
 	m_channel = property("CSQT_objectName").toString();
     m_channel2 = property("CSQT_objectName2").toString();
@@ -1087,21 +1197,21 @@ bool QuteWidget::applyProperty(const QString &name)
 	const char *cname = key.constData();
 	if (name == "CSQT_x" || name == "CSQT_y"
 		|| name == "CSQT_width" || name == "CSQT_height") {
-		int x = (name == "CSQT_x") ? property(cname).toInt() : this->x();
-		int y = (name == "CSQT_y") ? property(cname).toInt() : this->y();
-		int w = (name == "CSQT_width") ? property(cname).toInt() : this->width();
-		int h = (name == "CSQT_height") ? property(cname).toInt() : this->height();
+		int x = (name == "CSQT_x") ? pixelsFromPoints(property(cname).toDouble()) : this->x();
+		int y = (name == "CSQT_y") ? pixelsFromPoints(property(cname).toDouble()) : this->y();
+		int w = (name == "CSQT_width") ? pixelsFromPoints(property(cname).toDouble()) : this->width();
+		int h = (name == "CSQT_height") ? pixelsFromPoints(property(cname).toDouble()) : this->height();
 		// A width/height message can transiently carry 0, e.g. the initial
 		// value Csound sends for a k-rate variable passed to outvalue before
 		// its first k-cycle. A zero-sized widget cannot be represented, so fall
 		// back to the widget's current size and keep the property in sync.
 		if (w <= 0 && this->width() > 0) {
 			w = this->width();
-			setProperty("CSQT_width", w);
+			updatePointProperty("CSQT_width", w);
 		}
 		if (h <= 0 && this->height() > 0) {
 			h = this->height();
-			setProperty("CSQT_height", h);
+			updatePointProperty("CSQT_height", h);
 		}
 		if (w <= 0 || h <= 0)
 			return true; // Widget not laid out yet; nothing sensible to apply
@@ -1507,43 +1617,47 @@ void QuteWidget::createPropertiesDialog()
     label = new QLabel(tr("X"), geometryGroup);
     geometryLayout->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    xSpinBox = new QSpinBox(geometryGroup);
+    xSpinBox = new QDoubleSpinBox(geometryGroup);
     xSpinBox->unsetLocale();
-	xSpinBox->setMaximum(9999);
-	geometryLayout->addWidget(xSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
-    setTip(label, xSpinBox, tr("Horizontal position of the widget in pixels."));
+	xSpinBox->setDecimals(2);
+	xSpinBox->setRange(0.0, 9999.0);
+		geometryLayout->addWidget(xSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    setTip(label, xSpinBox, tr("Horizontal position of the widget in points."));
 
     geometryLayout->setColumnMinimumWidth(2, 12);
 
     label = new QLabel(tr("Y"), geometryGroup);
     geometryLayout->addWidget(label, 0, 3, Qt::AlignRight|Qt::AlignVCenter);
 
-    ySpinBox = new QSpinBox(geometryGroup);
+    ySpinBox = new QDoubleSpinBox(geometryGroup);
     ySpinBox->unsetLocale();
-	ySpinBox->setMaximum(9999);
-	geometryLayout->addWidget(ySpinBox, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
-    setTip(label, ySpinBox, tr("Vertical position of the widget in pixels."));
+	ySpinBox->setDecimals(2);
+	ySpinBox->setRange(0.0, 9999.0);
+		geometryLayout->addWidget(ySpinBox, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
+    setTip(label, ySpinBox, tr("Vertical position of the widget in points."));
 
     label = new QLabel(squareSize ? tr("Size") : tr("Width"), geometryGroup);
     geometryLayout->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    wSpinBox = new QSpinBox(geometryGroup);
+    wSpinBox = new QDoubleSpinBox(geometryGroup);
     wSpinBox->unsetLocale();
-	wSpinBox->setMaximum(9999);
-	geometryLayout->addWidget(wSpinBox, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	wSpinBox->setDecimals(2);
+	wSpinBox->setRange(0.0, 9999.0);
+		geometryLayout->addWidget(wSpinBox, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	setTip(label, wSpinBox, squareSize
-	       ? tr("Width and height of the widget (it is always square)")
-	       : tr("Width of the widget in pixels."));
+	       ? tr("Width and height of the widget in points (it is always square)")
+	       : tr("Width of the widget in points."));
 
 	if (!squareSize) {
 		label = new QLabel(tr("Height"), geometryGroup);
 		geometryLayout->addWidget(label, 1, 3, Qt::AlignRight|Qt::AlignVCenter);
 
-		hSpinBox = new QSpinBox(geometryGroup);
+		hSpinBox = new QDoubleSpinBox(geometryGroup);
 		hSpinBox->unsetLocale();
-		hSpinBox->setMaximum(9999);
-		geometryLayout->addWidget(hSpinBox, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
-		setTip(label, hSpinBox, tr("Height of the widget in pixels."));
+		hSpinBox->setDecimals(2);
+		hSpinBox->setRange(0.0, 9999.0);
+				geometryLayout->addWidget(hSpinBox, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
+		setTip(label, hSpinBox, tr("Height of the widget in points."));
 	} else {
 		hSpinBox = nullptr;
 	}
@@ -1684,14 +1798,16 @@ void QuteWidget::createPropertiesDialog()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
-	xSpinBox->setValue(this->x());
-	ySpinBox->setValue(this->y());
+	xSpinBox->setValue(property("CSQT_x").toDouble());
+	ySpinBox->setValue(property("CSQT_y").toDouble());
 	// Existing rectangular checkboxes (e.g. from older files) are normalised
 	// to the smaller side, which is the size of the square indicator they draw.
-	wSpinBox->setValue(squareSize ? qMin(this->width(), this->height())
-								  : this->width());
+	wSpinBox->setValue(squareSize
+	                   ? qMin(property("CSQT_width").toDouble(),
+	                          property("CSQT_height").toDouble())
+	                   : property("CSQT_width").toDouble());
 	if (hSpinBox)
-		hSpinBox->setValue(this->height());
+		hSpinBox->setValue(property("CSQT_height").toDouble());
 	nameLineEdit->setText(getChannelName());
     widgetNameLineEdit->setText(getWidgetName());
     descriptionLineEdit->setPlainText(getDescription());
@@ -1731,8 +1847,8 @@ void QuteWidget::applyProperties()
 	}
 	setProperty("CSQT_enabled", enabledCheckBox->isChecked());
 	setProperty("CSQT_x", xSpinBox->value());
-	setProperty("CSQT_y",ySpinBox->value());
-	const int widgetWidth = wSpinBox->value();
+	setProperty("CSQT_y", ySpinBox->value());
+	const qreal widgetWidth = wSpinBox->value();
 	setProperty("CSQT_width", widgetWidth);
 	setProperty("CSQT_height", hSpinBox ? hSpinBox->value() : widgetWidth);
 	if (acceptsMidi()) {
@@ -1760,8 +1876,17 @@ QList<QAction *> QuteWidget::getParentActionList()
 	// A bit of a kludge... Must get the Widget Panel, which is the parent to the widget which
 	// holds the actual QuteWidgets
 	WidgetLayout *layout = static_cast<WidgetLayout *>(this->parentWidget());
-	if (layout == nullptr || !layout->isEditMode()
-			|| layout->getSelectedWidgets().isEmpty()) {
+	if (layout == nullptr) {
+		return actionList;
+	}
+	// Panel zoom is independent of edit mode and selection.
+	if (layout->zoomInAct != nullptr) {
+		actionList.append(layout->zoomInAct);
+		actionList.append(layout->zoomOutAct);
+		actionList.append(layout->zoomResetAct);
+		actionList.append(nullptr);
+	}
+	if (!layout->isEditMode() || layout->getSelectedWidgets().isEmpty()) {
 		// Alignment, stacking, distribution and clipboard actions only make
 		// sense for an active edit-mode selection. Hide them outside edit
 		// mode rather than leaving a menu full of no-ops.

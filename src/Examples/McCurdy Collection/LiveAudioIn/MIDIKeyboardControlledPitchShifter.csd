@@ -145,7 +145,7 @@ f 1 0 1025 9 0.5 1 0  ; Half sine  window function used for amplitude enveloping
 ; Instr | start | duration
 i 10 0 3600  ; GUI and audio inputs
 </CsScore>
-</CsoundSynthesizer><bsbPanel>
+</CsoundSynthesizer><bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>323</x>

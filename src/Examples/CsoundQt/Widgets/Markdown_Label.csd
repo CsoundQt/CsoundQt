@@ -3,10 +3,6 @@
 </CsOptions>
 <CsInstruments>
 
-sr = 44100
-ksmps = 64
-nchnls = 2
-0dbfs = 1
 
 ; Two labels in this panel use Markdown: the description label is static, the
 ; "live" label is updated from Csound. Labels are addressed by their widget
@@ -16,16 +12,19 @@ instr 1
   kTrig = metro(4)
   if kTrig == 1 then
     Stext sprintfk "**Live value:** `%.3f`", kPhase
-    outvalue "live/label", Stext
+    outvaluek "live/label", Stext
   endif
 endin
+
 
 </CsInstruments>
 <CsScore>
 i 1 0 3600
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>120</x>
@@ -35,6 +34,7 @@ i 1 0 3600
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#f4f4f4</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
@@ -45,6 +45,8 @@ i 1 0 3600
   <widgetName>title</widgetName>
   <visible>true</visible>
   <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
   <description/>
   <label># Markdown Labels</label>
   <alignment>left</alignment>
@@ -56,6 +58,7 @@ i 1 0 3600
   <locked>false</locked>
   <color>#232627</color>
   <bgcolor mode="nobackground">#f4f4f4</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -70,6 +73,8 @@ i 1 0 3600
   <widgetName>description</widgetName>
   <visible>true</visible>
   <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
   <description/>
   <label>A label renders **Markdown** when its *Text Format* is set to
 **Markdown** in the properties dialog.
@@ -98,6 +103,7 @@ i 1 0 3600
   <locked>false</locked>
   <color>#232627</color>
   <bgcolor mode="nobackground">#f4f4f4</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -112,8 +118,10 @@ i 1 0 3600
   <widgetName>live</widgetName>
   <visible>true</visible>
   <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
   <description/>
-  <label>**Live value:** waiting...</label>
+  <label>**Live value:** `0.312`</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>

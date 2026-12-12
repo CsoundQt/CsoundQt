@@ -11,7 +11,8 @@
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>640</x>
@@ -21,6 +22,7 @@
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#e9e9e9</bgcolor>
+ <foreground>#202020</foreground>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v0</objectName>
   <x>10</x>
@@ -37,6 +39,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.55833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -74,6 +77,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.43333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -111,6 +115,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.44166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -148,6 +153,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.54166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -185,6 +191,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -222,6 +229,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.55000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -259,6 +267,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -296,6 +305,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.60000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -333,6 +343,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.30000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -370,6 +381,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -407,6 +419,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.73333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -444,6 +457,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -481,6 +495,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.58333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -518,6 +533,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.68333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -555,6 +571,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.55833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -592,6 +609,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.54166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -629,6 +647,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -666,6 +685,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -703,6 +723,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -740,6 +761,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -777,6 +799,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -814,6 +837,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.55000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -851,6 +875,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -888,6 +913,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -925,6 +951,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -962,6 +989,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -999,6 +1027,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1036,6 +1065,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1073,6 +1103,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1110,6 +1141,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1147,6 +1179,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1184,6 +1217,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1221,6 +1255,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.34166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1258,6 +1293,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1295,6 +1331,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.62500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1332,6 +1369,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.34166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1369,6 +1407,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.63333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1406,6 +1445,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.32500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1443,6 +1483,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1480,6 +1521,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1517,6 +1559,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1554,6 +1597,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1591,6 +1635,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1628,6 +1673,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.17500000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1665,6 +1711,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.48333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1702,6 +1749,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.64166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1739,6 +1787,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.49166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1776,6 +1825,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.60833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1813,6 +1863,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.61666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1850,6 +1901,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.53333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1887,6 +1939,7 @@
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-21.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1924,6 +1977,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.61666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1961,6 +2015,7 @@
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-46.50000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -1998,6 +2053,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.65000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -2035,6 +2091,7 @@
   <minimum>-90.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-30.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -2072,6 +2129,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -2109,6 +2167,7 @@
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.64166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
@@ -2216,5 +2275,43 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>Fund_Freq</objectName>
+  <x>11</x>
+  <y>727</y>
+  <width>341</width>
+  <height>20</height>
+  <uuid>{086a860c-b45b-47f3-978f-2f6daac6338b}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.36950147</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#00aaff</fillcolor>
+  <bordercolor>#00aaff</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
  </bsbObject>
 </bsbPanel>

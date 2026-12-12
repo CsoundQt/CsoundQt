@@ -96,7 +96,7 @@ f 1 0 131072 10 1  ; A sine wave - used by both the vibrato and the vco
 f 0 3600           ; Dummy score event - real time performance for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>661</x>

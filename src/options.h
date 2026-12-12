@@ -131,6 +131,9 @@ public:
 	QString defaultWidgetFont;
 	// Create new flat-style-capable widgets with the flat style enabled.
 	bool flatStyleNewWidgets;
+	// Scale of widget panels: panel points -> logical pixels (1.0 = 100 %,
+	// one point is one pixel).
+	double widgetScale = 1.0;
 	// Allow entering widget edit mode while a document is playing.
 	bool editModeWhilePlaying;
     int graphUpdateRate;

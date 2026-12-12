@@ -119,6 +119,12 @@ static bool nameOverlayAntialiasing()
     return !FrameWidget::nameOverlayCrisp();
 }
 
+int FrameWidget::nameOverlayLineHeight()
+{
+    const QFontMetrics metrics(nameOverlayFont(kBadgeFontSize, true));
+    return qMax(kBadgeMinLineHeight, metrics.height());
+}
+
 static QColor badgeBackground()
 {
     return QColor(0, 0, 0,
@@ -276,21 +282,30 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
 
     // The badge is flush with the widget's top-right corner, so it uses no
     // outer padding. A little internal padding keeps the glyphs off the edge.
-    const int maxWidth = width() - 2 * kBadgeOuterPadding;
+    // When a panel-level overlay owns the badge, the frame can be larger than
+    // the widget; the widget rectangle then decides the anchor and height,
+    // while the extra room to the left lets a long name extend outside a tiny
+    // widget instead of being dropped.
+    const QRect area = m_badgeWidgetRect.isNull() ? rect() : m_badgeWidgetRect;
+    const int areaRight = area.x() + area.width();
+    const bool anchorLeft = m_badgeAnchor == BadgeAnchor::Left;
+    const int maxWidth = anchorLeft
+            ? width() - area.x() - 2 * kBadgeOuterPadding
+            : areaRight - 2 * kBadgeOuterPadding;
     const int lineHeight = qMax(kBadgeMinLineHeight, metrics.height());
-    const int maxLines = (height() - 2 * kBadgeOuterPadding) / lineHeight;
+    const int maxLines = (area.height() - 2 * kBadgeOuterPadding) / lineHeight;
 
 
     // Narrow widgets (typically vertical sliders) have no room for a
     // horizontal badge. Draw a single line down the right edge instead.
-    if (width() < kBadgeVerticalThreshold
-            && height() >= kBadgeVerticalMinHeight) {
+    if (area.width() < kBadgeVerticalThreshold
+            && area.height() >= kBadgeVerticalMinHeight) {
         QFont verticalFont = nameOverlayFont(kBadgeVerticalFontSize, true);
         const QFontMetrics verticalMetrics(verticalFont);
         const int thickness = verticalMetrics.height() + kBadgeInnerPadding;
-        const int available = height() - 2 * kBadgeOuterPadding
+        const int available = area.height() - 2 * kBadgeOuterPadding
                 - kBadgeReservedWidth;
-        if (width() - 2 * kBadgeOuterPadding < thickness
+        if (area.width() - 2 * kBadgeOuterPadding < thickness
                 || available < kBadgeVerticalMinAvailable)
             return;
         const QString text = verticalMetrics.elidedText(
@@ -302,7 +317,8 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
 
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, nameOverlayAntialiasing());
-        painter.translate(width() - kBadgeOuterPadding, kBadgeOuterPadding);
+        painter.translate(areaRight - kBadgeOuterPadding,
+                          area.y() + kBadgeOuterPadding);
         painter.rotate(90);
         const QRect box(0, 0, textWidth + kBadgeReservedWidth, thickness);
         painter.setPen(Qt::NoPen);
@@ -334,7 +350,9 @@ void FrameWidget::paintNameOverlay(QPainter &painter)
         return;
 
     const int boxWidth = qMin(maxWidth, textWidth + kBadgeReservedWidth);
-    const QRect box(width() - boxWidth, kBadgeOuterPadding, boxWidth,
+    const QRect box(anchorLeft ? area.x() + kBadgeOuterPadding
+                               : areaRight - boxWidth,
+                    area.y() + kBadgeOuterPadding, boxWidth,
                     elided.size() * lineHeight + kBadgeReservedWidth);
 
     painter.save();
@@ -365,14 +383,17 @@ void FrameWidget::paintShortcutOverlay(QPainter &painter)
 
 	QFont font = nameOverlayFont(kBadgeFontSize, true);
 	const QFontMetrics metrics(font);
+	const QRect area = m_badgeWidgetRect.isNull() ? rect() : m_badgeWidgetRect;
 	const QString text = metrics.elidedText(shortcut, Qt::ElideRight,
-	                                       qMax(0, width() - kBadgeReservedWidth));
+	                                       qMax(0, area.width() - kBadgeReservedWidth));
 	if (text.isEmpty())
 		return;
 	const int lineHeight = qMax(kBadgeMinLineHeight, metrics.height());
-	const int boxWidth = qMin(width(), metrics.horizontalAdvance(text)
+	const int boxWidth = qMin(area.width(), metrics.horizontalAdvance(text)
 	                          + kBadgeReservedWidth);
-	const QRect box(0, qMax(0, height() - lineHeight - kBadgeInnerPadding),
+	const QRect box(area.x(),
+	                qMax(area.y(), area.y() + area.height() - lineHeight
+	                     - kBadgeInnerPadding),
 	                boxWidth, lineHeight + kBadgeInnerPadding);
 
 	painter.save();

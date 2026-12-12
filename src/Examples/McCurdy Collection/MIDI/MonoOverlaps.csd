@@ -73,7 +73,7 @@ endin
 i 10 0 3600  ; GUI - allows real-time playing for 1 hour
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>461</x>

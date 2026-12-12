@@ -268,7 +268,11 @@ private:
 
     const QSet<QString> ioPatterns = {
         u"in"_s, u"ins"_s, u"inch"_s, u"out"_s, u"outs"_s, u"outch"_s,
-        u"outvalue"_s, u"invalue"_s, u"chnget"_s, u"chngetk"_s, u"chnset"_s,
+        u"outvalue"_s, u"outvaluek"_s, u"invalue"_s,
+        u"chnget"_s, u"chngetk"_s, u"chngetks"_s,
+        u"chngeti"_s, u"chngeta"_s, u"chngets"_s,
+        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
         u"zaw"_s, u"zar"_s, u"zkw"_s, u"zkr"_s, u"zawm"_s,
         u"OSCsend"_s, u"OSClisten"_s, u"OSCraw"_s, u"OSCinit"_s,
     };

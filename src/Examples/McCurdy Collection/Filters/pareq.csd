@@ -98,7 +98,7 @@ i 1 0 3600  ; GUI
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>574</x>

@@ -44,7 +44,15 @@ schedule 1, 0, -1
 
 
 
-<bsbPanel>
+
+
+
+
+
+
+
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -57,37 +65,10 @@ schedule 1, 0, -1
  <foreground>#202020</foreground>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>10</x>
-  <y>8</y>
-  <width>450</width>
-  <height>45</height>
-  <uuid>{aaae8b01-3ff8-483b-9f79-63c55aa1804e}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>VU Meter Widget</label>
-  <alignment>center</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>22</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#000000</color>
-  <bgcolor mode="nobackground">#e6e6e6</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>15</x>
-  <y>46</y>
-  <width>440</width>
-  <height>86</height>
+  <x>11</x>
+  <y>3</y>
+  <width>526</width>
+  <height>133</height>
   <uuid>{693b9425-a8c0-4502-a99e-50594ba159ec}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -95,13 +76,17 @@ schedule 1, 0, -1
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>The VU Meter is output only: it follows the dB value written to its channel with chnset (or outvalue). It always works in dB; min/max are configurable (default -90 to 0).  The bar can be vertical or horizontal, according to its width/height.
+  <label># VU Meter Widget
+-------------------------
+
+The VU Meter is output only: it follows the dB value written to its channel with chnset (or outvalue). It always works in dB; min/max are configurable (default -90 to 0).  The bar can be vertical or horizontal, according to its width/height.
 It has a cursor which can also be set via a channel.  The ruler can be hidden or set to "full" to show more precise ticks</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>10</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#31363b</color>
   <bgcolor mode="background">#b9b9b9</bgcolor>
@@ -112,8 +97,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>27</x>
-  <y>139</y>
+  <x>25</x>
+  <y>150</y>
   <width>36</width>
   <height>371</height>
   <uuid>{35353dda-5ced-4564-ae81-0319d4e322ea}</uuid>
@@ -137,8 +122,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_horiz</objectName>
-  <x>73</x>
-  <y>145</y>
+  <x>71</x>
+  <y>156</y>
   <width>349</width>
   <height>36</height>
   <uuid>{07e60557-2eb3-46df-a978-29b8ca8ec59a}</uuid>
@@ -162,8 +147,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>78</x>
-  <y>192</y>
+  <x>76</x>
+  <y>203</y>
   <width>36</width>
   <height>100</height>
   <uuid>{2f7b0285-44f9-4a06-a176-82bbdb51de38}</uuid>
@@ -188,7 +173,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>116</x>
-  <y>210</y>
+  <y>229</y>
   <width>174</width>
   <height>41</height>
   <uuid>{90725201-c304-4dfb-abe3-e52ace00da1e}</uuid>
@@ -214,8 +199,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>78</x>
-  <y>303</y>
+  <x>76</x>
+  <y>314</y>
   <width>333</width>
   <height>292</height>
   <uuid>{1ddec04f-aa8c-42b6-b1df-ec6425dfb86f}</uuid>
@@ -233,7 +218,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <padding>5</padding>
   <locked>false</locked>
   <color>#d4d4d4</color>
-  <bgcolor mode="background">#343434</bgcolor>
+  <bgcolor mode="background">#4f4f4f</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
@@ -241,8 +226,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>118</x>
-  <y>329</y>
+  <x>116</x>
+  <y>340</y>
   <width>36</width>
   <height>200</height>
   <uuid>{d00bc45e-f84f-4acb-8bf3-fb835fcfd0f3}</uuid>
@@ -266,8 +251,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>196</x>
-  <y>329</y>
+  <x>194</x>
+  <y>340</y>
   <width>36</width>
   <height>200</height>
   <uuid>{079f7a97-516f-4131-b4b3-6fb3e25c87f4}</uuid>
@@ -291,8 +276,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>275</x>
-  <y>329</y>
+  <x>273</x>
+  <y>340</y>
   <width>36</width>
   <height>200</height>
   <uuid>{4cee766b-b444-4b80-8232-fd5cd7844821}</uuid>
@@ -316,8 +301,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>352</x>
-  <y>336</y>
+  <x>350</x>
+  <y>347</y>
   <width>16</width>
   <height>185</height>
   <uuid>{586b75f6-bb76-460f-9286-534ff87278c1}</uuid>
@@ -341,8 +326,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>88</x>
-  <y>549</y>
+  <x>86</x>
+  <y>560</y>
   <width>310</width>
   <height>27</height>
   <uuid>{0b2ce519-8c47-4196-a469-d1571ec12951}</uuid>
@@ -368,8 +353,8 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb2</objectName>
-  <x>461</x>
-  <y>148</y>
+  <x>459</x>
+  <y>159</y>
   <width>42</width>
   <height>371</height>
   <uuid>{1a6e70d9-0028-41ec-9b37-032640ef5b50}</uuid>
@@ -393,10 +378,10 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>gain</objectName>
-  <x>447</x>
-  <y>522</y>
-  <width>48</width>
-  <height>48</height>
+  <x>436</x>
+  <y>532</y>
+  <width>70</width>
+  <height>70</height>
   <uuid>{e80594ff-d3f5-46e2-ab30-56be434540a9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -407,7 +392,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <minimum>-24.00000000</minimum>
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>-22.01760000</value>
+  <value>5.65440000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -426,7 +411,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>445</x>
-  <y>569</y>
+  <y>597</y>
   <width>53</width>
   <height>26</height>
   <uuid>{2c3d06db-367c-41bf-88e6-f1f91f281471}</uuid>

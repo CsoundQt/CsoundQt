@@ -95,7 +95,11 @@ private:
     void updateRowMapping();
     void rebuildColorLut();
     void drawColumn(QImage &image, int x, const QVector<float> &spectrumDb);
-    void drawVisibleColumns();
+    // The history is recoloured in small slices from the event loop, so a
+    // colormap or range change never blocks the GUI (and the audio
+    // performance) for the whole image.
+    void scheduleRecolorStep();
+    void recolorHistoryStep();
     void setViewRange(double minFreq, double maxFreq);
     void clampViewRange();
     double yToFrequency(int y) const;
@@ -135,6 +139,8 @@ private:
     double m_viewMaxFreq = 24000.0;
 
     QString m_colormap = QStringLiteral("viridis");
+    int m_recolorNextX = 0;
+    bool m_recolorStepPending = false;
     double m_minDb = -90.0;
     double m_maxDb = 0.0;
     double m_a4 = 440.0;

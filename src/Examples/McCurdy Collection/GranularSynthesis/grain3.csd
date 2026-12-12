@@ -253,7 +253,7 @@ i 2 0.1 0  ; Init
 
 
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>73</x>

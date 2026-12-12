@@ -54,7 +54,7 @@ f 0 86400  ; Allows realtime MIDI playing for 1 day
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>845</x>

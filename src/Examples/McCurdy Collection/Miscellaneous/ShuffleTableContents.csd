@@ -153,7 +153,7 @@ i 2 0 0.001
 f 0 3600
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>707</x>

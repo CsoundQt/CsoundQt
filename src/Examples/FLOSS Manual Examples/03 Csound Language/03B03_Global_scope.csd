@@ -45,7 +45,7 @@ i 2 0 .3
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
-<bsbPanel>
+<bsbPanel units="pt">
  <label/>
  <objectName/>
  <x>100</x>

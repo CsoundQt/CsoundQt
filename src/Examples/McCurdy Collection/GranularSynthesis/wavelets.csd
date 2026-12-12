@@ -149,7 +149,7 @@ i 11 0 0.00  ; Init
 i 4 0 3600   ; Reverb
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>470</x>

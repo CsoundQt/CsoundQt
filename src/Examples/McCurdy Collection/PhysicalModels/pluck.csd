@@ -82,7 +82,7 @@ i 10 0 3600  ; GUI
 i 3 0 0.1  ; Init
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>389</x>
@@ -162,9 +162,9 @@ i 3 0 0.1  ; Init
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amplitude</objectName>
   <x>8</x>
-  <y>90</y>
+  <y>93</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -176,6 +176,19 @@ i 3 0 0.1  ; Init
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amplitude</objectName>
@@ -307,9 +320,9 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Frequency</objectName>
   <x>8</x>
-  <y>136</y>
+  <y>139</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{f5ebacc2-9a31-48e3-adb0-3cb090aec444}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -321,6 +334,19 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Frequency_Value</objectName>
@@ -383,9 +409,9 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
  <bsbObject type="BSBHSlider" version="2">
   <objectName>FreqBuffer</objectName>
   <x>519</x>
-  <y>43</y>
+  <y>46</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{aaf82558-9229-4d61-8190-0286f3764e87}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -397,6 +423,19 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>FreqBuffer_Value</objectName>
@@ -459,9 +498,9 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Parameter1</objectName>
   <x>519</x>
-  <y>89</y>
+  <y>92</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{4a2f399c-8a7b-40cf-84ab-839e1d7012f5}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -473,6 +512,19 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Parameter1</objectName>
@@ -535,9 +587,9 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Parameter2</objectName>
   <x>519</x>
-  <y>135</y>
+  <y>138</y>
   <width>500</width>
-  <height>27</height>
+  <height>20</height>
   <uuid>{fa94c4bb-3469-4fbf-9096-f6f7c115eb69}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -549,6 +601,19 @@ This instrument can also be activated via MIDI. It will be velocity sensitive an
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Parameter2</objectName>

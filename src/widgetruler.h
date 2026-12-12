@@ -33,6 +33,7 @@
 #include <functional>
 
 class QPainter;
+class QWidget;
 
 // A value ruler shared by widgets that draw a scale (the VU meter and the flat
 // slider). It reserves space for the labels beside a bar, then draws labelled
@@ -58,8 +59,10 @@ public:
 	static Mode modeFromString(const QString &mode);
 	static QString modeToString(Mode mode);
 
-	// The pixel font used for ruler labels.
-	static QFont rulerFont();
+	// The pixel font used for ruler labels. The optional context widget
+	// determines the magnification (global widget scale times the per-file
+	// panel zoom); without one only the global widget scale is used.
+	static QFont rulerFont(const QWidget *context = nullptr);
 
 	// Split `full` into the bar and the ruler area. `widestLabel` is used to
 	// reserve enough room for the labels; when empty, the wider of `minLabel`
@@ -68,7 +71,8 @@ public:
 	// pass the actual widest label.
 	static Geometry layout(const QRectF &full, bool vertical, Mode mode,
 	                       const QString &minLabel, const QString &maxLabel,
-	                       const QString &widestLabel = QString());
+	                       const QString &widestLabel = QString(),
+	                       const QWidget *context = nullptr);
 
 	// A "nice" step (1, 2, 2.5 or 5 times a power of ten) for a scale.
 	static double niceStep(double minimum, double maximum, int targetTicks = 6);
@@ -107,7 +111,8 @@ public:
 	                 const QVector<double> &alwaysLabel = {},
 	                 const MinorGenerator &minorGenerator = {},
 	                 double majorStep = 0.0, int minorSubdivisions = 0,
-	                 bool discreteMinorTicks = false);
+	                 bool discreteMinorTicks = false,
+	                 const QWidget *context = nullptr);
 };
 
 #endif // WIDGETRULER_H

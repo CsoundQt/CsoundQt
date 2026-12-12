@@ -84,11 +84,11 @@ private:
 
 	QLineEdit *m_tabsEdit = nullptr;
 	QComboBox *m_fontCombo = nullptr;
-	QSpinBox *m_fontSizeSpin = nullptr;
-	QSpinBox *m_tabHPaddingSpin = nullptr;
-	QSpinBox *m_tabVPaddingSpin = nullptr;
-	QSpinBox *m_tabBorderWidthSpin = nullptr;
-	QSpinBox *m_borderWidthSpin = nullptr;
+	QDoubleSpinBox *m_fontSizeSpin = nullptr;
+	QDoubleSpinBox *m_tabHPaddingSpin = nullptr;
+	QDoubleSpinBox *m_tabVPaddingSpin = nullptr;
+	QDoubleSpinBox *m_tabBorderWidthSpin = nullptr;
+	QDoubleSpinBox *m_borderWidthSpin = nullptr;
 	QComboBox *m_styleCombo = nullptr;
 	SelectColorButton *m_unselectedBgButton = nullptr;
 	SelectColorButton *m_selectedBgButton = nullptr;

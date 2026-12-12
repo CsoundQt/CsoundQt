@@ -159,9 +159,9 @@ void stripBodyFontStyles(QString &html)
 // after these rules and can still override any of them.
 QString baseStyleSheet(const QuteWidget *widget)
 {
-	const int base = qMax(1, widget->property("CSQT_fontsize").toInt());
+	const qreal base = qMax(1, widget->fontPixelSize());
 	const auto px = [base](double factor) {
-		return QString::number(qMax(1, qRound(base * factor)));
+		return WidgetUi::formatPoints(qMax(0.1, base * factor));
 	};
 	return u"p, li, td, th, blockquote, pre, code { font-size: %1px; } "
 	       u"h1 { font-size: %2px; } h2 { font-size: %3px; } "
@@ -652,9 +652,9 @@ void QuteTextBrowser::updateAppearance()
 	QColor border = property("CSQT_bordercolor").value<QColor>();
 	if (!border.isValid())
 		border = textColor;
-	const int borderWidth = qMax(0, property("CSQT_borderwidth").toInt());
-	const int radius = qMax(0, property("CSQT_borderradius").toInt());
-	const int padding = qBound(0, property("CSQT_padding").toInt(), 999);
+	const int borderWidth = propertyPixels("CSQT_borderwidth");
+	const int radius = propertyPixels("CSQT_borderradius");
+	const int padding = propertyPixels("CSQT_padding");
 
 	const QString css = u"QTextBrowser { color: %1; background-color: %2; "
 	                    u"border: %3px solid %4; border-radius: %5px; "
@@ -734,8 +734,8 @@ QString QuteTextBrowser::getWidgetXmlText()
 	if (links != u"ignore"_s) // ignore is the default
 		s.writeTextElement(u"links"_s, links);
 	s.writeTextElement(u"font"_s, property("CSQT_font").toString());
-	s.writeTextElement(u"fontsize"_s, QString::number(property("CSQT_fontsize").toInt()));
-	s.writeTextElement(u"padding"_s, QString::number(property("CSQT_padding").toInt()));
+	s.writeTextElement(u"fontsize"_s, WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
+	s.writeTextElement(u"padding"_s, WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
 
 	writeColorElement(s, u"color"_s, property("CSQT_color").value<QColor>());
 	s.writeStartElement(u"bgcolor"_s);
@@ -748,9 +748,9 @@ QString QuteTextBrowser::getWidgetXmlText()
 	writeBorderColor(s, property("CSQT_bordercolor"));
 	s.writeTextElement(u"bordermode"_s, property("CSQT_bordermode").toString());
 	s.writeTextElement(u"borderradius"_s,
-	                   QString::number(property("CSQT_borderradius").toInt()));
+	                   WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
 	s.writeTextElement(u"borderwidth"_s,
-	                   QString::number(property("CSQT_borderwidth").toInt()));
+	                   WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
 
 	s.writeEndElement();
 	return xmlText;
@@ -935,14 +935,10 @@ void QuteTextBrowser::createPropertiesDialog()
 	m_fontCombo = WidgetUi::createFontFamilyComboBox(appearance);
 	m_fontCombo->setCurrentText(BundledFonts::resolveFamily(
 	        property("CSQT_font").toString()));
-	m_fontSizeSpin = new QSpinBox(appearance);
-	m_fontSizeSpin->unsetLocale();
-	m_fontSizeSpin->setRange(1, 999);
-	m_fontSizeSpin->setValue(qMax(1, property("CSQT_fontsize").toInt()));
-	m_paddingSpin = new QSpinBox(appearance);
-	m_paddingSpin->unsetLocale();
-	m_paddingSpin->setRange(0, 999);
-	m_paddingSpin->setValue(qBound(0, property("CSQT_padding").toInt(), 999));
+	m_fontSizeSpin = WidgetUi::createPointSpinBox(appearance, 1.0, 999.0, 0.5);
+	m_fontSizeSpin->setValue(qMax(0.1, property("CSQT_fontsize").toDouble()));
+	m_paddingSpin = WidgetUi::createPointSpinBox(appearance, 0.0, 999.0);
+	m_paddingSpin->setValue(qMax(0.0, property("CSQT_padding").toDouble()));
 	auto *fontRow = new QHBoxLayout;
 	fontRow->setContentsMargins(0, 0, 0, 0);
 	fontRow->setSpacing(6);
@@ -985,14 +981,10 @@ void QuteTextBrowser::createPropertiesDialog()
 	++row;
 
 	// Border Width | spinbox | Radius | spinbox
-	m_borderWidthSpin = new QSpinBox(appearance);
-	m_borderWidthSpin->unsetLocale();
-	m_borderWidthSpin->setRange(0, 99);
-	m_borderWidthSpin->setValue(qMax(0, property("CSQT_borderwidth").toInt()));
-	m_borderRadiusSpin = new QSpinBox(appearance);
-	m_borderRadiusSpin->unsetLocale();
-	m_borderRadiusSpin->setRange(0, 999);
-	m_borderRadiusSpin->setValue(qMax(0, property("CSQT_borderradius").toInt()));
+	m_borderWidthSpin = WidgetUi::createPointSpinBox(appearance, 0.0, 99.0);
+	m_borderWidthSpin->setValue(qMax(0.0, property("CSQT_borderwidth").toDouble()));
+	m_borderRadiusSpin = WidgetUi::createPointSpinBox(appearance, 0.0, 999.0);
+	m_borderRadiusSpin->setValue(qMax(0.0, property("CSQT_borderradius").toDouble()));
 	addRightLabel(row, 0, tr("Border Width"));
 	form->addWidget(m_borderWidthSpin, row, 1,
 	                Qt::AlignLeft|Qt::AlignVCenter);
