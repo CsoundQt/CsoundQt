@@ -6887,6 +6887,7 @@ void CsoundQt::applySettings()
             applyWidgetScale(window->page());
     }
     qApp->setProperty("editModeWhilePlaying", m_options->editModeWhilePlaying);
+    qApp->setProperty("zoomWhilePlaying", m_options->zoomWhilePlaying);
     qApp->setProperty("showWidgetToolbar", m_options->showWidgetToolbar);
     qApp->setProperty("defaultWidgetFont", m_options->defaultWidgetFont);
     for (DocumentPage *page : documentPages) {
@@ -7235,9 +7236,10 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setNamePeekModifiers(m_options->namePeekModifiers);
     if (WidgetLayout *layout = p->getWidgetLayout()) {
         // The configurable reset-magnification shortcut is handled by the
-        // panel's key filter for single chords (so it can take precedence over
-        // the editor's Ctrl+Shift+0 while the panel has focus). Registering the
-        // action as well lets Qt handle multi-chord sequences.
+        // panel's key filter for single chords, so a panel assignment wins
+        // over an application shortcut using the same chord while the panel
+        // has focus. Registering the action as well lets Qt handle
+        // multi-chord sequences.
         layout->setZoomResetAction(resetWidgetZoomAct);
         if (resetWidgetZoomAct != nullptr
                 && !layout->actions().contains(resetWidgetZoomAct)) {
@@ -7729,7 +7731,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     pasteAct->setShortcut(tr("Ctrl+V"));
     duplicateAct->setShortcut(tr("Ctrl+D"));
     toggleLockedWidgetAct->setShortcut(tr("Ctrl+L"));
-    resetWidgetZoomAct->setShortcut(tr("Ctrl+Shift+0"));
+    resetWidgetZoomAct->setShortcut(tr("Ctrl+Alt+0"));
     newWidgetAct->setShortcut(tr("N"));
     inToGetAct->setShortcut(tr(""));
     getToInAct->setShortcut(tr(""));
@@ -8186,6 +8188,10 @@ void CsoundQt::createActions()
     runAct->setCheckable(true);
     runAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(runAct, SIGNAL(triggered()), this, SLOT(play()));
+    // Published so widget panels can disable zoom during a performance.
+    connect(runAct, &QAction::toggled, this, [](bool checked) {
+        qApp->setProperty("csoundRunning", checked);
+    });
 
     runTermAct = new QAction(icon("terminal.svg"), tr("Run in Terminal"), this);
     runTermAct->setStatusTip(tr("Run in external shell"));
@@ -8584,8 +8590,8 @@ void CsoundQt::createActions()
     resetWidgetZoomAct->setProperty("shortcutKey", u"Reset Widget Magnification"_s);
     resetWidgetZoomAct->setStatusTip(
                 tr("Reset the magnification of the widget panel to 100 %"));
-    // The shortcut is handled by the focused panel's key filter so that it can
-    // override the editor's Ctrl+Shift+0 while the panel has focus.
+    // The shortcut is handled by the focused panel's key filter, like the move
+    // in/out zoom keys.
     resetWidgetZoomAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     resetWidgetZoomAct->setProperty("shortcutScope", "widgetPanel");
     // Single-chord assignments are handled by the focused panel's key filter;
@@ -9908,6 +9914,7 @@ void CsoundQt::readSettings()
     if (m_options->widgetScale <= 0.0)
         m_options->widgetScale = 1.0;
     m_options->editModeWhilePlaying = settings.value("editModeWhilePlaying", false).toBool();
+    m_options->zoomWhilePlaying = settings.value("zoomWhilePlaying", false).toBool();
     m_options->openProperties = settings.value("openProperties", true).toBool();
     m_options->graphUpdateRate = settings.value("graphUpdateRate", 30).toInt();
     lastFiles = settings.value("lastfiles", QStringList()).toStringList();
@@ -10230,6 +10237,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("flatStyleNewWidgets", m_options->flatStyleNewWidgets);
     settings.setValue("widgetScale", m_options->widgetScale);
     settings.setValue("editModeWhilePlaying", m_options->editModeWhilePlaying);
+    settings.setValue("zoomWhilePlaying", m_options->zoomWhilePlaying);
     settings.setValue("openProperties", m_options->openProperties);
     settings.setValue("debugPort", m_options->debugPort);
     settings.setValue("tabShowCloseButton", m_options->tabShowCloseButton);

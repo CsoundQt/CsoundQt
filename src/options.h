@@ -136,6 +136,8 @@ public:
 	double widgetScale = 1.0;
 	// Allow entering widget edit mode while a document is playing.
 	bool editModeWhilePlaying;
+	// Allow panel zoom while a Csound performance is running.
+	bool zoomWhilePlaying;
     int graphUpdateRate;
 	bool openProperties;  // Open properties automatically when creating a widget
 	// Edit-mode widget frame border colours (Settings/Widgets). The unselected

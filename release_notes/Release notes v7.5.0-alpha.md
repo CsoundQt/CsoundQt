@@ -154,7 +154,10 @@ the panel; the container records which tab each one belongs to.
   bottom of the edit-mode widget toolbar, below the name-overlay toggle;
   clicking that label resets the zoom. The reset is also available as the
   **Reset Widget Magnification** action in Settings → Shortcuts (default
-  **Ctrl+Shift+0**). Slider and VU-meter rulers follow the magnification: their
+  **Ctrl+Alt+0**). Text Browser documents are re-rendered 150 ms after
+  zooming stops, so scroll-wheel bursts stay responsive: the frame follows
+  every step, the content only needs one final render. Slider and VU-meter
+  rulers follow the magnification: their
   tick lengths, label font and reserved space scale with the panel. The
   zoom is per open file and
   session-only — it is not written to the .csd. While the panel is docked in

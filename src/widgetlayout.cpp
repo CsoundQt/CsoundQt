@@ -2097,7 +2097,7 @@ void WidgetLayout::applyZoom()
     // Re-render the whole panel at the new scale. The stored properties keep
     // their point values; only their pixel representation changes.
     for (QuteWidget *widget : m_widgets)
-        widget->applyInternalProperties();
+        widget->applyZoomProperties();
     const int count = qMin(m_widgets.size(), editWidgets.size());
     for (int i = 0; i < count; ++i) {
         if (m_widgets[i] != nullptr && editWidgets[i] != nullptr)
@@ -2157,10 +2157,13 @@ bool WidgetLayout::handleZoomKeyEvent(QObject *watched, QKeyEvent *event)
     }
     if (!active)
         return false;
+    if (qApp->property("csoundRunning").toBool()
+            && !qApp->property("zoomWhilePlaying").toBool()) {
+        return false;
+    }
 
     // Reset is configurable (Settings/Shortcuts). Handle it here so that a
-    // widget-panel assignment wins over the editor's Ctrl+Shift+0 while the
-    // panel has focus, exactly like the zoom keys below.
+    // widget-panel assignment is handled here, like the zoom keys below.
     if (m_zoomResetAction != nullptr) {
         const QKeySequence shortcut = m_zoomResetAction->shortcut();
         if (shortcut.count() == 1
@@ -6111,6 +6114,10 @@ bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
 {
     if (!(event->modifiers() & Qt::ControlModifier))
         return false;
+    if (qApp->property("csoundRunning").toBool()
+            && !qApp->property("zoomWhilePlaying").toBool()) {
+        return false;
+    }
     int delta = event->angleDelta().y();
     if (delta == 0)
         delta = event->pixelDelta().y();

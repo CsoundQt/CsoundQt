@@ -487,6 +487,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	flatStyleNewWidgetsCheckBox->setChecked(m_options->flatStyleNewWidgets);
 	widgetScaleSpinBox->setValue(qRound(m_options->widgetScale * 100.0));
 	editModeWhilePlayingCheckBox->setChecked(m_options->editModeWhilePlaying);
+	zoomWhilePlayingCheckBox->setChecked(m_options->zoomWhilePlaying);
     graphUpdateRateSpinBox->setValue(m_options->graphUpdateRate);
 	openPropertiesCheckBox->setChecked(m_options->openProperties);
     tabCloseButtonCheckBox->setChecked(m_options->tabShowCloseButton);
@@ -1173,6 +1174,7 @@ void ConfigDialog::apply()
 	m_options->flatStyleNewWidgets = flatStyleNewWidgetsCheckBox->isChecked();
 	m_options->widgetScale = widgetScaleSpinBox->value() / 100.0;
 	m_options->editModeWhilePlaying = editModeWhilePlayingCheckBox->isChecked();
+	m_options->zoomWhilePlaying = zoomWhilePlayingCheckBox->isChecked();
 	m_options->openProperties = openPropertiesCheckBox->isChecked();
     m_options->graphUpdateRate = graphUpdateRateSpinBox->value();
 	m_options->debugPort = debugPortSpinBox->value();

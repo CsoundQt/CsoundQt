@@ -1189,6 +1189,11 @@ void QuteWidget::applyInternalProperties()
 #endif
 }
 
+void QuteWidget::applyZoomProperties()
+{
+	applyInternalProperties();
+}
+
 bool QuteWidget::applyProperty(const QString &name)
 {
 	// Handles the properties common to every widget. Subclasses extend this for

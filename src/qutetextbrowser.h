@@ -27,6 +27,7 @@
 #include <QHash>
 #include <QPointer>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 
 class QCheckBox;
@@ -55,6 +56,7 @@ public:
 	QuteWidgetType getWidgetTypeID() override;
 	QString getQml() override;
 	void applyInternalProperties() override;
+	void applyZoomProperties() override;
 	bool applyProperty(const QString &name) override;
 	QStringList transitoryProperties() const override;
 	QHash<QString, QString> propertyDescriptions() const override;
@@ -71,10 +73,20 @@ private slots:
 private:
 	void updateContent();
 	void updateAppearance();
+	void updateBrowserFont();
+	void updateFrameStyle();
 	void updateScrollBars();
 	void setContent(const QString &text, const QString &format);
 
 	QTextBrowser *m_browser = nullptr;
+	// Markdown -> HTML conversion is comparatively expensive. Keep the result
+	// so zooming (which only changes the stylesheet font sizes) does not have
+	// to parse the Markdown again on every step.
+	QString m_cachedSource;
+	QString m_cachedFormat;
+	QString m_cachedHtml;
+	// Zoom steps are coalesced: only the frame follows immediately.
+	QTimer m_contentTimer;
 
 	// Properties dialog controls.
 	QTextEdit *m_textEdit = nullptr;

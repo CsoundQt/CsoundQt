@@ -507,6 +507,12 @@ QuteTextBrowser::QuteTextBrowser(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_padding", 4);
 	setProperty("CSQT_visible", true);
 	setProperty("CSQT_enabled", true);
+
+	m_contentTimer.setSingleShot(true);
+	m_contentTimer.setInterval(150);
+	connect(&m_contentTimer, &QTimer::timeout, this, [this]() {
+		updateContent();
+	});
 }
 
 QuteTextBrowser::~QuteTextBrowser() = default;
@@ -526,6 +532,17 @@ void QuteTextBrowser::applyInternalProperties()
 	QuteWidget::applyInternalProperties();
 	updateContent();
 	updateAppearance();
+}
+
+void QuteTextBrowser::applyZoomProperties()
+{
+	// Geometry and frame follow each zoom step. Changing the browser font is
+	// deferred: it re-lays out the current document, which is the expensive
+	// part on a rich Markdown document. updateContent() applies it to a cleared
+	// document once the zoom has settled.
+	QuteWidget::applyInternalProperties();
+	updateFrameStyle();
+	m_contentTimer.start();
 }
 
 bool QuteTextBrowser::applyProperty(const QString &name)
@@ -587,13 +604,27 @@ void QuteTextBrowser::updateContent()
 		return;
 	const QString text = property("CSQT_label").toString();
 	const QString format = normalizedFormat(property("CSQT_textformat").toString());
+	const QString css = property("CSQT_css").toString();
+	// The document is about to be re-imported, so apply a changed font to an
+	// empty document: setting it while the old content is still there lays that
+	// content out at the new size just to throw it away.
+	const QFont font = WidgetUi::widgetFont(this);
+	if (m_browser->font() != font) {
+		m_browser->clear();
+		m_browser->setFont(font);
+	}
 	// The generated base rules set the size of every text block from
 	// CSQT_fontsize. User CSS follows them, so an explicit font-size there
 	// still wins, but no CSS is needed just to scale the document.
 	m_browser->document()->setDefaultStyleSheet(
-	            baseStyleSheet(this) + u"\n"_s + property("CSQT_css").toString());
+	            baseStyleSheet(this) + u"\n"_s + css);
 	if (format == u"html"_s) {
 		m_browser->setHtml(text);
+	} else if (!m_cachedHtml.isNull() && m_cachedSource == text
+	           && m_cachedFormat == format) {
+		// Same document, new stylesheet (e.g. after a zoom step): reuse the
+		// processed HTML instead of re-running the Markdown importer.
+		m_browser->setHtml(m_cachedHtml);
 	} else {
 		// QTextMarkdownImporter sets formats directly and ignores the document's
 		// default stylesheet, so go through HTML to make CSS work for Markdown too.
@@ -624,6 +655,9 @@ void QuteTextBrowser::updateContent()
 		// Remove it so baseStyleSheet()/setFont() set the size for all text.
 		stripBodyFontStyles(html);
 		insertHighlightedBlocks(html, blocks);
+		m_cachedSource = text;
+		m_cachedFormat = format;
+		m_cachedHtml = html;
 		m_browser->setHtml(html);
 	}
 	// Set this after the content: setHtml() resets the base URL.
@@ -636,7 +670,23 @@ void QuteTextBrowser::updateAppearance()
 	if (m_browser == nullptr)
 		return;
 
-	m_browser->setFont(WidgetUi::widgetFont(this));
+	updateBrowserFont();
+	updateFrameStyle();
+}
+
+void QuteTextBrowser::updateBrowserFont()
+{
+	if (m_browser == nullptr)
+		return;
+	const QFont font = WidgetUi::widgetFont(this);
+	if (m_browser->font() != font)
+		m_browser->setFont(font);
+}
+
+void QuteTextBrowser::updateFrameStyle()
+{
+	if (m_browser == nullptr)
+		return;
 
 	QColor textColor = property("CSQT_color").value<QColor>();
 	if (!textColor.isValid())

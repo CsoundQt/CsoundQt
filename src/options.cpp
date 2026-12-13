@@ -105,6 +105,7 @@ Options::Options(ConfigLists *configlists) :
     flatStyleNewWidgets = true;
     widgetScale = 1.0;
     editModeWhilePlaying = false;
+    zoomWhilePlaying = false;
     openProperties = true;  // Open properties automatically when creating a widget
     graphUpdateRate = 30;
 

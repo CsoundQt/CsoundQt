@@ -196,6 +196,9 @@ public:
 	static bool invertVerticalScroll();
 
 	virtual void applyInternalProperties();
+	// Called when only the panel magnification changes. Implementations can
+	// update cheap visual state now and defer expensive re-rendering.
+	virtual void applyZoomProperties();
 	// Applies a single property to the live widget. Returns true if the property
 	// was handled. Used by the "<channel>/<property>" message path so that a
 	// runtime change does not have to re-read and re-apply the whole property bag.
