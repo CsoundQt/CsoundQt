@@ -440,15 +440,17 @@ jobs:
           set -euo pipefail
           mkdir -p csound-dl
           # csound artifacts are not downloadable cross-repo with a plain token;
-          # nightly.link mirrors them anonymously.
-          curl -fsSL "https://nightly.link/csound/csound/actions/runs/${{ steps.csound-installer.outputs.run-id }}/${{ steps.csound-installer.outputs.artifact }}.zip" \
+          # nightly.link mirrors them anonymously. Retry transient 5xx errors.
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+            "https://nightly.link/csound/csound/actions/runs/${{ steps.csound-installer.outputs.run-id }}/${{ steps.csound-installer.outputs.artifact }}.zip" \
             -o csound-dl/csound-installer.zip
           powershell -Command "Expand-Archive -Path 'csound-dl/csound-installer.zip' -DestinationPath 'csound-dl' -Force"
           INSTALLER=$(find csound-dl -maxdepth 2 -iname 'Csound7-windows_x86_64-*.exe' | head -1)
           test -n "${INSTALLER}" || { echo "Csound installer exe not found in artifact"; exit 1; }
           echo "Csound installer: ${INSTALLER}"
           cp "${INSTALLER}" csound-dl/Csound7-windows-x86_64.exe
-          curl -fsSL "https://nightly.link/csound/csound/actions/runs/${{ steps.csound-installer.outputs.run-id }}/${{ steps.csound-installer.outputs.binary-artifact }}.zip" \
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+            "https://nightly.link/csound/csound/actions/runs/${{ steps.csound-installer.outputs.run-id }}/${{ steps.csound-installer.outputs.binary-artifact }}.zip" \
             -o csound-dl/csound-binaries.zip
           mkdir -p csound-dl/binaries
           powershell -Command "Expand-Archive -Path 'csound-dl/csound-binaries.zip' -DestinationPath 'csound-dl/binaries' -Force"
