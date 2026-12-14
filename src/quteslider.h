@@ -55,6 +55,12 @@ public:
 	void setBackgroundMode(BackgroundMode mode);
 	void setRuler(WidgetRuler::Mode mode, const QColor &color);
 	void setRulerScale(RulerScale scale);
+	// Space the ruler needs around a body of this size. The stored width/height
+	// are the slider body and the ruler is drawn in extra space around it.
+	QMargins rulerMargins(const QSize &body) const;
+	// The body of a slider whose stored rect still includes the ruler. Used
+	// when converting a file written before the body-size format.
+	QRect legacyBodyGeometry(const QRect &stored) const;
 	void setDisplayRange(double minimum, double maximum);
 	void setExponent(double exponent);
 	void setStep(double step) { m_step = qMax(0.0, step); update(); }
@@ -97,6 +103,8 @@ private:
 	void setPosition(double position);
 	void performBackgroundClick(const QPointF &point);
 	QString formatValue(double value, double step = 0.0) const;
+	void rulerLabels(double axisLength, QString &minLabel, QString &maxLabel,
+	                 QString &widestLabel) const;
 
 	bool m_flat = false;
 	QColor m_background = QColor(243, 243, 243);
@@ -136,6 +144,9 @@ public:
 	QuteSlider(QWidget *parent);
 
 	~QuteSlider();
+	// Convert a stored rect from a file written before the body-size format:
+	// the stored rect included the ruler, so replace it with the visible body.
+	void upgradeLegacyGeometry();
 
 	double rangeMin() const { return m_min; }
 	double rangeMax() const { return m_max; }
@@ -143,6 +154,7 @@ public:
 	void setRangeMax(double v) { m_max = v; }
 
 	virtual void setWidgetGeometry(int x, int y, int w, int h);
+	QMargins bodyMargins(const QSize &body) const override;
 	virtual QString getWidgetXmlText();
 	virtual QString getQml();
 
@@ -168,6 +180,7 @@ private:
 	{
 		return static_cast<QuteSliderControl *>(m_widget);
 	}
+	void applyGeometryFromProperties();
 
 	QDoubleSpinBox *minSpinBox;
 	QDoubleSpinBox *maxSpinBox;

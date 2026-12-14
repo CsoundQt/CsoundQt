@@ -26,6 +26,7 @@
 
 #include <QtWidgets>
 #include <QHash>
+#include <QPointer>
 #include <QSet>
 #include <QKeySequence>
 #include <QQuickWidget>
@@ -213,6 +214,9 @@ public slots:
 	void playWidgetWindows();
 	// The detached widget window that currently has focus, if any.
 	WidgetWindow *activeWidgetWindow() const;
+    // Widget layout of the focused panel (detached widget window or the
+    // current document), used by the panel-only shortcuts.
+    WidgetLayout *activeWidgetLayout();
 	// All detached widget-only documents (they are top-level windows, so they
 	// are not QObject children of CsoundQt).
 	QList<WidgetWindow *> widgetWindows() const { return m_widgetWindows; }
@@ -734,6 +738,11 @@ private:
 	QAction *pasteAct;
 	QAction *duplicateAct;
 	QAction *toggleLockedWidgetAct;
+    // Panel-only alignment shortcuts (configurable, edit mode).
+    QAction *alignLeftAct = nullptr;
+    QAction *alignRightAct = nullptr;
+    QAction *alignTopAct = nullptr;
+    QAction *alignBottomAct = nullptr;
 	QAction *toggleWidgetNameOverlayAct = nullptr;
 	QAction *resetWidgetZoomAct = nullptr;
 	QAction *toggleWidgetToolbarAct = nullptr;
@@ -865,6 +874,9 @@ private:
     // Session-only set of editor documents whose widget layout is detached
     // from the shared docked panel.
     QSet<DocumentPage *> m_detachedWidgetPages;
+    // Detached panels live in a scroll area so zoom never resizes their window.
+    QHash<DocumentPage *, QPointer<QWidget>> m_detachedWidgetWrappers;
+    QWidget *detachedWidgetWindow(DocumentPage *page) const;
     UtilitiesDialog *utilitiesDialog;
 	QString currentAudioFile;
 	QString initialDir;

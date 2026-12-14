@@ -56,6 +56,18 @@ QString WidgetRuler::modeToString(Mode mode)
 	}
 }
 
+namespace {
+
+// Space between the bar and its labels, in pixels. It follows the same
+// magnification as the ruler font, so the ruler keeps its proportions when the
+// panel is zoomed.
+int labelGap(qreal scale)
+{
+	return qMax(1, qRound(6.0 * scale));
+}
+
+} // namespace
+
 QFont WidgetRuler::rulerFont(const QWidget *context)
 {
 	QFont font;
@@ -63,6 +75,40 @@ QFont WidgetRuler::rulerFont(const QWidget *context)
 	font.setPixelSize(qMax(1, qRound(BundledFonts::rulerPixelSize()
 	                               * WidgetUi::widgetScale(context))));
 	return font;
+}
+
+QMargins WidgetRuler::reservedMargins(const QSize &body, bool vertical, Mode mode,
+                                      const QString &minLabel,
+                                      const QString &maxLabel,
+                                      const QString &widestLabel,
+                                      const QWidget *context)
+{
+	if (mode == Hide || body.isEmpty()) {
+		return QMargins();
+	}
+	const QFontMetrics fm(rulerFont(context));
+	const int minLabelWidth = fm.horizontalAdvance(minLabel);
+	const int maxLabelWidth = fm.horizontalAdvance(maxLabel);
+	const int labelLen = widestLabel.isEmpty()
+			? qMax(minLabelWidth, maxLabelWidth)
+			: fm.horizontalAdvance(widestLabel);
+	if (labelLen <= 0) {
+		return QMargins();
+	}
+	const qreal scale = WidgetUi::widgetScale(context);
+	const int gap = labelGap(scale);
+	// A small margin on the far side of the labels keeps them from touching the
+	// widget edge; it follows the magnification like every other distance.
+	const int pad = qMax(1, qRound(2 * scale));
+	if (vertical) {
+		// Labels to the right of the bar. Half a label above and below keeps
+		// the extreme labels centred on their ticks inside the widget.
+		const int end = (fm.height() + 1) / 2;
+		return QMargins(0, end, labelLen + gap + pad, end);
+	}
+	// Labels below the bar. Half a label left and right for the same reason.
+	const int end = (labelLen + 1) / 2;
+	return QMargins(end, 0, end, fm.height() + gap + pad);
 }
 
 WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
@@ -75,50 +121,18 @@ WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
 	geometry.full = full;
 	geometry.vertical = vertical;
 
-	const QFontMetrics fm(rulerFont(context));
-	const qreal scale = WidgetUi::widgetScale(context);
-	const int minLabelWidth = fm.horizontalAdvance(minLabel);
-	const int maxLabelWidth = fm.horizontalAdvance(maxLabel);
-	const int labelLen = widestLabel.isEmpty()
-			? qMax(minLabelWidth, maxLabelWidth)
-			: fm.horizontalAdvance(widestLabel);
-	int rulerSize = 0;
+	// The reserved space is the exact complement of the size a widget grows
+	// by: a widget sized as bar + reservedMargins() always gets its bar back,
+	// so the ruler never changes the widget body, at any magnification.
+	QRectF bar = full;
 	if (mode != Hide) {
-		rulerSize = vertical ? labelLen + qRound(6 * scale)
-		                     : fm.height() + qRound(4 * scale);
-	}
-
-	// Leave half a ruler label at both ends (top+bottom for a vertical ruler,
-	// left+right for a horizontal one) so the extreme labels can be centred on
-	// their ticks without being clipped by the widget edge.
-	QRectF meter = full;
-	if (vertical) {
-		const int margin = (mode != Hide) ? (fm.height() + 1) / 2 : 0;
-		meter.setTop(full.top() + margin);
-		meter.setHeight(full.height() - 2 * margin);
-	} else {
-		const int margin = (mode != Hide) ? (labelLen + 1) / 2 : 0;
-		meter.setLeft(full.left() + margin);
-		meter.setRight(full.right() - margin);
-	}
-
-	// Reserve ruler space only if the bar remains usable; otherwise the labels
-	// would be clipped anyway and the bar would vanish.
-	QRectF bar = meter;
-	geometry.labels = (mode != Hide);
-	if (mode != Hide) {
-		if (vertical) {
-			if (meter.width() - rulerSize >= qRound(4 * scale)) {
-				bar.setWidth(meter.width() - rulerSize);
-			} else {
-				geometry.labels = false;
-			}
-		} else {
-			if (meter.height() - rulerSize >= qRound(4 * scale)) {
-				bar.setHeight(meter.height() - rulerSize);
-			} else {
-				geometry.labels = false;
-			}
+		const QMargins space = reservedMargins(full.size().toSize(), vertical,
+		                                       mode, minLabel, maxLabel,
+		                                       widestLabel, context);
+		const QRectF candidate = full.marginsRemoved(space);
+		if (candidate.width() >= 1 && candidate.height() >= 1) {
+			bar = candidate;
+			geometry.labels = true;
 		}
 	}
 	if (bar.width() < 1 || bar.height() < 1) {
@@ -126,9 +140,10 @@ WidgetRuler::Geometry WidgetRuler::layout(const QRectF &full, bool vertical,
 	}
 
 	geometry.bar = bar;
-	// The scale (fill and ticks) maps onto the border rows themselves, so both
-	// the minimum and maximum ticks line up with the inner edge of the bar.
-	// (QRectF::bottom()/right() are one past the last pixel, hence the -1.)
+	// The tick scale spans the bar itself: its first and last rows (columns)
+	// are the border rows, so the extreme ticks line up with the border just
+	// like the VU meter's. (QRectF::bottom()/right() are one past the last
+	// pixel, hence the -1.)
 	geometry.scale = bar.adjusted(0, 0, -1, -1);
 	if (geometry.scale.width() < 1 || geometry.scale.height() < 1) {
 		geometry.scale = bar;
@@ -217,6 +232,76 @@ QString WidgetRuler::dbLabel(double db)
 	return magnitude; // negative sign dropped, zero stays "0"
 }
 
+QRectF WidgetRuler::legacyBar(const QRectF &stored, bool vertical, Mode mode,
+                              const QString &minLabel, const QString &maxLabel,
+                              const QString &widestLabel, const QWidget *context)
+{
+	// Reproduce the layout used before the body-size geometry: the stored rect
+	// holds both the bar and the ruler, the label gap is unscaled on the
+	// horizontal ruler, and there is no far-side padding.
+	if (mode == Hide || stored.isEmpty()) {
+		return stored;
+	}
+	const QFontMetrics fm(rulerFont(context));
+	const qreal scale = WidgetUi::widgetScale(context);
+	const int minLabelWidth = fm.horizontalAdvance(minLabel);
+	const int maxLabelWidth = fm.horizontalAdvance(maxLabel);
+	const int labelLen = widestLabel.isEmpty()
+			? qMax(minLabelWidth, maxLabelWidth)
+			: fm.horizontalAdvance(widestLabel);
+	const int rulerSize = vertical ? labelLen + labelGap(scale)
+	                               : fm.height() + qRound(4 * scale);
+
+	QRectF meter = stored;
+	if (vertical) {
+		const int margin = (fm.height() + 1) / 2;
+		meter.setTop(stored.top() + margin);
+		meter.setHeight(stored.height() - 2 * margin);
+	} else {
+		const int margin = (labelLen + 1) / 2;
+		meter.setLeft(stored.left() + margin);
+		meter.setRight(stored.right() - margin);
+	}
+
+	QRectF bar = meter;
+	if (vertical) {
+		if (meter.width() - rulerSize >= qRound(4 * scale)) {
+			bar.setWidth(meter.width() - rulerSize);
+		}
+	} else if (meter.height() - rulerSize >= qRound(4 * scale)) {
+		bar.setHeight(meter.height() - rulerSize);
+	}
+	if (bar.width() < 1 || bar.height() < 1) {
+		return stored;
+	}
+	return bar;
+}
+
+QString WidgetRuler::widestDbLabel(double minimum, double maximum,
+                                   const QWidget *context)
+{
+	// Reserve room for the widest dB label in range (not only the two ends),
+	// measured with the ruler font at the current magnification.
+	const QFontMetrics metrics(rulerFont(context));
+	QString widest = dbLabel(minimum);
+	int widestWidth = metrics.horizontalAdvance(widest);
+	auto consider = [&](double db) {
+		const QString text = dbLabel(db);
+		const int width = metrics.horizontalAdvance(text);
+		if (width > widestWidth) {
+			widest = text;
+			widestWidth = width;
+		}
+	};
+	consider(maximum);
+	for (double db : dbMajorTicks()) {
+		if (db >= minimum && db <= maximum) {
+			consider(db);
+		}
+	}
+	return widest;
+}
+
 void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
                        const QColor &color, const ValueMapping &mapping,
                        const ValueFormatter &formatter,
@@ -242,6 +327,15 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 	const QRectF &full = geometry.full;
 	const QRectF &bar = geometry.bar;
 	const QRectF &scale = geometry.scale;
+	// Distances follow the magnification, exactly like reservedMargins().
+	const int gap = labelGap(panelScale);
+	const int majorTickLen = qMax(1, qRound(4 * panelScale));
+	const int minorTickLen = qMax(1, qRound(2 * panelScale));
+	// A compact ruler only labels values, so its ticks use the minor-tick
+	// length (three pixels at 100 %) instead of the long ticks of a full ruler.
+	const int labelTickLen = (mode == Compact) ? minorTickLen : majorTickLen;
+	const double minTickSpacing = 5.0 * panelScale;
+	const double minDbTickSpacing = 8.0 * panelScale;
 
 	QFont font = rulerFont(context);
 	painter.setFont(font);
@@ -256,6 +350,7 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 	auto drawTickAt = [&](double t, int len) {
 		const int ti = qRound(t);
 		if (vertical) {
+			// Start at the bar's right edge (its border), like the VU meter.
 			painter.drawLine(QPointF(bar.right(), ti), QPointF(bar.right() + len, ti));
 		} else {
 			painter.drawLine(QPointF(ti, bar.bottom()), QPointF(ti, bar.bottom() + len));
@@ -349,7 +444,7 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 		// interval, so floating-point rounding cannot make the ruler alternate
 		// between "has minor ticks" and "has none".
 		if (mode == Full && minorSubdivisions > 1) {
-			const double minMinorSpacing = 5.0;
+			const double minMinorSpacing = minTickSpacing;
 			const bool linearScale = qAbs(mapping.exponent - 1.0) < 1e-9;
 			for (int i = 0; i + 1 < majors.size(); ++i) {
 				const double a = majors[i];
@@ -375,14 +470,14 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 				}
 				for (int j = 1; j < subdivisions; ++j) {
 					const double value = a + (b - a) * j / subdivisions;
-					drawTickAt(tickPos(value), qMax(1, qRound(2 * panelScale)));
+					drawTickAt(tickPos(value), minorTickLen);
 				}
 			}
 		}
-		// Every major tick is drawn long, even when a label had to be dropped
-		// to avoid overlap.
+		// Every major tick is drawn, even when a label had to be dropped to
+		// avoid overlap.
 		for (double value : majors) {
-			drawTickAt(tickPos(value), qMax(1, qRound(4 * panelScale)));
+			drawTickAt(tickPos(value), labelTickLen);
 		}
 	} else {
 		// Candidate-based behaviour (used by the VU meter's dB scale).
@@ -392,7 +487,7 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 				// labelled values, choosing the finest divisor that keeps the
 				// ticks at least 8 pixels apart. This must stay separate from
 				// the adaptive, equal-pixel subdivisions used by the slider.
-				const double minTickSpacing = 8.0;
+				const double minTickSpacing = minDbTickSpacing;
 				for (int i = 0; i + 1 < labelled.size(); ++i) {
 					const double a = labelled[i];
 					const double b = labelled[i + 1];
@@ -413,7 +508,7 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 					if (step > 0) {
 						for (double value = a + step; value < b - 1e-6;
 						     value += step) {
-							drawTickAt(tickPos(value), 2);
+							drawTickAt(tickPos(value), minorTickLen);
 						}
 					}
 				}
@@ -450,15 +545,15 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 					if (nearLabel || qAbs(t - lastTick) < minTickSpacing) {
 						continue;
 					}
-					drawTickAt(t, 2);
+					drawTickAt(t, minorTickLen);
 					lastTick = t;
 				}
 			}
 		}
 
-		// Candidate-based rulers only draw long ticks for labelled values.
+		// Candidate-based rulers only draw ticks for labelled values.
 		for (double value : labelled) {
-			drawTickAt(tickPos(value), 4);
+			drawTickAt(tickPos(value), labelTickLen);
 		}
 	}
 
@@ -474,12 +569,13 @@ void WidgetRuler::draw(QPainter &painter, const Geometry &geometry, Mode mode,
 				baseline = qBound(full.top() - br.top(),
 				                  baseline,
 				                  full.bottom() - br.bottom());
-				painter.drawText(QPointF(qRound(bar.right() + 6), qRound(baseline)), text);
+				painter.drawText(QPointF(qRound(bar.right() + gap), qRound(baseline)),
+				                 text);
 			} else {
 				const double adv = fm.horizontalAdvance(text);
 				double x = t - adv / 2.0;
 				x = qBound(full.left(), x, full.right() - adv);
-				const double baseline = bar.bottom() + 6 + fm.ascent();
+				const double baseline = bar.bottom() + gap + fm.ascent();
 				painter.drawText(QPointF(qRound(x), qRound(baseline)), text);
 			}
 		}

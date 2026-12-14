@@ -1245,8 +1245,11 @@ void DocumentPage::showWidgets(bool show)
 	}
 	foreach (WidgetLayout *wl, m_widgetLayouts) {
         wl->adjustWidgetSize();
-		wl->setVisible(true);
-		wl->raise();
+        // Detached layouts are hosted in a scroll area; show that window.
+        QWidget *window = wl->property("csqtDetached").toBool()
+                && wl->parentWidget() != nullptr ? wl->parentWidget() : wl;
+        window->setVisible(true);
+        window->raise();
 	}
 }
 

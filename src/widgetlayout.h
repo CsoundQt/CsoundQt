@@ -36,6 +36,8 @@
 #include "widgetpreset.h"
 #include "widgettooltipmode.h"
 
+class QDoubleSpinBox;
+
 // Single-producer / single-consumer lock free ring buffer.
 // Used to hand values from Csound's performance thread to the GUI thread
 // without blocking the audio callback and without allocating.
@@ -238,6 +240,8 @@ public:
 	// Outer geometry refers to the geometry of the parent panel if not separate window
 	void setOuterGeometry(QRect r);
 	QRect getOuterGeometry();
+	// Panel size with the per-panel zoom factored out (global scale stays).
+	QSize unzoomedSize() const;
 
 	// Points are the canonical unit for panel/widget geometry and visual
 	// dimensions. Qt works in logical pixels; this scale converts between the
@@ -267,7 +271,11 @@ public:
 	bool enqueueOutputValue(const char *channelName, double value,
 	                        bool outvalue = true);
 	bool enqueueOutputString(const char *channelName, const char *value);
-	int newXmlWidget(QDomNode node, bool offset = false, bool newId = false);
+	// fromFile: the node is part of a panel loaded from a file, so the
+	// panel-wide legacy geometry flag applies to it. Pasted or restored
+	// widgets carry their own marker.
+	int newXmlWidget(QDomNode node, bool offset = false, bool newId = false,
+	                 bool fromFile = false);
 	void registerWidget(QuteWidget *widget);
 
 	// TEST: try to get midiBingins info
@@ -498,6 +506,8 @@ public slots:
 	void setNameOverlayCrisp(bool crisp);
 	void deselectAll();
 	void selectAll();
+    // Select exactly one widget (used by scripted tests).
+    void selectWidget(QuteWidget *widget);
 	void widgetMoved(QPair<int, int>);
 	void widgetResized(QPair<int, int>);
 	void widgetResizedTopLeft(QPair<int, int>);
@@ -588,6 +598,7 @@ public slots:
 
 
 protected:
+	void paintEvent(QPaintEvent *event) override;
 	virtual void mousePressEvent(QMouseEvent *event);
 	virtual void mouseMoveEvent(QMouseEvent *event);
 	virtual void mouseReleaseEvent(QMouseEvent *event);
@@ -649,9 +660,28 @@ private:
 	// Reflect the effective panel magnification in the widget toolbar.
 	void updateZoomLabel();
 	bool zoomFromWheel(QWheelEvent *event);
-	void applyZoom();
+	// full=true bypasses the deferred label previews for the final apply.
+	void applyZoom(bool full = false);
+	// Ctrl+wheel zoom: the panel really resizes on every wheel tick, but its
+	// content is replayed from a vector recording instead of being re-laid out.
+	// One real applyZoom() rebuilds the widgets when the gesture ends.
+	void wheelZoom(qreal zoom, Qt::ScrollPhase phase);
+	void applyZoomGeometry(qreal previousZoom);
+	bool beginZoomVector();
+	void commitZoomVector();
+	void discardZoomVector();
+	// Real-time widgets (scope, spectrograph, ...) must not push new frames
+	// while a zoom is in flight: their backing content is being resized.
+	void suppressZoomFrames();
+	// Scope and spectrograph scenes do not replay correctly as vector commands
+	// once resized; freeze their last frame as a pixmap instead.
+	void captureFrozenPlots();
+	void clearFrozenPlots();
+	void paintFrozenPlots(QPainter *painter);
+	void setFrozenPlotsHidden(bool hidden);
 	bool handleZoomKeyEvent(QObject *watched, QKeyEvent *event);
 	QString panelZoomKey() const;
+	void rememberPanelZoom();
 	// Reveal a file in the file manager. Relative paths are resolved against
 	// the directory of the document owning this panel.
 	void locateFile(const QString &path);
@@ -663,6 +693,17 @@ private:
 	void createWidgetAt(QAction *action, const QPoint &dropPoint);
 	bool panelBackgroundIsDark() const;
 	QPointer<WidgetCreateOverlay> m_createOverlay;
+	// Vector recording of the panel content, replayed scaled during a
+	// Ctrl+wheel zoom gesture. Children have updates disabled meanwhile.
+	QPicture m_zoomPicture;
+	QSize m_zoomPictureSize;
+	QTimer *m_zoomCommitTimer = nullptr;
+	QTimer *m_zoomFramesTimer = nullptr;
+	bool m_zoomVectorActive = false;
+	bool m_zoomFramesSuppressed = false;
+	QHash<QuteWidget *, QPixmap> m_frozenPlotPixmaps;
+	bool m_frozenPlotsHidden = false;
+	QVector<QPointer<QuteWidget>> m_hiddenPlotWidgets;
 
 	QMutex widgetsMutex;
 	QMutex layoutMutex;
@@ -680,7 +721,17 @@ private:
 	qreal m_posx, m_posy, m_w, m_h; // Position and size of panel (not this widget), in points
 	qreal m_layoutZoom = 1.0;
 	qreal m_panelZoom = 1.0;
+	bool m_panelXmlLoaded = false; // XML loaded, so the saved panel zoom is known
+	bool m_zoomAppliedFromXml = false;
 	bool m_panelPoints = false; // XML panel explicitly stores logical units
+	// Input compatibility for files written by versions that used a panel-wide
+	// slider geometry flag: it is the default for sliders without their own
+	// <bodySize> marker. Never written; all files use one geometry format.
+	bool m_sliderBodySize = true;
+	// Set while loading when a widget's legacy geometry was converted or the
+	// file still uses the old panel-wide marker; the document is then marked
+	// modified so saving writes the current format.
+	bool m_geometryFormatUpgraded = false;
 	QString m_objectName;
 	QString m_documentFileName; // File name of the document owning this panel
 	// Debounce for the _Locate action channel: outvalue also runs at init and
@@ -712,6 +763,7 @@ private:
 	QPoint currentPosition;  //TODO use proper variables instead of storing data in the widgets...
 	QPushButton *bgButton;
 	QPushButton *fgButton = nullptr;
+	QDoubleSpinBox *zoomSpin = nullptr;
 	bool m_restoringBackground = false; // guards re-applying the panel palette
 	int closing; // to control timer when destroying this object
     // XXXX: flag to control updateData

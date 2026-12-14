@@ -61,6 +61,8 @@ public:
 	QStringList transitoryProperties() const override;
 	QHash<QString, QString> propertyDescriptions() const override;
 	void updateWidgetScrollBars() override { updateScrollBars(); }
+	// Remember the reader's place before a zoom changes the document layout.
+	void beginZoomScroll();
 
 protected:
 	void changeEvent(QEvent *event) override;
@@ -72,6 +74,9 @@ private slots:
 
 private:
 	void updateContent();
+	// Images inside the document carry pixel sizes, so scale them with the
+	// panel magnification just like the generated font sizes do.
+	void scaleDocumentImages();
 	void updateAppearance();
 	void updateBrowserFont();
 	void updateFrameStyle();
@@ -85,6 +90,13 @@ private:
 	QString m_cachedSource;
 	QString m_cachedFormat;
 	QString m_cachedHtml;
+	// Magnification at the last content import, used to keep the reader's
+	// place in the document when a zoom changes the document layout.
+	qreal m_contentScale = 0.0;
+	qreal m_zoomScrollScale = 0.0;
+	int m_zoomScrollVertical = 0;
+	int m_zoomScrollHorizontal = 0;
+	bool m_zoomScrollPending = false;
 	// Zoom steps are coalesced: only the frame follows immediately.
 	QTimer m_contentTimer;
 

@@ -51,6 +51,13 @@ public:
 	DocumentPage(QWidget *parent, OpEntryParser *opcodeTree, ConfigLists *configlists,
 				 MidiLearnDialog *midiLearn);
 	~DocumentPage();
+	// Signature of the theme last applied by CsoundQt, so repeated option
+	// updates do not re-apply the same colours to the same document.
+	QString appliedThemeSignature() const { return m_appliedThemeSignature; }
+	void setAppliedThemeSignature(const QString &signature)
+	{
+		m_appliedThemeSignature = signature;
+	}
 	void setCompanionFileName(QString name);
 	void setEditorFocus();
 	void showLineNumbers(bool show);
@@ -344,6 +351,7 @@ private:
 	// Options
 	bool saveLiveEvents;
     QString m_colorTheme;
+    QString m_appliedThemeSignature;
     // Names of the user-defined opcodes in the last scan, so that the
     // highlighter is only re-run when that set actually changed.
     QSet<QString> m_parsedUdos;

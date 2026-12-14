@@ -48,6 +48,7 @@
 #include <QSyntaxHighlighter>
 #include <QTabWidget>
 #include <QTextBrowser>
+#include <QTextCursor>
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QVBoxLayout>
@@ -602,6 +603,21 @@ void QuteTextBrowser::updateContent()
 {
 	if (m_browser == nullptr)
 		return;
+	// setHtml() rebuilds the document and drops the scroll position. Keep the
+	// same place in the text: pixel offsets follow the magnification like the
+	// rest of the content, since the document is laid out at the new font size.
+	// Prefer the position captured before the zoom action: Qt clamps the
+	// scrollbar while the frame grows but the content still has its old size.
+	const qreal scale = WidgetUi::unitScale(this);
+	const bool fromZoom = m_zoomScrollPending;
+	const int vertical = fromZoom ? m_zoomScrollVertical
+	                             : m_browser->verticalScrollBar()->value();
+	const int horizontal = fromZoom ? m_zoomScrollHorizontal
+	                               : m_browser->horizontalScrollBar()->value();
+	const qreal baseScale = fromZoom ? m_zoomScrollScale : m_contentScale;
+	const qreal ratio = baseScale > 0.0 ? scale / baseScale : 1.0;
+	m_contentScale = scale;
+	m_zoomScrollPending = false;
 	const QString text = property("CSQT_label").toString();
 	const QString format = normalizedFormat(property("CSQT_textformat").toString());
 	const QString css = property("CSQT_css").toString();
@@ -663,6 +679,69 @@ void QuteTextBrowser::updateContent()
 	// Set this after the content: setHtml() resets the base URL.
 	m_browser->document()->setBaseUrl(
 	            QUrl::fromLocalFile(documentDirectory(this) + QLatin1Char('/')));
+	scaleDocumentImages();
+	m_browser->verticalScrollBar()->setValue(qRound(vertical * ratio));
+	m_browser->horizontalScrollBar()->setValue(qRound(horizontal * ratio));
+}
+
+void QuteTextBrowser::beginZoomScroll()
+{
+	if (m_browser == nullptr || m_zoomScrollPending)
+		return;
+	m_zoomScrollVertical = m_browser->verticalScrollBar()->value();
+	m_zoomScrollHorizontal = m_browser->horizontalScrollBar()->value();
+	m_zoomScrollScale = WidgetUi::unitScale(this);
+	m_zoomScrollPending = true;
+}
+
+void QuteTextBrowser::scaleDocumentImages()
+{
+	QTextDocument *doc = m_browser->document();
+	const qreal scale = WidgetUi::unitScale(this);
+	if (doc == nullptr || scale <= 0.0)
+		return;
+	struct Entry {
+		int position;
+		int length;
+		QTextImageFormat format;
+	};
+	QVector<Entry> entries;
+	for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+		for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+			const QTextFragment fragment = it.fragment();
+			if (!fragment.isValid() || !fragment.charFormat().isImageFormat())
+				continue;
+			QTextImageFormat image = fragment.charFormat().toImageFormat();
+			qreal width = image.width();
+			qreal height = image.height();
+			if (width <= 0.0 || height <= 0.0) {
+				// Markdown/HTML without width attributes uses the intrinsic
+				// image size, which is in unscaled pixels.
+				const QVariant resource = doc->resource(
+				        QTextDocument::ImageResource, QUrl(image.name()));
+				QSize intrinsic;
+				if (resource.canConvert<QImage>())
+					intrinsic = resource.value<QImage>().size();
+				else if (resource.canConvert<QPixmap>())
+					intrinsic = resource.value<QPixmap>().size();
+				if (intrinsic.isEmpty())
+					continue;
+				width = intrinsic.width();
+				height = intrinsic.height();
+			}
+			image.setWidth(width * scale);
+			image.setHeight(height * scale);
+			entries.append({fragment.position(), fragment.length(), image});
+		}
+	}
+	// Apply after the scan: changing a char format invalidates iterators.
+	QTextCursor cursor(doc);
+	for (const Entry &entry : entries) {
+		cursor.setPosition(entry.position);
+		cursor.setPosition(entry.position + entry.length,
+		                   QTextCursor::KeepAnchor);
+		cursor.setCharFormat(entry.format);
+	}
 }
 
 void QuteTextBrowser::updateAppearance()

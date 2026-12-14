@@ -27,7 +27,6 @@
 
 #include <QPainter>
 #include <QLinearGradient>
-#include <QFontMetrics>
 #include <QXmlStreamWriter>
 #include <QGridLayout>
 #include <QLabel>
@@ -78,25 +77,16 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 	const QVector<double> dbCandidates = WidgetRuler::dbMajorTicks();
 
 	// Reserve space for the widest candidate label, not only the two ends.
-	const QFontMetrics labelMetrics(WidgetRuler::rulerFont(this));
-	QString widestLabel = WidgetRuler::dbLabel(m_min);
-	int widestWidth = labelMetrics.horizontalAdvance(widestLabel);
-	auto considerLabel = [&](const QString &text) {
-		const int width = labelMetrics.horizontalAdvance(text);
-		if (width > widestWidth) {
-			widestLabel = text;
-			widestWidth = width;
-		}
-	};
-	considerLabel(WidgetRuler::dbLabel(m_max));
-	for (double db : dbCandidates) {
-		if (db >= m_min && db <= m_max) {
-			considerLabel(WidgetRuler::dbLabel(db));
-		}
-	}
+	const QString widestLabel = WidgetRuler::widestDbLabel(m_min, m_max, this);
 
+	// The stored rect is the meter body only and the ruler lives in extra space
+	// around it. The space is always reserved (as for a compact ruler) so
+	// hiding the ruler never resizes the body.
+	const WidgetRuler::Mode rulerMode = toWidgetRulerMode(m_rulerMode);
+	const WidgetRuler::Mode layoutMode = (rulerMode == WidgetRuler::Hide)
+			? WidgetRuler::Compact : rulerMode;
 	const WidgetRuler::Geometry rulerGeometry = WidgetRuler::layout(
-			full, vertical, toWidgetRulerMode(m_rulerMode),
+			full, vertical, layoutMode,
 			WidgetRuler::dbLabel(m_min), WidgetRuler::dbLabel(m_max), widestLabel,
 			this);
 	if (!rulerGeometry.valid) {
@@ -186,8 +176,8 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 	// Ruler: labelled dB ticks (the values DAW meters usually show) plus, in
 	// full mode, minor ticks between them. Min, max and 0 dB are always
 	// labelled. The drawing itself is shared with the flat slider.
-	if (m_rulerMode != RulerHide) {
-		WidgetRuler::draw(p, rulerGeometry, toWidgetRulerMode(m_rulerMode),
+	if (rulerMode != WidgetRuler::Hide) {
+		WidgetRuler::draw(p, rulerGeometry, rulerMode,
 		                  m_rulerColor, ValueMapping{m_min, m_max, m_exponent},
 		                  [](double db) { return WidgetRuler::dbLabel(db); },
 		                  dbCandidates, {0.0}, {}, 0.0, 0, true, this);
@@ -248,11 +238,65 @@ QuteWidgetType QuteVUMeter::getWidgetTypeID() { return QuteWidgetType::VUMETER; 
 
 void QuteVUMeter::setWidgetGeometry(int x, int y, int width, int height)
 {
+	// The base implementation grows the live rect by the ruler margins and
+	// sizes the inner widget to it.
 	QuteWidget::setWidgetGeometry(x, y, width, height);
-	m_widget->blockSignals(true);
-	m_widget->setGeometry(0, 0, width, height);
-	m_widget->blockSignals(false);
-	m_widget->update();
+	// The body aspect (not the live rect, which includes the ruler) decides
+	// whether the meter runs vertically.
+	const QRect body = bodyGeometry();
+	auto w = static_cast<VUMeterWidget *>(m_widget);
+	w->setBodyVertical(body.height() >= body.width());
+	w->update();
+}
+
+void QuteVUMeter::upgradeLegacyGeometry()
+{
+	// The properties still hold the rect from the file. Replace it with the
+	// meter body that was visible inside it, in panel points.
+	const QRect stored(propertyPixels("CSQT_x"), propertyPixels("CSQT_y"),
+	                   qMax(1, propertyPixels("CSQT_width")),
+	                   qMax(1, propertyPixels("CSQT_height")));
+	const bool vertical = stored.height() >= stored.width();
+	const double minimum = property("CSQT_minimum").toDouble();
+	const double maximum = property("CSQT_maximum").toDouble();
+	QString mode = property("CSQT_rulermode").toString().trimmed();
+	if (mode.isEmpty() && property("CSQT_showruler").isValid()) {
+		// Legacy boolean property.
+		mode = property("CSQT_showruler").toBool() ? "full" : "hide";
+	}
+	const QRectF bar = WidgetRuler::legacyBar(
+			QRectF(0, 0, stored.width(), stored.height()), vertical,
+			toWidgetRulerMode(rulerModeFromString(mode)),
+			WidgetRuler::dbLabel(minimum), WidgetRuler::dbLabel(maximum),
+			WidgetRuler::widestDbLabel(minimum, maximum, this), this);
+	setProperty("CSQT_x", pointsFromPixels(stored.x() + qRound(bar.x())));
+	setProperty("CSQT_y", pointsFromPixels(stored.y() + qRound(bar.y())));
+	setProperty("CSQT_width", pointsFromPixels(qRound(bar.width())));
+	setProperty("CSQT_height", pointsFromPixels(qRound(bar.height())));
+}
+
+QMargins QuteVUMeter::bodyMargins(const QSize &body) const
+{
+	if (body.isEmpty()) {
+		return QMargins();
+	}
+	const bool vertical = body.height() >= body.width();
+	const double minimum = property("CSQT_minimum").toDouble();
+	const double maximum = property("CSQT_maximum").toDouble();
+	// Always reserve the space a compact ruler needs. Full and compact use the
+	// same labels, and hiding the ruler keeps the reserved space, so the body
+	// never changes size when the ruler mode changes.
+	return WidgetRuler::reservedMargins(
+			body, vertical, WidgetRuler::Compact,
+			WidgetRuler::dbLabel(minimum), WidgetRuler::dbLabel(maximum),
+			WidgetRuler::widestDbLabel(minimum, maximum, this), this);
+}
+
+void QuteVUMeter::applyGeometryFromProperties()
+{
+	setWidgetGeometry(propertyPixels("CSQT_x"), propertyPixels("CSQT_y"),
+	                  propertyPixels("CSQT_width"),
+	                  propertyPixels("CSQT_height"));
 }
 
 void QuteVUMeter::refreshWidget()
@@ -293,6 +337,9 @@ void QuteVUMeter::applyInternalProperties()
 	w->setDrawBackground(property("CSQT_bgcolormode").toBool());
 	w->setBorderColor(property("CSQT_bordercolor").value<QColor>());
 	w->setValue(m_value);
+	// The reserved ruler space depends on the label widths, i.e. on the range,
+	// which the base apply did not know yet. Size the (body) geometry again.
+	applyGeometryFromProperties();
 }
 
 bool QuteVUMeter::applyProperty(const QString &name)
@@ -300,6 +347,8 @@ bool QuteVUMeter::applyProperty(const QString &name)
 	auto w = static_cast<VUMeterWidget *>(m_widget);
 	if (name == "CSQT_minimum" || name == "CSQT_maximum") {
 		w->setRange(property("CSQT_minimum").toDouble(), property("CSQT_maximum").toDouble());
+		// The label widths (and with them the reserved space) follow the range.
+		applyGeometryFromProperties();
 		return true;
 	}
 	if (name == "CSQT_rulermode") {
@@ -364,6 +413,9 @@ QString QuteVUMeter::getWidgetXmlText()
 	s.writeTextElement("bgcolormode", property("CSQT_bgcolormode").toBool() ? "true" : "false");
 
 	writeColorElement(s, "bordercolor", property("CSQT_bordercolor").value<QColor>());
+	// Marks the stored geometry as the meter body without ruler space. Files
+	// written before this format omit the element and are converted on load.
+	s.writeTextElement("bodySize", "true");
 
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX

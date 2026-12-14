@@ -42,6 +42,9 @@ public:
 	void setRange(double minDb, double maxDb) { m_min = minDb; m_max = maxDb; update(); }
 	void setRulerMode(RulerMode mode) { m_rulerMode = mode; update(); }
 	void setRulerColor(QColor color) { m_rulerColor = color; update(); }
+	// Orientation of the meter body. It cannot be derived from the widget rect,
+	// which also contains the reserved ruler space.
+	void setBodyVertical(bool vertical) { m_bodyVertical = vertical; update(); }
 	void setExponent(double exponent) { m_exponent = ValueMapping::validExponent(exponent); update(); }
 	double getExponent() const { return m_exponent; }
 	void setBgColor(QColor color) { m_bgColor = color; update(); }
@@ -62,7 +65,7 @@ protected:
 	void paintEvent(QPaintEvent *event) override;
 
 private:
-	bool isVertical() const { return height() >= width(); }
+	bool isVertical() const { return m_bodyVertical; }
 	double fractionForDb(double db) const;
 
 	double m_value = -90.0;
@@ -70,6 +73,7 @@ private:
 	double m_max = 0.0;
 	double m_exponent = 0.5;   // skew of the dB scale (0.5 spreads the top)
 	RulerMode m_rulerMode = RulerFull;
+	bool m_bodyVertical = true;
 	QColor m_rulerColor = QColor(170, 170, 170);
 	QColor m_bgColor = QColor(20, 20, 20);
 	QColor m_borderColor = QColor(90, 90, 90);
@@ -100,6 +104,11 @@ public:
 	QuteVUMeter(QWidget *parent);
 	~QuteVUMeter();
 
+	// Convert a stored rect from a file written before the body-size format:
+	// the stored rect included the ruler, so replace it with the visible body.
+	void upgradeLegacyGeometry();
+	QMargins bodyMargins(const QSize &body) const override;
+
 	virtual void setWidgetGeometry(int x, int y, int width, int height);
 	virtual QString getWidgetXmlText();
 	virtual QString getWidgetType();
@@ -124,6 +133,8 @@ private:
 	SelectColorButton *bgColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
 	QCheckBox *bgColorCheckBox = nullptr;
+
+	void applyGeometryFromProperties();
 };
 
 #endif // QUTEVUMETER_H

@@ -27,6 +27,7 @@
 
 #include <QApplication>
 #include <QDateTime>
+#include <QDoubleSpinBox>
 #include <QDrag>
 #include <QDragEnterEvent>
 #include <QDragLeaveEvent>
@@ -43,7 +44,10 @@
 #include <QFileInfo>
 #include <QProxyStyle>
 #include <QPainter>
+#include <QPicture>
 #include <QPixmap>
+#include <QScrollBar>
+#include <QScrollArea>
 #include <QCursor>
 #include <QSettings>
 #include <QScreen>
@@ -109,6 +113,47 @@ static QHash<QString, qreal> &sessionPanelZooms()
     return zooms;
 }
 
+// Rebuild the real widgets this long after the last Ctrl+wheel input. Devices
+// that report Qt::ScrollEnd do not need the timeout.
+static constexpr int ZoomVectorCommitMs = 200;
+
+// Resizing an inner scroll area while its content still has the old font size
+// changes its scrollbar range and clamps the value. Keep the reader's place
+// across a geometry-only zoom step; the widget itself scales the offset when
+// its content is re-imported.
+class ScrollPositionGuard
+{
+public:
+	explicit ScrollPositionGuard(QWidget *panel, bool active = true)
+	{
+		if (!active)
+			return;
+		const QList<QAbstractScrollArea *> areas =
+		        panel->findChildren<QAbstractScrollArea *>();
+		for (QAbstractScrollArea *area : areas)
+			m_positions.append({area, area->verticalScrollBar()->value(),
+			                    area->horizontalScrollBar()->value()});
+	}
+
+	~ScrollPositionGuard()
+	{
+		for (const Entry &entry : m_positions) {
+			if (entry.area.isNull())
+				continue;
+			entry.area->verticalScrollBar()->setValue(entry.vertical);
+			entry.area->horizontalScrollBar()->setValue(entry.horizontal);
+		}
+	}
+
+private:
+	struct Entry {
+		QPointer<QAbstractScrollArea> area;
+		int vertical;
+		int horizontal;
+	};
+	QVector<Entry> m_positions;
+};
+
 // Panel scale: points -> logical pixels. The application mirrors the setting
 // on qApp when options are applied; fall back to the saved value during
 // startup (layouts may be created before applySettings() runs).
@@ -135,8 +180,11 @@ static void syncWidgetPosition(QuteWidget *widget)
 {
     if (widget == nullptr)
         return;
-    widget->setProperty("CSQT_x", widget->pointsFromPixels(widget->x()));
-    widget->setProperty("CSQT_y", widget->pointsFromPixels(widget->y()));
+    // Store the body origin: widgets that reserve painting room (the slider
+    // ruler) have a live rect that is larger than the saved geometry.
+    const QRect body = widget->bodyGeometry();
+    widget->setProperty("CSQT_x", widget->pointsFromPixels(body.x()));
+    widget->setProperty("CSQT_y", widget->pointsFromPixels(body.y()));
 }
 
 
@@ -1744,6 +1792,12 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     const bool hasPanelForeground =
             !p.toElement().firstChildElement("foreground").isNull();
     m_panelPoints = p.toElement().attribute("units") == "pt";
+    // Input compatibility only: files written by versions that used a
+    // panel-wide slider flag instead of the per-widget marker. Their geometry
+    // is already the new one, but the file is rewritten in the current format.
+    const QDomElement panelElement = p.toElement();
+    m_sliderBodySize = panelElement.attribute("sliderBodySize") == "true";
+    m_geometryFormatUpgraded = panelElement.hasAttribute("sliderBodySize");
     QDomNodeList c = p.childNodes();
     int version = 0;
     for (int i = 0; i < c.size(); i++) {
@@ -1799,6 +1853,21 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     reportUnknownWidgetFonts();
     recomputeTabMembership();
     applyTabVisibility();
+    m_panelXmlLoaded = true;
+    if (m_zoomAppliedFromXml) {
+        m_zoomAppliedFromXml = false;
+        discardZoomVector();
+        applyZoom();
+    }
+    rememberPanelZoom();
+    if (m_geometryFormatUpgraded) {
+        // The file uses (or needed) the body-size geometry format, so saving
+        // rewrites it. Mark the document modified after the current load
+        // completes, because a freshly opened document is marked unmodified by
+        // the caller right after loading.
+        m_geometryFormatUpgraded = false;
+        QTimer::singleShot(0, this, [this]() { setModified(true); });
+    }
     publishChannelSnapshot();
 }
 
@@ -1914,7 +1983,7 @@ QString WidgetLayout::getWidgetsText()
 {
     // This function must be used with care as it accesses the widgets, which
     // may cause crashing since widgets are not reentrant
-    QStringList txts = {"<bsbPanel units=\"pt\">\n"};
+    QStringList txts = {QStringLiteral("<bsbPanel units=\"pt\">\n")};
     layoutMutex.lock();
     txts << "<label>" << m_label << "</label>\n"
          << "<objectName>" << m_objectName << "</objectName>\n"
@@ -1938,6 +2007,9 @@ QString WidgetLayout::getWidgetsText()
         foregroundColor = QColor("#202020");
     txts << "<foreground>" << foregroundColor.name(QColor::HexRgb)
          << "</foreground>\n";
+    const qreal zoom = property("CSQT_zoom").isValid()
+            ? qBound(25.0, property("CSQT_zoom").toDouble(), 400.0) : 100.0;
+    txts << "<zoom>" << WidgetUi::formatPoints(zoom) << "</zoom>\n";
 
     layoutMutex.unlock();
     widgetsMutex.lock();
@@ -1981,6 +2053,14 @@ QRect WidgetLayout::getOuterGeometry()
     const qreal scale = unitScale();
     return QRect(qRound(m_posx * scale), qRound(m_posy * scale),
                  qRound(m_w * scale), qRound(m_h * scale));
+}
+
+QSize WidgetLayout::unzoomedSize() const
+{
+    if (m_panelZoom <= 0.0)
+        return size();
+    return QSize(qMax(1, qRound(qreal(width()) / m_panelZoom)),
+                 qMax(1, qRound(qreal(height()) / m_panelZoom)));
 }
 
 void WidgetLayout::setKeyRepeatMode(bool repeat)
@@ -2073,6 +2153,7 @@ void WidgetLayout::setLayoutZoom(qreal zoom)
 {
     if (zoom <= 0.0 || qFuzzyCompare(zoom, m_layoutZoom))
         return;
+    discardZoomVector();
     m_layoutZoom = zoom;
     applyZoom();
 }
@@ -2082,6 +2163,17 @@ void WidgetLayout::setPanelZoom(qreal zoom)
     zoom = qBound(0.25, zoom, 4.0);
     if (qFuzzyCompare(zoom, m_panelZoom))
         return;
+    // Zooming dismisses an open popup menu, like pressing Escape first.
+    if (QWidget *popup = QApplication::activePopupWidget())
+        popup->hide();
+    // A discrete zoom (shortcut, menu, toolbar) ends a wheel gesture.
+    commitZoomVector();
+    captureFrozenPlots();
+    suppressZoomFrames();
+    for (QuteWidget *widget : m_widgets) {
+        if (auto *browser = qobject_cast<QuteTextBrowser *>(widget))
+            browser->beginZoomScroll();
+    }
     m_panelZoom = zoom;
     const QString key = panelZoomKey();
     if (!key.isEmpty())
@@ -2089,15 +2181,31 @@ void WidgetLayout::setPanelZoom(qreal zoom)
     applyZoom();
 }
 
-void WidgetLayout::applyZoom()
+void WidgetLayout::applyZoom(bool full)
 {
+    ScrollPositionGuard scrollGuard(this, !full);
+    QHash<QuteText *, QString> editorTexts;
+    for (QuteWidget *widget : m_widgets) {
+        auto *text = qobject_cast<QuteText *>(widget);
+        if (text != nullptr) {
+            const QString live = text->liveEditorText();
+            if (!live.isNull())
+                editorTexts.insert(text, live);
+        }
+    }
     // Re-applying a widget can reset its live value (e.g. a display's current
     // text), so preserve the runtime state across the re-render.
     const QHash<QString, RuntimeState> runtimeState = captureRuntimeState();
     // Re-render the whole panel at the new scale. The stored properties keep
     // their point values; only their pixel representation changes.
-    for (QuteWidget *widget : m_widgets)
-        widget->applyZoomProperties();
+    for (QuteWidget *widget : m_widgets) {
+        if (widget == nullptr)
+            continue;
+        if (full)
+            widget->applyInternalProperties();
+        else
+            widget->applyZoomProperties();
+    }
     const int count = qMin(m_widgets.size(), editWidgets.size());
     for (int i = 0; i < count; ++i) {
         if (m_widgets[i] != nullptr && editWidgets[i] != nullptr)
@@ -2111,6 +2219,279 @@ void WidgetLayout::applyZoom()
     if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
         updateNameOverlay(true);
     restoreRuntimeState(runtimeState);
+    // Geometry-only applies call setVisible() from the authored property;
+    // reapply tab membership so widgets in hidden tabs stay invisible.
+    for (auto it = editorTexts.constBegin(); it != editorTexts.constEnd(); ++it)
+        it.key()->restoreZoomedEditorText(it.value());
+    applyTabVisibility();
+    setFrozenPlotsHidden(true);
+}
+
+void WidgetLayout::paintEvent(QPaintEvent *event)
+{
+	if (m_zoomVectorActive && !m_zoomPictureSize.isEmpty()) {
+		// Uniform scale of the recorded vector content. Text stays sharp and
+		// never re-wraps, because geometry and content grow at the same rate.
+		QPainter painter(this);
+		painter.scale(qreal(width()) / m_zoomPictureSize.width(),
+		              qreal(height()) / m_zoomPictureSize.height());
+		m_zoomPicture.play(&painter);
+		paintFrozenPlots(&painter);
+		return;
+	}
+	QWidget::paintEvent(event);
+	if (!m_frozenPlotPixmaps.isEmpty()) {
+		QPainter painter(this);
+		paintFrozenPlots(&painter);
+	}
+}
+
+void WidgetLayout::captureFrozenPlots()
+{
+	if (!m_frozenPlotPixmaps.isEmpty())
+		return;
+	for (QuteScope *widget : scopeWidgets) {
+		if (widget != nullptr && widget->isVisible())
+			m_frozenPlotPixmaps.insert(widget, widget->grab());
+	}
+	for (QuteSpectrograph *widget : spectrographWidgets) {
+		if (widget != nullptr && widget->isVisible())
+			m_frozenPlotPixmaps.insert(widget, widget->grab());
+	}
+}
+
+void WidgetLayout::clearFrozenPlots()
+{
+	m_frozenPlotPixmaps.clear();
+}
+
+void WidgetLayout::paintFrozenPlots(QPainter *painter)
+{
+	QWidget *surface = (m_contained && parentWidget() != nullptr)
+	        ? parentWidget() : this;
+	const QColor background = surface->palette().color(QPalette::Window);
+	painter->save();
+	painter->resetTransform();
+	painter->setRenderHint(QPainter::SmoothPixmapTransform, true);
+	for (const QPointer<QuteWidget> &widget : m_hiddenPlotWidgets) {
+		if (widget.isNull())
+			continue;
+		const QPixmap frame = m_frozenPlotPixmaps.value(widget.data());
+		if (frame.isNull())
+			continue;
+		painter->fillRect(widget->geometry(), background);
+		painter->drawPixmap(widget->geometry(), frame, frame.rect());
+	}
+	painter->restore();
+}
+
+void WidgetLayout::setFrozenPlotsHidden(bool hidden)
+{
+	if (hidden) {
+		if (!m_frozenPlotsHidden) {
+			m_hiddenPlotWidgets.clear();
+			for (auto it = m_frozenPlotPixmaps.constBegin();
+			     it != m_frozenPlotPixmaps.constEnd(); ++it) {
+				QuteWidget *widget = it.key();
+				if (widget == nullptr || !widget->isVisible()
+				        || it.value().isNull())
+					continue;
+				m_hiddenPlotWidgets.append(widget);
+				widget->hide();
+			}
+			m_frozenPlotsHidden = true;
+		} else {
+			// A property apply can show the widget again; keep it hidden.
+			for (const QPointer<QuteWidget> &widget : m_hiddenPlotWidgets) {
+				if (!widget.isNull())
+					widget->hide();
+			}
+		}
+		return;
+	}
+	if (!m_frozenPlotsHidden)
+		return;
+	for (const QPointer<QuteWidget> &widget : m_hiddenPlotWidgets) {
+		if (!widget.isNull())
+			widget->show();
+	}
+	m_hiddenPlotWidgets.clear();
+	m_frozenPlotsHidden = false;
+	update();
+}
+
+void WidgetLayout::wheelZoom(qreal zoom, Qt::ScrollPhase phase)
+{
+	zoom = qBound(0.25, zoom, 4.0);
+	if (qFuzzyCompare(zoom, m_panelZoom))
+		return;
+	// Zooming dismisses an open popup menu, like pressing Escape first.
+	if (QWidget *popup = QApplication::activePopupWidget())
+		popup->hide();
+	const QString key = panelZoomKey();
+	if (!key.isEmpty())
+		sessionPanelZooms().insert(key, zoom);
+	captureFrozenPlots();
+	if (!beginZoomVector()) {
+		m_panelZoom = zoom;
+		applyZoom();
+		return;
+	}
+	suppressZoomFrames();
+	for (QuteWidget *widget : m_widgets) {
+		if (auto *browser = qobject_cast<QuteTextBrowser *>(widget))
+			browser->beginZoomScroll();
+	}
+	const qreal previousZoom = m_panelZoom;
+	m_panelZoom = zoom;
+	applyZoomGeometry(previousZoom);
+	if (phase == Qt::ScrollEnd)
+		commitZoomVector();
+	else
+		m_zoomCommitTimer->start();
+}
+
+void WidgetLayout::applyZoomGeometry(qreal previousZoom)
+{
+	ScrollPositionGuard scrollGuard(this);
+	QHash<QuteText *, QString> editorTexts;
+	for (QuteWidget *widget : m_widgets) {
+		auto *text = qobject_cast<QuteText *>(widget);
+		if (text != nullptr) {
+			const QString live = text->liveEditorText();
+			if (!live.isNull())
+				editorTexts.insert(text, live);
+		}
+	}
+	// Only geometry follows the new scale while the gesture lasts. Calling
+	// the base implementation explicitly keeps stylesheet and text rebuilds
+	// (and thus reflow) out of the wheel path.
+	for (QuteWidget *widget : m_widgets) {
+		if (widget != nullptr)
+			widget->QuteWidget::applyInternalProperties();
+	}
+	const int count = qMin(m_widgets.size(), editWidgets.size());
+	for (int i = 0; i < count; ++i) {
+		if (m_widgets[i] != nullptr && editWidgets[i] != nullptr)
+			editWidgets[i]->setGeometry(m_widgets[i]->geometry());
+	}
+	adjustWidgetSize();
+	adjustLayoutSize();
+	if (m_createOverlay != nullptr)
+		updateCreateOverlayGeometry();
+	updateZoomLabel();
+
+	// Keep the point under the cursor where it was, like zooming a document.
+	QScrollArea *area = nullptr;
+	for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
+	     ancestor = ancestor->parentWidget()) {
+		if ((area = qobject_cast<QScrollArea *>(ancestor)) != nullptr)
+			break;
+	}
+	if (area != nullptr && previousZoom > 0.0) {
+		QWidget *viewport = area->viewport();
+		const QPoint inViewport = viewport->mapFromGlobal(QCursor::pos());
+		if (viewport->rect().contains(inViewport)) {
+			const QPoint anchor = mapFrom(viewport, inViewport);
+			const qreal change = m_panelZoom / previousZoom - 1.0;
+			area->horizontalScrollBar()->setValue(
+			        area->horizontalScrollBar()->value()
+			        + qRound(anchor.x() * change));
+			area->verticalScrollBar()->setValue(
+			        area->verticalScrollBar()->value()
+			        + qRound(anchor.y() * change));
+		}
+	}
+	for (auto it = editorTexts.constBegin(); it != editorTexts.constEnd(); ++it)
+		it.key()->restoreZoomedEditorText(it.value());
+	applyTabVisibility();
+	setFrozenPlotsHidden(true);
+	update();
+}
+
+bool WidgetLayout::beginZoomVector()
+{
+	if (m_zoomVectorActive)
+		return true;
+	if (!isVisible() || size().isEmpty())
+		return false;
+	m_zoomPicture = QPicture();
+	QPainter painter(&m_zoomPicture);
+	if (!painter.isActive())
+		return false;
+	// Record the content on transparent background: when the layout is inside
+	// a scroll area the panel background belongs to the viewport.
+	render(&painter, QPoint(), QRegion(), QWidget::DrawChildren);
+	painter.end();
+	m_zoomPictureSize = size();
+	if (m_zoomCommitTimer == nullptr) {
+		m_zoomCommitTimer = new QTimer(this);
+		m_zoomCommitTimer->setSingleShot(true);
+		m_zoomCommitTimer->setInterval(ZoomVectorCommitMs);
+		connect(m_zoomCommitTimer, &QTimer::timeout,
+		        this, &WidgetLayout::commitZoomVector);
+	}
+	// Suppress real child painting while the recording is replayed.
+	for (QuteWidget *widget : m_widgets) {
+		if (widget != nullptr)
+			widget->setUpdatesEnabled(false);
+	}
+	m_zoomVectorActive = true;
+	return true;
+}
+
+void WidgetLayout::commitZoomVector()
+{
+	if (!m_zoomVectorActive)
+		return;
+	m_zoomVectorActive = false;
+	m_zoomCommitTimer->stop();
+	for (QuteWidget *widget : m_widgets) {
+		if (widget != nullptr)
+			widget->setUpdatesEnabled(true);
+	}
+	m_zoomPicture = QPicture();
+	m_zoomPictureSize = QSize();
+	// Let deferred settles finish before the next live frame is drawn.
+	suppressZoomFrames();
+	applyZoom(true);
+}
+
+void WidgetLayout::suppressZoomFrames()
+{
+	m_zoomFramesSuppressed = true;
+	setFrozenPlotsHidden(true);
+	if (m_zoomFramesTimer == nullptr) {
+		m_zoomFramesTimer = new QTimer(this);
+		m_zoomFramesTimer->setSingleShot(true);
+		m_zoomFramesTimer->setInterval(ZoomVectorCommitMs);
+		connect(m_zoomFramesTimer, &QTimer::timeout, this, [this]() {
+			m_zoomFramesSuppressed = false;
+			setFrozenPlotsHidden(false);
+			clearFrozenPlots();
+			update();
+		});
+	}
+	m_zoomFramesTimer->start();
+}
+
+void WidgetLayout::discardZoomVector()
+{
+	if (!m_zoomVectorActive)
+		return;
+	m_zoomVectorActive = false;
+	m_zoomCommitTimer->stop();
+	for (QuteWidget *widget : m_widgets) {
+		if (widget != nullptr)
+			widget->setUpdatesEnabled(true);
+	}
+	m_zoomPicture = QPicture();
+	m_zoomPictureSize = QSize();
+	if (m_zoomFramesTimer != nullptr)
+		m_zoomFramesTimer->stop();
+	m_zoomFramesSuppressed = false;
+	setFrozenPlotsHidden(false);
+	clearFrozenPlots();
 }
 
 void WidgetLayout::updateZoomLabel()
@@ -2481,7 +2862,8 @@ QVariant WidgetLayout::getWidgetProperty(QString widgetid, QString property)
     return QVariant();
 }
 
-int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
+int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
+                               bool fromFile)
 {
     if (mainnode.isNull()) {
         qDebug() << "WidgetLayout::newXmlWidget null element! Aborting.";
@@ -2531,7 +2913,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         widget = static_cast<QuteWidget *>(new QuteCheckBox(this));
     }
     else if (type == "BSBSlider" || type == "BSBHSlider" || type == "BSBVSlider") {
-        widget = static_cast<QuteWidget *>( new QuteSlider(this));
+        widget = static_cast<QuteWidget *>(new QuteSlider(this));
     }
     else if (type == "BSBKnob") {
         widget = static_cast<QuteWidget *>(new QuteKnob(this));
@@ -2619,6 +3001,25 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
     if(forceBackground) {
         widget->setProperty("CSQT_bgcolormode", true);
         widget->setProperty("CSQT_bgcolor", QColor(240, 240, 240));
+    }
+
+    // Sliders and VU meters from files written before the body-size geometry
+    // store the ruler space inside their rect. They are converted below, after
+    // all their properties are known. The per-widget marker is authoritative;
+    // the panel attribute is the default for files written by versions that
+    // only had the panel-wide flag.
+    bool legacyGeometry = false;
+    const QuteWidgetType widgetType = widget->getWidgetTypeID();
+    if (widgetType == QuteWidgetType::SLIDER
+            || widgetType == QuteWidgetType::VUMETER) {
+        const QDomElement bodySizeElement = element.firstChildElement("bodySize");
+        bool storedAsBody = false;
+        if (!bodySizeElement.isNull()) {
+            storedAsBody = bodySizeElement.text() == "true";
+        } else if (widgetType == QuteWidgetType::SLIDER && fromFile) {
+            storedAsBody = m_sliderBodySize;
+        }
+        legacyGeometry = !storedAsBody;
     }
 
     for (int i = 0; i < childNodes.size() ; i++) {
@@ -2792,6 +3193,10 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
             }
             widget->setProperty("CSQT_uuid", uuid);
         }
+        else if (nodeName == "bodySize") {
+            // Geometry-format marker, handled before applying the properties.
+            continue;
+        }
         else if (nodeName == "tabs" && widget->getWidgetTypeID() == QuteWidgetType::TABCONTAINER) {
             QStringList labels;
             QDomElement tab = node.firstChildElement(u"tab"_s);
@@ -2852,6 +3257,20 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId)
         if (!requested.isEmpty() && !BundledFonts::isKnownEquivalent(requested)) {
             m_unknownWidgetFonts.insert(requested, BundledFonts::resolveFamily(requested));
         }
+    }
+
+    if (legacyGeometry) {
+        // The conversion reproduces the old ruler layout, so the widget must
+        // know its range and ruler mode first. Replace the old whole-widget
+        // rect with the body that was visible in it, so the upgrade does not
+        // move or resize the widget.
+        widget->applyInternalProperties();
+        if (auto *slider = qobject_cast<QuteSlider *>(widget)) {
+            slider->upgradeLegacyGeometry();
+        } else if (auto *meter = qobject_cast<QuteVUMeter *>(widget)) {
+            meter->upgradeLegacyGeometry();
+        }
+        m_geometryFormatUpgraded = true;
     }
 
     widget->applyInternalProperties();
@@ -3435,14 +3854,23 @@ void WidgetLayout::setDocumentFileName(const QString &fileName)
     const auto stored = sessionPanelZooms().constFind(key);
     if (stored != sessionPanelZooms().constEnd()) {
         if (!qFuzzyCompare(stored.value(), m_panelZoom)) {
+            discardZoomVector();
             m_panelZoom = stored.value();
             applyZoom();
         }
-    } else {
-        // First time this file is seen in this session (including the first
-        // save of an untitled document): adopt the zoom the panel already has.
-        sessionPanelZooms().insert(key, m_panelZoom);
+    } else if (m_panelXmlLoaded) {
+        // Rename/save-as after loading: keep the current magnification.
+        rememberPanelZoom();
     }
+    // On first sight the XML has not been read yet; remember the zoom after
+    // loadXmlWidgets(), so the saved panel zoom can be the startup value.
+}
+
+void WidgetLayout::rememberPanelZoom()
+{
+    const QString key = panelZoomKey();
+    if (!key.isEmpty())
+        sessionPanelZooms().insert(key, m_panelZoom);
 }
 
 QString WidgetLayout::normalizeInstrumentIdentifier(const QString &identifier)
@@ -3498,6 +3926,7 @@ void WidgetLayout::setContained(bool contained)
         return;
     }
 //    qDebug() << "WidgetLayout::setContained " << contained;
+    commitZoomVector();
     m_contained = contained;
     bool bg = this->property("CSQT_bg").toBool();
     QColor bgColor = this->property("CSQT_bgcolor").value<QColor>();
@@ -3820,8 +4249,11 @@ void WidgetLayout::refreshWidgets()
     };
 
     for (int i=0; i < m_widgets.size(); i++) {
-        if (m_drawingEnabled && m_widgets[i]->isWidgetEnabled()
+        if (m_drawingEnabled && !m_zoomFramesSuppressed
+                && m_widgets[i]->isWidgetEnabled()
                 && (m_widgets[i]->m_valueChanged || m_widgets[i]->m_value2Changed)) {
+            // A focused line edit must keep its live entry while zooming:
+            // refreshing would reset it to the stored label value (e.g. 0.000).
             m_widgets[i]->refreshWidget();
         }
         if (m_trackMouse) {
@@ -4377,6 +4809,15 @@ void WidgetLayout::deselectAll()
     }
 }
 
+void WidgetLayout::selectWidget(QuteWidget *widget)
+{
+    deselectAll();
+    if (widget != nullptr) {
+        if (FrameWidget *frame = getEditWidget(widget))
+            frame->select();
+    }
+}
+
 void WidgetLayout::selectAll()
 {
     // Locked widgets are not caught by "Select All" either; use an individual
@@ -4437,8 +4878,9 @@ void WidgetLayout::widgetMoved(QPair<int, int> delta)
         widget->move(newx, newy);
         if (i < editWidgets.size())
             editWidgets[i]->move(newx, newy);
-        widget->setProperty("CSQT_x", widget->pointsFromPixels(newx));
-        widget->setProperty("CSQT_y", widget->pointsFromPixels(newy));
+        // The stored position is the body origin, which can differ from the
+        // live rect for widgets that reserve ruler space.
+        syncWidgetPosition(widget);
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -4450,8 +4892,11 @@ void WidgetLayout::widgetResized(QPair<int, int> delta)
     widgetsMutex.lock();
     for (int i = 0; i< editWidgets.size(); i++) {
         if (editWidgets[i]->isSelected()) {
-            const int w = m_widgets[i]->width();
-            const int h = m_widgets[i]->height();
+            // Resize the stored body, not the live rect (which can include
+            // extra room for a ruler).
+            const QRect body = m_widgets[i]->bodyGeometry();
+            const int w = body.width();
+            const int h = body.height();
             int neww = w + delta.first;
             int newh = h + delta.second;
             neww = neww > 5 ? neww : 5;
@@ -4463,13 +4908,13 @@ void WidgetLayout::widgetResized(QPair<int, int> delta)
                                       ? w + delta.first : h + delta.second);
                 neww = newh = side;
             }
-            m_widgets[i]->setWidgetGeometry(m_widgets[i]->x(), m_widgets[i]->y(), neww, newh);
-            const int actualW = m_widgets[i]->width();
-            const int actualH = m_widgets[i]->height();
-            editWidgets[i]->resize(actualW, actualH);
-			// set the position to properties otherwis MidiLearn -> applyInetrnalProperties sets it to wrong (old) position
-			m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(actualW));
-			m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(actualH));
+            m_widgets[i]->setWidgetGeometry(body.x(), body.y(), neww, newh);
+            editWidgets[i]->setGeometry(m_widgets[i]->geometry());
+            const QRect resized = m_widgets[i]->bodyGeometry();
+            // set the position to properties otherwis MidiLearn -> applyInetrnalProperties sets it to wrong (old) position
+            m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(resized.width()));
+            m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(resized.height()));
+            syncWidgetPosition(m_widgets[i]);
         }
     }
     widgetsMutex.unlock();
@@ -4479,15 +4924,17 @@ void WidgetLayout::widgetResized(QPair<int, int> delta)
 void WidgetLayout::widgetResizedTopLeft(QPair<int, int> delta)
 {
     // Dragging the top-left corner moves the origin and resizes from the opposite
-    // (right/bottom) edges, which stay fixed.
+    // (right/bottom) edges, which stay fixed. All of this works in stored body
+    // coordinates; the live rect may be larger because of ruler margins.
     widgetsMutex.lock();
     for (int i = 0; i < editWidgets.size(); i++) {
         if (!editWidgets[i]->isSelected())
             continue;
-        int x = m_widgets[i]->x();
-        int y = m_widgets[i]->y();
-        int w = m_widgets[i]->width();
-        int h = m_widgets[i]->height();
+        const QRect body = m_widgets[i]->bodyGeometry();
+        const int x = body.x();
+        const int y = body.y();
+        const int w = body.width();
+        const int h = body.height();
         // Clamp so the size stays >= 5 and the opposite edges do not move.
         int dx = qMin(delta.first, qMax(0, w - 5));
         int dy = qMin(delta.second, qMax(0, h - 5));
@@ -4505,23 +4952,22 @@ void WidgetLayout::widgetResizedTopLeft(QPair<int, int> delta)
             newy = y + h - side;
         }
         m_widgets[i]->setWidgetGeometry(newx, newy, neww, newh);
-        int actualW = m_widgets[i]->width();
-        int actualH = m_widgets[i]->height();
+        QRect resized = m_widgets[i]->bodyGeometry();
         // Keep the opposite (bottom-right) corner fixed when an aspect ratio
         // constraint changed one of the dimensions.
-        int actualX = newx + neww - actualW;
-        int actualY = newy + newh - actualH;
-        if (actualX != newx || actualY != newy) {
-            m_widgets[i]->setWidgetGeometry(actualX, actualY, actualW, actualH);
-            actualW = m_widgets[i]->width();
-            actualH = m_widgets[i]->height();
+        const int constrainedX = newx + neww - resized.width();
+        const int constrainedY = newy + newh - resized.height();
+        if (constrainedX != resized.x() || constrainedY != resized.y()) {
+            m_widgets[i]->setWidgetGeometry(constrainedX, constrainedY,
+                                            resized.width(), resized.height());
+            resized = m_widgets[i]->bodyGeometry();
         }
-        editWidgets[i]->setGeometry(actualX, actualY, actualW, actualH);
+        editWidgets[i]->setGeometry(m_widgets[i]->geometry());
         // Keep the properties in sync (see widgetResized()).
-        m_widgets[i]->setProperty("CSQT_x", m_widgets[i]->pointsFromPixels(actualX));
-        m_widgets[i]->setProperty("CSQT_y", m_widgets[i]->pointsFromPixels(actualY));
-        m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(actualW));
-        m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(actualH));
+        m_widgets[i]->setProperty("CSQT_x", m_widgets[i]->pointsFromPixels(resized.x()));
+        m_widgets[i]->setProperty("CSQT_y", m_widgets[i]->pointsFromPixels(resized.y()));
+        m_widgets[i]->setProperty("CSQT_width", m_widgets[i]->pointsFromPixels(resized.width()));
+        m_widgets[i]->setProperty("CSQT_height", m_widgets[i]->pointsFromPixels(resized.height()));
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
@@ -5158,6 +5604,19 @@ QString WidgetLayout::createNewVUMeter(int x, int y, QString channel)
     deselectAll();
     QString uuid = createVUMeter(posx, posy, 32, 140);
     applyVUMeterCreationDefaults(m_widgets.last(), panelBackgroundIsDark());
+    // New meters always show a ruler, whose reserved space may extend to the
+    // left/above the body. Keep that space inside the panel when the meter is
+    // created at the panel edge.
+    QuteWidget *meter = m_widgets.last();
+    if (meter->x() < 0 || meter->y() < 0) {
+        const QRect body = meter->bodyGeometry();
+        meter->setWidgetGeometry(body.x() - qMin(0, meter->x()),
+                                 body.y() - qMin(0, meter->y()),
+                                 body.width(), body.height());
+        if (!editWidgets.isEmpty())
+            editWidgets.last()->setGeometry(meter->geometry());
+        syncWidgetPosition(meter);
+    }
     widgetChanged();
     if (getOpenProperties()) {
         m_widgets.last()->openProperties();
@@ -5396,7 +5855,7 @@ bool WidgetLayout::destroyWidget(QString widgetid)
 void WidgetLayout::propertiesDialog()
 {
     QDialog *dialog = new QDialog(this);
-    dialog->resize(300, 150);
+    dialog->resize(320, 190);
     dialog->setModal(true);
     dialog->setWindowTitle("Widget Panel");
     QGridLayout *layout = new QGridLayout(dialog);
@@ -5429,12 +5888,26 @@ void WidgetLayout::propertiesDialog()
     fgButton->setIcon(pixmap);
     layout->addWidget(fgButton, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
+    label = new QLabel(tr("Zoom"));
+    label->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    layout->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
+    zoomSpin = new QDoubleSpinBox(dialog);
+    zoomSpin->setRange(25.0, 400.0);
+    zoomSpin->setSingleStep(10.0);
+    zoomSpin->setDecimals(0);
+    zoomSpin->setSuffix(u" %"_s);
+    zoomSpin->setValue(property("CSQT_zoom").isValid()
+                       ? property("CSQT_zoom").toDouble() : 100.0);
+    zoomSpin->setToolTip(tr("Startup magnification of this panel, multiplied "
+                            "with the global widget scale."));
+    layout->addWidget(zoomSpin, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
+
     QPushButton *applyButton = new QPushButton(tr("Apply"));
-    layout->addWidget(applyButton, 2, 1, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(applyButton, 3, 1, Qt::AlignCenter|Qt::AlignVCenter);
     QPushButton *cancelButton = new QPushButton(tr("Cancel"));
-    layout->addWidget(cancelButton, 2, 2, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(cancelButton, 3, 2, Qt::AlignCenter|Qt::AlignVCenter);
     QPushButton *acceptButton = new QPushButton(tr("Ok"));
-    layout->addWidget(acceptButton, 2, 3, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(acceptButton, 3, 3, Qt::AlignCenter|Qt::AlignVCenter);
     connect(acceptButton, SIGNAL(released()), dialog, SLOT(accept()));
     connect(dialog, SIGNAL(accepted()), this, SLOT(applyProperties()));
     connect(applyButton, SIGNAL(released()), this, SLOT(applyProperties()));
@@ -5451,6 +5924,15 @@ void WidgetLayout::applyProperties()
     QColor foreground = fgButton->property("CSQT_color").value<QColor>();
     if (foreground.isValid())
         setProperty("CSQT_defaultForeground", foreground);
+    if (zoomSpin != nullptr) {
+        const qreal zoom = qBound(25.0, zoomSpin->value(), 400.0);
+        setProperty("CSQT_zoom", zoom);
+        if (!qFuzzyCompare(m_panelZoom, zoom / 100.0)) {
+            m_panelZoom = zoom / 100.0;
+            applyZoom();
+        }
+        rememberPanelZoom();
+    }
     widgetChanged();
     mouseBut2 = 0;  // Button un clicked is not propagated after opening the edit dialog. Do it artificially here
 }
@@ -6114,6 +6596,12 @@ bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
 {
     if (!(event->modifiers() & Qt::ControlModifier))
         return false;
+    // Touchpads and high-resolution wheels delimit the gesture explicitly.
+    if (event->phase() == Qt::ScrollEnd) {
+        commitZoomVector();
+        event->accept();
+        return true;
+    }
     if (qApp->property("csoundRunning").toBool()
             && !qApp->property("zoomWhilePlaying").toBool()) {
         return false;
@@ -6129,7 +6617,7 @@ bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
     // per event. Clamp a single event so a large flick cannot skip the range.
     delta = qBound(-240, delta, 240);
     const qreal factor = 1.0 + 0.03 * delta / 120.0;
-    setPanelZoom(m_panelZoom * factor);
+    wheelZoom(m_panelZoom * factor, event->phase());
     event->accept();
     return true;
 }
@@ -6461,6 +6949,16 @@ void WidgetLayout::clearChannelHighlights()
 
 bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 {
+	// Interacting with the panel ends the zoom gesture, so the click hits the
+	// real widgets rather than the recorded appearance.
+	if (event->type() == QEvent::MouseButtonPress && m_zoomVectorActive)
+		commitZoomVector();
+	if (event->type() == QEvent::Wheel
+	        && !(static_cast<QWheelEvent *>(event)->modifiers()
+	             & Qt::ControlModifier)
+	        && m_zoomVectorActive) {
+		commitZoomVector();
+	}
 	// Ctrl+wheel over the panel zooms, browser-like, wherever the pointer is:
 	// the layout background, a widget or the widget toolbar strip.
 	if (event->type() == QEvent::Wheel
@@ -6777,24 +7275,6 @@ void WidgetLayout::selectNextWidget(bool forward)
     editWidgets[next]->select();
 }
 
-// Distance from a rectangle to a point; 0 when the point is inside.
-static double pointToRectDistance(const QRect &r, const QPoint &p)
-{
-    const int dx = qMax(qMax(r.left() - p.x(), p.x() - r.right()), 0);
-    const int dy = qMax(qMax(r.top() - p.y(), p.y() - r.bottom()), 0);
-    return std::sqrt(double(dx) * dx + double(dy) * dy);
-}
-
-// Smallest distance from rectangle a to any of rectangle b's four vertices.
-static double rectToRectVerticesDistance(const QRect &a, const QRect &b)
-{
-    double d = pointToRectDistance(a, b.topLeft());
-    d = qMin(d, pointToRectDistance(a, b.topRight()));
-    d = qMin(d, pointToRectDistance(a, b.bottomLeft()));
-    d = qMin(d, pointToRectDistance(a, b.bottomRight()));
-    return d;
-}
-
 void WidgetLayout::selectInDirection(int dx, int dy)
 {
     const int count = qMin(editWidgets.size(), m_widgets.size());
@@ -6810,12 +7290,11 @@ void WidgetLayout::selectInDirection(int dx, int dy)
             any = true;
         }
     }
-    const bool skipContainingWidgets = any;
     if (!any) {
         // With no selection, use the cursor as the navigation origin when it
         // is over the widget panel. Otherwise start at the panel edge facing
         // the requested direction, with the perpendicular span covering the
-        // visible panel (an infinite selection band into the panel).
+        // visible panel.
         QRect panelRect = rect();
         QWidget *panelViewport = nullptr;
         for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
@@ -6858,76 +7337,98 @@ void WidgetLayout::selectInDirection(int dx, int dy)
             }
         }
     }
+    if (current.isEmpty()) {
+        return;
+    }
 
-    int bestIntersect = -1;
-    long bestGap = std::numeric_limits<long>::max();
-    int bestFallback = -1;
-    double bestFallbackDist = std::numeric_limits<double>::max();
+    // The candidate must lie in the band that starts at the leading edge of
+    // the current rect and spans its perpendicular extent. It must also start
+    // past the middle of the current rect, so a large widget which merely
+    // overlaps the selection (a container, for example) is not picked. The
+    // nearest widget wins; if two share the leading edge, the one closest to
+    // the current centre wins. If no widget qualifies, the selection does not
+    // move.
+    const int startX = current.left() + (current.width() + 1) / 2;
+    const int endX = current.left() + current.width() / 2 - 1;
+    const int startY = current.top() + (current.height() + 1) / 2;
+    const int endY = current.top() + current.height() / 2 - 1;
 
+    int best = -1;
     for (int i = 0; i < count; ++i) {
         if (editWidgets[i]->isSelected()) {
             continue;
         }
         const QRect c = m_widgets[i]->geometry();
+        if (dx > 0) {
+            if (c.left() < startX || c.right() < current.right()) {
+                continue;
+            }
+            if (c.bottom() < current.top() || c.top() > current.bottom()) {
+                continue;
+            }
+        } else if (dx < 0) {
+            if (c.right() > endX || c.left() > current.left()) {
+                continue;
+            }
+            if (c.bottom() < current.top() || c.top() > current.bottom()) {
+                continue;
+            }
+        } else if (dy > 0) {
+            if (c.top() < startY || c.bottom() < current.bottom()) {
+                continue;
+            }
+            if (c.right() < current.left() || c.left() > current.right()) {
+                continue;
+            }
+        } else {
+            if (c.bottom() > endY || c.top() > current.top()) {
+                continue;
+            }
+            if (c.right() < current.left() || c.left() > current.right()) {
+                continue;
+            }
+        }
 
-        // Skip a widget that contains the current one: otherwise a large widget
-        // sitting on top of a label (or any container) would always be picked
-        // when navigating away from it.
-        if (skipContainingWidgets && c.contains(current)) {
+        if (best < 0) {
+            best = i;
             continue;
         }
-
-        // First rule: the current geometry, extended endlessly in the requested
-        // direction, is a rectangle; the closest widget intersecting it wins.
-        bool intersects = false;
-        long gap = 0;
-        if (dx != 0) {
-            const bool perpendicularOverlap = qMax(current.top(), c.top())
-                                              <= qMin(current.bottom(), c.bottom());
-            if (perpendicularOverlap) {
-                if (dx > 0 && c.right() >= current.right()) {
-                    intersects = true;
-                    gap = qMax(0, c.left() - current.right());
-                } else if (dx < 0 && c.left() <= current.left()) {
-                    intersects = true;
-                    gap = qMax(0, current.left() - c.right());
-                }
-            }
-        } else if (dy != 0) {
-            const bool perpendicularOverlap = qMax(current.left(), c.left())
-                                              <= qMin(current.right(), c.right());
-            if (perpendicularOverlap) {
-                if (dy > 0 && c.bottom() >= current.bottom()) {
-                    intersects = true;
-                    gap = qMax(0, c.top() - current.bottom());
-                } else if (dy < 0 && c.top() <= current.top()) {
-                    intersects = true;
-                    gap = qMax(0, current.top() - c.bottom());
-                }
-            }
+        const QRect b = m_widgets[best]->geometry();
+        // Compare the leading edge (left, right, top or bottom) so the first
+        // widget encountered in the direction wins.
+        int leadCandidate = 0;
+        int leadBest = 0;
+        if (dx > 0) {
+            leadCandidate = c.left();
+            leadBest = b.left();
+        } else if (dx < 0) {
+            leadCandidate = -c.right();
+            leadBest = -b.right();
+        } else if (dy > 0) {
+            leadCandidate = c.top();
+            leadBest = b.top();
+        } else {
+            leadCandidate = -c.bottom();
+            leadBest = -b.bottom();
         }
-        if (intersects && (bestIntersect < 0 || gap < bestGap)) {
-            bestGap = gap;
-            bestIntersect = i;
+        if (leadCandidate < leadBest) {
+            best = i;
+            continue;
         }
-
-        // Fallback candidate: any widget lying in the requested direction.
-        const QPoint cc = c.center();
-        const QPoint rc = current.center();
-        const bool inDirection = (dx > 0 && cc.x() > rc.x())
-                              || (dx < 0 && cc.x() < rc.x())
-                              || (dy > 0 && cc.y() > rc.y())
-                              || (dy < 0 && cc.y() < rc.y());
-        if (inDirection) {
-            const double dist = rectToRectVerticesDistance(current, c);
-            if (dist < bestFallbackDist) {
-                bestFallbackDist = dist;
-                bestFallback = i;
-            }
+        if (leadCandidate > leadBest) {
+            continue;
+        }
+        const int perpendicularCandidate = (dx != 0)
+                ? qAbs(c.center().y() - current.center().y())
+                : qAbs(c.center().x() - current.center().x());
+        const int perpendicularBest = (dx != 0)
+                ? qAbs(b.center().y() - current.center().y())
+                : qAbs(b.center().x() - current.center().x());
+        if (perpendicularCandidate < perpendicularBest) {
+            best = i;
         }
     }
 
-    const int best = (bestIntersect >= 0) ? bestIntersect : bestFallback;
     if (best >= 0) {
         deselectAll();
         editWidgets[best]->select();
@@ -7101,8 +7602,20 @@ int WidgetLayout::parseXmlNode(QDomNode node)
         if (color.isValid())
             setProperty("CSQT_defaultForeground", color);
     }
+    else if (name == "zoom") {
+        const qreal zoom = qBound(25.0,
+                                  node.firstChild().nodeValue().toDouble(),
+                                  400.0);
+        setProperty("CSQT_zoom", zoom);
+        // An interactive zoom from this session takes precedence; otherwise
+        // the saved magnification is the startup zoom.
+        if (!sessionPanelZooms().contains(panelZoomKey())) {
+            m_panelZoom = zoom / 100.0;
+            m_zoomAppliedFromXml = true;
+        }
+    }
     else if (name == "bsbObject") {
-        ret = newXmlWidget(node);
+        ret = newXmlWidget(node, false, false, true);
     }
     else if (name == "bsbGroup") {
         qDebug() << "bsbGroup not implemented";
@@ -8524,8 +9037,8 @@ QHash<QString, QRect> WidgetLayout::currentWidgetGeometry()
     widgetsMutex.lock();
     geometry.reserve(m_widgets.size());
     for (QuteWidget *widget : m_widgets) {
-        geometry.insert(widget->getUuid(), QRect(widget->x(), widget->y(),
-                                                 widget->width(), widget->height()));
+        const QRect body = widget->bodyGeometry();
+        geometry.insert(widget->getUuid(), body);
     }
     widgetsMutex.unlock();
     return geometry;
@@ -8552,7 +9065,7 @@ void WidgetLayout::applyHistoryGeometry(const QHash<QString, QRect> &geometry)
         widget->setProperty("CSQT_height", widget->pointsFromPixels(r.height()));
         widget->setWidgetGeometry(r.x(), r.y(), r.width(), r.height());
         if (i < editWidgets.size()) {
-            editWidgets[i]->setGeometry(r);
+            editWidgets[i]->setGeometry(widget->geometry());
         }
     }
     widgetsMutex.unlock();
@@ -9069,7 +9582,11 @@ void WidgetLayout::updateData()
 
     processCsoundUpdates(); // Apply outvalue updates queued by the performance thread
     refreshWidgets();
-    
+    // Scope, waveform, spectrogram and spectrograph push their own live
+    // frames from here. During a zoom the panel (and their backing content)
+    // is being resized, so hold those frames until it settles.
+    const bool renderFrames = m_drawingEnabled && !m_zoomFramesSuppressed;
+
     int const refresh_rate = m_updateRate;
     int const msec = 1000 / refresh_rate;
     
@@ -9103,12 +9620,12 @@ void WidgetLayout::updateData()
             curve->set_absmax(curveData->absmax);
             // Y axis scaling factor
             // curve->set_y_scale(windat->y_scale);
-            if (m_drawingEnabled)
+            if (renderFrames)
                 setCurveData(curve);
         }
         // delete curveData; //FIXME don't do this deleting here...
     }
-    if (m_drawingEnabled) {
+    if (renderFrames) {
         for (int i = 0; i < scopeWidgets.size(); i++) {
             if (scopeWidgets[i]->isWidgetEnabled())
                 scopeWidgets[i]->updateData();

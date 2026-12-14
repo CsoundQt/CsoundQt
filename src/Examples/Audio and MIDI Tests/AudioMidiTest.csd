@@ -140,9 +140,10 @@ skipOutput:
 
   if ktrig == 0 kgoto skipDisplay
   chnset dbamp(kamp1), "in1"
-  chnset linlin(dbamp(koutamp1), 0, 1, -irange, 0), "vu1"
+  chnset dbamp(koutamp1), "vu1"
   chnset dbamp(kamp2), "in2"
-  chnset linlin(dbamp(koutamp2), 0, 1, -irange, 0), "vu2"
+  chnset dbamp(koutamp2), "vu2"
+  
   if nchnls <= 2 goto skipDisplay
 
   chnset dbamp(kamp3), "in3"
@@ -333,6 +334,12 @@ schedule(Setup, 0.02, -1)
 
 
 
+
+
+
+
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -344,12 +351,13 @@ schedule(Setup, 0.02, -1)
  <uuid/>
  <bgcolor mode="background">#414141</bgcolor>
  <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>329</x>
-  <y>56</y>
-  <width>373</width>
-  <height>328</height>
+  <x>342.4188</x>
+  <y>58.3209</y>
+  <width>388.6136</width>
+  <height>341.8414</height>
   <uuid>{f046b35f-13ea-4c0f-9282-b4b6007fc90e}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -360,10 +368,10 @@ schedule(Setup, 0.02, -1)
   <label>Audio Output</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
+  <padding>3</padding>
+  <locked>true</locked>
   <color>#f0f0f0</color>
   <bgcolor mode="background">#636363</bgcolor>
   <bordercolor>#000000</bordercolor>
@@ -373,10 +381,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>4</x>
-  <y>279</y>
-  <width>322</width>
-  <height>105</height>
+  <x>4.042</x>
+  <y>290.4497</y>
+  <width>335.4896</width>
+  <height>109.1352</height>
   <uuid>{d25e4c33-85be-48ad-a3f4-b071e3baa5fe}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -387,7 +395,7 @@ schedule(Setup, 0.02, -1)
   <label>MIDI I/O</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -400,10 +408,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>4</x>
-  <y>9</y>
-  <width>698</width>
-  <height>44</height>
+  <x>4.042</x>
+  <y>9.239</y>
+  <width>726.9904</width>
+  <height>45.6173</height>
   <uuid>{dc5604fd-41c0-4189-abe2-55c72f10172b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -414,7 +422,7 @@ schedule(Setup, 0.02, -1)
   <label> Audio / MIDI Test</label>
   <alignment>left</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>20</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -427,10 +435,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>4</x>
-  <y>56</y>
-  <width>322</width>
-  <height>220</height>
+  <x>4.042</x>
+  <y>58.3209</y>
+  <width>335.4896</width>
+  <height>229.2416</height>
   <uuid>{6b0524fe-c62b-443e-a7cc-2786168abc62}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -441,10 +449,10 @@ schedule(Setup, 0.02, -1)
   <label>Audio Input</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
+  <padding>3</padding>
+  <locked>true</locked>
   <color>#f3f3f3</color>
   <bgcolor mode="background">#636363</bgcolor>
   <bordercolor>#000000</bordercolor>
@@ -454,10 +462,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>17</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>18.4169</x>
+  <y>235.7361</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{cf92f08d-bb58-4a3d-acda-479165db96d4}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -468,9 +476,9 @@ schedule(Setup, 0.02, -1)
   <label>1</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -481,10 +489,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>button1</objectName>
-  <x>204</x>
-  <y>324</y>
-  <width>100</width>
-  <height>48</height>
+  <x>212.496</x>
+  <y>337.2219</y>
+  <width>103.9383</width>
+  <height>50.2368</height>
   <uuid>{a3545b15-5470-4efb-9dfd-eee56bc47d2a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -501,7 +509,7 @@ schedule(Setup, 0.02, -1)
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>12</fontsize>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -511,15 +519,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>signaltype</objectName>
-  <x>547</x>
-  <y>245</y>
-  <width>105</width>
-  <height>28</height>
+  <x>569.9281</x>
+  <y>255.2262</y>
+  <width>109.1352</width>
+  <height>28.8717</height>
   <uuid>{6d7e91db-0e40-4c78-8ff3-e01a436b45af}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -549,9 +558,9 @@ schedule(Setup, 0.02, -1)
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
-  <font>Liberation Sans</font>
-  <fontsize>13.3333</fontsize>
+  <selectedIndex>2</selectedIndex>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
@@ -562,10 +571,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>56</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>60.1618</x>
+  <y>235.7361</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{00820929-c5f2-4b95-857d-8f65bc444510}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -576,9 +585,9 @@ schedule(Setup, 0.02, -1)
   <label>2</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -589,10 +598,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>95</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>99.3188</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{731bae72-8739-4e2d-bcf8-dac396e37ccc}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -603,9 +612,9 @@ schedule(Setup, 0.02, -1)
   <label>3</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -616,10 +625,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>134</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>140.3166</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{727c9851-0e1b-4fc9-8afc-fd6c62f253be}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -630,9 +639,9 @@ schedule(Setup, 0.02, -1)
   <label>4</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -643,10 +652,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>173</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>180.7371</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{2846ddf1-0e08-457a-8d28-e6dd839a2eb8}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -657,9 +666,9 @@ schedule(Setup, 0.02, -1)
   <label>5</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -670,10 +679,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>212</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>221.1575</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{f55bd16e-cd68-44a7-8b08-2f9e1183ab42}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -684,9 +693,9 @@ schedule(Setup, 0.02, -1)
   <label>6</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -697,10 +706,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>251</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>262.1554</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{34ecffc5-5d86-422e-97fc-e5c9fd0e0aa7}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -711,9 +720,9 @@ schedule(Setup, 0.02, -1)
   <label>7</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -724,10 +733,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>290</x>
-  <y>221</y>
-  <width>23</width>
-  <height>25</height>
+  <x>302.5758</x>
+  <y>236.7483</y>
+  <width>23.67</width>
+  <height>18.48</height>
   <uuid>{4c976814-f547-431d-ab74-e9225f3aff12}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -738,9 +747,9 @@ schedule(Setup, 0.02, -1)
   <label>8</label>
   <alignment>center</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>0</padding>
   <locked>false</locked>
   <color>#dadada</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -751,10 +760,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on1</objectName>
-  <x>338</x>
-  <y>167</y>
-  <width>48</width>
-  <height>48</height>
+  <x>353.4689</x>
+  <y>183.9692</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{55747531-f2e1-4e50-9839-3e788d995014}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -770,8 +779,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -781,15 +790,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>580</x>
-  <y>180</y>
-  <width>80</width>
-  <height>25</height>
+  <x>603.9968</x>
+  <y>177.8499</y>
+  <width>83.1506</width>
+  <height>25.9846</height>
   <uuid>{a498f284-9d66-4ec8-9c40-07632ace83b4}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -797,56 +807,26 @@ schedule(Setup, 0.02, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Level (dB)</label>
+  <label>Level</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <padding>5</padding>
   <locked>false</locked>
-  <color>#df7000</color>
+  <color>#d3a954</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>355</x>
-  <y>84</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{738f62ff-0256-428d-826b-2e96fb28c483}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu1</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>-inf</yValue>
-  <type>fill</type>
-  <pointsize>3</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#3c332e</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on2</objectName>
-  <x>388</x>
-  <y>167</y>
-  <width>48</width>
-  <height>48</height>
+  <x>405.9366</x>
+  <y>184.2017</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{6fa42161-ada8-4ca1-a785-00e8d9ca3d0c}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -862,8 +842,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -873,45 +853,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>405</x>
-  <y>83</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{81589d71-6606-4fa8-b0fa-daeaf64b35ac}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu2</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>-inf</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on3</objectName>
-  <x>438</x>
-  <y>167</y>
-  <width>48</width>
-  <height>48</height>
+  <x>458.4832</x>
+  <y>184.2017</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{aeb8b307-415d-4a1f-83a6-edd57e6e525d}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -927,8 +878,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -938,45 +889,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>454</x>
-  <y>84</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{47096117-b4df-4a57-9f63-43e4433b93d2}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu3</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>-inf</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on4</objectName>
-  <x>488</x>
-  <y>167</y>
-  <width>48</width>
-  <height>48</height>
+  <x>510.4523</x>
+  <y>184.2017</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{28590fdc-f133-43b3-99b8-7d7c379d5f79}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -992,8 +914,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1003,45 +925,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>504</x>
-  <y>85</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{1c265b1b-8455-4c2c-96e6-e6f5d5d97caf}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu4</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>-inf</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on5</objectName>
-  <x>340</x>
-  <y>324</y>
-  <width>48</width>
-  <height>48</height>
+  <x>353.9675</x>
+  <y>343.5737</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{7a266b0a-9e69-4579-b3d5-bf911c9ae383}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1057,8 +950,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1068,45 +961,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>356</x>
-  <y>240</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{122c6052-83a6-4992-86e3-a44e37e9d19d}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu5</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>-inf</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on6</objectName>
-  <x>390</x>
-  <y>324</y>
-  <width>48</width>
-  <height>48</height>
+  <x>405.9366</x>
+  <y>343.5737</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{e04bef86-57d9-46fc-8e12-508e8b42f03f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1122,8 +986,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1133,45 +997,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>405</x>
-  <y>240</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{ad1f2483-c122-4501-8e77-b1795091923d}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu6</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on7</objectName>
-  <x>440</x>
-  <y>324</y>
-  <width>48</width>
-  <height>48</height>
+  <x>458.4832</x>
+  <y>343.5737</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{987ad683-ffda-4c02-ba76-fba80eef6f99}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1187,8 +1022,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1198,45 +1033,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>455</x>
-  <y>240</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{831662dd-60f9-46a5-a8b2-6335223bf3ab}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu7</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on8</objectName>
-  <x>490</x>
-  <y>324</y>
-  <width>48</width>
-  <height>48</height>
+  <x>510.4523</x>
+  <y>343.5737</y>
+  <width>50.2368</width>
+  <height>50.2368</height>
   <uuid>{eb86882f-def6-42b6-90ae-22f49f88a876}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1252,8 +1058,8 @@ schedule(Setup, 0.02, -1)
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>32</fontsize>
-  <font>Liberation Sans</font>
+  <fontsize>28</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
   <color>#4a2600</color>
   <pressedColor>#f5943f</pressedColor>
@@ -1263,45 +1069,16 @@ schedule(Setup, 0.02, -1)
   <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName/>
-  <x>505</x>
-  <y>240</y>
-  <width>16</width>
-  <height>80</height>
-  <uuid>{2816aa9b-fa21-4b9c-a8ae-c29e6509d5b7}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>false</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <objectName2>vu8</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.23529400</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <exponent>1.00000000</exponent>
-  <bordermode>border</bordermode>
-  <borderColor>#00ff00</borderColor>
-  <borderWidth>0</borderWidth>
-  <color>#ff5500</color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>#272727</bgcolor>
- </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>14</x>
-  <y>284</y>
-  <width>82</width>
-  <height>26</height>
+  <x>15.5907</x>
+  <y>297.9563</y>
+  <width>85.4603</width>
+  <height>27.1394</height>
   <uuid>{3112a9ff-3ad0-4640-be66-9c8f659b03c2}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1312,7 +1089,7 @@ schedule(Setup, 0.02, -1)
   <label>Note received</label>
   <alignment>left</alignment>
   <valignment>bottom</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1325,10 +1102,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>14</x>
-  <y>329</y>
-  <width>82</width>
-  <height>26</height>
+  <x>15.5907</x>
+  <y>344.7286</y>
+  <width>85.4603</width>
+  <height>27.1394</height>
   <uuid>{67bb9df3-11b5-4f60-a18d-7f0dd3cb6dd2}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1339,7 +1116,7 @@ schedule(Setup, 0.02, -1)
   <label>CC received</label>
   <alignment>left</alignment>
   <valignment>bottom</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1352,10 +1129,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>displaycc</objectName>
-  <x>43</x>
-  <y>352</y>
-  <width>140</width>
-  <height>25</height>
+  <x>45.0399</x>
+  <y>366.6711</y>
+  <width>145.5136</width>
+  <height>25.9846</height>
   <uuid>{37470029-ec0e-4126-921e-eb82afe59857}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1380,10 +1157,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>leveldb</objectName>
-  <x>575</x>
-  <y>90</y>
-  <width>90</width>
-  <height>90</height>
+  <x>598.7998</x>
+  <y>93.5444</y>
+  <width>93.5444</width>
+  <height>93.5444</height>
   <uuid>{f8080f9c-7129-4dca-882f-9a3d2607106b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1393,29 +1170,31 @@ schedule(Setup, 0.02, -1)
   <description>Sets the volume of the output signal</description>
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
-  <exponent>0.42000000</exponent>
-  <value>-22.60087643</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-25.88400000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
-  <color>#f5943f</color>
-  <textcolor>#f57c00</textcolor>
-  <backgroundColor>#4a2600</backgroundColor>
-  <usebackground>false</usebackground>
-  <border>0</border>
-  <borderColor>#9c4e00</borderColor>
+  <color>#f5c462</color>
+  <textcolor>#f5c462</textcolor>
+  <backgroundColor>#463929</backgroundColor>
+  <usebackground>true</usebackground>
+  <border>1</border>
+  <padding>5</padding>
+  <borderColor>#463929</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
-  <format>int</format>
-  <integerMode>true</integerMode>
+  <format>auto</format>
+  <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>samplerate</objectName>
-  <x>472</x>
-  <y>20</y>
-  <width>60</width>
-  <height>26</height>
+  <x>491.397</x>
+  <y>20.7877</y>
+  <width>62.363</width>
+  <height>27.1394</height>
   <uuid>{650b8432-c87b-4a3c-8b0e-cbb2b482c252}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1440,10 +1219,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>nchnls_i</objectName>
-  <x>619</x>
-  <y>20</y>
-  <width>30</width>
-  <height>26</height>
+  <x>644.4172</x>
+  <y>20.7877</y>
+  <width>31.1815</width>
+  <height>27.1394</height>
   <uuid>{4fe7d33b-9e2f-41c1-9a8e-ef1d0f723b31}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1468,10 +1247,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>382</x>
-  <y>20</y>
-  <width>90</width>
-  <height>26</height>
+  <x>397.8526</x>
+  <y>20.7877</y>
+  <width>93.5444</width>
+  <height>27.1394</height>
   <uuid>{9abf6954-2dc5-492c-bfb6-d4d40850f9f9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1482,7 +1261,7 @@ schedule(Setup, 0.02, -1)
   <label>Sample Rate</label>
   <alignment>right</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1495,10 +1274,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>539</x>
-  <y>20</y>
-  <width>80</width>
-  <height>26</height>
+  <x>561.2666</x>
+  <y>20.7877</y>
+  <width>83.1506</width>
+  <height>27.1394</height>
   <uuid>{eaacf58e-e1b3-4a36-8cc7-18bc45a9d98f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1509,7 +1288,7 @@ schedule(Setup, 0.02, -1)
   <label>Channels</label>
   <alignment>right</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1522,10 +1301,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>spmenu</objectName>
-  <x>4</x>
-  <y>589</y>
-  <width>90</width>
-  <height>28</height>
+  <x>4.042</x>
+  <y>613.2357</y>
+  <width>93.5444</width>
+  <height>28.8717</height>
   <uuid>{a8934883-bf45-4155-be13-834e1b5f9a9b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1580,9 +1359,9 @@ schedule(Setup, 0.02, -1)
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
-  <font>Liberation Sans</font>
-  <fontsize>13.3333</fontsize>
+  <selectedIndex>1</selectedIndex>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
@@ -1593,10 +1372,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>550</x>
-  <y>223</y>
-  <width>97</width>
-  <height>22</height>
+  <x>572.8153</x>
+  <y>232.1288</y>
+  <width>101.0511</width>
+  <height>23.0974</height>
   <uuid>{8afe76f5-61f5-4669-b921-f9520406a099}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1607,7 +1386,7 @@ schedule(Setup, 0.02, -1)
   <label>Signal Type</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1620,10 +1399,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
   <objectName>signalfreq</objectName>
-  <x>653</x>
-  <y>245</y>
-  <width>36</width>
-  <height>28</height>
+  <x>680.2182</x>
+  <y>255.2262</y>
+  <width>37.5333</width>
+  <height>28.8717</height>
   <uuid>{53268cff-714e-423a-902b-7351141be7ec}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1631,12 +1410,12 @@ schedule(Setup, 0.02, -1)
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Frequency of the generated signal (saw, sine)</description>
-  <alignment>right</alignment>
+  <alignment>center</alignment>
   <font>Noto Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>11</fontsize>
   <color>#f57c00</color>
   <bgcolor mode="background">#272727</bgcolor>
-  <value>973.00000000</value>
+  <value>1000.00000000</value>
   <resolution>1.00000000</resolution>
   <minimum>50.00000000</minimum>
   <maximum>4000.00000000</maximum>
@@ -1650,10 +1429,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>656</x>
-  <y>223</y>
-  <width>30</width>
-  <height>22</height>
+  <x>683.1053</x>
+  <y>232.1288</y>
+  <width>31.1815</width>
+  <height>23.0974</height>
   <uuid>{ae79f074-43a6-4d48-965c-5f07fcc4d3ac}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1664,7 +1443,7 @@ schedule(Setup, 0.02, -1)
   <label>Hz</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -1677,10 +1456,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>fftsize</objectName>
-  <x>95</x>
-  <y>589</y>
-  <width>90</width>
-  <height>28</height>
+  <x>98.7413</x>
+  <y>613.2357</y>
+  <width>93.5444</width>
+  <height>28.8717</height>
   <uuid>{13bbe66e-eb51-4cd5-b44e-59eb1ee3e6dd}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1706,8 +1485,8 @@ schedule(Setup, 0.02, -1)
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
-  <font>Liberation Sans</font>
-  <fontsize>13.3333</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
@@ -1718,10 +1497,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>display</objectName>
-  <x>44</x>
-  <y>308</y>
-  <width>140</width>
-  <height>25</height>
+  <x>45.6173</x>
+  <y>320.4763</y>
+  <width>145.5136</width>
+  <height>25.9846</height>
   <uuid>{23d21873-0a2e-49e7-826a-9c6e4613e89a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1746,10 +1525,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in2</objectName>
-  <x>60</x>
-  <y>75</y>
-  <width>32</width>
-  <height>155</height>
+  <x>62.363</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{dff5c758-6ef9-4c17-9096-68c25c5fafb8}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1761,20 +1540,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>compact</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in1</objectName>
-  <x>22</x>
-  <y>75</y>
-  <width>32</width>
-  <height>155</height>
+  <x>21.9425</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{733f880f-dbe6-43bd-93dc-ec633a0f78c3}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1786,20 +1566,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>compact</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in3</objectName>
-  <x>100</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>103.9383</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{00719c73-78e7-477c-89e0-027caab08d48}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1811,20 +1592,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in4</objectName>
-  <x>139</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>143.7813</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{fb742b82-b354-4ab5-8cee-d4579f1a1c98}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1836,20 +1618,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in5</objectName>
-  <x>178</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>185.3566</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{6afdf700-3d48-40e3-ab43-ea1f3679820f}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1861,20 +1644,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in6</objectName>
-  <x>217</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>225.777</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{826da4a0-55e9-4d35-99b4-b20e1f1d33c7}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1886,20 +1670,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in7</objectName>
-  <x>256</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>266.7749</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{27bf4ddf-2e7c-4b4f-8ca1-9b6ff75d697d}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1911,20 +1696,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>in8</objectName>
-  <x>295</x>
-  <y>82</y>
-  <width>12</width>
-  <height>140</height>
+  <x>307.1953</x>
+  <y>85.4603</y>
+  <width>14.4359</width>
+  <height>145.5136</height>
   <uuid>{92b27e66-4065-4726-816f-3752986b8659}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1936,20 +1722,21 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <objectName2/>
   <rulermode>hide</rulermode>
-  <rulercolor>#aaaaaa</rulercolor>
+  <rulercolor>#b9b9b9</rulercolor>
   <exponent>0.30000000</exponent>
   <cursorcolor>#000000</cursorcolor>
   <cursorwidth>1</cursorwidth>
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
-  <bordercolor>#b3b3b3</bordercolor>
+  <bordercolor>#b9b9b9</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb2</objectName>
-  <x>51</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>51.9691</x>
+  <y>255.2262</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{647cc93d-f278-474f-9efe-397ef1e22adf}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1957,13 +1744,14 @@ schedule(Setup, 0.02, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
-  <label>-26</label>
+  <label>-5</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -1974,10 +1762,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb1</objectName>
-  <x>13</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>10.3938</x>
+  <y>255.2262</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{6020d615-b765-4bca-97e3-810a3c0774f5}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1985,13 +1773,14 @@ schedule(Setup, 0.02, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
-  <label>-25</label>
+  <label>-6</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2002,10 +1791,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb3</objectName>
-  <x>89</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>92.967</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{5cf612a7-df07-4cfe-9e01-c0c98c58bbf4}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2016,10 +1805,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2030,10 +1820,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb4</objectName>
-  <x>128</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>133.3874</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{da01e34b-57da-4892-987b-e7e485337a33}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2044,10 +1834,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2058,10 +1849,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb5</objectName>
-  <x>167</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>173.8079</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{7f7b5c97-21e7-4d2e-9aae-ae28d9c742bf}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2072,10 +1863,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2086,10 +1878,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb6</objectName>
-  <x>206</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>214.8057</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{21644b5f-836d-4ce7-9ea3-af25e6fbe72a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2100,10 +1892,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2114,10 +1907,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb7</objectName>
-  <x>245</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>255.2262</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{47deccba-ed76-4ecc-8ec3-7dd1025ea175}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2128,10 +1921,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2142,10 +1936,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>indb8</objectName>
-  <x>284</x>
-  <y>246</y>
-  <width>36</width>
-  <height>21</height>
+  <x>295.6466</x>
+  <y>256.381</y>
+  <width>37.5333</width>
+  <height>21.9425</height>
   <uuid>{880c3f40-c68f-4e45-ad37-c90f82946c9e}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2156,10 +1950,11 @@ schedule(Setup, 0.02, -1)
   <label>-inf</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <precision>0</precision>
   <format/>
+  <bold>true</bold>
   <padding>5</padding>
   <color>#55ff7f</color>
   <bgcolor mode="background">#31363b</bgcolor>
@@ -2170,10 +1965,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>nchnls</objectName>
-  <x>651</x>
-  <y>20</y>
-  <width>30</width>
-  <height>26</height>
+  <x>677.9084</x>
+  <y>20.7877</y>
+  <width>31.1815</width>
+  <height>27.1394</height>
   <uuid>{86f8803b-048b-41bc-9064-fa11c48d4e79}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2198,10 +1993,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>641</x>
-  <y>20</y>
-  <width>20</width>
-  <height>26</height>
+  <x>667.5146</x>
+  <y>20.7877</y>
+  <width>20.7877</width>
+  <height>27.1394</height>
   <uuid>{2304a8df-ac5e-4dad-b602-bbae9fc2f372}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2212,7 +2007,7 @@ schedule(Setup, 0.02, -1)
   <label>/</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
@@ -2225,17 +2020,17 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBSpectrograph" version="2">
   <objectName>spec</objectName>
-  <x>4</x>
-  <y>387</y>
-  <width>698</width>
-  <height>198</height>
+  <x>4.042</x>
+  <y>403.0495</y>
+  <width>726.9904</width>
+  <height>206.1442</height>
   <uuid>{2c259d7a-7d19-424b-84d2-d9b074f300ff}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
-  <description>Click on the spectrograph to show the 
+  <description>Click on the spectrograph to show
 frequency and note of the nearest peak</description>
   <fftsize>2048</fftsize>
   <updatefreq>20</updatefreq>
@@ -2253,10 +2048,10 @@ frequency and note of the nearest peak</description>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
-  <x>548</x>
-  <y>275</y>
-  <width>140</width>
-  <height>97</height>
+  <x>570.5055</x>
+  <y>286.4076</y>
+  <width>145.5136</width>
+  <height>101.0511</height>
   <uuid>{14f06bba-795a-403a-95bc-3574e2dcd449}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2283,10 +2078,10 @@ frequency and note of the nearest peak</description>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ccin</objectName>
-  <x>17</x>
-  <y>352</y>
-  <width>25</width>
-  <height>25</height>
+  <x>17.9005</x>
+  <y>366.6711</y>
+  <width>25.9846</width>
+  <height>25.9846</height>
   <uuid>{936f837c-ae15-4b39-9deb-f46ccf6f9b52}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2311,10 +2106,10 @@ frequency and note of the nearest peak</description>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>notein</objectName>
-  <x>18</x>
-  <y>308</y>
-  <width>25</width>
-  <height>25</height>
+  <x>18.4779</x>
+  <y>320.4763</y>
+  <width>25.9846</width>
+  <height>25.9846</height>
   <uuid>{1791981f-e22f-4faa-b2df-5f1e9513bc34}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -2336,5 +2131,240 @@ frequency and note of the nearest peak</description>
   <checkstyle>full</checkstyle>
   <circle>false</circle>
   <keyboardShortcut/>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu1</objectName>
+  <x>368.4034</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{c78ec7ef-8adf-40ae-b182-74ac0ad48839}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu2</objectName>
+  <x>423.8371</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{9286b1ba-3211-49d1-a944-89f2d9b8d4f5}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu3</objectName>
+  <x>474.0739</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{14e2b763-0e52-49c0-b5bf-d2137df59748}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu4</objectName>
+  <x>527.1979</x>
+  <y>84.3055</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{95b70f17-b0cb-473b-9428-a37f3dc8c298}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu5</objectName>
+  <x>371.868</x>
+  <y>245.9872</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{c951ca8a-2e28-4f95-b064-42583a369a44}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu6</objectName>
+  <x>422.6822</x>
+  <y>245.9872</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{38950321-4bda-47d8-a7b0-cd66afe71519}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu7</objectName>
+  <x>474.6514</x>
+  <y>245.9872</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{2ad614e3-3ce8-4670-93a9-7d23e85987ee}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu8</objectName>
+  <x>527.1979</x>
+  <y>245.9872</y>
+  <width>14.4359</width>
+  <height>93.5444</height>
+  <uuid>{8a8d2f9b-74ee-4cb2-856b-72f2d5f89f81}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>false</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#b8b9ba</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#b8b9ba</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>624.7844</x>
+  <y>159.372</y>
+  <width>38.6881</width>
+  <height>27.1394</height>
+  <uuid>{773d6d03-2da1-41a6-8bd7-8a4201362f13}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>dB</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>10</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#d3a954</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

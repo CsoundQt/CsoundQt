@@ -26,6 +26,8 @@
 #include "qutewidget.h"
 #include "selectcolorbutton.h"
 
+class QTimer;
+
 class QuteText : public QuteWidget
 {
 	Q_OBJECT
@@ -52,6 +54,11 @@ public:
 	virtual void setText(QString text);
 	virtual void refreshWidget();
 	virtual void applyInternalProperties();
+	virtual void applyZoomProperties() override;
+	// Keep a live line-edit entry across a zoom (a full apply would reset it
+	// to the stored label value).
+	QString liveEditorText() const;
+	void restoreZoomedEditorText(const QString &text);
 	virtual bool applyProperty(const QString &name);
     virtual QString getQml();
     QuteWidgetType getWidgetTypeID() override;
@@ -103,6 +110,8 @@ protected:
     QChar m_displayFormatConversion;
     bool m_displayFormatValid = false;
     QuteWidgetType m_typeid;
+    // Commits the pending label zoom preview after the zoom burst settles.
+    QTimer *m_zoomSettleTimer = nullptr;
 
 private slots:
     // void selectTextColor();

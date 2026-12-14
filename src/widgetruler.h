@@ -64,15 +64,41 @@ public:
 	// panel zoom); without one only the global widget scale is used.
 	static QFont rulerFont(const QWidget *context = nullptr);
 
-	// Split `full` into the bar and the ruler area. `widestLabel` is used to
-	// reserve enough room for the labels; when empty, the wider of `minLabel`
-	// and `maxLabel` is used. Intermediate labels can be longer than both ends
-	// (e.g. "0.2" between "0" and "1"), so callers with such a scale should
-	// pass the actual widest label.
+	// Space the ruler needs around a bar of this size, in pixels. The result
+	// depends on the magnification (see rulerFont()): labels and the gap
+	// between them and the bar grow with the panel zoom. Pass Compact when
+	// callers reserve the ruler's space although it is hidden.
+	//
+	// `widestLabel` is used to reserve enough room for the labels; when empty,
+	// the wider of `minLabel` and `maxLabel` is used. Intermediate labels can be
+	// longer than both ends (e.g. "0.2" between "0" and "1"), so callers with
+	// such a scale should pass the actual widest label.
+	static QMargins reservedMargins(const QSize &body, bool vertical, Mode mode,
+	                                const QString &minLabel,
+	                                const QString &maxLabel,
+	                                const QString &widestLabel = QString(),
+	                                const QWidget *context = nullptr);
+
+	// Split `full` into the bar and the ruler area. The reserved space follows
+	// reservedMargins(), so a widget sized as bar + that space always keeps
+	// exactly its bar, at any magnification.
 	static Geometry layout(const QRectF &full, bool vertical, Mode mode,
 	                       const QString &minLabel, const QString &maxLabel,
 	                       const QString &widestLabel = QString(),
 	                       const QWidget *context = nullptr);
+
+	// The widest dB label of a range, measured with the ruler font at the
+	// current magnification. Used to reserve space for the ruler.
+	static QString widestDbLabel(double minimum, double maximum,
+	                             const QWidget *context = nullptr);
+
+	// The bar inside a stored rect from a file that predates the body-size
+	// geometry. Such a rect included the ruler, which used slightly different
+	// spacing than today. Used once, when loading and converting such a file.
+	static QRectF legacyBar(const QRectF &stored, bool vertical, Mode mode,
+	                        const QString &minLabel, const QString &maxLabel,
+	                        const QString &widestLabel = QString(),
+	                        const QWidget *context = nullptr);
 
 	// A "nice" step (1, 2, 2.5 or 5 times a power of ten) for a scale.
 	static double niceStep(double minimum, double maximum, int targetTicks = 6);

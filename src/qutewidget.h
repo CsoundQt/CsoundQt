@@ -108,6 +108,14 @@ public:
 	~QuteWidget();
 
 	virtual void setWidgetGeometry(int x, int y, int w, int h);
+	// The geometry stored in CSQT_x/y/width/height. For most widgets this is
+	// the whole widget. Widgets that need extra room around their content (a
+	// slider's ruler) keep the stored body here and the live widget is larger.
+	QRect bodyGeometry() const;
+	// Extra room around the stored body geometry. The base class reserves
+	// nothing; returning non-zero margins enlarges the live widget without
+	// changing the saved geometry.
+	virtual QMargins bodyMargins(const QSize &body) const;
 	// Stored geometry and visual dimensions are in points. These helpers
 	// convert them to/from the logical pixels Qt uses for layout.
 	qreal unitScale() const;
@@ -318,6 +326,7 @@ protected:
 
 	virtual void contextMenuEvent(QContextMenuEvent *event);
 	virtual bool eventFilter(QObject *obj, QEvent *event) override;
+	virtual void moveEvent(QMoveEvent *event) override;
 
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
@@ -331,6 +340,10 @@ protected slots:
 	void openMidiDialog();
 
 private:
+
+	// Geometry last requested through setWidgetGeometry(), in panel pixels.
+	// The live widget may be larger by bodyMargins().
+	QRect m_bodyGeometry;
 
 	static bool hasCopiedStyle(QuteWidgetType type);
 	void applyStyleMap(const QVariantMap &style, bool applyGeometry);

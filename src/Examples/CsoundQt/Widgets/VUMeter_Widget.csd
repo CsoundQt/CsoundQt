@@ -26,13 +26,17 @@ instr 1
     chnset kdb, "vudb2"
     chnset kdbcursor, "vudb2_cursor"
   endif
-  out asig
+  outall(asig)
 endin
 
 schedule 1, 0, -1
 
 </CsInstruments>
 </CsoundSynthesizer>
+
+
+
+
 
 
 
@@ -63,12 +67,13 @@ schedule 1, 0, -1
  <uuid/>
  <bgcolor mode="background">#eaeaea</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>11</x>
   <y>3</y>
   <width>526</width>
-  <height>133</height>
+  <height>143</height>
   <uuid>{693b9425-a8c0-4502-a99e-50594ba159ec}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -98,9 +103,9 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
   <x>25</x>
-  <y>150</y>
-  <width>36</width>
-  <height>371</height>
+  <y>156</y>
+  <width>20</width>
+  <height>359</height>
   <uuid>{35353dda-5ced-4564-ae81-0319d4e322ea}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -119,13 +124,14 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#808080</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_horiz</objectName>
-  <x>71</x>
+  <x>76</x>
   <y>156</y>
-  <width>349</width>
-  <height>36</height>
+  <width>339</width>
+  <height>21</height>
   <uuid>{07e60557-2eb3-46df-a978-29b8ca8ec59a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -144,13 +150,14 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#808080</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
   <x>76</x>
-  <y>203</y>
-  <width>36</width>
-  <height>100</height>
+  <y>209</y>
+  <width>20</width>
+  <height>88</height>
   <uuid>{2f7b0285-44f9-4a06-a176-82bbdb51de38}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -169,6 +176,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#808080</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -216,7 +224,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <font>Inter</font>
   <fontsize>16</fontsize>
   <padding>5</padding>
-  <locked>false</locked>
+  <locked>true</locked>
   <color>#d4d4d4</color>
   <bgcolor mode="background">#4f4f4f</bgcolor>
   <bordercolor>#000000</bordercolor>
@@ -226,10 +234,10 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>116</x>
-  <y>340</y>
-  <width>36</width>
-  <height>200</height>
+  <x>111.9371</x>
+  <y>347.8553</y>
+  <width>20</width>
+  <height>188</height>
   <uuid>{d00bc45e-f84f-4acb-8bf3-fb835fcfd0f3}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -248,13 +256,14 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#d4d4d4</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>194</x>
-  <y>340</y>
-  <width>36</width>
-  <height>200</height>
+  <x>184.9088</x>
+  <y>347.8553</y>
+  <width>20</width>
+  <height>188</height>
   <uuid>{079f7a97-516f-4131-b4b3-6fb3e25c87f4}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -273,13 +282,14 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#d4d4d4</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb_vert</objectName>
-  <x>273</x>
-  <y>340</y>
-  <width>36</width>
-  <height>200</height>
+  <x>257.8805</x>
+  <y>347.8553</y>
+  <width>20</width>
+  <height>188</height>
   <uuid>{4cee766b-b444-4b80-8232-fd5cd7844821}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -298,31 +308,7 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#d4d4d4</bordercolor>
- </bsbObject>
- <bsbObject type="BSBVUMeter" version="2">
-  <objectName>vudb_vert</objectName>
-  <x>350</x>
-  <y>347</y>
-  <width>16</width>
-  <height>185</height>
-  <uuid>{586b75f6-bb76-460f-9286-534ff87278c1}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <minimum>-80.00000000</minimum>
-  <maximum>0.00000000</maximum>
-  <objectName2/>
-  <rulermode>hide</rulermode>
-  <rulercolor>#d4d4d4</rulercolor>
-  <exponent>0.80000000</exponent>
-  <cursorcolor>#000000</cursorcolor>
-  <cursorwidth>1</cursorwidth>
-  <bgcolor>#141414</bgcolor>
-  <bgcolormode>true</bgcolormode>
-  <bordercolor>#d4d4d4</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -354,9 +340,9 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb2</objectName>
   <x>459</x>
-  <y>159</y>
-  <width>42</width>
-  <height>371</height>
+  <y>165</y>
+  <width>21</width>
+  <height>359</height>
   <uuid>{1a6e70d9-0028-41ec-9b37-032640ef5b50}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -375,10 +361,11 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolor>#141414</bgcolor>
   <bgcolormode>true</bgcolormode>
   <bordercolor>#808080</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>gain</objectName>
-  <x>436</x>
+  <x>434</x>
   <y>532</y>
   <width>70</width>
   <height>70</height>
@@ -392,26 +379,28 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <minimum>-24.00000000</minimum>
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>5.65440000</value>
+  <step>0.10000000</step>
+  <value>-11.40000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
   <randomizable group="0">false</randomizable>
-  <color>#f57c00</color>
-  <textcolor>#653f19</textcolor>
-  <backgroundColor>#4a2600</backgroundColor>
-  <usebackground>false</usebackground>
-  <border>1</border>
-  <borderColor>#512900</borderColor>
+  <color>#4a8fff</color>
+  <textcolor>#2b3d54</textcolor>
+  <backgroundColor>#565e74</backgroundColor>
+  <usebackground>true</usebackground>
+  <border>0.5</border>
+  <padding>3</padding>
+  <borderColor>#54617e</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
-  <format>auto</format>
+  <format>3digits</format>
   <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>445</x>
-  <y>597</y>
+  <x>443.6323</x>
+  <y>593.4091</y>
   <width>53</width>
   <height>26</height>
   <uuid>{2c3d06db-367c-41bf-88e6-f1f91f281471}</uuid>
@@ -434,6 +423,32 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vudb_vert</objectName>
+  <x>332.27</x>
+  <y>347.86</y>
+  <width>20</width>
+  <height>188</height>
+  <uuid>{91633819-bae2-45c0-bf7e-685af8a5dcb9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-80.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>hide</rulermode>
+  <rulercolor>#d4d4d4</rulercolor>
+  <exponent>1.50000000</exponent>
+  <cursorcolor>#000000</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#141414</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#d4d4d4</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>

@@ -36,8 +36,8 @@ static QString canonicalKnobFormat(const QString &value)
         format = u"4digits"_s;
     else if (format == ".5g")
         format = u"5digits"_s;
-    if (format == "int" || format == "3digits" || format == "4digits"
-            || format == "5digits" || format == "auto") {
+    if (format == "int" || format == "1decimal" || format == "3digits"
+            || format == "4digits" || format == "5digits" || format == "auto") {
         return format;
     }
     return "auto";
@@ -64,6 +64,8 @@ static QVdial::ValueFormat knobFormatValue(const QString &format)
 {
     if (format == "int")
         return QVdial::IntegerFormat;
+    if (format == "1decimal")
+        return QVdial::OneDecimalFormat;
     if (format == "3digits")
         return QVdial::General3Format;
     if (format == "4digits")
@@ -105,6 +107,31 @@ void QVdial::mouseDoubleClickEvent (QMouseEvent *event) {
         emit doubleClick();
     else
         this->QDial::mouseDoubleClickEvent(event);
+}
+
+void QVdial::keyPressEvent(QKeyEvent *event)
+{
+    if (m_step > 0.0) {
+        const int key = event->key();
+        if (key == Qt::Key_Up || key == Qt::Key_Right
+                || key == Qt::Key_Down || key == Qt::Key_Left
+                || key == Qt::Key_PageUp || key == Qt::Key_PageDown) {
+            const bool increase = key == Qt::Key_Up || key == Qt::Key_Right
+                    || key == Qt::Key_PageUp;
+            const double step = increase ? m_step : -m_step;
+            const double target = snappedDisplayValue(displayValue() + step);
+            setValueFromDisplayValue(target);
+            event->accept();
+            return;
+        }
+        if (key == Qt::Key_Home || key == Qt::Key_End) {
+            setValueFromDisplayValue(key == Qt::Key_Home
+                                     ? m_display_min : m_display_max);
+            event->accept();
+            return;
+        }
+    }
+    QDial::keyPressEvent(event);
 }
 
 QPointF find_ellipse_coords(const QRectF &r, qreal angle) {
@@ -180,12 +207,15 @@ void QVdial::paintEvent(QPaintEvent *event) {
     double r = qMin(this->rect().height(), this->rect().width()) / 2.0;
     drawKnob(painter, m_border, fg, bgcolor, border);
 
-    if(m_draw_value && r >= 8) {
-        double display_value = displayValue();
+    if(m_draw_value && r >= 8 + m_valuePadding) {
+        double display_value = snappedDisplayValue(displayValue());
         QString strValue;
         switch (m_valueFormat) {
         case IntegerFormat:
             strValue = QString::number(display_value, 'f', 0);
+            break;
+        case OneDecimalFormat:
+            strValue = QString::number(display_value, 'f', 1);
             break;
         case General3Format:
             strValue = knobFormatSignificant(display_value, 3);
@@ -211,11 +241,14 @@ void QVdial::paintEvent(QPaintEvent *event) {
         }
         numChars = numChars > 4 ? numChars : 4;
         double fontScale = 0.40 * 4/numChars;
-        int fontSize = (int) ((r - m_border) * fontScale);
+        int fontSize = (int) ((r - m_border - m_valuePadding) * fontScale);
         if(fontSize >= 6) {
             painter.setFont({"Helvetica", fontSize});
             painter.setPen(enabled ? m_textcolor : QuteWidget::disabledColor(m_textcolor));
-            painter.drawText(this->rect(), Qt::AlignCenter, strValue);
+            const QRect textRect = this->rect().adjusted(
+                        m_valuePadding, m_valuePadding,
+                        -m_valuePadding, -m_valuePadding);
+            painter.drawText(textRect, Qt::AlignCenter, strValue);
         }
     }
 }
@@ -262,6 +295,8 @@ QuteKnob::QuteKnob(QWidget *parent) : QuteWidget(parent)
     setProperty("CSQT_border", 0);
     w->setBorder(0, borderColor);
 
+    setProperty("CSQT_step", 0.0);
+    setProperty("CSQT_padding", 0.0);
     setProperty("CSQT_showvalue", true);
     setProperty("CSQT_flatstyle", false);
     setProperty("CSQT_integerMode", false);
@@ -303,7 +338,7 @@ void QuteKnob::setMidiValue(int value)
 	// that position to the real value.
 	double newval = w->mapping().toValue(value / 127.0);
 	setValue(newval);
-	emitNewValue(newval);
+	emitNewValue(w->snappedDisplayValue(newval));
 }
 
 void QuteKnob::refreshWidget()
@@ -379,6 +414,14 @@ bool QuteKnob::applyProperty(const QString &name)
 		w->setExponent(property("CSQT_exponent").toDouble());
 		return true;
 	}
+	if (name == "CSQT_step") {
+		w->setStep(property("CSQT_step").toDouble());
+		return true;
+	}
+	if (name == "CSQT_padding") {
+		w->setValuePadding(propertyPixels("CSQT_padding"));
+		return true;
+	}
 	return QuteWidget::applyProperty(name);
 }
 
@@ -406,6 +449,8 @@ void QuteKnob::applyInternalProperties()
     w->setDisplayRange(property("CSQT_minimum").toDouble(),
                        property("CSQT_maximum").toDouble());
     w->setExponent(property("CSQT_exponent").toDouble());
+    w->setStep(property("CSQT_step").toDouble());
+    w->setValuePadding(propertyPixels("CSQT_padding"));
     w->setBorder(propertyPixels("CSQT_border"), property("CSQT_borderColor").toString());
 }
 
@@ -471,6 +516,7 @@ QString QuteKnob::getWidgetXmlText()
     s.writeTextElement("minimum", QString::number(property("CSQT_minimum").toDouble(), 'f', 8));
     s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble(), 'f', 8));
     s.writeTextElement("exponent", QString::number(property("CSQT_exponent").toDouble(), 'f', 8));
+    s.writeTextElement("step", QString::number(property("CSQT_step").toDouble(), 'f', 8));
     s.writeTextElement("value", QString::number(m_value, 'f', 8));
 	s.writeTextElement("mode", property("CSQT_mode").toString());
 	s.writeStartElement("mouseControl");
@@ -494,6 +540,7 @@ QString QuteKnob::getWidgetXmlText()
     s.writeTextElement("usebackground",
                        property("CSQT_usebackground").toBool() ? "true" : "false");
     s.writeTextElement("border", WidgetUi::formatPoints(property("CSQT_border").toDouble()));
+    s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
     s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
     s.writeTextElement("showvalue",
                        property("CSQT_showvalue").toBool() ? "true" : "false");
@@ -591,6 +638,27 @@ void QuteKnob::createPropertiesDialog()
                                 "values < 1 finer control near the maximum");
     valueLayout->addWidget(exponentSpinBox, 1, 1,
                            Qt::AlignLeft|Qt::AlignVCenter);
+
+    valueLayout->addWidget(new QLabel(tr("Step"), valueGroup), 2, 0,
+                           Qt::AlignRight|Qt::AlignVCenter);
+    stepSpinBox = new QDoubleSpinBox(valueGroup);
+    stepSpinBox->setDecimals(4);
+    stepSpinBox->setRange(0.0, 99999.0);
+    stepSpinBox->setMaximumWidth(100);
+    stepSpinBox->setValue(property("CSQT_step").toDouble());
+    stepSpinBox->setToolTip(tr("0 keeps the knob continuous; a value above 0 "
+                               "snaps to steps and makes arrow keys move one step."));
+    valueLayout->addWidget(stepSpinBox, 2, 1,
+                           Qt::AlignLeft|Qt::AlignVCenter);
+
+    valueLayout->addWidget(new QLabel(tr("Value padding"), valueGroup), 2, 2,
+                           Qt::AlignRight|Qt::AlignVCenter);
+    valuePaddingSpinBox = WidgetUi::createPointSpinBox(valueGroup, 0.0, 40.0);
+    valuePaddingSpinBox->setValue(property("CSQT_padding").toDouble());
+    valuePaddingSpinBox->setToolTip(tr("Space between the value text and the "
+                                       "knob ring. 0 keeps the original look."));
+    valueLayout->addWidget(valuePaddingSpinBox, 2, 3,
+                           Qt::AlignLeft|Qt::AlignVCenter);
     layout->addWidget(valueGroup, 2, 0, 1, -1);
 
     int row = 4;
@@ -620,15 +688,18 @@ void QuteKnob::createPropertiesDialog()
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
     QLabel *formatLabel = label;
     formatComboBox = new QComboBox(dialog);
+    formatComboBox->setObjectName(u"formatComboBox"_s);
     formatComboBox->addItem(tr("Auto"), u"auto"_s);
     formatComboBox->addItem(tr("Int"), u"int"_s);
+    formatComboBox->addItem(tr("1 Decimal"), u"1decimal"_s);
     formatComboBox->addItem(tr("3 Digits"), u"3digits"_s);
     formatComboBox->addItem(tr("4 Digits"), u"4digits"_s);
     formatComboBox->addItem(tr("5 Digits"), u"5digits"_s);
     formatComboBox->setToolTip(tr("How the knob's value is formatted. Auto uses "
                                   "the resolution-based decimals, Int rounds to an "
-                                  "integer, 3/4/5 Digits keep that many significant "
-                                  "digits with trailing zeros."));
+                                  "integer, 1 Decimal always shows one decimal, "
+                                  "3/4/5 Digits keep that many significant digits "
+                                  "with trailing zeros."));
     const int formatIndex = formatComboBox->findData(format);
     formatComboBox->setCurrentIndex(formatIndex >= 0 ? formatIndex : 0);
     layout->addWidget(formatComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
@@ -769,6 +840,14 @@ void QuteKnob::applyProperties()
     setProperty("CSQT_exponent", exponent);
     w->setExponent(exponent);
 
+    double step = stepSpinBox->value();
+    setProperty("CSQT_step", step);
+    w->setStep(step);
+
+    double padding = valuePaddingSpinBox->value();
+    setProperty("CSQT_padding", padding);
+    w->setValuePadding(pixelsFromPoints(padding));
+
     bool showvalue = displayValueCheckBox->checkState();
     setProperty("CSQT_showvalue", showvalue);
     w->setDrawValue(showvalue);
@@ -804,7 +883,7 @@ void QuteKnob::knobChanged(int value)
 	auto w = static_cast<QVdial *>(m_widget);
 	double normalized = (double) (value - w->minimum())
             / (double) (w->maximum() - w->minimum());
-	m_value = w->mapping().toValue(normalized);
+	m_value = w->snappedDisplayValue(w->mapping().toValue(normalized));
     // setInternalValue(scaledValue);
 	setProperty("CSQT_value", m_value);
     m_valueChanged = true;
@@ -833,7 +912,7 @@ void QuteKnob::setValueFromDialog() {
     double newvalue = QInputDialog::getDouble(this, tr("Enter New Value"), tr("Value"),
                                               m_value, property("CSQT_minimum").toDouble(),
                                               property("CSQT_maximum").toDouble(), 3);
-    setValue(newvalue);
+    setValue(static_cast<QVdial *>(m_widget)->snappedDisplayValue(newvalue));
     emitNewValue(m_value);
 }
 

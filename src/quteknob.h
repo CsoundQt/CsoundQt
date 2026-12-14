@@ -27,6 +27,8 @@
 #include "selectcolorbutton.h"
 #include "valuemapping.h"
 
+#include <cmath>
+
 /* QVdial: A knob with vertical dragging instead of circular
  *
  */
@@ -53,22 +55,33 @@ public:
     , m_flat(true)
     , m_degrees(300)
     , m_valueFormat(AutoFormat)
+    , m_step(0.0)
+    , m_valuePadding(0)
     {}
     virtual ~QVdial() override;
     void setScaleFactor(double factor) { m_scale_factor = factor; }
     void setDecimals(int decimals) { m_decimals = decimals; }
+    // 0 keeps the dial continuous; otherwise display values snap to steps
+    // anchored at the minimum.
+    void setStep(double step) {
+        m_step = qMax(0.0, step);
+        updateAutoDecimals();
+        update();
+    }
+    double snappedDisplayValue(double value) const
+    {
+        if (!(m_step > 0.0))
+            return value;
+        double result = m_display_min
+                + std::round((value - m_display_min) / m_step) * m_step;
+        return qBound(m_display_min, result, m_display_max);
+    }
+    // Space kept between the value text and the knob ring, in pixels.
+    void setValuePadding(int padding) { m_valuePadding = qMax(0, padding); update(); }
     void setDisplayRange(double min, double max) {
         m_display_min = min;
         m_display_max = max;
-        max = qAbs(max);
-        if(max < 10)
-            m_decimals = 3;
-        else if(max < 100)
-            m_decimals = 2;
-        else if(max < 1000)
-            m_decimals = 1;
-        else
-            m_decimals = 0;
+        updateAutoDecimals();
         update();
     }
     void setDrawValue(bool enable) { m_draw_value = enable; update(); }
@@ -101,7 +114,8 @@ public:
     bool useBackground() const { return m_usebackground; }
 
     void setFlatStyle(bool enable) { m_flat = enable; update(); }
-    enum ValueFormat { AutoFormat, IntegerFormat, General3Format, General4Format, General5Format };
+    enum ValueFormat { AutoFormat, IntegerFormat, OneDecimalFormat,
+                       General3Format, General4Format, General5Format };
     void setValueFormat(ValueFormat format) { m_valueFormat = format; update(); }
     ValueFormat valueFormat() const { return m_valueFormat; }
     void setIntegerMode(bool enable) {
@@ -153,6 +167,7 @@ protected:
     virtual void mouseMoveEvent (QMouseEvent *event) override;
     virtual void paintEvent(QPaintEvent *event) override;
     virtual void mouseDoubleClickEvent (QMouseEvent *event) override;
+    virtual void keyPressEvent(QKeyEvent *event) override;
     virtual void resizeEvent(QResizeEvent *event) override {
         invalidateGeometryCache();
         QDial::resizeEvent(event);
@@ -179,7 +194,38 @@ private:
     bool   m_flat;
     int    m_degrees;
     ValueFormat m_valueFormat;
-    
+    double m_step;
+    int    m_valuePadding;
+
+    // Precision of the Auto format. A knob with steps needs enough decimals to
+    // show every step; a continuous knob derives them from the width of the
+    // range. Looking only at the largest endpoint is wrong for ranges that end
+    // at zero: a dB knob from -60 to 0 would be mistaken for a tiny range and
+    // show three decimals ("-27.499") instead of one ("-27.5").
+    void updateAutoDecimals()
+    {
+        if (m_step > 0.0) {
+            int decimals = 0;
+            double scaled = m_step;
+            while (decimals < 6
+                   && std::fabs(scaled - std::round(scaled)) > 1e-9) {
+                scaled *= 10.0;
+                ++decimals;
+            }
+            m_decimals = decimals;
+            return;
+        }
+        const double span = qAbs(m_display_max - m_display_min);
+        if (span < 1.0)
+            m_decimals = 3;
+        else if (span < 10.0)
+            m_decimals = 2;
+        else if (span < 100.0)
+            m_decimals = 1;
+        else
+            m_decimals = 0;
+    }
+
    void drawKnob(QPainter &painter, int border,
                   QColor fg, QColor bg, QColor borderColor);
 
@@ -246,6 +292,8 @@ private:
     QCheckBox      *useBackgroundCheckBox;
     QComboBox      *formatComboBox = nullptr;
     QDoubleSpinBox *borderWidthSpinBox;
+    QDoubleSpinBox *stepSpinBox = nullptr;
+    QDoubleSpinBox *valuePaddingSpinBox = nullptr;
     SelectColorButton *borderColorButton;
     QLabel *borderColorLabel = nullptr;
 

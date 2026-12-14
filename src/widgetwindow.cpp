@@ -391,7 +391,10 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     }
 
     if (layout != nullptr) {
-        QSize content = layout->size();
+        // The window is sized to the authored 100 % panel, never to the
+        // magnified content: zooming only changes the view inside the scroll
+        // area, which then shows scrollbars when the content outgrows it.
+        QSize content = layout->unzoomedSize();
         if (content.width() <= 0 || content.height() <= 0)
             content = layout->sizeHint();
         const int chrome = menuBar()->sizeHint().height()

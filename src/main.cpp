@@ -21,6 +21,7 @@
 */
 
 #include <QAbstractButton>
+#include <QAbstractScrollArea>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -34,10 +35,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
+#include <QMenu>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollBar>
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
@@ -46,6 +50,7 @@
 #include <QTemporaryDir>
 #include <QTextStream>
 #include <QTimer>
+#include <QWheelEvent>
 #ifndef CSQT_NO_SPLASH
 #include <QSplashScreen>
 #endif
@@ -54,6 +59,7 @@
 #include "documentpage.h"
 #include "qutewidget.h"
 #include "widgetlayout.h"
+#include "framewidget.h"
 #include "widgetwindow.h"
 #include "pluginsdialog.h"
 #include "risset.h"
@@ -1177,6 +1183,23 @@ private:
             }
             return nullptr;
         }
+        if (target == u"viewport"_s) {
+            // The scroll-area viewport shows what the user really sees while a
+            // zoom preview is active; grabbing the layout alone does not.
+            DocumentPage *page = targetPage();
+            WidgetLayout *layout = page != nullptr
+                    ? page->getWidgetLayout() : nullptr;
+            if (layout == nullptr) {
+                for (WidgetWindow *window : m_application->widgetWindows()) {
+                    DocumentPage *windowPage = window->page();
+                    layout = windowPage != nullptr
+                            ? windowPage->getWidgetLayout() : nullptr;
+                    if (layout != nullptr)
+                        break;
+                }
+            }
+            return layout != nullptr ? layout->parentWidget() : nullptr;
+        }
         if (target == u"widget"_s)
             return findWidget(step.value(u"widget"_s).toString());
         return QApplication::activeModalWidget();
@@ -1242,6 +1265,8 @@ private:
         const QString objectName = step.value(u"objectName"_s).toString();
         if (!objectName.isEmpty())
             target = root->findChild<QWidget *>(objectName);
+        if (target == nullptr && step.contains(u"widget"_s))
+            target = qobject_cast<QWidget *>(root); // the widget itself, not a child
         if (target == nullptr) {
             const QString text = step.value(u"text"_s).toString();
             if (!text.isEmpty()) {
@@ -1255,6 +1280,8 @@ private:
         }
         if (auto *button = qobject_cast<QAbstractButton *>(target))
             button->click();
+        else if (auto *widget = qobject_cast<QuteWidget *>(target))
+            widget->setWidgetFocus(); // give the control, not the container, key focus
         else if (target != nullptr)
             target->setFocus();
         else
@@ -1430,6 +1457,35 @@ private:
             runNext();
             return;
         }
+        if (action == u"wheel"_s) {
+            // Send a real wheel event to a target so scripts can exercise the
+            // Ctrl+wheel zoom path with realistic angle/pixel deltas.
+            auto *target = step.contains(u"target"_s)
+                    ? resolveTarget(step) : QApplication::activeWindow();
+            if (target != nullptr) {
+                const int angle = step.value(u"angleDelta"_s).toInt(120);
+                const int pixel = step.value(u"pixelDelta"_s).toInt(0);
+                const auto modifiers = qtModifierFromString(
+                            step.value(u"modifiers"_s).toString(u"control"_s));
+                const QPointF pos = target->rect().center();
+                const QString phaseName = step.value(u"phase"_s).toString();
+                const Qt::ScrollPhase phase = phaseName == u"begin"_s
+                        ? Qt::ScrollBegin
+                        : phaseName == u"update"_s ? Qt::ScrollUpdate
+                        : phaseName == u"end"_s ? Qt::ScrollEnd
+                        : Qt::NoScrollPhase;
+                QWheelEvent event(pos, target->mapToGlobal(pos.toPoint()),
+                                  QPoint(0, pixel), QPoint(0, angle),
+                                  Qt::NoButton, modifiers, phase, false);
+                QCoreApplication::sendEvent(target, &event);
+                qInfo().noquote() << "UI script: wheel" << angle << pixel
+                                  << phaseName;
+            } else {
+                qWarning() << "UI script: wheel target not found";
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
         if (action == u"key"_s) {
             // Development helper: send a key press/release to the application
             // so tests can exercise key-driven UI states (e.g. Ctrl+Alt).
@@ -1437,8 +1493,16 @@ private:
             if (key != Qt::Key_unknown) {
                 const auto modifiers = qtModifierFromString(
                             step.value(u"modifiers"_s).toString());
-                auto *target = step.contains(u"target"_s)
-                        ? resolveTarget(step) : QApplication::focusWidget();
+                QObject *target = nullptr;
+                // "viaWindow" delivers through the window, so Qt's shortcut
+                // map is exercised (a QAction shortcut is not matched for a
+                // key event posted directly to a widget).
+                if (step.value(u"viaWindow"_s).toBool())
+                    target = QGuiApplication::focusWindow();
+                if (target == nullptr && step.contains(u"target"_s))
+                    target = resolveTarget(step);
+                if (target == nullptr)
+                    target = QApplication::focusWidget();
                 if (target == nullptr)
                     target = QApplication::activeWindow();
                 if (target != nullptr) {
@@ -1452,10 +1516,212 @@ private:
             QTimer::singleShot(20, this, &UiScriptRunner::runNext);
             return;
         }
+        if (action == u"saveWindow"_s) {
+            for (WidgetWindow *window : m_application->widgetWindows()) {
+                const QList<QAction *> actions = window->findChildren<QAction *>();
+                for (QAction *action : actions) {
+                    if (action->text() == u"Save"_s) {
+                        action->trigger();
+                        qInfo().noquote() << "UI script: triggered Save";
+                        break;
+                    }
+                }
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"logWindow"_s) {
+            for (WidgetWindow *window : m_application->widgetWindows()) {
+                qInfo().noquote() << "UI script: widgetwindow"
+                                  << window->width() << window->height();
+            }
+            for (QWidget *window : QApplication::topLevelWidgets()) {
+                if (auto *layout = qobject_cast<WidgetLayout *>(window))
+                    qInfo().noquote() << "UI script: detached-layout"
+                                      << layout->width() << layout->height()
+                                      << layout->isVisible();
+                if (auto *area = qobject_cast<QScrollArea *>(window))
+                    qInfo().noquote() << "UI script: scroll-window"
+                                      << area->width() << area->height()
+                                      << area->isVisible();
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"attach"_s) {
+            m_application->attachWidgetsForPage(targetPage());
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"closeDetached"_s) {
+            for (QWidget *window : QApplication::topLevelWidgets()) {
+                if (qobject_cast<QScrollArea *>(window) != nullptr) {
+                    window->close();
+                    qInfo().noquote() << "UI script: closed detached window";
+                }
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"logDock"_s) {
+            int wrappers = 0;
+            for (QWidget *window : QApplication::topLevelWidgets()) {
+                if (qobject_cast<QScrollArea *>(window) != nullptr)
+                    ++wrappers;
+            }
+            DocumentPage *page = targetPage();
+            WidgetLayout *layout = page != nullptr
+                    ? page->getWidgetLayout() : nullptr;
+            auto *panel = m_application->findChild<QDockWidget *>("widgetPanel");
+            if (panel == nullptr) {
+                const QList<QDockWidget *> docks =
+                        m_application->findChildren<QDockWidget *>();
+                for (QDockWidget *dock : docks) {
+                    if (dock->windowTitle().contains(u"Widget"_s)) {
+                        panel = dock;
+                        break;
+                    }
+                }
+            }
+            qInfo().noquote() << "UI script: scroll windows" << wrappers
+                              << "layout-window"
+                              << (layout != nullptr
+                                  && (layout->windowFlags() & Qt::Window))
+                              << "dock-visible"
+                              << (panel != nullptr && panel->isVisible())
+                              << "dock-layout"
+                              << (panel != nullptr
+                                  && panel->findChild<WidgetLayout *>() != nullptr);
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"logLayout"_s) {
+            DocumentPage *page = targetPage();
+            WidgetLayout *layout = page != nullptr
+                    ? page->getWidgetLayout() : nullptr;
+            if (layout != nullptr)
+                qInfo().noquote() << "UI script: layout"
+                                  << layout->width() << layout->height()
+                                  << layout->isVisible()
+                                  << (layout->parentWidget() != nullptr)
+                                  << "modified" << layout->isModified()
+                                  << "pageModified"
+                                  << (page != nullptr && page->isModified());
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"selectWidget"_s) {
+            QuteWidget *widget = findWidget(step.value(u"widget"_s).toString());
+            DocumentPage *page = targetPage();
+            WidgetLayout *layout = page != nullptr
+                    ? page->getWidgetLayout() : nullptr;
+            if (widget != nullptr && layout != nullptr) {
+                layout->selectWidget(widget);
+            } else {
+                qWarning() << "UI script: selectWidget target not found";
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"logSelection"_s) {
+            DocumentPage *page = targetPage();
+            WidgetLayout *layout = page != nullptr
+                    ? page->getWidgetLayout() : nullptr;
+            QStringList selected;
+            if (layout != nullptr) {
+                for (QuteWidget *widget : layout->getSelectedWidgets())
+                    selected << widget->getChannelName();
+            }
+            qInfo().noquote() << "UI script: selection"
+                              << (selected.isEmpty() ? u"<none>"_s
+                                                     : selected.join(u","_s));
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"logWidget"_s) {
+            QuteWidget *widget = findWidget(step.value(u"widget"_s).toString());
+            if (widget != nullptr) {
+                const QRect body = widget->bodyGeometry();
+                qInfo().noquote() << "UI script: widget"
+                                  << widget->getChannelName()
+                                  << "live" << widget->geometry()
+                                  << "body" << body
+                                  << "margins" << widget->bodyMargins(body.size());
+            } else {
+                qWarning() << "UI script: logWidget widget not found";
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"detach"_s) {
+            m_application->detachWidgetsForPage(targetPage());
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"popup"_s || action == u"logPopup"_s) {
+            if (action == u"popup"_s) {
+                auto *menu = new QMenu(QApplication::activeWindow());
+                menu->addAction(u"One"_s);
+                menu->addAction(u"Two"_s);
+                menu->popup(QCursor::pos());
+            }
+            qInfo().noquote() << "UI script: popup active"
+                              << (QApplication::activePopupWidget() != nullptr);
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"type"_s || action == u"readText"_s) {
+            QuteWidget *widget = findWidget(step.value(u"widget"_s).toString());
+            auto *edit = widget != nullptr
+                    ? widget->findChild<QLineEdit *>() : nullptr;
+            if (edit != nullptr) {
+                if (action == u"type"_s) {
+                    edit->setFocus();
+                    edit->setText(step.value(u"text"_s).toString());
+                }
+                qInfo().noquote() << "UI script: lineedit" << edit->text();
+            } else {
+                qWarning() << "UI script: lineedit target not found";
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
+        if (action == u"scroll"_s) {
+            // Inspect or set the inner scroll area of a widget (e.g. the
+            // Text Browser) so zoom scripts can check scroll preservation.
+            QuteWidget *widget = findWidget(step.value(u"widget"_s).toString());
+            auto *area = widget != nullptr
+                    ? widget->findChild<QAbstractScrollArea *>() : nullptr;
+            if (area != nullptr) {
+                if (step.contains(u"vertical"_s))
+                    area->verticalScrollBar()->setValue(
+                                step.value(u"vertical"_s).toInt());
+                if (step.contains(u"horizontal"_s))
+                    area->horizontalScrollBar()->setValue(
+                                step.value(u"horizontal"_s).toInt());
+                qInfo().noquote() << "UI script: scroll"
+                                  << area->verticalScrollBar()->value()
+                                  << area->horizontalScrollBar()->value();
+            } else {
+                qWarning() << "UI script: scroll target not found";
+            }
+            QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+            return;
+        }
         if (action == u"setChannel"_s) {
             if (DocumentPage *page = targetPage()) {
                 page->setChannelValue(step.value(u"channel"_s).toString(),
                                       step.value(u"value"_s).toDouble());
+            }
+            runNext();
+            return;
+        }
+        if (action == u"setWidgetProperty"_s) {
+            // Exercise the same API Csound uses for outvalue "channel/property".
+            if (DocumentPage *page = targetPage()) {
+                page->setWidgetProperty(step.value(u"widget"_s).toString(),
+                                        step.value(u"property"_s).toString(),
+                                        step.value(u"value"_s).toVariant());
             }
             runNext();
             return;

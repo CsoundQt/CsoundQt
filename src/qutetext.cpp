@@ -25,13 +25,21 @@
 #include "qutetext.h"
 #include "bundledfonts.h"
 #include <QAbstractTextDocumentLayout>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPicture>
 #include <QTextDocument>
 #include <QTextOption>
+#include <QTimer>
 #include <math.h>
 
 using namespace Qt::StringLiterals;
+
+// Wait this long after the last zoom step before rebuilding the label's text
+// layout at the final scale. The zoom burst itself paints a recorded appearance
+// scaled into the new geometry, so the text never re-wraps while zooming.
+static constexpr int ZoomPreviewSettleMs = 100;
 
 // Qt stylesheet colour with opacity, for the label/display background.
 static QString colorWithAlpha(const QColor &color)
@@ -159,9 +167,56 @@ public:
 		update();
 	}
 
+	// Record the current appearance once at the start of a zoom burst. While the
+	// preview is active paintEvent() replays the recording scaled into the new
+	// geometry instead of letting QLabel lay out its text again.
+	void beginZoomPreview()
+	{
+		if (m_previewActive || size().isEmpty())
+			return;
+		m_previewPicture = QPicture();
+		QPainter painter(&m_previewPicture);
+		if (!painter.isActive())
+			return;
+		// Record the content without the window background, so labels that are
+		// meant to be transparent stay transparent. The stylesheet background
+		// is recorded by render() itself, exactly once.
+		render(&painter, QPoint(), QRegion(), QWidget::DrawChildren);
+		painter.end();
+		m_previewRecordedSize = size();
+		// While the recording is replayed scaled, keep the widget from painting
+		// its stylesheet background a second time behind it. Translucent
+		// backgrounds would otherwise be blended twice and look darker.
+		m_previewHadStyledBackground = testAttribute(Qt::WA_StyledBackground);
+		setAttribute(Qt::WA_StyledBackground, false);
+		m_previewActive = true;
+		update();
+	}
+
+	void endZoomPreview()
+	{
+		if (!m_previewActive)
+			return;
+		m_previewActive = false;
+		m_previewPicture = QPicture();
+		setAttribute(Qt::WA_StyledBackground, m_previewHadStyledBackground);
+		update();
+	}
+
 protected:
 	void paintEvent(QPaintEvent *event) override
 	{
+		if (m_previewActive) {
+			QPainter painter(this);
+			painter.setRenderHint(QPainter::Antialiasing, true);
+			painter.setRenderHint(QPainter::TextAntialiasing, true);
+			if (!m_previewPicture.isNull() && !m_previewRecordedSize.isEmpty()) {
+				painter.scale(qreal(width()) / m_previewRecordedSize.width(),
+				              qreal(height()) / m_previewRecordedSize.height());
+				m_previewPicture.play(&painter);
+			}
+			return;
+		}
 		// Draw the stylesheet background and border. In vertical mode the QLabel
 		// text is empty, so this does not paint any horizontal text.
 		QLabel::paintEvent(event);
@@ -257,6 +312,11 @@ private:
 	int m_padding = 0;
 	int m_borderWidth = 0;
 	Qt::Alignment m_verticalAlignment = Qt::AlignLeft | Qt::AlignTop;
+
+	QPicture m_previewPicture;
+	QSize m_previewRecordedSize;
+	bool m_previewActive = false;
+	bool m_previewHadStyledBackground = false;
 };
 
 QuteText::QuteText(QWidget *parent) : QuteWidget(parent)
@@ -612,6 +672,15 @@ bool QuteText::applyProperty(const QString &name)
 
 void QuteText::applyInternalProperties()
 {
+	// A full apply supersedes any in-flight zoom preview: drop the recording
+	// and stop the settle timer, then build the real appearance below.
+	if (m_zoomSettleTimer != nullptr)
+		m_zoomSettleTimer->stop();
+	if (m_widget != nullptr
+	        && (m_typeid == QuteWidgetType::LABEL
+	            || m_typeid == QuteWidgetType::DISPLAY)) {
+		static_cast<QuteTextLabel *>(m_widget)->endZoomPreview();
+	}
 	QuteWidget::applyInternalProperties();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForWrite();
@@ -718,6 +787,74 @@ void QuteText::applyInternalProperties()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
+}
+
+QString QuteText::liveEditorText() const
+{
+	if (m_typeid == QuteWidgetType::LINEEDIT && m_widget != nullptr)
+		return static_cast<QLineEdit *>(m_widget)->text();
+	return QString();
+}
+
+void QuteText::restoreZoomedEditorText(const QString &text)
+{
+	if (m_typeid != QuteWidgetType::LINEEDIT || m_widget == nullptr)
+		return;
+	auto *edit = static_cast<QLineEdit *>(m_widget);
+	if (edit->text() != text) {
+		edit->blockSignals(true);
+		edit->setText(text);
+		edit->blockSignals(false);
+	}
+	// applyInternalProperties() resets this from the static label property.
+	m_stringValue = text;
+	m_valueChanged = false;
+}
+
+void QuteText::applyZoomProperties()
+{
+	if (m_typeid == QuteWidgetType::LINEEDIT) {
+		const QString liveText = liveEditorText();
+		QuteWidget::applyZoomProperties();
+		restoreZoomedEditorText(liveText);
+		return;
+	}
+	if (m_typeid != QuteWidgetType::LABEL && m_typeid != QuteWidgetType::DISPLAY) {
+		// Scroll numbers have no wrappable static text; keep their normal
+		// zoom path.
+		QuteWidget::applyZoomProperties();
+		return;
+	}
+
+	auto *textLabel = static_cast<QuteTextLabel *>(m_widget);
+	textLabel->beginZoomPreview();
+	// During the burst only the geometry changes. The label keeps painting its
+	// recorded appearance, scaled, so QLabel does not re-wrap the text for every
+	// intermediate font size and width.
+	QuteWidget::applyInternalProperties();
+
+	if (m_zoomSettleTimer == nullptr) {
+		m_zoomSettleTimer = new QTimer(this);
+		m_zoomSettleTimer->setSingleShot(true);
+		m_zoomSettleTimer->setInterval(ZoomPreviewSettleMs);
+		connect(m_zoomSettleTimer, &QTimer::timeout, this, [this]() {
+			// applyInternalProperties() resets m_stringValue from the static
+			// label property. A display shows a live value, so keep that value
+			// across the deferred apply instead of flashing the label text.
+			const bool isDisplay = m_typeid == QuteWidgetType::DISPLAY;
+			const QString runtimeText = isDisplay ? m_stringValue : QString();
+			const double runtimeValue = m_value;
+			static_cast<QuteTextLabel *>(m_widget)->endZoomPreview();
+			QuteText::applyInternalProperties();
+			if (isDisplay) {
+				m_stringValue = runtimeText;
+				m_value = runtimeValue;
+				updateLabelText();
+				m_valueChanged = true;
+			}
+		});
+	}
+	m_zoomSettleTimer->start();
 }
 
 QString QuteText::getWidgetType()

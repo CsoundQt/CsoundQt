@@ -546,11 +546,40 @@ void QuteWidget::setWidgetGeometry(int x, int y, int w, int h)
 			h = constrained.height();
 		}
 	}
-	this->setGeometry(QRect(x,y,w,h));
+	// The stored geometry is the widget body. Widgets that paint beyond it
+	// (a slider's ruler) get a larger live rect here, so many stored positions
+	// can produce the same visible body.
+	const QMargins margins = bodyMargins(QSize(w, h));
+	const int actualW = w + margins.left() + margins.right();
+	const int actualH = h + margins.top() + margins.bottom();
+	this->setGeometry(QRect(x - margins.left(), y - margins.top(),
+	                        actualW, actualH));
 	m_widget->blockSignals(true);
-	m_widget->setGeometry(QRect(0,0,w,h));
+	m_widget->setGeometry(QRect(0,0,actualW,actualH));
 	m_widget->blockSignals(false);
+	m_bodyGeometry = QRect(x, y, w, h);
 	//  this->markChanged();  // It's better not to have geometry changes trigger markChanged as geometry changes can occur for various reasons (e.g. when calling applyInternalProperties)
+}
+
+QRect QuteWidget::bodyGeometry() const
+{
+	return m_bodyGeometry.isValid() ? m_bodyGeometry : geometry();
+}
+
+QMargins QuteWidget::bodyMargins(const QSize &body) const
+{
+	Q_UNUSED(body);
+	return QMargins();
+}
+
+void QuteWidget::moveEvent(QMoveEvent *event)
+{
+	// Direct move() calls (dragging, alignment) do not go through
+	// setWidgetGeometry(), so keep the stored body origin in step.
+	const QPoint delta = event->pos() - event->oldPos();
+	if (m_bodyGeometry.isValid())
+		m_bodyGeometry.moveTopLeft(m_bodyGeometry.topLeft() + delta);
+	QWidget::moveEvent(event);
 }
 
 void QuteWidget::setValue(double value)
@@ -1202,20 +1231,21 @@ bool QuteWidget::applyProperty(const QString &name)
 	const char *cname = key.constData();
 	if (name == "CSQT_x" || name == "CSQT_y"
 		|| name == "CSQT_width" || name == "CSQT_height") {
-		int x = (name == "CSQT_x") ? pixelsFromPoints(property(cname).toDouble()) : this->x();
-		int y = (name == "CSQT_y") ? pixelsFromPoints(property(cname).toDouble()) : this->y();
-		int w = (name == "CSQT_width") ? pixelsFromPoints(property(cname).toDouble()) : this->width();
-		int h = (name == "CSQT_height") ? pixelsFromPoints(property(cname).toDouble()) : this->height();
+		const QRect body = bodyGeometry();
+		int x = (name == "CSQT_x") ? pixelsFromPoints(property(cname).toDouble()) : body.x();
+		int y = (name == "CSQT_y") ? pixelsFromPoints(property(cname).toDouble()) : body.y();
+		int w = (name == "CSQT_width") ? pixelsFromPoints(property(cname).toDouble()) : body.width();
+		int h = (name == "CSQT_height") ? pixelsFromPoints(property(cname).toDouble()) : body.height();
 		// A width/height message can transiently carry 0, e.g. the initial
 		// value Csound sends for a k-rate variable passed to outvalue before
 		// its first k-cycle. A zero-sized widget cannot be represented, so fall
 		// back to the widget's current size and keep the property in sync.
-		if (w <= 0 && this->width() > 0) {
-			w = this->width();
+		if (w <= 0 && body.width() > 0) {
+			w = body.width();
 			updatePointProperty("CSQT_width", w);
 		}
-		if (h <= 0 && this->height() > 0) {
-			h = this->height();
+		if (h <= 0 && body.height() > 0) {
+			h = body.height();
 			updatePointProperty("CSQT_height", h);
 		}
 		if (w <= 0 || h <= 0)

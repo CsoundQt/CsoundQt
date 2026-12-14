@@ -217,11 +217,13 @@ double QuteSliderControl::majorTickStep(double axisLength) const
 	}
 
 	// Keep enough room between labels. Vertical labels need a font-height gap;
-	// horizontal ones need the width of the widest possible number.
+	// horizontal ones need the width of the widest possible number. The gaps
+	// follow the magnification, like the font itself.
 	const QFontMetrics metrics(WidgetRuler::rulerFont(this));
+	const qreal scale = WidgetUi::widgetScale(this);
 	const double labelSpacing = isVertical()
-			? metrics.height() + 6.0
-			: metrics.horizontalAdvance(u"-000.0"_s) + 12.0;
+			? metrics.height() + 6.0 * scale
+			: metrics.horizontalAdvance(u"-000.0"_s) + 12.0 * scale;
 	const int targetTicks = qMax(2, static_cast<int>(axisLength
 	                                                / qMax(1.0, labelSpacing)));
 	return WidgetRuler::niceStep(m_minimum, m_maximum, targetTicks);
@@ -236,7 +238,7 @@ int QuteSliderControl::minorSubdivisions(double axisLength,
 	}
 
 	const double pixelsPerMajor = axisLength * majorStep / span;
-	const double minTickSpacing = 5.0;
+	const double minTickSpacing = qMax(1.0, 5.0 * WidgetUi::widgetScale(this));
 	const int candidates[] = {10, 5, 2};
 	for (int subdivisions : candidates) {
 		if (pixelsPerMajor / subdivisions >= minTickSpacing) {
@@ -283,72 +285,91 @@ QString QuteSliderControl::widestDbRulerLabel() const
 {
 	// Match the VU meter: reserve room for the widest dB label in range, not
 	// only for the two ends.
-	const QFontMetrics metrics(WidgetRuler::rulerFont(this));
-	QString widest = WidgetRuler::dbLabel(m_minimum);
-	int widestWidth = metrics.horizontalAdvance(widest);
-	auto consider = [&](const QString &text) {
-		const int width = metrics.horizontalAdvance(text);
-		if (width > widestWidth) {
-			widest = text;
-			widestWidth = width;
-		}
-	};
-	consider(WidgetRuler::dbLabel(m_maximum));
-	for (double db : WidgetRuler::dbMajorTicks()) {
-		if (db >= m_minimum && db <= m_maximum) {
-			consider(WidgetRuler::dbLabel(db));
-		}
-	}
-	return widest;
+	return WidgetRuler::widestDbLabel(m_minimum, m_maximum, this);
 }
 
-WidgetRuler::Geometry QuteSliderControl::rulerGeometry() const
+void QuteSliderControl::rulerLabels(double axisLength, QString &minLabel,
+                                    QString &maxLabel,
+                                    QString &widestLabel) const
 {
-	const bool dbScale = m_rulerScale == Decibel;
-	QString minLabel;
-	QString maxLabel;
-	QString widestLabel;
-	if (dbScale) {
+	if (m_rulerScale == Decibel) {
 		// The dB ruler is candidate-based, so its layout does not depend on an
 		// estimated axis length: use the same labels and reserved width as the
 		// VU meter.
 		minLabel = WidgetRuler::dbLabel(m_minimum);
 		maxLabel = WidgetRuler::dbLabel(m_maximum);
 		widestLabel = widestDbRulerLabel();
+		return;
+	}
+	const double step = majorTickStep(axisLength);
+	minLabel = formatValue(m_minimum, step);
+	maxLabel = formatValue(m_maximum, step);
+	widestLabel = widestRulerLabel(step);
+}
+
+QMargins QuteSliderControl::rulerMargins(const QSize &body) const
+{
+	if (m_rulerMode == WidgetRuler::Hide || body.isEmpty())
+		return QMargins();
+	const bool vertical = body.height() >= body.width();
+	// Use the same scale length as rulerGeometry(), so the label set (and
+	// therefore the reserved width) matches what is actually drawn.
+	const double axisLength = qMax(0.0,
+			(vertical ? body.height() : body.width()) - 1.0);
+	QString minLabel, maxLabel, widestLabel;
+	rulerLabels(axisLength, minLabel, maxLabel, widestLabel);
+	return WidgetRuler::reservedMargins(body, vertical, m_rulerMode,
+	                                    minLabel, maxLabel, widestLabel, this);
+}
+
+QRect QuteSliderControl::legacyBodyGeometry(const QRect &stored) const
+{
+	// Reproduce the old ruler layout of this stored rect (which included the
+	// ruler) and return the bar that was visible inside it.
+	const bool vertical = !(stored.width() > stored.height());
+	const QRectF full(0, 0, stored.width(), stored.height());
+	QString minLabel, maxLabel, widestLabel;
+	double axisLength = 0.0;
+	if (m_rulerScale == Decibel) {
+		rulerLabels(0.0, minLabel, maxLabel, widestLabel);
+	} else {
+		const QRectF preliminary = WidgetRuler::legacyBar(
+				full, vertical, m_rulerMode,
+				formatValue(m_minimum), formatValue(m_maximum), QString(), this);
+		axisLength = vertical ? preliminary.height() - 1.0
+		                      : preliminary.width() - 1.0;
+		rulerLabels(qMax(0.0, axisLength), minLabel, maxLabel, widestLabel);
+	}
+	const QRectF bar = WidgetRuler::legacyBar(
+			full, vertical, m_rulerMode, minLabel, maxLabel, widestLabel, this);
+	return QRect(stored.x() + qRound(bar.x()), stored.y() + qRound(bar.y()),
+	             qRound(bar.width()), qRound(bar.height()));
+}
+
+WidgetRuler::Geometry QuteSliderControl::rulerGeometry() const
+{
+	const bool dbScale = m_rulerScale == Decibel;
+	const QRectF full = rect();
+	QString minLabel, maxLabel, widestLabel;
+	if (dbScale) {
+		rulerLabels(0.0, minLabel, maxLabel, widestLabel);
 	} else {
 		// A preliminary layout gives the length available for the scale, which
 		// determines how dense the tick grid can be. For a vertical ruler this
 		// length does not depend on the label width, so it is exact; horizontally
 		// the small end margins make it a close approximation.
 		const WidgetRuler::Geometry preliminary = WidgetRuler::layout(
-				rect(), isVertical(), m_rulerMode,
+				full, isVertical(), m_rulerMode,
 				formatValue(m_minimum), formatValue(m_maximum), QString(), this);
 		const double axisLength = preliminary.valid
 				? (isVertical() ? preliminary.scale.height()
 				                : preliminary.scale.width())
 				: 0.0;
-		const double step = majorTickStep(axisLength);
-		minLabel = formatValue(m_minimum, step);
-		maxLabel = formatValue(m_maximum, step);
-		widestLabel = widestRulerLabel(step);
+		rulerLabels(axisLength, minLabel, maxLabel, widestLabel);
 	}
 
-	WidgetRuler::Geometry geometry = WidgetRuler::layout(
-			rect(), isVertical(), m_rulerMode, minLabel, maxLabel, widestLabel,
-			this);
-	if (!dbScale && geometry.valid && m_borderWidth > 0) {
-		// The ticks should span the inside of the border, not its outer edge.
-		// Without this the maximum tick sits half a border beyond the visible
-		// top (and looks one pixel too high). The dB ruler keeps the bare
-		// layout scale so that it stays identical to the VU meter's ruler,
-		// whose ticks also span the bar's border rows.
-		QRectF scale = geometry.bar.adjusted(m_borderWidth, m_borderWidth,
-		                                     -m_borderWidth, -m_borderWidth);
-		if (scale.width() >= 1 && scale.height() >= 1) {
-			geometry.scale = scale;
-		}
-	}
-	return geometry;
+	return WidgetRuler::layout(full, isVertical(), m_rulerMode,
+	                           minLabel, maxLabel, widestLabel, this);
 }
 
 QRectF QuteSliderControl::sliderRect() const
@@ -842,6 +863,7 @@ bool QuteSlider::applyProperty(const QString &name)
 		m_max = max;
 		w->setDisplayRange(m_min, m_max);
 		setInternalValue(m_value);
+		applyGeometryFromProperties();
 		return true;
 	}
 	if (name == "CSQT_exponent") {
@@ -918,15 +940,18 @@ bool QuteSlider::applyProperty(const QString &name)
 	if (name == "CSQT_rulermode") {
 		w->setRuler(WidgetRuler::modeFromString(property("CSQT_rulermode").toString()),
 		            WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
+		applyGeometryFromProperties();
 		return true;
 	}
 	if (name == "CSQT_rulercolor") {
 		w->setRuler(WidgetRuler::modeFromString(property("CSQT_rulermode").toString()),
 		            WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
+		applyGeometryFromProperties();
 		return true;
 	}
 	if (name == "CSQT_rulerscale") {
 		w->setRulerScale(rulerScaleFromString(property("CSQT_rulerscale").toString()));
+		applyGeometryFromProperties();
 		return true;
 	}
 	return QuteWidget::applyProperty(name);
@@ -982,14 +1007,44 @@ void QuteSlider::applyInternalProperties()
 	// after a property change starts from the value that is actually shown.
 	refreshWidget();
 	m_valueChanged = true;
+	// The base apply ran before the ruler mode was known; size the widget now
+	// so the slider body keeps the stored width/height.
+	applyGeometryFromProperties();
+}
+
+void QuteSlider::applyGeometryFromProperties()
+{
+	setWidgetGeometry(propertyPixels("CSQT_x"), propertyPixels("CSQT_y"),
+	                  propertyPixels("CSQT_width"),
+	                  propertyPixels("CSQT_height"));
+}
+
+void QuteSlider::upgradeLegacyGeometry()
+{
+	// The properties still hold the rect from the file. Replace it with the
+	// body that was visible inside it, in panel points.
+	const QRect stored(propertyPixels("CSQT_x"), propertyPixels("CSQT_y"),
+	                   qMax(1, propertyPixels("CSQT_width")),
+	                   qMax(1, propertyPixels("CSQT_height")));
+	const QRect body = control()->legacyBodyGeometry(stored);
+	setProperty("CSQT_x", pointsFromPixels(body.x()));
+	setProperty("CSQT_y", pointsFromPixels(body.y()));
+	setProperty("CSQT_width", pointsFromPixels(body.width()));
+	setProperty("CSQT_height", pointsFromPixels(body.height()));
+}
+
+QMargins QuteSlider::bodyMargins(const QSize &body) const
+{
+	return control()->rulerMargins(body);
 }
 
 void QuteSlider::setWidgetGeometry(int x, int y, int w, int h)
 {
-	QuteWidget::setWidgetGeometry(x,y,w,h);
+	// The stored size is the slider body; the ruler margins may enlarge the
+	// live widget, so orientation must follow the body aspect ratio.
 	auto slider = control();
 	slider->blockSignals(true);
-	if (width() > height()) {
+	if (w > h) {
 		slider->setOrientation(Qt::Horizontal);
 		slider->setMaximum(w);
 		m_len = w;
@@ -999,6 +1054,7 @@ void QuteSlider::setWidgetGeometry(int x, int y, int w, int h)
 		m_len = h;
 	}
 	slider->blockSignals(false);
+	QuteWidget::setWidgetGeometry(x, y, w, h);
 	slider->update();
 }
 
@@ -1010,14 +1066,15 @@ QString QuteSlider::getQml()
 #endif
 	qml = "\n\tSlider {\n";
 	//qml += QString("\t\t\id: %1Slider\n").arg(m_channel);
-	qml += QString("\t\tx: %1 * scaleItem.scale\n").arg(x());
-	qml += QString("\t\ty: %1  * scaleItem.scale\n").arg(y());
-	qml += QString("\t\twidth: %1 * scaleItem.scale\n").arg(width());
-	qml += QString("\t\theight: %1 * scaleItem.scale\n").arg(height());
+	const QRect body = bodyGeometry();
+	qml += QString("\t\tx: %1 * scaleItem.scale\n").arg(body.x());
+	qml += QString("\t\ty: %1  * scaleItem.scale\n").arg(body.y());
+	qml += QString("\t\twidth: %1 * scaleItem.scale\n").arg(body.width());
+	qml += QString("\t\theight: %1 * scaleItem.scale\n").arg(body.height());
 	qml += QString("\t\tfrom: %1\n").arg(property("CSQT_minimum").toString());
 	qml += QString("\t\tto: %1\n").arg(property("CSQT_maximum").toString());
 	qml += QString("\t\tvalue: %1\n").arg(getValue());
-	if ( width() > height() ) {
+	if ( body.width() > body.height() ) {
 		qml += "\t\torientation: Qt.Horizontal\n";
 	} else {
 		qml += "\t\torientation: Qt.Vertical\n";
@@ -1079,6 +1136,9 @@ QString QuteSlider::getWidgetXmlText()
 	s.writeTextElement("rulermode", property("CSQT_rulermode").toString());
 	s.writeTextElement("rulerscale", property("CSQT_rulerscale").toString());
 	writeColorElement(s, "rulercolor", WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
+	// Marks the stored geometry as the slider body without ruler space. Files
+	// written before this format omit the element and are converted on load.
+	s.writeTextElement("bodySize", "true");
 
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
@@ -1090,7 +1150,8 @@ QString QuteSlider::getWidgetXmlText()
 
 QString QuteSlider::getWidgetType()
 {
-	return (width() > height()? QString("BSBHSlider"):QString("BSBVSlider"));
+	const QRect body = bodyGeometry();
+	return (body.width() > body.height()? QString("BSBHSlider"):QString("BSBVSlider"));
 }
 
 QHash<QString, QString> QuteSlider::propertyDescriptions() const
@@ -1342,6 +1403,7 @@ void QuteSlider::createPropertiesDialog()
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
 	rulerComboBox = new QComboBox(dialog);
+	rulerComboBox->setObjectName(u"rulerComboBox"_s);
 	rulerComboBox->addItem(tr("Hide"), u"hide"_s);
 	rulerComboBox->addItem(tr("Full"), u"full"_s);
 	rulerComboBox->addItem(tr("Compact"), u"compact"_s);
@@ -1482,15 +1544,6 @@ void QuteSlider::applyProperties()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
-	// A visible ruler needs some room beside the slider. Enforce the minimum
-	// cross-axis dimension when applying the dialog.
-	if (rulerComboBox->currentData().toString() != "hide") {
-		const bool vertical = wSpinBox->value() <= hSpinBox->value();
-		if (vertical && wSpinBox->value() < 28)
-			wSpinBox->setValue(28);
-		else if (!vertical && hSpinBox->value() < 28)
-			hSpinBox->setValue(28);
-	}
 	QuteWidget::applyProperties();  // Must be last to make sure the widgetChanged signal is last
 }
 

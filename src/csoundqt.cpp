@@ -83,6 +83,7 @@
 #include "widgetpanel.h"
 #include "widgetwindow.h"
 #include "qutescope.h"
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSettings>
 #include "utilitiesdialog.h"
@@ -128,6 +129,29 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+
+// Window hosting a detached widget panel. Closing it returns the panel to
+// the dock instead of leaving it stranded inside a hidden window.
+class DetachedPanelWindow : public QScrollArea
+{
+public:
+    DetachedPanelWindow(DocumentPage *page, CsoundQt *app)
+        : QScrollArea(), m_page(page), m_app(app)
+    {
+    }
+
+protected:
+    void closeEvent(QCloseEvent *event) override
+    {
+        QScrollArea::closeEvent(event);
+        if (event->isAccepted() && m_page != nullptr && m_app != nullptr)
+            m_app->attachWidgetsForPage(m_page);
+    }
+
+private:
+    QPointer<DocumentPage> m_page;
+    QPointer<CsoundQt> m_app;
+};
 
 // Stable key for a configurable shortcut. A "shortcutKey" property preserves
 // the stored binding when a menu item is renamed.
@@ -2141,6 +2165,10 @@ void CsoundQt::setWidgetEditMode(bool active)
         Notification::showTransient(context, tr("Edit mode disabled while playing"), 2000);
         return;
     }
+    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+        if (action != nullptr)
+            action->setEnabled(active);
+    }
     for (int i = 0; i < documentPages.size(); i++) {
         documentPages[i]->setWidgetEditMode(active);
     }
@@ -2380,6 +2408,19 @@ WidgetWindow *CsoundQt::activeWidgetWindow() const
             return window;
         }
     }
+    return nullptr;
+}
+
+WidgetLayout *CsoundQt::activeWidgetLayout()
+{
+    if (WidgetWindow *window = activeWidgetWindow()) {
+        if (DocumentPage *page = window->page()) {
+            if (WidgetLayout *layout = page->getWidgetLayout())
+                return layout;
+        }
+    }
+    if (DocumentPage *page = getCurrentDocumentPage())
+        return page->getWidgetLayout();
     return nullptr;
 }
 
@@ -2995,9 +3036,12 @@ void CsoundQt::focusWidgets()
             return;
         doc->showWidgets(true);
         showWidgetsAct->setChecked(true);
-        wl->raise();
-        wl->activateWindow();
-        wl->setFocus(Qt::ActiveWindowFocusReason);
+        QWidget *window = detachedWidgetWindow(doc);
+        if (window != nullptr) {
+            window->raise();
+            window->activateWindow();
+            window->setFocus(Qt::ActiveWindowFocusReason);
+        }
     } else {
         widgetPanel->showAndRaise(true);
         showWidgetsAct->setChecked(true);
@@ -3186,6 +3230,54 @@ QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
 
 bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
 {
+    // Alt+Enter accepts the dialog which owns the keyboard focus, regardless
+    // of which control inside it is focused. Plain Enter already activates the
+    // default button, but multi-line fields (e.g. a widget description) consume
+    // it, so a shortcut which works from every focus widget is useful when
+    // editing properties. Outside a dialog the key is left alone.
+    if (event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (keyEvent->isAutoRepeat()) {
+            return false;
+        }
+        const int key = keyEvent->key();
+        const Qt::KeyboardModifiers mods = keyEvent->modifiers();
+        const Qt::KeyboardModifiers extras = mods
+                & ~(Qt::AltModifier | Qt::KeypadModifier);
+        const bool acceptChord =
+                (key == Qt::Key_Return || key == Qt::Key_Enter)
+                && (mods & Qt::AltModifier)
+                && extras == Qt::NoModifier;
+        if (acceptChord) {
+            QWidget *target = nullptr;
+            for (QWidget *widget = QApplication::focusWidget();
+                 widget != nullptr; widget = widget->parentWidget()) {
+                if (qobject_cast<QDialog *>(widget) != nullptr) {
+                    target = widget;
+                    break;
+                }
+            }
+            if (auto *dialog = qobject_cast<QDialog *>(target)) {
+                // Click the default button: dialogs whose Ok/Cancel buttons
+                // perform the work (widget properties, message boxes, ...)
+                // then behave exactly as if it had been clicked.
+                QPushButton *defaultButton = nullptr;
+                for (QPushButton *button : dialog->findChildren<QPushButton *>()) {
+                    if (button->isDefault() && button->isEnabled()
+                            && button->isVisible()) {
+                        defaultButton = button;
+                        break;
+                    }
+                }
+                if (defaultButton != nullptr)
+                    defaultButton->click();
+                else
+                    dialog->accept();
+                return true;
+            }
+        }
+    }
+
     // Render history: Delete/Backspace removes the selected row (after a
     // confirmation), Escape cancels an inline rename.
     if (m_renderHistoryDialog != nullptr) {
@@ -3312,8 +3404,8 @@ void CsoundQt::toggleWidgetsPanel()
     }
     if (visible) {
         if (detached) {
-            if (WidgetLayout *wl = doc->getWidgetLayout())
-                wl->hide();
+            if (QWidget *window = detachedWidgetWindow(doc))
+                window->hide();
         } else if (m_options->widgetsIndependent) {
             doc->showWidgets(false);
         } else {
@@ -4079,10 +4171,10 @@ void CsoundQt::play(bool realtime, int index)
         if (m_options->showWidgetsOnRun && isCsd) {
             if (m_detachedWidgetPages.contains(page)) {
                 page->widgetsVisible(true);
-                if (WidgetLayout *layout = page->getWidgetLayout()) {
-                    layout->show();
-                    layout->raise();
-                    layout->activateWindow();
+                if (QWidget *window = detachedWidgetWindow(page)) {
+                    window->show();
+                    window->raise();
+                    window->activateWindow();
                 }
                 showWidgetsAct->setChecked(true);
             } else if (!m_options->widgetsIndependent) {
@@ -7130,6 +7222,14 @@ void CsoundQt::applyWidgetModeChange()
     }
 }
 
+QWidget *CsoundQt::detachedWidgetWindow(DocumentPage *page) const
+{
+    auto it = m_detachedWidgetWrappers.constFind(page);
+    if (it != m_detachedWidgetWrappers.constEnd() && !it.value().isNull())
+        return it.value().data();
+    return page != nullptr ? page->getWidgetLayout() : nullptr;
+}
+
 void CsoundQt::detachWidgetsForPage(DocumentPage *page)
 {
     if (page == nullptr || m_options->widgetsIndependent)
@@ -7138,9 +7238,12 @@ void CsoundQt::detachWidgetsForPage(DocumentPage *page)
     if (layout == nullptr)
         return;
     if (m_detachedWidgetPages.contains(page)) {
-        layout->show();
-        layout->raise();
-        layout->activateWindow();
+        QWidget *window = detachedWidgetWindow(page);
+        if (window != nullptr) {
+            window->show();
+            window->raise();
+            window->activateWindow();
+        }
         showWidgetsAct->setChecked(true);
         return;
     }
@@ -7168,12 +7271,27 @@ void CsoundQt::detachWidgetsForPage(DocumentPage *page)
     }
 
     layout->setProperty("csqtDetached", true);
-    layout->setContained(false);
-    layout->setParent(nullptr);
-    layout->setWindowFlags(Qt::Window);
+    // Keep the layout contained in a fixed-size scroll area: zoom then only
+    // scales the content inside, with scrollbars when it outgrows the window.
+    auto *wrapper = new DetachedPanelWindow(page, this);
+    wrapper->setWindowFlags(Qt::Window);
+    wrapper->setFrameShape(QFrame::NoFrame);
+    wrapper->setWidgetResizable(false);
+    wrapper->setBackgroundRole(QPalette::Window);
+    wrapper->setAutoFillBackground(true);
+    wrapper->setWidget(layout);
+    layout->setContained(true);
+    layout->adjustLayoutSize();
     layout->show();
-    layout->raise();
-    layout->activateWindow();
+    wrapper->resize(layout->unzoomedSize().expandedTo(QSize(220, 140))
+                    + QSize(10, 10));
+    const QRect outer = layout->getOuterGeometry();
+    if (outer.x() >= 0 && outer.y() >= 0)
+        wrapper->move(outer.topLeft());
+    m_detachedWidgetWrappers.insert(page, wrapper);
+    wrapper->show();
+    wrapper->raise();
+    wrapper->activateWindow();
     m_detachedWidgetPages.insert(page);
     widgetPanel->hide();
     showWidgetsAct->setChecked(true);
@@ -7188,6 +7306,15 @@ void CsoundQt::attachWidgetsForPage(DocumentPage *page)
         return;
 
     layout->hide();
+    // The edit frame lives on the host's viewport while contained. Move it
+    // back onto the layout before the host is deleted, otherwise it dangles.
+    layout->setContained(false);
+    if (auto wrapperRef = m_detachedWidgetWrappers.take(page)) {
+        if (auto *wrapper = qobject_cast<QScrollArea *>(wrapperRef.data())) {
+            wrapper->takeWidget();
+            wrapper->deleteLater();
+        }
+    }
     layout->setProperty("csqtDetached", false);
     layout->setWindowFlags(Qt::Widget);
     layout->setParent(nullptr);
@@ -7302,29 +7429,31 @@ void CsoundQt::resolveHighlightingTheme()
 void CsoundQt::applyThemeToPage(DocumentPage *p)
 {
     if (!p) return;
-
-
-    // Use current highlighting theme
-    p->setHighlightingTheme(m_options->highlightingTheme);
-    QDEBUG << m_options->highlightingTheme;
-
-    // Decide console colors the same way as in setColors() for consistency
+    // Startup and option changes can reach this function several times for
+    // the same page. Skip the work if the resolved theme is unchanged.
+    const QString theme = m_options->highlightingTheme;
     QColor fontColor = m_options->consoleFontColor;
-    QColor bgColor   = m_options->consoleBgColor;
-
+    QColor bgColor = m_options->consoleBgColor;
     bool fontIsLighter = fontColor.lightness() > bgColor.lightness();
     QColor lighter = fontIsLighter ? fontColor : bgColor;
-    QColor darker  = fontIsLighter ? bgColor  : fontColor;
-
+    QColor darker = fontIsLighter ? bgColor : fontColor;
     if (isDarkPalette) {
         fontColor = lighter;
-        bgColor   = darker;
+        bgColor = darker;
     } else {
         fontColor = darker;
-        bgColor   = lighter;
+        bgColor = lighter;
     }
+    const QString signature = theme + u"|"_s + fontColor.name()
+            + u"|"_s + bgColor.name();
+    if (p->appliedThemeSignature() == signature)
+        return;
 
+    // Use current highlighting theme
+    p->setHighlightingTheme(theme);
+    QDEBUG << theme;
     p->setConsoleColors(fontColor, bgColor);
+    p->setAppliedThemeSignature(signature);
 }
 
 QPalette CsoundQt::makeAppPalette(bool dark)
@@ -7731,6 +7860,10 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     pasteAct->setShortcut(tr("Ctrl+V"));
     duplicateAct->setShortcut(tr("Ctrl+D"));
     toggleLockedWidgetAct->setShortcut(tr("Ctrl+L"));
+    alignLeftAct->setShortcut(tr("Ctrl+Shift+Left"));
+    alignRightAct->setShortcut(tr("Ctrl+Shift+Right"));
+    alignTopAct->setShortcut(tr("Ctrl+Shift+Up"));
+    alignBottomAct->setShortcut(tr("Ctrl+Shift+Down"));
     resetWidgetZoomAct->setShortcut(tr("Ctrl+Alt+0"));
     newWidgetAct->setShortcut(tr("N"));
     inToGetAct->setShortcut(tr(""));
@@ -8585,6 +8718,37 @@ void CsoundQt::createActions()
     connect(toggleLockedWidgetAct, &QAction::triggered,
             this, &CsoundQt::toggleLockedWidgets);
 
+    // Alignment shortcuts. The widget panel's context menu keeps its own
+    // actions (with icons); these exist so the keys are configurable like the
+    // other panel commands, and so they act on the focused panel rather than on
+    // a particular page.
+    const auto makeAlignAction = [this](const QString &text,
+                                        const char *objectName,
+                                        const QString &key,
+                                        void (WidgetLayout::*method)()) {
+        auto *action = new QAction(text, this);
+        action->setObjectName(QString::fromLatin1(objectName));
+        action->setProperty("shortcutKey", key);
+        action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+        action->setProperty("shortcutScope", "widgetPanel");
+        action->setEnabled(false);
+        connect(action, &QAction::triggered, this, [this, method]() {
+            WidgetLayout *layout = activeWidgetLayout();
+            if (layout != nullptr && layout->isEditMode())
+                (layout->*method)();
+        });
+        return action;
+    };
+    alignLeftAct = makeAlignAction(tr("Align Left"), "alignWidgetsLeftAct",
+                                   u"Align Left"_s, &WidgetLayout::alignLeft);
+    alignRightAct = makeAlignAction(tr("Align Right"), "alignWidgetsRightAct",
+                                    u"Align Right"_s, &WidgetLayout::alignRight);
+    alignTopAct = makeAlignAction(tr("Align Top"), "alignWidgetsTopAct",
+                                  u"Align Top"_s, &WidgetLayout::alignTop);
+    alignBottomAct = makeAlignAction(tr("Align Bottom"), "alignWidgetsBottomAct",
+                                     u"Align Bottom"_s,
+                                     &WidgetLayout::alignBottom);
+
     resetWidgetZoomAct = new QAction(tr("Reset Widget Magnification"), this);
     resetWidgetZoomAct->setObjectName(u"resetWidgetZoomAct"_s);
     resetWidgetZoomAct->setProperty("shortcutKey", u"Reset Widget Magnification"_s);
@@ -8778,6 +8942,10 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(pasteAct);
     m_keyActions.append(duplicateAct);
     m_keyActions.append(toggleLockedWidgetAct);
+    m_keyActions.append(alignLeftAct);
+    m_keyActions.append(alignRightAct);
+    m_keyActions.append(alignTopAct);
+    m_keyActions.append(alignBottomAct);
     m_keyActions.append(resetWidgetZoomAct);
     m_keyActions.append(toggleWidgetNameOverlayAct);
     m_keyActions.append(newWidgetAct);
@@ -8937,6 +9105,10 @@ void CsoundQt::connectActions()
         };
         registerWidgetPanelAction(duplicateAct);
         registerWidgetPanelAction(toggleLockedWidgetAct);
+        registerWidgetPanelAction(alignLeftAct);
+        registerWidgetPanelAction(alignRightAct);
+        registerWidgetPanelAction(alignTopAct);
+        registerWidgetPanelAction(alignBottomAct);
         registerWidgetPanelAction(newWidgetAct);
         layout->setToggleLockedAction(toggleLockedWidgetAct);
         layout->setEditModeAction(editAct);
