@@ -21,9 +21,11 @@
 #ifndef WIDGETSTYLE_H
 #define WIDGETSTYLE_H
 
+#include <QAbstractScrollArea>
 #include <QApplication>
 #include <QColor>
 #include <QDebug>
+#include <QEvent>
 #include <QFontMetrics>
 #include <QProxyStyle>
 #include <QScrollArea>
@@ -138,9 +140,9 @@ inline QString &installedWidgetStyleName()
     return name;
 }
 
-// Whether the code editor uses the flat (thin, arrow-less) scrollbars. Set from
-// the "Flat scrollbars" setting and only ever honoured for the Fusion style
-// (see TextEditLineNumbers::updateScrollBarStyle).
+// Whether the application uses the flat (thin, arrow-less) scrollbars. Set
+// from the "Flat scrollbars" setting and only ever honoured for the Fusion
+// style (see flatScrollBarsActive() below).
 inline bool &flatScrollBarsEnabled()
 {
     static bool enabled = true;
@@ -275,25 +277,135 @@ inline void installWidgetStyle(QStyle *style, const QString &name)
             ? currentWidgetStyleName() : installedName;
 }
 
-// Apply or remove the flat scrollbar look on a widget panel's scroll area.
-// Only Fusion gets it, and only when the "Flat scrollbars" option is on, so
-// every other style keeps its native scrollbars.
-inline void updateFlatScrollBarStyle(QScrollArea *area)
+// Whether the flat scrollbar look is active right now. It is a Fusion-only
+// extra, controlled by the "Flat scrollbars" setting.
+inline bool flatScrollBarsActive()
+{
+    return currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0
+            && flatScrollBarsEnabled();
+}
+
+// Background behind a scroll bar's track. A widget can override it with the
+// "csqtFlatScrollBarBackground" property (e.g. the Text Browser widget, whose
+// background can come from CSS rather than the palette). Otherwise use the
+// scroll area viewport's background (Base for text/item views, Window for
+// plain scroll areas).
+inline QColor flatScrollBarBackground(const QScrollBar *bar)
+{
+    if (bar == nullptr)
+        return QColor();
+    const QVariant custom = bar->property("csqtFlatScrollBarBackground");
+    if (custom.isValid()) {
+        const QColor color = custom.value<QColor>();
+        if (color.isValid())
+            return color;
+    }
+    if (auto *area = qobject_cast<const QAbstractScrollArea *>(bar->parentWidget())) {
+        if (QWidget *viewport = area->viewport()) {
+            const QColor color = viewport->palette().color(viewport->backgroundRole());
+            if (color.isValid())
+                return color;
+        }
+    }
+    const QColor color = bar->palette().color(bar->backgroundRole());
+    if (color.isValid())
+        return color;
+    return bar->palette().color(QPalette::Window);
+}
+
+// Apply or remove the flat scrollbar look on a single scroll bar. Only Fusion
+// gets it, and only when the "Flat scrollbars" option is on, so every other
+// style keeps its native scrollbars.
+inline void applyFlatScrollBarStyle(QScrollBar *bar)
+{
+    if (bar == nullptr)
+        return;
+    const bool active = flatScrollBarsActive();
+    const bool owned = bar->property("csqtFlatScrollBarOwned").toBool();
+    if (!active) {
+        if (owned) {
+            bar->setProperty("csqtFlatScrollBarOwned", false);
+            if (!bar->styleSheet().isEmpty())
+                bar->setStyleSheet(QString());
+        }
+        return;
+    }
+    if (!owned)
+        bar->setProperty("csqtFlatScrollBarOwned", true);
+    const QString sheet = flatScrollBarStyleSheet(flatScrollBarBackground(bar));
+    if (bar->styleSheet() != sheet)
+        bar->setStyleSheet(sheet);
+}
+
+// Apply or remove the flat scrollbar look on an abstract scroll area's bars.
+inline void updateFlatScrollBarStyles(QAbstractScrollArea *area)
 {
     if (area == nullptr)
         return;
-    const bool flat =
-            currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0
-            && flatScrollBarsEnabled();
-    QWidget *viewport = area->viewport();
-    const QColor background = viewport != nullptr
-            ? viewport->palette().color(QPalette::Window)
-            : area->palette().color(QPalette::Window);
-    const QString sheet = flat ? flatScrollBarStyleSheet(background) : QString();
-    for (QScrollBar *bar : {area->verticalScrollBar(), area->horizontalScrollBar()}) {
-        if (bar->styleSheet() != sheet)
-            bar->setStyleSheet(sheet);
+    for (QScrollBar *bar : {area->verticalScrollBar(), area->horizontalScrollBar()})
+        applyFlatScrollBarStyle(bar);
+}
+
+// Compatibility wrapper for callers that hold a QScrollArea pointer.
+inline void updateFlatScrollBarStyle(QScrollArea *area)
+{
+    updateFlatScrollBarStyles(area);
+}
+
+// Update every existing scroll bar (used after a style or settings change).
+inline void updateAllFlatScrollBarStyles()
+{
+    if (qApp == nullptr)
+        return;
+    const QWidgetList widgets = QApplication::allWidgets();
+    for (QWidget *widget : widgets) {
+        if (auto *bar = qobject_cast<QScrollBar *>(widget))
+            applyFlatScrollBarStyle(bar);
     }
+}
+
+// Application-wide event filter that keeps the flat scrollbar look in sync
+// for scroll bars created anywhere in the application (dialogs, consoles,
+// lists, tables, combo popups, ...). Installed once from main().
+class FlatScrollBarFilter : public QObject
+{
+public:
+    explicit FlatScrollBarFilter(QObject *parent = nullptr) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        switch (event->type()) {
+        case QEvent::Polish:
+        case QEvent::PolishRequest:
+        case QEvent::Show:
+        case QEvent::StyleChange:
+        case QEvent::PaletteChange:
+        case QEvent::ParentChange:
+        case QEvent::DynamicPropertyChange:
+            break;
+        default:
+            return false;
+        }
+        if (auto *bar = qobject_cast<QScrollBar *>(watched)) {
+            applyFlatScrollBarStyle(bar);
+        } else if (auto *area = qobject_cast<QAbstractScrollArea *>(watched)) {
+            updateFlatScrollBarStyles(area);
+        }
+        return false;
+    }
+};
+
+inline void installFlatScrollBarFilter()
+{
+    if (qApp == nullptr)
+        return;
+    static FlatScrollBarFilter *filter = nullptr;
+    if (filter == nullptr) {
+        filter = new FlatScrollBarFilter(qApp);
+        qApp->installEventFilter(filter);
+    }
+    updateAllFlatScrollBarStyles();
 }
 
 #endif // WIDGETSTYLE_H

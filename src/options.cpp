@@ -76,6 +76,7 @@ Options::Options(ConfigLists *configlists) :
     quitOnLastTabClosed = false;
     includeActiveFileInTitle = true;
     focusToggledPanel = false;
+    focusHelpPanelAfterHelpAction = true;
     hideDockedPanelTitles = false;
     rememberFile = true;
     // iconText = true;

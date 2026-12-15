@@ -397,6 +397,16 @@ QString colorizeOptionalArgs(const QString &text, const QString &color)
 
 } // namespace
 
+QString OpEntryParser::opcodeDescription(const QString &opcodeName) const
+{
+    const auto it = opcodeMap.constFind(opcodeName);
+    if (it != opcodeMap.constEnd())
+        return it->desc;
+    if (m_udosMap != nullptr && m_udosMap->contains(opcodeName))
+        return m_udosMap->value(opcodeName).desc;
+    return {};
+}
+
 QString OpEntryParser::getSyntax(const QString &opcodeName, QChar outputType,
                                  const QString &subduedColor)
 {

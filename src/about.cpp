@@ -39,16 +39,9 @@ void About::updateScrollBarStyle()
 {
 	// Flat scrollbars are a Fusion-only extra (see widgetstyle.h): every other
 	// widget style keeps its native scrollbars.
-	const bool flat =
-			currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0
-			&& flatScrollBarsEnabled();
-	const QString sheet = flat
-			? flatScrollBarStyleSheet(ui->infoText->palette().color(QPalette::Base))
-			: QString();
 	for (QScrollBar *bar : {ui->infoText->verticalScrollBar(),
 							ui->infoText->horizontalScrollBar()}) {
-		if (bar->styleSheet() != sheet)
-			bar->setStyleSheet(sheet);
+		applyFlatScrollBarStyle(bar);
 	}
 }
 

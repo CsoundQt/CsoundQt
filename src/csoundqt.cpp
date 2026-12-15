@@ -71,6 +71,7 @@
 #include "documentpage.h"
 #include "embeddedfilesdialog.h"
 #include "pluginsdialog.h"
+#include "opcodesignaturesdialog.h"
 #include "externallauncher.h"
 #include "inspector.h"
 #include "opentryparser.h"
@@ -1387,6 +1388,9 @@ void CsoundQt::recheckRisset(bool regenerateOpcodes)
 {
     if (m_rissetDetecting)
         return;
+    // The plugin manager calls this after installing/removing plugins; the
+    // runtime opcode signature list may have changed.
+    OpcodeSignaturesDialog::invalidateCache();
     m_rissetRegenerateOpcodes = regenerateOpcodes;
     delete risset;
     risset = nullptr;
@@ -3694,6 +3698,14 @@ void CsoundQt::showPluginsForDependencies(const QStringList &plugins)
     m_pluginsDialog->activateWindow();
 }
 
+void CsoundQt::showOpcodeSignatures()
+{
+    DocumentView *view = activeEditorView();
+    OpcodeSignaturesDialog dialog(this);
+    if (dialog.exec() == QDialog::Accepted && view != nullptr)
+        view->insertOpcodeAtCursor(dialog.chosenOpcode());
+}
+
 bool CsoundQt::closeTab(bool forceCloseApp, int index)
 {
     if (index == -1) {
@@ -5706,7 +5718,7 @@ static QString resolveHelpFileCaseInsensitive(const QString &path)
  * @param entry - The entry to find help for (normally an opcode)
  * @param external - If true, open in an external browser (default=false)
  */
-void CsoundQt::helpForEntry(QString entry, bool external) {
+void CsoundQt::helpForEntry(QString entry, bool external, bool focusHelpPanel) {
     QDEBUG << "searching help for" << entry;
     if (entry.startsWith('#')) { // For #define and friends
         entry.remove(0,1);
@@ -5739,7 +5751,7 @@ void CsoundQt::helpForEntry(QString entry, bool external) {
         }
         QString fileName = risset->htmlManpage(entry);
         if(!fileName.isEmpty()) {
-            openHtmlHelp(fileName, entry, external);
+            openHtmlHelp(fileName, entry, external, focusHelpPanel);
         }
         else {
             QDEBUG << "Did not find html page for opcode" << entry;
@@ -5751,7 +5763,7 @@ void CsoundQt::helpForEntry(QString entry, bool external) {
                 risset->generateDocumentation([=](int exitCode) {
                     if(exitCode==0) {
                         QMessageBox::information(this, "Risset", "Fetched documentation");
-                        helpForEntry(entry, external);
+                        helpForEntry(entry, external, focusHelpPanel);
                     }
                     else {
                         qDebug() << "Generate documentation exit code: " << exitCode;
@@ -5770,7 +5782,7 @@ void CsoundQt::helpForEntry(QString entry, bool external) {
         return;
     }
     else if(entry.startsWith("--") || entry.startsWith("-+")) {
-        openHtmlHelp(dir+"/CommandFlagsCategory.html", "", external);
+        openHtmlHelp(dir+"/CommandFlagsCategory.html", "", external, focusHelpPanel);
     }
     else {
         helpPanel->docDir = dir;
@@ -5799,19 +5811,39 @@ void CsoundQt::helpForEntry(QString entry, bool external) {
             }
             return;
         }
-        openHtmlHelp(fileName, entry, external);
+        openHtmlHelp(fileName, entry, external, focusHelpPanel);
     }
 }
 
 
-void CsoundQt::openHtmlHelp(QString fileName, QString entry, bool external) {
+void CsoundQt::showHelpPanelForAction(bool focusHelpPanel)
+{
+    QWidget *previousFocus = QApplication::focusWidget();
+    helpPanel->show();
+    helpPanel->raise();
+    if (focusHelpPanel) {
+        helpPanel->focusText();
+        return;
+    }
+    // Keep the focus where it was (in the editor or the Insert Opcode panel).
+    // Showing/raising a floating dock can otherwise activate its window.
+    if (previousFocus != nullptr && previousFocus->isVisible()
+            && previousFocus != helpPanel
+            && !helpPanel->isAncestorOf(previousFocus)) {
+        if (QWidget *window = previousFocus->window())
+            window->activateWindow();
+        previousFocus->setFocus(Qt::OtherFocusReason);
+    }
+}
+
+void CsoundQt::openHtmlHelp(QString fileName, QString entry, bool external,
+                            bool focusHelpPanel)
+{
     if(external) {
         openExternalBrowser(fileName);
     } else {
         helpPanel->loadFile(fileName, entry);
-        helpPanel->show();
-        helpPanel->raise();
-        helpPanel->focusText();
+        showHelpPanelForAction(focusHelpPanel);
     }
 }
 
@@ -5833,34 +5865,45 @@ QString CsoundQt::helpEntryWord()
 
 void CsoundQt::setHelpEntry()
 {
-    const QString word = helpEntryWord();
+    // If the Insert Opcode panel is open, its selected opcode takes precedence
+    // over the word under the editor cursor.
+    QString word;
+    bool fromInsertPanel = false;
+    if (DocumentView *view = activeEditorView()) {
+        word = view->selectedOpcodeForHelp();
+        fromInsertPanel = !word.isEmpty();
+    }
+    if (word.isEmpty())
+        word = helpEntryWord();
     if (word.isEmpty())
         return;
+
+    // Triggering help from the Insert Opcode panel keeps the focus in that
+    // panel; otherwise the setting controls whether the Help panel gets focus.
+    const bool focusHelpPanel = m_options->focusHelpPanelAfterHelpAction
+            && !fromInsertPanel;
 
     // A user-defined opcode has no page in the manual. Its help page is built
     // from the scan instead: the name is the page title, followed by the call
     // signature and the docstring, whose headings start below the title.
+    DocumentPage *page = getCurrentDocumentPage();
     QString signature, docstring;
-    if (documentPages[curPage]->udoInfo(word, &signature, &docstring)) {
+    if (page != nullptr && page->udoInfo(word, &signature, &docstring)) {
         helpPanel->showHtml(word, definitionHelpHtml(signature, docstring, true));
-        helpPanel->show();
-        helpPanel->raise();
-        helpPanel->focusText();
+        showHelpPanelForAction(focusHelpPanel);
         return;
     }
 
     // An instrument's help page is built the same way: the name is the page
     // title, the p-field assignments are the signature (inline code, as a call
     // would pass them), and the docstring follows.
-    if (documentPages[curPage]->instrInfo(word, &signature, &docstring)) {
+    if (page != nullptr && page->instrInfo(word, &signature, &docstring)) {
         helpPanel->showHtml(word, definitionHelpHtml(signature, docstring, false));
-        helpPanel->show();
-        helpPanel->raise();
-        helpPanel->focusText();
+        showHelpPanelForAction(focusHelpPanel);
         return;
     }
 
-    return helpForEntry(word);
+    return helpForEntry(word, false, focusHelpPanel);
 }
 
 
@@ -6951,15 +6994,16 @@ void CsoundQt::applySettings()
     DockPanelUtils::TitleBarController::setHideDockedPanelTitles(
                 m_options->hideDockedPanelTitles);
     m_realtimeAudioValidated = false;
-    // The editor's flat scrollbars are a Fusion-only extra: remember the
-    // setting before the style is applied, so the editors' StyleChange
-    // handlers already see the new value.
+    // Flat scrollbars are a Fusion-only extra: remember the setting before the
+    // style is applied, so the widgets' StyleChange handlers already see the
+    // new value.
     flatScrollBarsEnabled() = m_options->flatScrollBars;
     // The widget mode may have been changed in the dialog: the layouts then
     // have to move between the dock panel and their own windows.
     if (m_options->widgetsIndependent != m_appliedWidgetsIndependent)
         applyWidgetModeChange();
     applyWidgetStyle();
+    updateAllFlatScrollBarStyles();
     qApp->setProperty("flatStyleNewWidgets", m_options->flatStyleNewWidgets);
     // New layouts read this while constructing their widgets.
     qApp->setProperty("widgetScale", m_options->widgetScale);
@@ -7897,6 +7941,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     raiseConsoleAct->setShortcut(tr("Ctrl+6"));
     autocompleteAct->setShortcut(tr("Ctrl+M"));
     insertOpcodeAct->setShortcut(tr("F2"));
+    queryOpcodeSignaturesAct->setShortcut(tr("Ctrl+H, S"));
     increaseFontAction->setShortcut(QKeySequence::ZoomIn);
     decreaseFontAction->setShortcut(QKeySequence::ZoomOut);
 #ifdef Q_OS_MACOS
@@ -8868,6 +8913,13 @@ void CsoundQt::createActions()
     insertOpcodeAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(insertOpcodeAct, SIGNAL(triggered()), this, SLOT(insertOpcode()));
 
+    queryOpcodeSignaturesAct = new QAction(tr("Query Opcode Signatures"), this);
+    queryOpcodeSignaturesAct->setStatusTip(
+                tr("List opcode overload signatures and filter them"));
+    queryOpcodeSignaturesAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(queryOpcodeSignaturesAct, &QAction::triggered,
+            this, &CsoundQt::showOpcodeSignatures);
+
     //	showParametersAct = new QAction(tr("Show available parameters"),this);
     //	connect(showParametersAct,SIGNAL(triggered()), this, SLOT(showParametersInEditor()));
 
@@ -8986,6 +9038,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(showTableEditorAct);
     m_keyActions.append(autocompleteAct);
     m_keyActions.append(insertOpcodeAct);
+    m_keyActions.append(queryOpcodeSignaturesAct);
     m_keyActions.append(increaseFontAction);
     m_keyActions.append(decreaseFontAction);
 #if defined(CSQT_QTHTML)
@@ -9323,6 +9376,7 @@ void CsoundQt::createMenus()
     editMenu->addSeparator();
     editMenu->addAction(autocompleteAct);
     editMenu->addAction(insertOpcodeAct);
+    editMenu->addAction(queryOpcodeSignaturesAct);
     editMenu->addAction(evaluateAct);
     editMenu->addAction(selectInstrOpcodeAct);
 
@@ -10234,6 +10288,8 @@ void CsoundQt::readSettings()
     m_options->quitOnLastTabClosed = settings.value("quitOnLastTabClosed", false).toBool();
     m_options->includeActiveFileInTitle = settings.value("includeActiveFileInTitle", true).toBool();
     m_options->focusToggledPanel = settings.value("focusToggledPanel", false).toBool();
+    m_options->focusHelpPanelAfterHelpAction =
+            settings.value("focusHelpPanelAfterHelpAction", true).toBool();
     m_options->hideDockedPanelTitles =
             settings.value("hideDockedPanelTitles", false).toBool();
     m_options->sampleFormat = settings.value("sampleFormat", 0).toInt();
@@ -10483,6 +10539,8 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("quitOnLastTabClosed", m_options->quitOnLastTabClosed);
     settings.setValue("includeActiveFileInTitle", m_options->includeActiveFileInTitle);
     settings.setValue("focusToggledPanel", m_options->focusToggledPanel);
+    settings.setValue("focusHelpPanelAfterHelpAction",
+                      m_options->focusHelpPanelAfterHelpAction);
     settings.setValue("hideDockedPanelTitles", m_options->hideDockedPanelTitles);
     settings.setValue("sampleFormat", m_options->sampleFormat);
     settings.setValue("checkSyntaxBeforeRun", m_options->checkSyntaxBeforeRun);

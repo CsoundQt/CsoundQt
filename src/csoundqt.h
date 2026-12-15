@@ -300,6 +300,7 @@ private slots:
 	void info();
 	void showEmbeddedFiles();
 	void showPlugins();
+	void showOpcodeSignatures();
 	void showPluginsForDependencies(const QStringList &plugins);
 	// Edition
 	void copy();
@@ -345,7 +346,7 @@ private slots:
     // Show the same entry Opcode Entry would, but as a quick-reference card
     // next to the cursor instead of in the help panel.
     void showQuickReference();
-    void helpForEntry(QString text, bool external=false);
+    void helpForEntry(QString text, bool external=false, bool focusHelpPanel=true);
     void setFullScreen(bool full);
     void checkFullScreen();
     void setEditorFullScreen(bool full);
@@ -544,7 +545,9 @@ private:
 	// The include directories from CsoundQt's settings. The document's own
 	// --env:INCDIR options are added by DocumentPage.
 	QStringList configuredIncludePaths() const;
-    void openHtmlHelp(QString fileName, QString entry, bool external);
+    void openHtmlHelp(QString fileName, QString entry, bool external,
+                      bool focusHelpPanel = true);
+    void showHelpPanelForAction(bool focusHelpPanel);
     // Drag & drop of non-Csound files
     void showDroppedFileMenu(const QString &fileName, const QPoint &globalPos);
     QString droppedFilePath(const QString &fileName, bool absolute) const;
@@ -832,6 +835,7 @@ private:
 	QAction *parameterModeAct;
     QAction *autocompleteAct;
     QAction *insertOpcodeAct;
+    QAction *queryOpcodeSignaturesAct;
 //	QAction *showParametersAct;
     QAction *openExamplesFolderAct;
     QAction *increaseFontAction;

@@ -56,6 +56,9 @@ public:
 	// span of that colour.
 	QString getSyntax(const QString &opcodeName, QChar outputType = QChar(),
 	                  const QString &subduedColor = QString());
+	// The raw description from opcodes.xml (may contain HTML entities, as the
+	// status bar renders it as rich text). Empty when the name is unknown.
+	QString opcodeDescription(const QString &opcodeName) const;
     // The body of a quick-reference page for an opcode, built from what was
     // parsed from opcodes.xml: every syntax variant and the description, as
     // simple HTML. Empty when the name is not in the list.

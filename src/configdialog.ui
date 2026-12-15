@@ -1476,6 +1476,19 @@
                </property>
               </widget>
              </item>
+             <item row="6" column="0">
+              <widget class="QCheckBox" name="focusHelpPanelAfterHelpActionCheckBox">
+               <property name="toolTip">
+                <string>Move keyboard focus to the Help panel after opening an opcode help page</string>
+               </property>
+               <property name="text">
+                <string>Focus Help Panel after help action</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
              <item row="4" column="0">
               <widget class="QCheckBox" name="includeActiveFileInTitleCheckBox">
                <property name="toolTip">
@@ -1965,7 +1978,7 @@
               <item row="2" column="4">
                <widget class="QCheckBox" name="flatScrollBarsCheckBox">
                 <property name="toolTip">
-                 <string>Draw the code editor scrollbars thin and without arrow buttons. Only applies to the Fusion widget style.</string>
+                 <string>Draw all scrollbars thin and without arrow buttons. Only applies to the Fusion widget style.</string>
                 </property>
                 <property name="text">
                  <string>Flat scrollbars</string>

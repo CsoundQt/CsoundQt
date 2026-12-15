@@ -63,6 +63,7 @@ HEADERS = "src/about.h" \
     "src/node.h" \
     "src/gotoanythingbar.h" \
     "src/opcodeinsertbar.h" \
+    "src/opcodesignaturesdialog.h" \
     "src/opentryparser.h" \
     "src/options.h" \
     "src/qutebutton.h" \
@@ -149,6 +150,7 @@ SOURCES = "src/about.cpp" \
     "src/node.cpp" \
     "src/gotoanythingbar.cpp" \
     "src/opcodeinsertbar.cpp" \
+    "src/opcodesignaturesdialog.cpp" \
     "src/opentryparser.cpp" \
     "src/options.cpp" \
     "src/qutebutton.cpp" \

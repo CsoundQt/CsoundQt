@@ -42,8 +42,8 @@ public:
     QString theme;  // Icon theme name TODO: rename to iconTheme
     QString themeMode; // application theme: "auto", "dark", "light"
     QString widgetStyle; // Qt widget style ("Fusion", "Breeze", ...); empty = default
-    // Draw the code editor scrollbars flat (thin, no arrow buttons). Only
-    // honoured while the Fusion widget style is active.
+    // Draw all scrollbars flat (thin, no arrow buttons). Only honoured while
+    // the Fusion widget style is active.
     bool flatScrollBars;
     // Adjustment to the document tab font size, in points relative to the
     // application font (0 keeps the application size).
@@ -86,6 +86,10 @@ public:
     // When a panel is toggled on, move the keyboard focus to it. Off (the
     // default) keeps the focus where it was, e.g. in the editor.
     bool focusToggledPanel;
+    // After an opcode help action, move keyboard focus to the Help panel.
+    // Off keeps the focus where it was; help triggered from the Insert Opcode
+    // panel always keeps the focus in that panel.
+    bool focusHelpPanelAfterHelpAction;
     // Docked panels normally show their title bar. When enabled, the title is
     // hidden for every docked panel (floating panels keep theirs).
     bool hideDockedPanelTitles;

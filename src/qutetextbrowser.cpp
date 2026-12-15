@@ -808,21 +808,18 @@ void QuteTextBrowser::updateScrollBars()
 {
 	if (m_browser == nullptr)
 		return;
-	// Match the editor: flat, arrow-less scrollbars only with Fusion and the
-	// "Flat scrollbars" setting.
-	const bool flat =
-	        currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0
-	        && flatScrollBarsEnabled();
+	// The browser background can come from the widget's own colour properties
+	// or CSS rather than the palette, so tell the flat scrollbar helper which
+	// colour the scrollbar tracks should blend into.
 	QColor background = property("CSQT_bgcolormode").toBool()
 	        ? property("CSQT_bgcolor").value<QColor>()
 	        : qApp->palette().color(QPalette::Window);
 	if (!background.isValid())
 		background = qApp->palette().color(QPalette::Window);
-	const QString sheet = flat ? flatScrollBarStyleSheet(background) : QString();
 	for (QScrollBar *bar : {m_browser->verticalScrollBar(),
 	                        m_browser->horizontalScrollBar()}) {
-		if (bar->styleSheet() != sheet)
-			bar->setStyleSheet(sheet);
+		bar->setProperty("csqtFlatScrollBarBackground", background);
+		applyFlatScrollBarStyle(bar);
 	}
 }
 

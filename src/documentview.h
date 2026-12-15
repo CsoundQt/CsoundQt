@@ -274,6 +274,11 @@ public slots:
 	void replaceAll();
 	void closeFindBar();
 	void showOpcodeInsertBar();
+	// Insert an opcode name at the editor cursor (used by the opcode insert
+	// bar and the Opcode Signatures dialog).
+	void insertOpcodeAtCursor(const QString &opcode);
+	// Opcode currently selected in the insert bar, when that bar is visible.
+	QString selectedOpcodeForHelp() const;
 	void showGoToAnything(const QVector<GoToAnythingBar::Entry> &entries);
 	// Insert the matching endin/endop/endif/endsw/od when Enter follows an
 	// instr/opcode/if/switch or "for/while ... do" line.
@@ -452,6 +457,7 @@ private:
 
 	FindBar *m_findBar = nullptr;
 	OpcodeInsertBar *m_opcodeInsertBar = nullptr;
+	bool m_opcodeInsertBarHasEntries = false;
 	GoToAnythingBar *m_goToAnythingBar = nullptr;
 	// Settings/Editor: insert endin/endop/endif after block openers.
 	bool m_autoCloseBlocks = true;

@@ -3,28 +3,29 @@
 CsoundQt 7.5.0-alpha2 is the second alpha preview of CsoundQt 7.5.0. It
 includes everything from the first 7.5.0-alpha plus widget-panel scaling and
 zoom, smoother panel editing, reworked slider/VU-meter geometry, new knob and
-button controls, and a round of widget, rendering and example refinements.
+button controls, and many widget, rendering and example refinements.
 
 The source and binaries can be downloaded from:
 <https://github.com/CsoundQt/CsoundQt/releases/tag/v7.5.0-alpha2>.
 
 ## Changes since 7.5.0-alpha
 
-### Logical units, panel scale and zoom
+### Zoom!! (Logical units, panel scale and zoom)
 
 * Widget geometry, fonts and visual dimensions are stored in one abstract
   unit, the **csoundqt point** (`pt`); one point is one pixel at 100 % scale.
-  Panels are saved as `<bsbPanel units="pt">`, and legacy pixel panels are
-  converted once on load so old layouts look the same at 100 %. Property
-  dialogs accept fractional dimensions.
-* **Settings → Widgets → Widget scale** (25–400 %, default 100 %) scales every
+  Legacy pixel panels are converted once on load so old layouts look the same 
+  at 100 %. Property dialogs accept fractional dimensions.
+* **Settings/Widgets/Widget scale** (25–400 %, default 100 %) scales every
   open panel coherently, including fonts, borders, paddings, rulers, plot
-  labels and edit frames.
+  labels and edit frames. This makes the widget panel resolution independent
+  and makes it possible for any end user to set the magnification level to 
+  any confortable value, set a zoom level for performance, etc.
 * Widget panels can be zoomed in place with **Ctrl++** / **Ctrl+-** (10 %
   steps) and **Ctrl+wheel** (proportional steps, finer with high-resolution
   wheels and touchpads). Wheel zoom is a smooth gesture: the panel is recorded
   once and replayed at each step, anchored under the cursor, with the full
-  re-apply running once the gesture settles (ScrollEnd or 200 ms idle).
+  re-apply running once the gesture settles.
   Keyboard zoom keeps the sharp per-label preview with a 100 ms settle.
 * Per-panel **Zoom** (25–400 %, default 100 %) is saved in `<bsbPanel>` as the
   startup magnification and multiplies with the global widget scale. A session
@@ -32,22 +33,27 @@ The source and binaries can be downloaded from:
   shown in the edit toolbar below the name-overlay toggle; clicking it resets
   the zoom. **Reset Widget Magnification** defaults to **Ctrl+Alt+0**.
 * New **Settings → Widgets → Enable Zoom while playing** (default off). While
-  a document plays, zoom gestures and shortcuts are ignored unless enabled.
+  a document plays, zoom gestures and shortcuts are ignored unless enabled. This
+  prevents a user from unknowingly modify the zoom during performance.
 * Detached widget windows live in a scroll area sized from the unzoomed
   panel, so the window never resizes while zooming; scrollbars appear when the
   content outgrows it, and closing the window reattaches the panel.
-* Text Browser content stays visible while zooming; its font re-render is
-  deferred to one render 150 ms after the last wheel step, preserving the
-  reader's scroll position and scaling images. Scopes and spectrographs freeze
-  their last frame during the gesture; spectrogram and table plots keep their
-  vector freeze.
-* Sliders and VU meters store the **body** rectangle; the ruler lives in extra
-  reserved space and never changes the body. Ruler label gaps, padding, tick
-  lengths and minimum tick spacing scale with magnification, end ticks align
-  with the border rows, and compact rulers use short ticks. A VU meter always
-  reserves room for its ruler, even when hidden, and its orientation follows
-  the body. Existing files are converted once on load so widgets do not move or
-  resize; the unified format is marked with `<bodySize>`.
+
+### Rulers
+
+* Previously showing the ruler for sliders and VU meters would change the
+  size of the slider / meter itself, as the rectangle made place for the 
+  ruler. Now it is the other way around: the rectangle always makes place for
+  the ruler, which can be hidden, shows as compact or full. This makes it
+  easier to create sliders and meters which match their geometry and decide
+  later if they should have a ruler or not, or even script the ruler to be 
+  shown/hidden dynamically. 
+* Ruler label gaps, padding, tick lengths and minimum tick spacing scale with 
+  magnification, end ticks align with the border rows, and compact rulers use 
+  short ticks. 
+* A VU meter always reserves room for its ruler, even when hidden, and its 
+  orientation follows the body. Existing files are converted once on load so 
+  widgets do not move or resize; the unified format is marked with `<bodySize>`.
 
 ### Widgets and panel editing
 
@@ -58,9 +64,13 @@ The source and binaries can be downloaded from:
   value range, not only its maximum, and with a step shows enough decimals to
   distinguish every step.
 * **Buttons**: the new **Property** type sets another widget's boolean
-  property while pressed/latched and works even when Csound is stopped; buttons
-  also gain **Horizontal Align** (left, center, right) for their caption. The
-  Event and Property fields are widened to 260 px.
+  property while pressed/latched and works even when Csound is stopped. This 
+  makes it possible to show/hide another widget via a button. For example it
+  would be possible to add explanations for a given csd in a markdown 
+  textbrowser and have its visibility controlled via a button, without csound
+  scripting needed
+* Buttons also gain **Horizontal Align** (left, center, right) for their caption. 
+ 
 * **Text Browser** scales headings, code and lists from the widget font instead
   of requiring per-widget CSS; imported Markdown no longer carries inline font
   styles into `<body>`. Inline and fenced code styling are independent.
@@ -94,33 +104,37 @@ The source and binaries can be downloaded from:
 
 * The performed document's directory is passed to Csound as
   `CSQT_CSD_DIR` (`--env:CSQT_CSD_DIR=...`) for realtime play, widget-only
-  play and renders. It is omitted for unsaved buffers and bundled examples.
+  play and renders. It is omitted for unsaved buffers and bundled examples. Vanilla
+  csound does not have a way to read an env variable, this can be done via 
+  the external opcode `getEnvVar`.
 * Relative command-line file names are resolved to absolute paths before being
-  sent to an already running CsoundQt instance over the local socket.
+  sent to an already running CsoundQt instance over the local socket. This makes
+  it possible to open files from the command line as `csoundqt <myfile>`
 * Soundless renders can be produced with **Disable Sound Output** (`--nosound`
   or an empty filename), also overriding a document's `--nosound`/`-n` option
   for one render. They appear in Render History with no sound file and never
-  prompt about overwriting.
-* The Plugins window checks PyPI for a newer risset release and offers an
+  prompt about overwriting. A use case for this is a csd which renders using
+  `fout` to a number of channels set dynamically so cannot be controlled via `nchnls`
+* The Plugins window checks for upgrades for risset and offers an
   **Upgrade risset** button (`uv tool upgrade risset`); offline/failed lookups
   stay silent.
-* Autocomplete inserts only the selected name, never the full signature, for
-  Enter, Tab and mouse clicks.
+* Autocomplete inserts only the selected name, never the full signature. 
 
 ### Examples and developer tooling
 
-* Added the **Knob** widget example, the knob template, the `Translations`
-  examples `bubbles.csd` and `tpzl.csd`, and a new **AudioMidiTest** layout.
+* New example category, `Translations`, with translations of synthesis snippets
+  from languages like tpzl and supercollider into csound. 
+* Added the **Knob** widget example, the knob template, and a new 
+  **AudioMidiTest** layout.
 * Removed the obsolete `Event_Panel.csd`, `Matrix.csd`, `Play Buffer with
   Looping.csd`, `Snippets Player.csd` and `String_Channels.csd` examples.
 * All bundled panels were migrated to `<bsbPanel units="pt">`, with button and
   drop-down font sizes converted once and native sliders replaced by the flat
   slider style. More examples were modernized to Csound 7 syntax; the latency
   test reports its result in a widget display.
-* `util/dev/migrate-widget-panels.py` migrates panels ahead of time (dry run
-  unless `--write` is passed); `migrate-sliders.py` accepts multiple files or
-  directories recursively; `src/opcodes.xml` was refreshed from the current
-  Csound 7 opcode catalogue.
+* `util/dev/migrate-widget-panels.py` migrates panels ahead of time; 
+  `migrate-sliders.py` accepts multiple files or directories recursively; 
+  `src/opcodes.xml` was refreshed from the current Csound 7 opcode catalogue.
 * `--debug-ui-script` gained window-delivered key events, widget selection,
   detached-panel targeting, click-target screenshots and selection/window
   logging. New tests cover panel migration, slider CLI and modernize-style

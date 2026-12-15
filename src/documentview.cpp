@@ -26,6 +26,7 @@
 #include "docstringpopup.h"
 #include "findbar.h"
 #include "opcodeinsertbar.h"
+#include "opcodesignaturesdialog.h"
 #include "opentryparser.h"
 #include "types.h"
 
@@ -55,6 +56,24 @@ using namespace Qt::StringLiterals;
 
 
 static const QStringList tagWords = {"CsInstruments", "CsScore", "CsoundSynthesizer", "CsOptions"};
+
+static QVector<OpcodeInsertBar::Entry> buildOpcodeInsertEntries(OpEntryParser *tree)
+{
+	QVector<OpcodeInsertBar::Entry> entries;
+	// Use the runtime opcode list as the source of truth for which opcodes
+	// exist and how many overloads they have. The documentation only provides
+	// descriptions (and may lack entries for some plugin opcodes).
+	const QStringList &names = OpcodeSignaturesDialog::opcodeNames();
+	const QHash<QString, QStringList> &signatures =
+			OpcodeSignaturesDialog::signaturesByOpcode();
+	entries.reserve(names.size());
+	for (const QString &name : names) {
+		entries.append({name,
+		                tree != nullptr ? tree->opcodeDescription(name) : QString(),
+		                signatures.value(name)});
+	}
+	return entries;
+}
 
 // While the completion popup is already open, wait this long after the last
 // keystroke before filtering the list again.
@@ -748,8 +767,10 @@ void DocumentView::refreshOpcodeNames()
     BaseView::refreshOpcodeNames();
     // The insert bar is built when it is shown. Keep an already visible bar in
     // sync when plugins add or remove opcodes.
-    if (m_opcodeInsertBar != nullptr)
-        m_opcodeInsertBar->setOpcodes(m_opcodeTree->opcodeNameList());
+    if (m_opcodeInsertBar != nullptr) {
+        m_opcodeInsertBar->setOpcodes(buildOpcodeInsertEntries(m_opcodeTree));
+        m_opcodeInsertBarHasEntries = true;
+    }
 }
 
 bool DocumentView::isModified()
@@ -3146,19 +3167,36 @@ void DocumentView::ensureOpcodeInsertBar()
 		return;
 	m_opcodeInsertBar = new OpcodeInsertBar(m_mainEditor);
 	connect(m_opcodeInsertBar, &OpcodeInsertBar::opcodeChosen, this, [this](const QString &opcode) {
-		internalChange = true; // suppress autocomplete/syntax work for this edit
-		QTextCursor cursor = m_mainEditor->textCursor();
-		cursor.insertText(opcode);
-		m_mainEditor->setTextCursor(cursor);
+		insertOpcodeAtCursor(opcode);
 		m_opcodeInsertBar->hideBar();
 	});
+}
+
+void DocumentView::insertOpcodeAtCursor(const QString &opcode)
+{
+	if (opcode.isEmpty())
+		return;
+	internalChange = true; // suppress autocomplete/syntax work for this edit
+	QTextCursor cursor = m_mainEditor->textCursor();
+	cursor.insertText(opcode);
+	m_mainEditor->setTextCursor(cursor);
 }
 
 void DocumentView::showOpcodeInsertBar()
 {
 	ensureOpcodeInsertBar();
-	m_opcodeInsertBar->setOpcodes(m_opcodeTree->opcodeNameList());
+	if (!m_opcodeInsertBarHasEntries) {
+		m_opcodeInsertBar->setOpcodes(buildOpcodeInsertEntries(m_opcodeTree));
+		m_opcodeInsertBarHasEntries = true;
+	}
 	m_opcodeInsertBar->showBar();
+}
+
+QString DocumentView::selectedOpcodeForHelp() const
+{
+	if (m_opcodeInsertBar != nullptr && m_opcodeInsertBar->isVisible())
+		return m_opcodeInsertBar->currentOpcode();
+	return {};
 }
 
 void DocumentView::ensureGoToAnythingBar()

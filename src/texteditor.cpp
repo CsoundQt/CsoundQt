@@ -204,9 +204,7 @@ void TextEditLineNumbers::updateScrollBarStyle()
     // Only Fusion gets the custom scrollbars, and only when the "Flat
     // scrollbars" setting is on; every other style keeps its native ones
     // (macOS overlay bars, windows11, Breeze, ...).
-    const bool fusion =
-            currentWidgetStyleName().compare(u"Fusion"_s, Qt::CaseInsensitive) == 0;
-    const bool flat = fusion && flatScrollBarsEnabled();
+    const bool flat = flatScrollBarsActive();
     if (flat) {
         // The corner between the two scrollbars is painted by the style with
         // the window colour, which shows as a small square next to the
@@ -224,14 +222,8 @@ void TextEditLineNumbers::updateScrollBarStyle()
         // Back to the style-drawn corner.
         setCornerWidget(nullptr);
     }
-    const QString sheet = flat
-            ? flatScrollBarStyleSheet(palette().color(QPalette::Base))
-            : QString();
-    for (QScrollBar *bar : {verticalScrollBar(), horizontalScrollBar()}) {
-        // Avoid a needless re-polish (and a StyleChange storm) when unchanged.
-        if (bar->styleSheet() != sheet)
-            bar->setStyleSheet(sheet);
-    }
+    for (QScrollBar *bar : {verticalScrollBar(), horizontalScrollBar()})
+        applyFlatScrollBarStyle(bar);
 }
 
 void TextEditLineNumbers::changeEvent(QEvent *e)

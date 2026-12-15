@@ -1872,6 +1872,9 @@ int main(int argc, char *argv[])
         // strip themed dialog button icons.
         installWidgetStyle(qApp->style(), resolvedStyle);
     }
+    // Keep the Fusion-only flat scrollbars in sync for every scroll bar in
+    // the application, including those created later in dialogs and panels.
+    installFlatScrollBarFilter();
 
     bool autoplay = false;
     bool autorender = false;

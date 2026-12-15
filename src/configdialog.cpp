@@ -651,6 +651,8 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	quitOnLastTabClosedCheckBox->setChecked(m_options->quitOnLastTabClosed);
 	includeActiveFileInTitleCheckBox->setChecked(m_options->includeActiveFileInTitle);
 	focusToggledPanelCheckBox->setChecked(m_options->focusToggledPanel);
+	focusHelpPanelAfterHelpActionCheckBox->setChecked(
+				m_options->focusHelpPanelAfterHelpAction);
 
 	sampleFormatComboBox->setCurrentIndex(m_options->sampleFormat);
 	debugPortSpinBox->setValue(m_options->debugPort);
@@ -1256,6 +1258,8 @@ void ConfigDialog::apply()
 	m_options->quitOnLastTabClosed = quitOnLastTabClosedCheckBox->isChecked();
 	m_options->includeActiveFileInTitle = includeActiveFileInTitleCheckBox->isChecked();
 	m_options->focusToggledPanel = focusToggledPanelCheckBox->isChecked();
+	m_options->focusHelpPanelAfterHelpAction =
+			focusHelpPanelAfterHelpActionCheckBox->isChecked();
 
 	m_options->sampleFormat = sampleFormatComboBox->currentIndex();
 
