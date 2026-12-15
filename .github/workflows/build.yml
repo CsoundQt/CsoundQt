@@ -603,10 +603,11 @@ jobs:
         run: |
           ls -lR artifacts
 
-      # Replace any existing release on the "latest" tag (or any previous
-      # development prerelease, title starting with "Development") with this
-      # build and upload all installers (AppImage, DMG, Windows installers) as
-      # release assets.
+      # Replace any existing development prerelease (on the dedicated
+      # "development" tag, or an older build titled "Development...") with
+      # this build and upload all installers (AppImage, DMG, Windows
+      # installers) as release assets. Never touch releases on other tags
+      # such as "latest" or versioned tags.
       - name: Publish Development Build pre-release
         if: github.ref_name == 'csoundqt7' || github.ref_name == 'develop'
         env:
@@ -619,12 +620,12 @@ jobs:
           set -euo pipefail
           REPO="${{ github.repository }}"
           SHA="${{ github.sha }}"
-          TAG="latest"
-          
-          # remove every previous release on the "latest" tag, plus any older
-          # development prerelease (its title could have been customized)
+          TAG="development"
+
+          # remove every previous release on the development tag, plus legacy
+          # development prereleases which used the "latest" tag
           gh api --paginate "repos/${REPO}/releases?per_page=100" \
-            --jq '.[] | select(.tag_name == "latest" or (.prerelease == true and (.name // "" | startswith("Development")))) | .id' \
+            --jq ".[] | select(.tag_name == \"${TAG}\" or (.prerelease == true and ((.name // \"\") | startswith(\"Development\")))) | .id" \
             | while read -r id; do
                 echo "Deleting previous release (release id ${id})"
                 gh api -X DELETE "repos/${REPO}/releases/${id}"
