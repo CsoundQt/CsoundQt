@@ -7,7 +7,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>740</width>
+    <width>715</width>
     <height>680</height>
    </rect>
   </property>
@@ -58,8 +58,8 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>720</width>
-        <height>651</height>
+        <width>709</width>
+        <height>638</height>
        </rect>
       </property>
       <layout class="QGridLayout" name="gridLayout_18">
@@ -90,7 +90,7 @@
           <string/>
          </property>
          <property name="currentIndex">
-          <number>0</number>
+          <number>3</number>
          </property>
          <widget class="QWidget" name="tab_audio">
           <attribute name="title">
@@ -1466,36 +1466,13 @@
           <layout class="QGridLayout" name="gridLayout_3">
            <item row="8" column="0" colspan="2">
             <layout class="QGridLayout" name="gridLayout_20">
-             <item row="5" column="0">
-              <widget class="QCheckBox" name="focusToggledPanelCheckBox">
+             <item row="2" column="2">
+              <widget class="QCheckBox" name="quitOnLastTabClosedCheckBox">
                <property name="toolTip">
-                <string>When toggling a panel on, shift the focus to this panel</string>
+                <string>Exit CsoundQt when the last document tab is closed instead of opening an empty document</string>
                </property>
                <property name="text">
-                <string>Focus toggled panel</string>
-               </property>
-              </widget>
-             </item>
-             <item row="6" column="0">
-              <widget class="QCheckBox" name="focusHelpPanelAfterHelpActionCheckBox">
-               <property name="toolTip">
-                <string>Move keyboard focus to the Help panel after opening an opcode help page</string>
-               </property>
-               <property name="text">
-                <string>Focus Help Panel after help action</string>
-               </property>
-               <property name="checked">
-                <bool>true</bool>
-               </property>
-              </widget>
-             </item>
-             <item row="4" column="0">
-              <widget class="QCheckBox" name="includeActiveFileInTitleCheckBox">
-               <property name="toolTip">
-                <string>Include the file of the current tab in the window title</string>
-               </property>
-               <property name="text">
-                <string>Include active file in the window title</string>
+                <string>Quit when all tabs are closed</string>
                </property>
               </widget>
              </item>
@@ -1515,24 +1492,7 @@
                </property>
               </widget>
              </item>
-             <item row="2" column="1">
-              <widget class="QCheckBox" name="quitOnLastTabClosedCheckBox">
-               <property name="toolTip">
-                <string>Exit CsoundQt when the last document tab is closed instead of opening an empty document</string>
-               </property>
-               <property name="text">
-                <string>Quit when all tabs are closed</string>
-               </property>
-              </widget>
-             </item>
-             <item row="4" column="1">
-              <widget class="QCheckBox" name="keyRepeatCheckBox">
-               <property name="text">
-                <string>Allow key repeats for sensekey</string>
-               </property>
-              </widget>
-             </item>
-             <item row="5" column="1">
+             <item row="5" column="2">
               <widget class="QCheckBox" name="hideDockedPanelTitlesCheckBox">
                <property name="toolTip">
                 <string>Hide the title bar of docked panels. Floating panels keep their title bar.</string>
@@ -1541,6 +1501,75 @@
                 <string>Hide docked panel titles</string>
                </property>
               </widget>
+             </item>
+             <item row="5" column="0">
+              <widget class="QCheckBox" name="focusToggledPanelCheckBox">
+               <property name="toolTip">
+                <string>When toggling a panel on, shift the focus to this panel</string>
+               </property>
+               <property name="text">
+                <string>Focus toggled panel</string>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="0">
+              <widget class="QCheckBox" name="includeActiveFileInTitleCheckBox">
+               <property name="toolTip">
+                <string>Include the file of the current tab in the window title</string>
+               </property>
+               <property name="text">
+                <string>Include active file in the window title</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="3">
+              <spacer name="horizontalSpacer_7">
+               <property name="orientation">
+                <enum>Qt::Orientation::Horizontal</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>40</width>
+                 <height>20</height>
+                </size>
+               </property>
+              </spacer>
+             </item>
+             <item row="6" column="0">
+              <widget class="QCheckBox" name="focusHelpPanelAfterHelpActionCheckBox">
+               <property name="toolTip">
+                <string>Move keyboard focus to the Help panel after opening an opcode help page</string>
+               </property>
+               <property name="text">
+                <string>Focus Help Panel after help action</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="2">
+              <widget class="QCheckBox" name="keyRepeatCheckBox">
+               <property name="text">
+                <string>Allow key repeats for sensekey</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <spacer name="horizontalSpacer_21">
+               <property name="orientation">
+                <enum>Qt::Orientation::Horizontal</enum>
+               </property>
+               <property name="sizeType">
+                <enum>QSizePolicy::Policy::Fixed</enum>
+               </property>
+               <property name="sizeHint" stdset="0">
+                <size>
+                 <width>20</width>
+                 <height>20</height>
+                </size>
+               </property>
+              </spacer>
              </item>
             </layout>
            </item>
@@ -1727,6 +1756,103 @@
               <string>Interface</string>
              </property>
              <layout class="QGridLayout" name="gridLayout_11">
+              <item row="6" column="4">
+               <widget class="QCheckBox" name="tabCloseButtonCheckBox">
+                <property name="toolTip">
+                 <string>Show a close button on each document tab.</string>
+                </property>
+                <property name="text">
+                 <string>Show tab close button</string>
+                </property>
+               </widget>
+              </item>
+              <item row="3" column="0">
+               <spacer name="verticalSpacer_12">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Vertical</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Policy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>10</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item row="1" column="0">
+               <widget class="QLabel" name="colourThemeLabel">
+                <property name="text">
+                 <string>Colour Theme</string>
+                </property>
+               </widget>
+              </item>
+              <item row="9" column="1">
+               <widget class="QSpinBox" name="tooltipDelaySpinBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>120</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="toolTip">
+                 <string>How long the pointer must rest on a control before its tooltip appears, in milliseconds.</string>
+                </property>
+                <property name="suffix">
+                 <string> ms</string>
+                </property>
+                <property name="minimum">
+                 <number>0</number>
+                </property>
+                <property name="maximum">
+                 <number>5000</number>
+                </property>
+                <property name="singleStep">
+                 <number>50</number>
+                </property>
+                <property name="value">
+                 <number>500</number>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="1">
+               <widget class="QComboBox" name="widgetStyleComboBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>120</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="toolTip">
+                 <string>Qt widget style used by the application. &quot;Fusion&quot; looks the same on every platform; other styles follow the desktop.</string>
+                </property>
+               </widget>
+              </item>
+              <item row="9" column="0">
+               <widget class="QLabel" name="tooltipDelayLabel">
+                <property name="text">
+                 <string>Tooltip delay</string>
+                </property>
+               </widget>
+              </item>
+              <item row="2" column="2">
+               <spacer name="horizontalSpacer_8">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Policy::Minimum</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
               <item row="8" column="1">
                <widget class="QDoubleSpinBox" name="codePadFontSizeSpinBox">
                 <property name="minimumSize">
@@ -1761,57 +1887,33 @@
                 </property>
                </widget>
               </item>
-              <item row="5" column="0">
-               <spacer name="verticalSpacer_11">
-                <property name="orientation">
-                 <enum>Qt::Orientation::Vertical</enum>
-                </property>
-                <property name="sizeType">
-                 <enum>QSizePolicy::Policy::Fixed</enum>
-                </property>
-                <property name="sizeHint" stdset="0">
-                 <size>
-                  <width>20</width>
-                  <height>10</height>
-                 </size>
-                </property>
-               </spacer>
-              </item>
-              <item row="6" column="1">
-               <widget class="QSpinBox" name="tabFontSizeSpinBox">
-                <property name="maximumSize">
-                 <size>
-                  <width>120</width>
-                  <height>16777215</height>
-                 </size>
-                </property>
-                <property name="toolTip">
-                 <string>Adjust the document tab font size relative to the application font, in points. Negative values make the tabs smaller; 0 uses the application font size.</string>
-                </property>
-                <property name="suffix">
-                 <string> pt</string>
-                </property>
-                <property name="minimum">
-                 <number>-20</number>
-                </property>
-                <property name="maximum">
-                 <number>0</number>
-                </property>
-                <property name="value">
-                 <number>0</number>
+              <item row="6" column="0">
+               <widget class="QLabel" name="tabFontSizeLabel">
+                <property name="text">
+                 <string>Tab font relative size</string>
                 </property>
                </widget>
               </item>
-              <item row="2" column="1">
-               <widget class="QComboBox" name="widgetStyleComboBox">
+              <item row="8" column="0">
+               <widget class="QLabel" name="codePadFontSizeLabel">
+                <property name="minimumSize">
+                 <size>
+                  <width>110</width>
+                  <height>0</height>
+                 </size>
+                </property>
+                <property name="text">
+                 <string>Codepad font size</string>
+                </property>
+               </widget>
+              </item>
+              <item row="0" column="1">
+               <widget class="QComboBox" name="languageComboBox">
                 <property name="maximumSize">
                  <size>
                   <width>120</width>
                   <height>16777215</height>
                  </size>
-                </property>
-                <property name="toolTip">
-                 <string>Qt widget style used by the application. &quot;Fusion&quot; looks the same on every platform; other styles follow the desktop.</string>
                 </property>
                </widget>
               </item>
@@ -1840,20 +1942,6 @@
                 </property>
                </widget>
               </item>
-              <item row="0" column="0">
-               <widget class="QLabel" name="languageLabel">
-                <property name="text">
-                 <string>Language</string>
-                </property>
-               </widget>
-              </item>
-              <item row="7" column="0">
-               <widget class="QLabel" name="inspectorFontSizeLabel">
-                <property name="text">
-                 <string>Inspector font size</string>
-                </property>
-               </widget>
-              </item>
               <item row="2" column="0">
                <widget class="QLabel" name="widgetStyleLabel">
                 <property name="text">
@@ -1861,130 +1949,24 @@
                 </property>
                </widget>
               </item>
-              <item row="3" column="0">
-               <spacer name="verticalSpacer_12">
-                <property name="orientation">
-                 <enum>Qt::Orientation::Vertical</enum>
-                </property>
-                <property name="sizeType">
-                 <enum>QSizePolicy::Policy::Fixed</enum>
-                </property>
-                <property name="sizeHint" stdset="0">
-                 <size>
-                  <width>20</width>
-                  <height>10</height>
-                 </size>
-                </property>
-               </spacer>
-              </item>
-              <item row="9" column="0">
-               <widget class="QLabel" name="tooltipDelayLabel">
+              <item row="0" column="0">
+               <widget class="QLabel" name="languageLabel">
                 <property name="text">
-                 <string>Tooltip delay</string>
+                 <string>Language</string>
                 </property>
                </widget>
               </item>
-              <item row="6" column="5">
-               <spacer name="horizontalSpacer_6">
+              <item row="4" column="0" colspan="2">
+               <widget class="Line" name="divLine1">
                 <property name="orientation">
                  <enum>Qt::Orientation::Horizontal</enum>
                 </property>
-                <property name="sizeHint" stdset="0">
-                 <size>
-                  <width>40</width>
-                  <height>20</height>
-                 </size>
-                </property>
-               </spacer>
+               </widget>
               </item>
-              <item row="1" column="0">
-               <widget class="QLabel" name="colourThemeLabel">
+              <item row="7" column="0">
+               <widget class="QLabel" name="inspectorFontSizeLabel">
                 <property name="text">
-                 <string>Colour Theme</string>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="2">
-               <spacer name="horizontalSpacer_8">
-                <property name="orientation">
-                 <enum>Qt::Orientation::Horizontal</enum>
-                </property>
-                <property name="sizeType">
-                 <enum>QSizePolicy::Policy::Minimum</enum>
-                </property>
-                <property name="sizeHint" stdset="0">
-                 <size>
-                  <width>20</width>
-                  <height>20</height>
-                 </size>
-                </property>
-               </spacer>
-              </item>
-              <item row="6" column="4">
-               <widget class="QCheckBox" name="tabCloseButtonCheckBox">
-                <property name="toolTip">
-                 <string>Show a close button on each document tab.</string>
-                </property>
-                <property name="text">
-                 <string>Show tab close button</string>
-                </property>
-               </widget>
-              </item>
-              <item row="6" column="0">
-               <widget class="QLabel" name="tabFontSizeLabel">
-                <property name="text">
-                 <string>Tab font relative size</string>
-                </property>
-               </widget>
-              </item>
-              <item row="0" column="1">
-               <widget class="QComboBox" name="languageComboBox">
-                <property name="maximumSize">
-                 <size>
-                  <width>120</width>
-                  <height>16777215</height>
-                 </size>
-                </property>
-               </widget>
-              </item>
-              <item row="9" column="1">
-               <widget class="QSpinBox" name="tooltipDelaySpinBox">
-                <property name="maximumSize">
-                 <size>
-                  <width>120</width>
-                  <height>16777215</height>
-                 </size>
-                </property>
-                <property name="toolTip">
-                 <string>How long the pointer must rest on a control before its tooltip appears, in milliseconds.</string>
-                </property>
-                <property name="suffix">
-                 <string> ms</string>
-                </property>
-                <property name="minimum">
-                 <number>0</number>
-                </property>
-                <property name="maximum">
-                 <number>5000</number>
-                </property>
-                <property name="singleStep">
-                 <number>50</number>
-                </property>
-                <property name="value">
-                 <number>500</number>
-                </property>
-               </widget>
-              </item>
-              <item row="2" column="4">
-               <widget class="QCheckBox" name="flatScrollBarsCheckBox">
-                <property name="toolTip">
-                 <string>Draw all scrollbars thin and without arrow buttons. Only applies to the Fusion widget style.</string>
-                </property>
-                <property name="text">
-                 <string>Flat scrollbars</string>
-                </property>
-                <property name="checked">
-                 <bool>true</bool>
+                 <string>Inspector font size</string>
                 </property>
                </widget>
               </item>
@@ -2013,25 +1995,72 @@
                 </item>
                </widget>
               </item>
-              <item row="4" column="0" colspan="2">
-               <widget class="Line" name="divLine1">
-                <property name="orientation">
-                 <enum>Qt::Orientation::Horizontal</enum>
+              <item row="6" column="1">
+               <widget class="QSpinBox" name="tabFontSizeSpinBox">
+                <property name="maximumSize">
+                 <size>
+                  <width>120</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="toolTip">
+                 <string>Adjust the document tab font size relative to the application font, in points. Negative values make the tabs smaller; 0 uses the application font size.</string>
+                </property>
+                <property name="suffix">
+                 <string> pt</string>
+                </property>
+                <property name="minimum">
+                 <number>-20</number>
+                </property>
+                <property name="maximum">
+                 <number>0</number>
+                </property>
+                <property name="value">
+                 <number>0</number>
                 </property>
                </widget>
               </item>
-              <item row="8" column="0">
-               <widget class="QLabel" name="codePadFontSizeLabel">
-                <property name="minimumSize">
+              <item row="5" column="0">
+               <spacer name="verticalSpacer_11">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Vertical</enum>
+                </property>
+                <property name="sizeType">
+                 <enum>QSizePolicy::Policy::Fixed</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
                  <size>
-                  <width>110</width>
-                  <height>0</height>
+                  <width>20</width>
+                  <height>10</height>
                  </size>
                 </property>
+               </spacer>
+              </item>
+              <item row="2" column="4">
+               <widget class="QCheckBox" name="flatScrollBarsCheckBox">
+                <property name="toolTip">
+                 <string>Draw all scrollbars thin and without arrow buttons. Only applies to the Fusion widget style.</string>
+                </property>
                 <property name="text">
-                 <string>Codepad font size</string>
+                 <string>Flat scrollbars</string>
+                </property>
+                <property name="checked">
+                 <bool>true</bool>
                 </property>
                </widget>
+              </item>
+              <item row="6" column="5">
+               <spacer name="horizontalSpacer_6">
+                <property name="orientation">
+                 <enum>Qt::Orientation::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
               </item>
              </layout>
             </widget>
@@ -2085,7 +2114,7 @@
                 </property>
                 <property name="sizeHint" stdset="0">
                  <size>
-                  <width>100</width>
+                  <width>20</width>
                   <height>20</height>
                  </size>
                 </property>
@@ -3642,23 +3671,10 @@
             </widget>
            </item>
            <item row="5" column="0">
-            <layout class="QHBoxLayout" name="horizontalLayout_9" stretch="0">
+            <layout class="QHBoxLayout" name="horizontalLayout_9" stretch="">
              <property name="sizeConstraint">
               <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
              </property>
-             <item>
-              <spacer name="horizontalSpacer_12">
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="sizeHint" stdset="0">
-                <size>
-                 <width>40</width>
-                 <height>20</height>
-                </size>
-               </property>
-              </spacer>
-             </item>
             </layout>
            </item>
            <item row="3" column="0">
