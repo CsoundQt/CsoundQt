@@ -1782,6 +1782,7 @@ private:
 
 int main(int argc, char *argv[])
 {
+    StartupTiming::start();
     int result = 0;
 
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
@@ -1804,6 +1805,7 @@ int main(int argc, char *argv[])
 
     QStringList fileNames;
     QApplication qapp(argc, argv);
+    StartupTiming::mark("main: QApplication constructed");
 
 #if defined(Q_OS_LINUX)
     // Qt Quick's GPU backend can throttle raster QWidget painting (notably on
@@ -1875,6 +1877,7 @@ int main(int argc, char *argv[])
     // Keep the Fusion-only flat scrollbars in sync for every scroll bar in
     // the application, including those created later in dialogs and panels.
     installFlatScrollBarFilter();
+    StartupTiming::mark("main: style and fonts ready");
 
     bool autoplay = false;
     bool autorender = false;
@@ -2117,8 +2120,10 @@ int main(int argc, char *argv[])
         QDEBUG << "Could load translator";
     }
 
+    StartupTiming::mark("main: before CsoundQt constructor");
     CsoundQt *csoundQt = new CsoundQt(fileNames, noRecentFiles, readOnly,
                                       widgetOnly, kiosk);
+    StartupTiming::mark("main: after CsoundQt constructor");
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     // Csound installs its own fatal-signal handler while its engines are
     // created, replacing the one from the start of main(). Put ours back so a
@@ -2143,6 +2148,15 @@ int main(int argc, char *argv[])
     // debug render also only needs the widget window.
     if (!kiosk && !debugRenderWidgets)
         csoundQt->show();
+    StartupTiming::mark("main: main window show() returned");
+    if (StartupTiming::isEnabled()) {
+        QTimer::singleShot(0, &qapp, [] {
+            StartupTiming::mark("main: first event-loop turn");
+        });
+        QTimer::singleShot(100, &qapp, [] {
+            StartupTiming::mark("main: 100 ms after show");
+        });
+    }
 
     if (rissetSelfTest) {
         auto *selfTest = new RissetSelfTest(csoundQt, rissetSelfTestReport);

@@ -524,6 +524,7 @@ static const QString SCRIPT_NAME = "csoundqt_run_script-XXXXXX.sh";
 #endif
 
 static QString documentPathKey(const QString &fileName);
+static bool isDockWidgetActive(QMainWindow *window, const QDockWidget *dock);
 
 #define MAX_THREAD_COUNT 32 // to enable up to MAX_THREAD_COUNT documents/consoles have messageDispatchers
 
@@ -537,6 +538,7 @@ static const char *PERFORMANCE_INFO_COLOR_DARK = "#7fd8ff";
 CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
                    bool readOnly, bool widgetOnly, bool fullKiosk)
 {
+    StartupTiming::mark("CsoundQt ctor: begin");
     m_closing = false;
     m_fullKiosk = fullKiosk;
     if (m_fullKiosk) {
@@ -595,6 +597,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     helpPanel->show();
 
     addDockWidget(Qt::RightDockWidgetArea, helpPanel);
+    StartupTiming::mark("CsoundQt ctor: help panel created");
 
 #ifdef Q_OS_WIN
     // Call OleInitialize  to enable clipboard together with FLTK libraries
@@ -616,6 +619,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
 
     addDockWidget(Qt::RightDockWidgetArea, widgetPanel);
     tabifyDockWidget(helpPanel, widgetPanel);
+    StartupTiming::mark("CsoundQt ctor: widget panel created");
 
     // "Go Back" (Alt+Left) belongs to the editor: while the widget panel has
     // focus, Alt+Left nudges the widget selection instead (see onFocusChanged).
@@ -635,6 +639,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // Added last to the right area, so it stacks below the (tabbed) Widgets/Help
     // panels: the right-hand column is Widgets|Help on top, Console underneath.
     addDockWidget(Qt::RightDockWidgetArea, m_console);
+    StartupTiming::mark("CsoundQt ctor: console panel created");
 
     // Watch the right-column docks so a divider drag updates the editor/dock
     // ratio that window resizes preserve (see resizeEvent/eventFilter).
@@ -649,6 +654,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     DockPanelUtils::installPanelContextMenu(m_inspector);
     new DockPanelUtils::TitleBarController(m_inspector);
     m_inspector->hide();
+    StartupTiming::mark("CsoundQt ctor: inspector created");
 
     // The scan of the document being edited feeds the panels: the inspector
     // tree and the list of user-defined opcodes for completion. The document
@@ -703,6 +709,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     m_scratchPad->setWindowTitle(tr("Codepad"));
     m_scratchPad->hide();
     connect(helpPanel, SIGNAL(openManualExample(QString)), this, SLOT(openManualExample(QString)));
+    StartupTiming::mark("CsoundQt ctor: scratch pad created");
 
     QSettings settings("csoundqt", "csoundqt");
     settings.beginGroup("GUI");
@@ -710,6 +717,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     if(settings.contains("windowState")) {
         restoreState(settings.value("windowState").toByteArray());
     }
+    StartupTiming::mark("CsoundQt ctor: dock state restored");
     settings.endGroup();
 
     settings.beginGroup("Options");
@@ -751,14 +759,18 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
 
 #endif
 
+    StartupTiming::mark("CsoundQt ctor: panels created");
     focusMapper = new QSignalMapper(this);
     createActions(); // Must be before readSettings: this sets default shortcuts
+    StartupTiming::mark("CsoundQt ctor: actions created");
     createStatusBar();
     createToolBars();
     // User editor themes must be known before the settings are read, so a
     // missing theme can fall back to "auto".
     EditorThemes::initialize();
+    StartupTiming::mark("CsoundQt ctor: toolbars/themes created");
     readSettings();
+    StartupTiming::mark("CsoundQt ctor: settings read");
     // Set this after readSettings(): restoring a saved window/dock state also
     // restores the corner ownership, which would otherwise make a bottom dock
     // span the full window width again.
@@ -769,6 +781,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     m_appliedWidgetsIndependent = m_options->widgetsIndependent;
     createMenus(); // creating menu must be after readSettings. probably create Status- and toolbars, too?
     this->setToolbarIconSize(m_options->toolbarIconSize);
+    StartupTiming::mark("CsoundQt ctor: menus created");
 
     // this section was above before, check that it does not create problems...
     // Later: find a way to recreate Midi Handler, if API jack/alsa or similar is changed
@@ -901,8 +914,10 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     m_rissetDataPath.setPath(QDir(QProcessEnvironment::systemEnvironment().value("LOCALAPPDATA")).filePath("risset"));
 #endif
     */
+    StartupTiming::mark("CsoundQt ctor: UI infrastructure created");
     m_opcodeTree = new OpEntryParser(":/opcodes.xml");
     m_opcodeTree->setUdos(&m_udosMap);
+    StartupTiming::mark("CsoundQt ctor: opcode tree parsed");
 
     // Detecting risset spawns external processes (and may generate/fetch data),
     // which can take seconds. It is started from showEvent() so it never delays
@@ -924,9 +939,11 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
         }
     }
 
+    StartupTiming::mark("CsoundQt ctor: initial document loaded");
     if (documentPages.size() == 0 ) { // No files yet open. Open default
         QDEBUG << "No open files, opening default";
         newFile();
+        StartupTiming::mark("CsoundQt ctor: default document created");
     }
 
     // Locate the Csound manual and set up the help panel. The manual itself is
@@ -940,6 +957,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // The risset search root is added by initRisset() once risset is detected.
 
     applySettings();
+    StartupTiming::mark("CsoundQt ctor: settings applied");
     // createQuickRefPdf();
 
 #ifdef Q_OS_MACOS // workaround to set resotre window size for Mac. Does not work within readSettings()
@@ -954,9 +972,11 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
         qDebug("CsoundEngine::CsoundEngine() Error initializing Csound!\n"
                "CsoundQt will probably crash if you try to run Csound.");
     }
+    StartupTiming::mark("CsoundQt ctor: csoundInitialize done");
     // To finish settling dock widgets and other stuff before messing with
     // them (does it actually work?)
     qApp->processEvents();
+    StartupTiming::mark("CsoundQt ctor: processEvents done");
 
     m_closing = false;
     // Show the document that is open at startup, if any.
@@ -965,6 +985,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
         m_scanService->setActiveSource(documentPages.at(curPage));
         m_scanService->scanNow(documentPages.at(curPage));
     }
+    StartupTiming::mark("CsoundQt ctor: initial scan done");
 
     if (m_options->widgetsIndependent) {
         // In independent mode every document shows its widgets in its own
@@ -1038,6 +1059,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
             if (documentPages.size() > 0
                     && documentPages[0]->getFileName().isEmpty()) {
                 deleteTab(0);
+                StartupTiming::mark("CsoundQt ctor: default page removed");
             }
 
             int currentSessionIndex = -1;
@@ -1062,6 +1084,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
                 anchorIndex = loadFile(sessionFiles.at(candidate).path);
                 if (anchorIndex >= 0) {
                     loadedSessionIndex = candidate;
+                    StartupTiming::mark("CsoundQt ctor: session file loaded");
                     // With a companion score/orchestra the active tab may be
                     // the companion; keep the session file itself as anchor.
                     if (documentPages.size() > pagesBefore)
@@ -1099,6 +1122,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
         }
     }
 
+    StartupTiming::mark("CsoundQt ctor: session restore done");
     // Initialize the current page if no session file was restored.
     if (!restoredSession && documentTabs->currentIndex() >= 0) {
         changePage(documentTabs->currentIndex());
@@ -1107,6 +1131,7 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     // Make sure that we do have an open file
     if (documentPages.size() < 1)
         newFile();
+    StartupTiming::mark("CsoundQt ctor: end");
 
     // is it necessary here? -  probably called from applySettings already
     // setColors(m_options->themeMode.isEmpty() ? "auto" : m_options->themeMode);
@@ -1137,6 +1162,7 @@ CsoundQt::~CsoundQt()
 
 void CsoundQt::showEvent(QShowEvent *event)
 {
+    StartupTiming::mark("CsoundQt::showEvent: begin");
     QMainWindow::showEvent(event);
     m_startupShown = true;
     // Breeze (and similar Linux styles) re-polish the tool/menu bars during
@@ -1179,14 +1205,17 @@ void CsoundQt::showEvent(QShowEvent *event)
     if (!m_audioMidiDiscovered)
         QTimer::singleShot(1000, this, [this]{ ensureAudioMidiDiscovery(); });
     // If the help panel is already the active dock tab, visibilityChanged never
-    // fires, so load the manual here. loadHelpOnce() is idempotent.
-    if (!m_helpLoaded && helpPanel->isVisible())
+    // fires, so load the manual here. isVisible() is true for every member of a
+    // tabified group, so check the active tab instead. loadHelpOnce() is
+    // idempotent.
+    if (!m_helpLoaded && isDockWidgetActive(this, helpPanel))
         QTimer::singleShot(0, this, [this]{ loadHelpOnce(); });
     // Offer files that a previous, abnormally terminated session left behind.
     // Deferred until the window is actually on screen so the dialog can be
     // centred on it.
     if (!m_recoveryChecked)
         QTimer::singleShot(0, this, [this]{ checkForRecoveredFiles(); });
+    StartupTiming::mark("CsoundQt::showEvent: end");
 }
 
 void CsoundQt::loadHelpOnce()
@@ -1194,7 +1223,9 @@ void CsoundQt::loadHelpOnce()
     if (m_helpLoaded || m_helpStartPage.isEmpty())
         return;
     m_helpLoaded = true;
-    helpPanel->loadFile(m_helpStartPage);
+    StartupTiming::mark("help: loadHelpOnce async begin");
+    helpPanel->loadFileAsync(m_helpStartPage);
+    StartupTiming::mark("help: loadHelpOnce async scheduled");
 }
 
 // Expands a leading "~" and normalises separators. QFile does not expand "~",
@@ -10837,6 +10868,7 @@ void CsoundQt::loadPendingSessionFile()
     loadFile(pending.path, false, false, insertAt);
     if (m_pendingSessionFiles.isEmpty()) {
         m_sessionAnchorPage = nullptr;
+        StartupTiming::mark("CsoundQt session: all pending files loaded");
     } else {
         QTimer::singleShot(0, this, &CsoundQt::loadPendingSessionFile);
     }

@@ -23,6 +23,7 @@
 #include <QHash>
 #include <QRectF>
 #include <QPointF>
+#include <QFutureWatcher>
 
 #include <memory>
 
@@ -70,6 +71,9 @@ public:
     ~LiteHtmlView() override;
 
     bool loadFile(const QString &path, const QString &fragment = QString());
+    // Reads and parses the page on a worker thread, then swaps it in on the
+    // GUI thread. Used for the initial manual page so startup is not blocked.
+    bool loadFileAsync(const QString &path, const QString &fragment = QString());
     // Renders HTML that is not a file, e.g. the docstring of a user-defined
     // opcode. The page joins the normal history, so Back and Forward work.
     bool loadHtml(const QString &html);
@@ -143,7 +147,10 @@ private slots:
     void commitZoom();
 
 private:
+    struct AsyncLoadResult;
     void doLoad(const QString &path, const QString &fragment, bool pushHistory);
+    void finishAsyncLoad(const std::shared_ptr<AsyncLoadResult> &result,
+                         const QString &fragment);
     void navigateToHistory();
     void relayout();
     void updateScrollBars(qreal keepFractionV = -1.0, qreal keepFractionH = -1.0);
@@ -166,8 +173,10 @@ private:
     int    keyboardLineStep() const;
     void   moveSearchSelection(int delta);
 
-    LiteHtmlContainer         m_container;
+    std::unique_ptr<LiteHtmlContainer> m_container;
     std::shared_ptr<litehtml::document> m_doc;
+    QFutureWatcherBase *m_asyncWatcher = nullptr;
+    int                       m_loadGeneration = 0;
     QScrollBar               *m_vbar = nullptr;
     QScrollBar               *m_hbar = nullptr;
     QTimer                   *m_flingTimer = nullptr;

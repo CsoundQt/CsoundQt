@@ -119,6 +119,10 @@ void DockHelp::loadFile(QString fileName, QString anchor) {
     m_view->loadFile(fileName, anchor);
 }
 
+bool DockHelp::loadFileAsync(QString fileName, QString anchor) {
+    return m_view->loadFileAsync(fileName, anchor);
+}
+
 void DockHelp::showHtml(const QString &title, const QString &html)
 {
     const QString page = uR"(<!DOCTYPE html>

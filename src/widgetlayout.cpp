@@ -57,6 +57,7 @@
 #include <limits>
 
 #include "widgetlayout.h"
+#include "debuglog.h"
 #include "externallauncher.h"
 #include "presetsdialog.h"
 #include "dockpanelutils.h"
@@ -2229,6 +2230,11 @@ void WidgetLayout::applyZoom(bool full)
 
 void WidgetLayout::paintEvent(QPaintEvent *event)
 {
+	static bool firstVisiblePaintMarked = false;
+	if (!firstVisiblePaintMarked && isVisible()) {
+		firstVisiblePaintMarked = true;
+		StartupTiming::mark("WidgetLayout: first visible paint");
+	}
 	if (m_zoomVectorActive && !m_zoomPictureSize.isEmpty()) {
 		// Uniform scale of the recorded vector content. Text stays sharp and
 		// never re-wraps, because geometry and content grow at the same rate.

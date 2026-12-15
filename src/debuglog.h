@@ -53,4 +53,16 @@ QString filePath();
 
 } // namespace DebugLog
 
+// Optional startup timing output. Enabled by setting the environment
+// variable CSQT_STARTUP_TIMING (any value); each phase is printed with the
+// elapsed milliseconds since main() started.
+namespace StartupTiming {
+
+void start();
+bool isEnabled();
+qint64 elapsedMs();
+void mark(const char *phase);
+
+} // namespace StartupTiming
+
 #endif // DEBUGLOG_H

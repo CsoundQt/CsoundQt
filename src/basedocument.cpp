@@ -30,6 +30,7 @@
 #include "csoundqt.h"
 #include "qutebutton.h"
 #include "console.h"
+#include "debuglog.h"
 using namespace Qt::StringLiterals;
 
 
@@ -227,6 +228,7 @@ int BaseDocument::parseAndRemoveWidgetText(QString &text)
 
     QDEBUG << "loadXmlWidgets"
            << std::chrono::duration<double, std::milli>(t1 - t0).count() << "ms";
+    StartupTiming::mark("BaseDocument: widgets loaded");
 
     layout->markHistory();
 

@@ -21,7 +21,9 @@
 #include "debuglog.h"
 
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QMutex>
@@ -145,3 +147,36 @@ void setEnabled(bool enabled)
 }
 
 } // namespace DebugLog
+
+namespace StartupTiming {
+
+namespace {
+QElapsedTimer g_timer;
+bool g_enabled = false;
+} // namespace
+
+void start()
+{
+    g_enabled = qEnvironmentVariableIsSet("CSQT_STARTUP_TIMING");
+    if (g_enabled)
+        g_timer.start();
+}
+
+bool isEnabled()
+{
+    return g_enabled;
+}
+
+qint64 elapsedMs()
+{
+    return g_enabled ? g_timer.elapsed() : 0;
+}
+
+void mark(const char *phase)
+{
+    if (!g_enabled)
+        return;
+    qInfo().noquote() << u"[startup]"_s << phase << g_timer.elapsed() << u"ms"_s;
+}
+
+} // namespace StartupTiming

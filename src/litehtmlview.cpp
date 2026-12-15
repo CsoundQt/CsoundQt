@@ -12,6 +12,7 @@
 */
 
 #include "litehtmlview.h"
+#include "debuglog.h"
 
 #include <QApplication>
 #include <QScrollBar>
@@ -35,6 +36,8 @@
 #include <QCryptographicHash>
 #include <QMap>
 #include <QDebug>
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <litehtml.h>
 #include <litehtml/render_item.h>
@@ -300,11 +303,22 @@ LiteHtmlView::LiteHtmlView(QWidget *parent)
     m_searchEdit->installEventFilter(this);
     m_searchList->installEventFilter(this);
 
-    m_container.setViewport(width(), height());
-    m_container.linkClicked = [this](const QUrl &url) { onLink(url); };
+    m_container = std::make_unique<LiteHtmlContainer>();
+    m_container->setViewport(width(), height());
+    m_container->linkClicked = [this](const QUrl &url) { onLink(url); };
 }
 
 LiteHtmlView::~LiteHtmlView() = default;
+
+struct LiteHtmlView::AsyncLoadResult
+{
+    std::unique_ptr<LiteHtmlContainer> container;
+    std::shared_ptr<litehtml::document> doc;
+    QString path;
+    QString html;
+    qreal zoomFactor = 1.0;
+    bool ok = false;
+};
 
 bool LiteHtmlView::loadFile(const QString &path, const QString &fragment)
 {
@@ -315,6 +329,87 @@ bool LiteHtmlView::loadFile(const QString &path, const QString &fragment)
     }
     doLoad(path, fragment, true);
     return true;
+}
+
+bool LiteHtmlView::loadFileAsync(const QString &path, const QString &fragment)
+{
+    if (!QFile::exists(path))
+    {
+        emit statusMessage(tr("Not found: %1").arg(path));
+        return false;
+    }
+    const int generation = ++m_loadGeneration;
+    if (m_asyncWatcher != nullptr) {
+        m_asyncWatcher->disconnect(this);
+        m_asyncWatcher->deleteLater();
+        m_asyncWatcher = nullptr;
+    }
+    const qreal zoomFactor = m_zoomFactor;
+    const int viewportWidth = width();
+    const int viewportHeight = height();
+    auto *watcher = new QFutureWatcher<std::shared_ptr<AsyncLoadResult>>(this);
+    m_asyncWatcher = watcher;
+    connect(watcher, &QFutureWatcherBase::finished, this,
+            [this, watcher, generation, fragment]() {
+        const std::shared_ptr<AsyncLoadResult> result = watcher->result();
+        if (m_asyncWatcher == watcher)
+            m_asyncWatcher = nullptr;
+        watcher->deleteLater();
+        if (generation != m_loadGeneration || !result)
+            return;
+        finishAsyncLoad(result, fragment);
+    });
+    watcher->setFuture(QtConcurrent::run(
+        [path, zoomFactor, viewportWidth, viewportHeight]() {
+        auto result = std::make_shared<AsyncLoadResult>();
+        result->path = path;
+        result->zoomFactor = zoomFactor;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return result;
+        result->html = extractArticle(QString::fromUtf8(file.readAll()));
+        result->container = std::make_unique<LiteHtmlContainer>();
+        result->container->setBaseDir(QFileInfo(path).absolutePath());
+        result->container->setDefaultFontSize(qRound(16.0 * zoomFactor));
+        result->container->setViewport(viewportWidth, viewportHeight);
+        const std::string css = loadStylesheets(findSiteRoot(path));
+        result->doc = document::createFromString(
+                    result->html.toStdString(), result->container.get(),
+                    master_css, css);
+        result->ok = true;
+        return result;
+    }));
+    return true;
+}
+
+void LiteHtmlView::finishAsyncLoad(const std::shared_ptr<AsyncLoadResult> &result,
+                                   const QString &fragment)
+{
+    if (!result->ok) {
+        emit statusMessage(tr("Not found: %1").arg(result->path));
+        return;
+    }
+    m_zoomCommitTimer->stop();
+    m_doc.reset();
+    m_container = std::move(result->container);
+    m_container->setViewport(width(), height());
+    m_container->linkClicked = [this](const QUrl &url) { onLink(url); };
+    m_doc = std::move(result->doc);
+    m_currentHtml = result->html;
+    m_currentPath = result->path;
+    m_renderedZoom = result->zoomFactor;
+    m_selecting = false;
+    m_hasSelection = false;
+    m_renderedWidth = -1;
+    relayout();
+    if (m_historyPos + 1 < m_history.size())
+        m_history.resize(m_historyPos + 1);
+    m_history.append(m_currentPath);
+    m_historyPos = m_history.size() - 1;
+    emit historyChanged();
+    if (!fragment.isEmpty())
+        QTimer::singleShot(0, this, [this, fragment] { scrollToAnchor(fragment); });
+    StartupTiming::mark("help: async load applied");
 }
 
 bool LiteHtmlView::loadHtml(const QString &html)
@@ -338,6 +433,12 @@ void LiteHtmlView::clear()
 {
     // Drop the rendered document and all state that refers to it (history,
     // selection, search matches) so nothing of the previous manual remains.
+    ++m_loadGeneration;
+    if (m_asyncWatcher != nullptr) {
+        m_asyncWatcher->disconnect(this);
+        m_asyncWatcher->deleteLater();
+        m_asyncWatcher = nullptr;
+    }
     m_doc.reset();
     m_currentPath.clear();
     m_currentHtml.clear();
@@ -362,6 +463,13 @@ void LiteHtmlView::clear()
 
 void LiteHtmlView::doLoad(const QString &path, const QString &fragment, bool pushHistory)
 {
+    StartupTiming::mark("help doLoad: begin");
+    ++m_loadGeneration;
+    if (m_asyncWatcher != nullptr) {
+        m_asyncWatcher->disconnect(this);
+        m_asyncWatcher->deleteLater();
+        m_asyncWatcher = nullptr;
+    }
     m_zoomCommitTimer->stop(); // this load renders the requested zoom
     const auto inlinePage = m_inlinePages.constFind(path);
     const bool isInlinePage = inlinePage != m_inlinePages.constEnd();
@@ -379,21 +487,26 @@ void LiteHtmlView::doLoad(const QString &path, const QString &fragment, bool pus
         }
         m_currentHtml = extractArticle(QString::fromUtf8(f.readAll()));
     }
+    StartupTiming::mark("help doLoad: html read");
     m_currentPath = path;
     if (isInlinePage)
-        m_container.setBaseDir(QString());
+        m_container->setBaseDir(QString());
     else
-        m_container.setBaseDir(QFileInfo(path).absolutePath());
-    m_container.setDefaultFontSize(qRound(16.0 * m_zoomFactor));
+        m_container->setBaseDir(QFileInfo(path).absolutePath());
+    m_container->setDefaultFontSize(qRound(16.0 * m_zoomFactor));
     m_renderedZoom = m_zoomFactor; // the preview scale is 1 from here on
     std::string css = isInlinePage
             ? std::string(inlineCss)
             : loadStylesheets(findSiteRoot(path));
-    m_doc = document::createFromString(m_currentHtml.toStdString(), &m_container, master_css, css);
+    StartupTiming::mark("help doLoad: css loaded");
+    m_doc = document::createFromString(m_currentHtml.toStdString(),
+                                       m_container.get(), master_css, css);
+    StartupTiming::mark("help doLoad: document created");
     m_selecting = false;
     m_hasSelection = false;
     m_renderedWidth = -1; // force re-render of the new document
     relayout();
+    StartupTiming::mark("help doLoad: relayout done");
 
     if (pushHistory)
     {
@@ -657,7 +770,7 @@ void LiteHtmlView::relayout()
 {
     if (!m_doc)
         return;
-    m_container.setViewport(width(), height());
+    m_container->setViewport(width(), height());
     if (width() != m_renderedWidth)
     {
         m_doc->render(width());
@@ -728,15 +841,15 @@ void LiteHtmlView::paintEvent(QPaintEvent *)
                      pixel_t(qFloor(qreal(m_vbar->value()) / s)),
                      pixel_t(qCeil(qreal(width()) / s) + 1),
                      pixel_t(qCeil(qreal(height()) / s) + 1)};
-    m_container.setRecordFragments(false);
-    m_container.setPainter(&p);
+    m_container->setRecordFragments(false);
+    m_container->setPainter(&p);
     m_doc->draw(reinterpret_cast<uint_ptr>(&p), 0, 0, &clip);
-    m_container.setPainter(nullptr);
+    m_container->setPainter(nullptr);
     // Selection highlight over the recorded text fragments.
     if (m_hasSelection)
     {
         QColor hl(51, 153, 255, 70);
-        for (const TextFragment &f : m_container.fragments())
+        for (const TextFragment &f : m_container->fragments())
             if (isFragmentSelected(f))
                 p.fillRect(f.rect, hl);
     }
@@ -758,11 +871,11 @@ void LiteHtmlView::recordAllFragments()
 {
     if (!m_doc)
         return;
-    m_container.setPainter(nullptr);
-    m_container.setRecordFragments(true);
-    m_container.clearFragments();
+    m_container->setPainter(nullptr);
+    m_container->setRecordFragments(true);
+    m_container->clearFragments();
     m_doc->draw(reinterpret_cast<uint_ptr>(nullptr), 0, 0, nullptr);
-    m_container.setRecordFragments(false);
+    m_container->setRecordFragments(false);
     updateLineTable();
     m_searchDirty = true;
 }
@@ -1219,7 +1332,7 @@ void LiteHtmlView::rebuildSearch()
     if (m_findQuery.isEmpty())
         return;
 
-    const auto &frags = m_container.fragments();
+    const auto &frags = m_container->fragments();
     m_searchLines.clear();
     QMap<int, QVector<int>> byLine;
     for (int i = 0; i < frags.size(); ++i)
@@ -1273,7 +1386,7 @@ void LiteHtmlView::rebuildSearch()
 
 QRectF LiteHtmlView::rectForMatch(const Match &m) const
 {
-    const auto      &frags = m_container.fragments();
+    const auto      &frags = m_container->fragments();
     const SearchLine &sl   = m_searchLines.at(m.line);
     QRectF           r;
     for (int k = 0; k < sl.fragIdx.size(); ++k)
@@ -1326,7 +1439,7 @@ void LiteHtmlView::clearSelection()
 int LiteHtmlView::keyboardLineStep() const
 {
     // A line roughly matches the current default font size (scaled by zoom).
-    return qMax(16, int(m_container.get_default_font_size()) * 15 / 10);
+    return qMax(16, int(m_container->get_default_font_size()) * 15 / 10);
 }
 
 QRectF LiteHtmlView::selectionRect() const
@@ -1387,7 +1500,7 @@ bool LiteHtmlView::isFragmentSelected(const TextFragment &f) const
 void LiteHtmlView::updateLineTable()
 {
     m_lineYs.clear();
-    for (const TextFragment &f : m_container.fragments())
+    for (const TextFragment &f : m_container->fragments())
         m_lineYs.append(int(f.rect.y()));
     std::sort(m_lineYs.begin(), m_lineYs.end());
     m_lineYs.erase(std::unique(m_lineYs.begin(), m_lineYs.end()), m_lineYs.end());
@@ -1395,7 +1508,7 @@ void LiteHtmlView::updateLineTable()
 
 QString LiteHtmlView::selectedText() const
 {
-    const auto &frags = m_container.fragments();
+    const auto &frags = m_container->fragments();
     QString     out;
     int         lastLine = std::numeric_limits<int>::min();
     for (const TextFragment &f : frags)
