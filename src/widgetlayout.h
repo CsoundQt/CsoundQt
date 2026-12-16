@@ -153,6 +153,17 @@ public:
 	// Widgets currently selected in the editor (empty when not editing)
 	QList<QuteWidget *> getSelectedWidgets();
 	bool isEditMode() const { return m_editMode; }
+	// True when the panel (or one of its widgets, including its scroll area)
+	// owns keyboard focus.
+	bool hasFocusWithin() const;
+	// Replace a Label with a TextBrowser preserving its geometry, styling and
+	// text (rendered as Markdown).
+	void transformLabelToTextBrowser(QuteWidget *widget);
+	// Transform widgets between equivalent types, preserving geometry, styling,
+	// channels and values where they have a counterpart.
+	void transformSpinBoxToScrollNumber(QuteWidget *widget);
+	void transformScrollNumberToSpinBox(QuteWidget *widget);
+	void transformControllerToSlider(QuteWidget *widget);
 	// Drag and drop from the edit-mode create overlay. The MIME payload is the
 	// same stable type id used for the overlay icons (see m_createWidgetIcons).
 	bool canCreateWidgetFromMime(const QMimeData *mime) const;
@@ -887,9 +898,10 @@ private:
 	void restoreRuntimeState(const QHash<QString, RuntimeState> &state);
 
 	int parseXmlNode(QDomNode node);
+	bool replaceWidgetWithXml(QuteWidget *widget, const QDomElement &object);
 	QString createSlider(qreal x, qreal y, qreal width, qreal height, const QString &channel, double minimum, double maximum, double value);
 	QString createText(qreal x, qreal y, qreal width, qreal height, const QString &textType, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
-	QString createScrollNumber(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
+	QString createScrollNumber(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double step, double resolution, double value);
 	QString createLineEdit(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, const QString &labelText);
 	QString createSpinBox(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &alignment, const QString &font, qreal fontSize, const QColor &fgColor, const QColor &bgColor, bool bgMode, const QString &borderMode, double resolution, double value);
 	QString createButton(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &buttonType, double pressedValue, const QString &text, const QString &eventLine);

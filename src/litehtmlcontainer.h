@@ -53,7 +53,7 @@ struct TextFragment
 class LiteHtmlContainer : public litehtml::document_container
 {
 public:
-    LiteHtmlContainer() = default;
+    LiteHtmlContainer();
     ~LiteHtmlContainer() override;
 
     // The widget sets the painter before doc->draw() and clears it after.

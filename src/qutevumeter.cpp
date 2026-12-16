@@ -66,6 +66,136 @@ double VUMeterWidget::fractionForDb(double db) const
 	return ValueMapping{ m_min, m_max, m_exponent }.toPosition(db);
 }
 
+int VUMeterWidget::quantizedFillPixels() const
+{
+	if (!m_rulerGeometry.valid)
+		return -1;
+	const QRectF scale = m_rulerGeometry.scale;
+	const double length = isVertical() ? scale.height() : scale.width();
+	return qRound(length * fractionForDb(m_value));
+}
+
+int VUMeterWidget::quantizedCursorPosition() const
+{
+	if (!m_rulerGeometry.valid)
+		return -1;
+	const QRectF scale = m_rulerGeometry.scale;
+	const double f = fractionForDb(m_cursor);
+	if (isVertical())
+		return qRound(scale.bottom() - f * scale.height());
+	return qRound(scale.left() + f * scale.width());
+}
+
+void VUMeterWidget::updateDynamicArea()
+{
+	if (!m_rulerGeometry.valid) {
+		update();
+		return;
+	}
+	QRect area = m_rulerGeometry.bar.toAlignedRect();
+	const int margin = qMax(2, (m_cursorWidth + 1) / 2 + 1);
+	area.adjust(-margin, -margin, margin, margin);
+	area = area.intersected(rect());
+	update(area.isEmpty() ? rect() : area);
+}
+
+void VUMeterWidget::rebuildGradientCache(const QRectF &scaleRect,
+                                         bool vertical, qreal devicePixelRatio)
+{
+	const qreal dpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
+	const int logicalWidth = qMax(1, qRound(scaleRect.width()));
+	const int logicalHeight = qMax(1, qRound(scaleRect.height()));
+	const QSize pixelSize(qMax(1, qRound(logicalWidth * dpr)),
+	                      qMax(1, qRound(logicalHeight * dpr)));
+	QPixmap pixmap(pixelSize);
+	pixmap.fill(Qt::transparent);
+	QPainter gradientPainter(&pixmap);
+	gradientPainter.scale(dpr, dpr);
+	gradientPainter.setRenderHint(QPainter::Antialiasing, false);
+
+	QLinearGradient grad;
+	if (vertical) {
+		grad = QLinearGradient(0, logicalHeight, 0, 0);
+	} else {
+		grad = QLinearGradient(0, 0, logicalWidth, 0);
+	}
+	// Colour stops are anchored to dB values (not to fractions of the bar), so
+	// a colour always corresponds to the same dB regardless of the skew: green
+	// up to -18 dB, yellow around -6 dB, red at/above 0 dB.
+	QVector<QPair<double, QColor>> stops;
+	auto addStop = [&](double db, const QColor &color) {
+		if (db > m_min && db <= m_max)
+			stops << qMakePair(db, color);
+	};
+	stops << qMakePair(m_min, QColor(40, 50, 56));
+	addStop(-90.0, QColor(40, 50, 56));
+	addStop(-60.0, QColor(55, 71, 79));
+	addStop(-48.0, QColor(23, 107, 80));
+	addStop(-36.0, QColor(32, 164, 100));
+	addStop(-24.0, QColor(101, 200, 74));
+	addStop(-18.0, QColor(185, 217, 43));
+	addStop(-12.0, QColor(240, 210, 47));
+	addStop(-6.0,  QColor(245, 165, 35));
+	addStop(-2.0,  QColor(230, 60, 53));
+	addStop(0.0,   QColor(255, 23, 68));
+	addStop(+12.1, QColor(255, 0, 170));
+	stops << qMakePair(m_max, QColor(255, 0, 170));
+	std::sort(stops.begin(), stops.end(),
+	          [](const QPair<double, QColor> &a, const QPair<double, QColor> &b) {
+	              return a.first < b.first;
+	          });
+	for (const auto &stop : stops) {
+		grad.setColorAt(std::clamp(fractionForDb(stop.first), 0.0, 1.0),
+		                stop.second);
+	}
+	gradientPainter.fillRect(QRectF(0, 0, logicalWidth, logicalHeight), grad);
+	gradientPainter.end();
+
+	m_gradientCache = pixmap;
+	m_gradMin = m_min;
+	m_gradMax = m_max;
+	m_gradExp = m_exponent;
+	m_gradRect = scaleRect;
+	m_gradVertical = vertical;
+	m_gradDpr = dpr;
+	m_gradientValid = true;
+}
+
+void VUMeterWidget::rebuildRulerCache(const QRectF &full, bool vertical,
+                                      qreal scale, qreal devicePixelRatio)
+{
+	m_rulerCacheValid = false;
+	const QVector<double> dbCandidates = WidgetRuler::dbMajorTicks();
+	const QString widestLabel = WidgetRuler::widestDbLabel(m_min, m_max, this);
+	const WidgetRuler::Mode rulerMode = toWidgetRulerMode(m_rulerMode);
+	const WidgetRuler::Mode layoutMode = (rulerMode == WidgetRuler::Hide)
+			? WidgetRuler::Compact : rulerMode;
+	m_rulerGeometry = WidgetRuler::layout(
+			full, vertical, layoutMode, WidgetRuler::dbLabel(m_min),
+			WidgetRuler::dbLabel(m_max), widestLabel, this);
+	m_rulerCache = QPixmap();
+	if (m_rulerGeometry.valid && rulerMode != WidgetRuler::Hide) {
+		const qreal dpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
+		const QSize pixelSize(qMax(1, qRound(width() * dpr)),
+		                      qMax(1, qRound(height() * dpr)));
+		QPixmap pixmap(pixelSize);
+		pixmap.fill(Qt::transparent);
+		pixmap.setDevicePixelRatio(dpr);
+		QPainter rulerPainter(&pixmap);
+		rulerPainter.setRenderHint(QPainter::Antialiasing, false);
+		WidgetRuler::draw(rulerPainter, m_rulerGeometry, rulerMode,
+		                  m_rulerColor, ValueMapping{m_min, m_max, m_exponent},
+		                  [](double db) { return WidgetRuler::dbLabel(db); },
+		                  dbCandidates, {0.0}, {}, 0.0, 0, true, this);
+		rulerPainter.end();
+		m_rulerCache = pixmap;
+	}
+	m_rulerCacheSize = size();
+	m_rulerCacheScale = scale;
+	m_rulerCacheDpr = devicePixelRatio;
+	m_rulerCacheValid = true;
+}
+
 void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 {
 	QPainter p(this);
@@ -73,27 +203,17 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 
 	const bool vertical = isVertical();
 	const QRectF full = rect();
-
-	const QVector<double> dbCandidates = WidgetRuler::dbMajorTicks();
-
-	// Reserve space for the widest candidate label, not only the two ends.
-	const QString widestLabel = WidgetRuler::widestDbLabel(m_min, m_max, this);
-
-	// The stored rect is the meter body only and the ruler lives in extra space
-	// around it. The space is always reserved (as for a compact ruler) so
-	// hiding the ruler never resizes the body.
-	const WidgetRuler::Mode rulerMode = toWidgetRulerMode(m_rulerMode);
-	const WidgetRuler::Mode layoutMode = (rulerMode == WidgetRuler::Hide)
-			? WidgetRuler::Compact : rulerMode;
-	const WidgetRuler::Geometry rulerGeometry = WidgetRuler::layout(
-			full, vertical, layoutMode,
-			WidgetRuler::dbLabel(m_min), WidgetRuler::dbLabel(m_max), widestLabel,
-			this);
-	if (!rulerGeometry.valid) {
-		return;
+	const qreal scale = WidgetUi::widgetScale(this);
+	const qreal dpr = devicePixelRatioF();
+	if (!m_rulerCacheValid || m_rulerCacheSize != size()
+	        || !qFuzzyCompare(m_rulerCacheScale, scale)
+	        || !qFuzzyCompare(m_rulerCacheDpr, dpr)) {
+		rebuildRulerCache(full, vertical, scale, dpr);
 	}
-	const QRectF bar = rulerGeometry.bar;
-	const QRectF scale = rulerGeometry.scale;
+	if (!m_rulerGeometry.valid)
+		return;
+	const QRectF bar = m_rulerGeometry.bar;
+	const QRectF scaleRect = m_rulerGeometry.scale;
 
 	// Meter background.
 	if (m_drawBackground) {
@@ -106,66 +226,47 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 		QuteWidget::paintDisabledOverlay(p, bar.toRect());
 	}
 
-	// Filled portion. The gradient depends only on the range/exponent and the
-	// scale rect (not on the value), so it is cached and rebuilt only when one
-	// of those changes.
+	// Filled portion. The gradient is rasterized once and the fill rect is
+	// quantized to whole pixels, so sub-pixel value changes do not cause partial
+	// pixel blending or extra repaints.
 	if (enabled) {
-		const double frac = fractionForDb(m_value);
-		QRectF fillRect = scale;
+		const int fillPixels = quantizedFillPixels();
+		QRectF fillRect;
 		if (vertical) {
-			fillRect.setTop(scale.bottom() - scale.height() * frac);
+			fillRect = QRectF(scaleRect.left(),
+			                  scaleRect.bottom() - fillPixels,
+			                  scaleRect.width(), fillPixels);
 		} else {
-			fillRect.setWidth(scale.width() * frac);
+			fillRect = QRectF(scaleRect.left(), scaleRect.top(),
+			                  fillPixels, scaleRect.height());
 		}
 		if (!m_gradientValid || m_gradMin != m_min || m_gradMax != m_max
-		        || m_gradExp != m_exponent || m_gradRect != scale
-		        || m_gradVertical != vertical) {
-			QLinearGradient grad;
-			if (vertical) {
-				grad = QLinearGradient(scale.left(), scale.bottom(), scale.left(), scale.top());
-			} else {
-				grad = QLinearGradient(scale.left(), scale.top(), scale.right(), scale.top());
-			}
-			// Colour stops are anchored to dB values (not to fractions of the bar),
-			// so a colour always corresponds to the same dB regardless of the skew:
-			// green up to -18 dB, yellow around -6 dB, red at/above 0 dB.
-			QVector<QPair<double, QColor>> stops;
-			// Adds an interior stop only when the dB value lies inside the range
-			// (the endpoints are added explicitly below).
-			auto addStop = [&](double db, const QColor &color) {
-				if (db > m_min && db <= m_max) {
-					stops << qMakePair(db, color);
-				}
-			};
-			stops << qMakePair(m_min, QColor(40, 50, 56));
-			addStop(-90.0, QColor(40, 50, 56));
-			addStop(-60.0, QColor(55, 71, 79));
-			addStop(-48.0, QColor(23, 107, 80));
-			addStop(-36.0, QColor(32, 164, 100));
-			addStop(-24.0, QColor(101, 200, 74));
-			addStop(-18.0, QColor(185, 217, 43));
-			addStop(-12.0, QColor(240, 210, 47));
-			addStop(-6.0,  QColor(245, 165, 35));
-			addStop(-2.0,  QColor(230, 60, 53));
-			addStop(0.0,   QColor(255, 23, 68));
-			addStop(+12.1, QColor(255, 0, 170));
-			stops << qMakePair(m_max, QColor(255, 0, 170));
-			std::sort(stops.begin(), stops.end(),
-			          [](const QPair<double, QColor> &a, const QPair<double, QColor> &b) {
-			              return a.first < b.first;
-			          });
-			for (const auto &stop : stops) {
-				grad.setColorAt(std::clamp(fractionForDb(stop.first), 0.0, 1.0), stop.second);
-			}
-			m_gradient = grad;
-			m_gradMin = m_min;
-			m_gradMax = m_max;
-			m_gradExp = m_exponent;
-			m_gradRect = scale;
-			m_gradVertical = vertical;
-			m_gradientValid = true;
+		        || m_gradExp != m_exponent || m_gradRect != scaleRect
+		        || m_gradVertical != vertical || !qFuzzyCompare(m_gradDpr, dpr)) {
+			rebuildGradientCache(scaleRect, vertical, dpr);
 		}
-		p.fillRect(fillRect, m_gradient);
+		if (fillPixels > 0 && !m_gradientCache.isNull()) {
+			const qreal gradDpr = m_gradDpr > 0.0 ? m_gradDpr : 1.0;
+			const QRectF sourceLogical(
+			            fillRect.x() - scaleRect.left(),
+			            fillRect.y() - scaleRect.top(),
+			            fillRect.width(), fillRect.height());
+			QRect sourcePixels(qRound(sourceLogical.x() * gradDpr),
+			                   qRound(sourceLogical.y() * gradDpr),
+			                   qMax(1, qRound(sourceLogical.width() * gradDpr)),
+			                   qMax(1, qRound(sourceLogical.height() * gradDpr)));
+			sourcePixels = sourcePixels.intersected(
+			            QRect(0, 0, m_gradientCache.width(),
+			                  m_gradientCache.height()));
+			if (!sourcePixels.isEmpty()) {
+				const QRectF target(
+				            scaleRect.left() + sourcePixels.x() / gradDpr,
+				            scaleRect.top() + sourcePixels.y() / gradDpr,
+				            sourcePixels.width() / gradDpr,
+				            sourcePixels.height() / gradDpr);
+				p.drawPixmap(target, m_gradientCache, sourcePixels);
+			}
+		}
 	}
 
 	// Border.
@@ -173,28 +274,22 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 	p.setBrush(Qt::NoBrush);
 	p.drawRect(bar.adjusted(0, 0, -1, -1));
 
-	// Ruler: labelled dB ticks (the values DAW meters usually show) plus, in
-	// full mode, minor ticks between them. Min, max and 0 dB are always
-	// labelled. The drawing itself is shared with the flat slider.
-	if (rulerMode != WidgetRuler::Hide) {
-		WidgetRuler::draw(p, rulerGeometry, rulerMode,
-		                  m_rulerColor, ValueMapping{m_min, m_max, m_exponent},
-		                  [](double db) { return WidgetRuler::dbLabel(db); },
-		                  dbCandidates, {0.0}, {}, 0.0, 0, true, this);
+	// Ruler: cached ticks and labels, drawn over the bar.
+	if (!m_rulerCache.isNull()) {
+		p.drawPixmap(QPointF(0, 0), m_rulerCache);
 	}
 
 	// Cursor (second channel): a line across the meter at the cursor's dB value
 	// (horizontal for a vertical meter, vertical otherwise). Drawn on top.
 	// Not shown while disabled.
 	if (enabled && m_cursorVisible && m_cursor >= m_min && m_cursor <= m_max) {
-		const double f = fractionForDb(m_cursor);
 		p.setPen(QPen(m_cursorColor, m_cursorWidth));
 		if (vertical) {
-			const int y = qRound(scale.bottom() - f * scale.height());
-			p.drawLine(QPointF(scale.left(), y), QPointF(scale.right(), y));
+			const int y = quantizedCursorPosition();
+			p.drawLine(QPointF(scaleRect.left(), y), QPointF(scaleRect.right(), y));
 		} else {
-			const int x = qRound(scale.left() + f * scale.width());
-			p.drawLine(QPointF(x, scale.top()), QPointF(x, scale.bottom()));
+			const int x = quantizedCursorPosition();
+			p.drawLine(QPointF(x, scaleRect.top()), QPointF(x, scaleRect.bottom()));
 		}
 	}
 }
@@ -304,6 +399,8 @@ void QuteVUMeter::refreshWidget()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
+	const bool valueChanged = m_valueChanged;
+	const bool cursorChanged = m_value2Changed;
 	m_valueChanged = false;
 	m_value2Changed = false;
 	const double value = m_value;
@@ -312,8 +409,10 @@ void QuteVUMeter::refreshWidget()
 	widgetLock.unlock();
 #endif
 	auto w = static_cast<VUMeterWidget *>(m_widget);
-	w->setValue(value);
-	w->setCursor(cursor);
+	if (valueChanged)
+		w->setValue(value);
+	if (cursorChanged)
+		w->setCursor(cursor);
 }
 
 void QuteVUMeter::applyInternalProperties()

@@ -161,8 +161,6 @@ QuteCheckBox::QuteCheckBox(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_selected", false);
     setProperty("CSQT_label", "");
 	setProperty("CSQT_pressedValue", 1.0);
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
 
 	// Flat style. The defaults are chosen to match the flat slider/scroll
 	// number family; the global "Use flat style for new widgets" option still
@@ -293,10 +291,6 @@ QString QuteCheckBox::getWidgetXmlText()
 	s.writeTextElement("label", property("CSQT_label").toString());
     s.writeTextElement("pressedValue",
                        QString::number(property("CSQT_pressedValue").toDouble()));
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
 	writeColorElement(s, "color", WidgetUi::colorFromProperty(property("CSQT_color")));
 	s.writeTextElement("borderColor", property("CSQT_borderColor").toString());

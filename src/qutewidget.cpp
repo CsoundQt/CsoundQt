@@ -980,9 +980,6 @@ QString QuteWidget::propertyType(const QString &name) const
         {u"textorientation"_s, u"string"_s},
         {u"plottype"_s, u"string"_s},
         {u"checkstyle"_s, u"string"_s},
-        {u"randomizable"_s, u"boolean"_s},
-        {u"randomizableMode"_s, u"integer"_s},
-        {u"randomizableGroup"_s, u"integer"_s},
         {u"color"_s, u"color"_s},
         {u"pressedColor"_s, u"color"_s},
         {u"borderColor"_s, u"color"_s},
@@ -1031,7 +1028,7 @@ QString QuteWidget::propertyDescription(const QString &name) const
         {u"visible"_s, u"Whether the widget is shown"_s},
         {u"enabled"_s, u"Does the widget accept input/value updates?"_s},
         {u"locked"_s, u"Prevent moving/resizing"_s},
-        {u"bold"_s, u"Draw the display text in bold"_s},
+        {u"bold"_s, u"Draw the text in bold (displays and plain-text labels)"_s},
         {u"color"_s, u"Main colour of the widget"_s},
         {u"bgcolor"_s, u"Background colour"_s},
         {u"pressedColor"_s, u"Colour while a button is pressed"_s},
@@ -1113,6 +1110,36 @@ bool QuteWidget::isTransitoryProperty(const QString &name) const
 	return transitoryProperties().contains(plain, Qt::CaseInsensitive);
 }
 
+static QString abbreviatedPropertyType(QString type)
+{
+	if (type == u"integer"_s)
+		return u"int"_s;
+	if (type == u"string"_s)
+		return u"str"_s;
+	if (type == u"boolean"_s)
+		return u"bool"_s;
+	return type;
+}
+
+static QString formattedPropertyValue(const QVariant &value)
+{
+	if (!value.isValid())
+		return QString();
+	const int type = value.metaType().id();
+	if (type == QMetaType::QColor) {
+		const QColor color = value.value<QColor>();
+		if (!color.isValid())
+			return QString();
+		return color.alpha() == 255 ? color.name(QColor::HexRgb)
+		                            : color.name(QColor::HexArgb);
+	}
+	if (type == QMetaType::Bool)
+		return value.toBool() ? u"true"_s : u"false"_s;
+	if (type == QMetaType::Double || type == QMetaType::Float)
+		return QString::number(value.toDouble(), 'g', 12);
+	return value.toString();
+}
+
 void QuteWidget::showAvailableProperties()
 {
 	QDialog propertiesDialog(this);
@@ -1126,33 +1153,54 @@ void QuteWidget::showAvailableProperties()
 	dialogLayout->addWidget(searchLineEdit);
 
 	QTreeWidget *propertiesList = new QTreeWidget(&propertiesDialog);
-	propertiesList->setColumnCount(4);
+	propertiesList->setColumnCount(5);
 	propertiesList->setHeaderLabels({tr("Name"), tr("Kind"), tr("Type"),
-	                                 tr("Description")});
+	                                 tr("Value"), tr("Description")});
 	propertiesList->setRootIsDecorated(false);
 	propertiesList->setAlternatingRowColors(true);
 	propertiesList->setSelectionMode(QAbstractItemView::SingleSelection);
 	for (const WidgetPropertyInfo &info : getPropertyInfo()) {
 		auto *item = new QTreeWidgetItem(propertiesList);
 		item->setText(0, info.name);
+		item->setData(0, Qt::UserRole, info.name);
 		item->setText(1, info.kind == WidgetPropertyKind::Method
 		                 ? tr("method") : tr("property"));
-		item->setText(2, info.type);
-		item->setText(3, info.description);
-		item->setToolTip(3, info.description);
+		item->setText(2, abbreviatedPropertyType(info.type));
+		const QByteArray key = u"CSQT_%1"_s.arg(info.name).toLatin1();
+		QVariant value = property(key.constData());
+		if (!value.isValid()) {
+			const int index = metaObject()->indexOfProperty(info.name.toLatin1());
+			if (index >= 0)
+				value = metaObject()->property(index).read(this);
+		}
+		if (info.type == u"boolean"_s) {
+			const bool checked = value.toBool();
+			item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+			item->setCheckState(3, checked ? Qt::Checked : Qt::Unchecked);
+			item->setToolTip(3, checked ? tr("true") : tr("false"));
+		} else {
+			const QString valueText = formattedPropertyValue(value);
+			item->setText(3, valueText);
+			if (!valueText.isEmpty())
+				item->setToolTip(3, valueText);
+		}
+		item->setText(4, info.description);
+		item->setToolTip(4, info.description);
 	}
 	// Debug aid: the UUID is not an addressable dynamic property, but it is
 	// useful when inspecting why a widget belongs to a particular tab.
 	auto *uuidItem = new QTreeWidgetItem(propertiesList);
 	uuidItem->setText(0, u"uuid"_s);
 	uuidItem->setText(1, tr("internal"));
-	uuidItem->setText(2, tr("string"));
+	uuidItem->setText(2, abbreviatedPropertyType(u"string"_s));
 	uuidItem->setText(3, getUuid());
-	uuidItem->setToolTip(3, tr("Internal widget identifier used for tab assignments."));
+	uuidItem->setText(4, tr("Internal widget identifier used for tab assignments."));
+	uuidItem->setToolTip(4, tr("Internal widget identifier used for tab assignments."));
 	propertiesList->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
 	propertiesList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
 	propertiesList->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-	propertiesList->header()->setSectionResizeMode(3, QHeaderView::Stretch);
+	propertiesList->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+	propertiesList->header()->setSectionResizeMode(4, QHeaderView::Stretch);
 	dialogLayout->addWidget(propertiesList);
 
 	QPushButton *closeButton = new QPushButton(tr("Close"), &propertiesDialog);
@@ -1167,11 +1215,40 @@ void QuteWidget::showAvailableProperties()
 			const bool match = item->text(0).contains(filter, Qt::CaseInsensitive)
 					|| item->text(1).contains(filter, Qt::CaseInsensitive)
 					|| item->text(2).contains(filter, Qt::CaseInsensitive)
-					|| item->text(3).contains(filter, Qt::CaseInsensitive);
+					|| item->text(3).contains(filter, Qt::CaseInsensitive)
+					|| item->text(4).contains(filter, Qt::CaseInsensitive);
 			item->setHidden(!match);
 		}
 	};
 	connect(searchLineEdit, &QLineEdit::textChanged, &propertiesDialog, filterList);
+
+	// Boolean values are edited directly with the checkbox in the Value column.
+	connect(propertiesList, &QTreeWidget::itemChanged, this,
+	        [this](QTreeWidgetItem *item, int column) {
+		if (item == nullptr || column != 3)
+			return;
+		const QString name = item->data(0, Qt::UserRole).toString();
+		if (name.isEmpty())
+			return;
+		const bool checked = item->checkState(3) == Qt::Checked;
+		const QString propertyKey = u"CSQT_%1"_s.arg(name);
+		if (!setPropertyIfExists(propertyKey, checked))
+			return;
+		if (!applyProperty(propertyKey)) {
+			// Same fallback as widgetMessage(): re-apply the property bag while
+			// preserving live values that are not part of the stored properties.
+			const double savedValue = m_value;
+			const double savedValue2 = m_value2;
+			const QString savedStringValue = m_stringValue;
+			applyInternalProperties();
+			m_value = savedValue;
+			m_value2 = savedValue2;
+			m_stringValue = savedStringValue;
+		}
+		item->setToolTip(3, checked ? tr("true") : tr("false"));
+		emit widgetPropertyChanged(this, propertyKey);
+		emit widgetChanged(this);
+	});
 	connect(closeButton, SIGNAL(released()), &propertiesDialog, SLOT(accept()));
 
 	propertiesDialog.resize(680, 420);
@@ -1341,6 +1418,11 @@ void QuteWidget::contextMenuEvent(QContextMenuEvent *event)
 	popUpMenu(event->globalPos());
 }
 
+void QuteWidget::addContextMenuActions(QMenu &menu)
+{
+	Q_UNUSED(menu);
+}
+
 void QuteWidget::popUpMenu(QPoint pos)
 {
     if (m_locked) {
@@ -1362,6 +1444,7 @@ void QuteWidget::popUpMenu(QPoint pos)
 	}
 
 	menu.addAction(propertiesAct);
+	addContextMenuActions(menu);
 	QAction *highlightChannelsAct = menu.addAction(tr("Highlight Widget Channels"));
 	connect(highlightChannelsAct, &QAction::triggered, layout,
 	        [layout, this]() { layout->highlightWidgetChannels(this); });
@@ -1741,7 +1824,6 @@ void QuteWidget::createPropertiesDialog()
     setTip(descriptionLabel, descriptionLineEdit,
            tr("Optional description shown as a tooltip for this widget."));
 
-    int enabledRow = 2;
     const QuteWidgetType type = getWidgetTypeID();
     if (type == BUTTON || type == CHECKBOX) {
         label = new QLabel(tr("Shortcut"), widgetGroup);
@@ -1757,17 +1839,8 @@ void QuteWidget::createPropertiesDialog()
                tr("Press a letter, number, function key or Shift+letter to "
                   "press the button / toggle the checkbox during performance. "
                   "Escape or Backspace clears it."));
-        enabledRow = 3;
     }
 
-    enabledCheckBox = new QCheckBox(tr("Enabled"), widgetGroup);
-    enabledCheckBox->setToolTip(tr("When unchecked the widget is disabled: it ignores "
-                                   "both user input and updates from Csound, and is "
-                                   "drawn greyed out. It can also be toggled from Csound "
-                                   "with outvalue \"<channel>/enabled\", <0 or 1>."));
-    enabledCheckBox->setChecked(property("CSQT_enabled").toBool());
-    identityLayout->addWidget(enabledCheckBox, enabledRow, 1, 1, 4,
-                              Qt::AlignLeft|Qt::AlignVCenter);
     identityLayout->setColumnStretch(5, 1);
 
     layout->addWidget(widgetGroup, row, 0, 1, -1);
@@ -1880,7 +1953,6 @@ void QuteWidget::applyProperties()
 		setProperty("CSQT_keyboardShortcut",
 		            normalizeWidgetShortcut(keyboardShortcutLineEdit->text()));
 	}
-	setProperty("CSQT_enabled", enabledCheckBox->isChecked());
 	setProperty("CSQT_x", xSpinBox->value());
 	setProperty("CSQT_y", ySpinBox->value());
 	const qreal widgetWidth = wSpinBox->value();
@@ -1913,13 +1985,6 @@ QList<QAction *> QuteWidget::getParentActionList()
 	WidgetLayout *layout = static_cast<WidgetLayout *>(this->parentWidget());
 	if (layout == nullptr) {
 		return actionList;
-	}
-	// Panel zoom is independent of edit mode and selection.
-	if (layout->zoomInAct != nullptr) {
-		actionList.append(layout->zoomInAct);
-		actionList.append(layout->zoomOutAct);
-		actionList.append(layout->zoomResetAct);
-		actionList.append(nullptr);
 	}
 	if (!layout->isEditMode() || layout->getSelectedWidgets().isEmpty()) {
 		// Alignment, stacking, distribution and clipboard actions only make
@@ -1956,9 +2021,6 @@ QList<QAction *> QuteWidget::getParentActionList()
         actionList.append(nullptr);
     }
 
-    actionList.append(layout->copyAct);
-    actionList.append(layout->pasteAct);
-    actionList.append(layout->cutAct);
     actionList.append(layout->duplicateAct);
 
     // FIXME put edit action in menu

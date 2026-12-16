@@ -280,8 +280,6 @@ QuteKnob::QuteKnob(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_mouseControl", "continuous");
     // setProperty("CSQT_mouseControlAct", "jump");
 	setProperty("CSQT_resolution", 0.01);
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
     setColor(QColor(245, 124, 0));
     QColor textColor =  isDarkTheme() ?  QColor(245, 124, 0) : qApp->palette().color(QPalette::WindowText); // yellowish color for dark theme
     setTextColor(textColor);
@@ -525,10 +523,6 @@ QString QuteKnob::getWidgetXmlText()
 	s.writeEndElement();
     s.writeTextElement("resolution",
                        QString::number(property("CSQT_resolution").toDouble(), 'f', 8));
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 
     QColor color = property("CSQT_color").value<QColor>();
     writeColorElement(s, "color", color);
@@ -651,43 +645,38 @@ void QuteKnob::createPropertiesDialog()
     valueLayout->addWidget(stepSpinBox, 2, 1,
                            Qt::AlignLeft|Qt::AlignVCenter);
 
-    valueLayout->addWidget(new QLabel(tr("Value padding"), valueGroup), 2, 2,
-                           Qt::AlignRight|Qt::AlignVCenter);
-    valuePaddingSpinBox = WidgetUi::createPointSpinBox(valueGroup, 0.0, 40.0);
-    valuePaddingSpinBox->setValue(property("CSQT_padding").toDouble());
-    valuePaddingSpinBox->setToolTip(tr("Space between the value text and the "
-                                       "knob ring. 0 keeps the original look."));
-    valueLayout->addWidget(valuePaddingSpinBox, 2, 3,
-                           Qt::AlignLeft|Qt::AlignVCenter);
     layout->addWidget(valueGroup, 2, 0, 1, -1);
 
-    int row = 4;
+    auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
+    auto *appearanceLayout = new QGridLayout(appearanceGroup);
+    appearanceLayout->setHorizontalSpacing(6);
+    appearanceLayout->setVerticalSpacing(6);
+    int row = 0;
 
-    // label->setText("Resolution");
-    // layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-
-    flatStyleCheckBox = new QCheckBox("Flat style", dialog);
+    flatStyleCheckBox = new QCheckBox("Flat style", appearanceGroup);
     flatStyleCheckBox->setToolTip("If checked, knob is drawn in a flat style. "
                                   "Otherwise, the native Qt look is used");
     flatStyleCheckBox->setCheckState(
                 property("CSQT_flatstyle").toBool()?Qt::Checked:Qt::Unchecked);
-    layout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    appearanceLayout->addWidget(flatStyleCheckBox, row, 0, 1, 3,
+                               Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
-    displayValueCheckBox = new QCheckBox("Show value", dialog);
+    displayValueCheckBox = new QCheckBox("Show value", appearanceGroup);
     displayValueCheckBox->setToolTip("Show value as text inside the knob");
     displayValueCheckBox->setCheckState(
                 property("CSQT_showvalue").toBool()?Qt::Checked:Qt::Unchecked);
-    layout->addWidget(displayValueCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    appearanceLayout->addWidget(displayValueCheckBox, row, 0,
+                                Qt::AlignLeft|Qt::AlignVCenter);
 
     QString format = property("CSQT_format").toString().trimmed().toLower();
     if (format.isEmpty())
         format = property("CSQT_integerMode").toBool() ? u"int"_s : u"auto"_s;
     format = canonicalKnobFormat(format);
-    label = new QLabel(tr("Format"), dialog);
-    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+    label = new QLabel(tr("Format"), appearanceGroup);
+    appearanceLayout->addWidget(label, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
     QLabel *formatLabel = label;
-    formatComboBox = new QComboBox(dialog);
+    formatComboBox = new QComboBox(appearanceGroup);
     formatComboBox->setObjectName(u"formatComboBox"_s);
     formatComboBox->addItem(tr("Auto"), u"auto"_s);
     formatComboBox->addItem(tr("Int"), u"int"_s);
@@ -702,76 +691,106 @@ void QuteKnob::createPropertiesDialog()
                                   "with trailing zeros."));
     const int formatIndex = formatComboBox->findData(format);
     formatComboBox->setCurrentIndex(formatIndex >= 0 ? formatIndex : 0);
-    layout->addWidget(formatComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+    appearanceLayout->addWidget(formatComboBox, row, 2,
+                                Qt::AlignLeft|Qt::AlignVCenter);
+    ++row;
+
+    label = new QLabel(tr("Padding"), appearanceGroup);
+    QLabel *paddingLabel = label;
+    const QString paddingTip = tr("Space between the value text and the knob ring. "
+                                  "0 keeps the original look.");
+    label->setToolTip(paddingTip);
+    appearanceLayout->addWidget(label, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+    valuePaddingSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 40.0);
+    valuePaddingSpinBox->setValue(property("CSQT_padding").toDouble());
+    valuePaddingSpinBox->setToolTip(paddingTip);
+    appearanceLayout->addWidget(valuePaddingSpinBox, row, 2,
+                                Qt::AlignLeft|Qt::AlignVCenter);
+    ++row;
+
+    // Text colour (aligned with the Color and Background rows below).
+    label = new QLabel(tr("Text"), appearanceGroup);
+    QLabel *textLabel = label;
+    appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
+    knobTextColorButton = new SelectColorButton(appearanceGroup);
+    knobTextColorButton->setColor(QColor(property("CSQT_textcolor").toString()));
+    appearanceLayout->addWidget(knobTextColorButton, row, 1,
+                                Qt::AlignLeft|Qt::AlignVCenter);
+    ++row;
+
+    // Extra breathing room between the value options and the colour rows.
+    appearanceLayout->addItem(
+                new QSpacerItem(0, 8, QSizePolicy::Minimum, QSizePolicy::Fixed),
+                row, 0, 1, 3);
     ++row;
 
     // Color
-    label = new QLabel("Color", dialog);
-    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-
-    knobColorButton = new SelectColorButton(dialog);
+    label = new QLabel("Color", appearanceGroup);
+    appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
+    knobColorButton = new SelectColorButton(appearanceGroup);
     knobColorButton->setColor(property("CSQT_color").value<QColor>());
-    layout->addWidget(knobColorButton, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
-
-    // Text Color
-    label = new QLabel("Text", dialog);
-    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-
-    knobTextColorButton = new SelectColorButton(dialog);
-    knobTextColorButton->setColor(QColor(property("CSQT_textcolor").toString()));
-    layout->addWidget(knobTextColorButton, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
+    appearanceLayout->addWidget(knobColorButton, row, 1,
+                                Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
     // Background fill
-    label = new QLabel("Background", dialog);
-    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-
-    backgroundColorButton = new SelectColorButton(dialog);
-    backgroundColorButton->setColor(property("CSQT_backgroundColor").value<QColor>());
-    layout->addWidget(backgroundColorButton, row, 1,
-                      Qt::AlignLeft | Qt::AlignVCenter);
-
-    useBackgroundCheckBox = new QCheckBox(tr("Use background"), dialog);
+    useBackgroundCheckBox = new QCheckBox(tr("Background"), appearanceGroup);
     useBackgroundCheckBox->setToolTip(
                 tr("Fill the knob background with the selected colour instead "
                    "of deriving it from the foreground colour"));
     useBackgroundCheckBox->setChecked(property("CSQT_usebackground").toBool());
-    layout->addWidget(useBackgroundCheckBox, row, 2, 1, 2,
-                      Qt::AlignLeft | Qt::AlignVCenter);
+    appearanceLayout->addWidget(useBackgroundCheckBox, row, 0,
+                                Qt::AlignLeft|Qt::AlignVCenter);
+    backgroundColorButton = new SelectColorButton(appearanceGroup);
+    backgroundColorButton->setColor(property("CSQT_backgroundColor").value<QColor>());
+    appearanceLayout->addWidget(backgroundColorButton, row, 1,
+                                Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
     // Border
-    label = new QLabel("Border", dialog);
-    layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-
-    borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 8.0);
+    label = new QLabel("Border", appearanceGroup);
+    appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
+    borderWidthSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 8.0);
     borderWidthSpinBox->setValue(property("CSQT_border").toDouble());
     borderWidthSpinBox->setToolTip("Set to a value above 0 to draw a border around the knob in flat mode");
-    layout->addWidget(borderWidthSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
-
-    label = new QLabel("Border Color", dialog);
-    layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-    borderColorLabel = label;
-
-    borderColorButton = new SelectColorButton(dialog);
+    appearanceLayout->addWidget(borderWidthSpinBox, row, 1,
+                                Qt::AlignLeft|Qt::AlignVCenter);
+    borderColorButton = new SelectColorButton(appearanceGroup);
     borderColorButton->setColor(property("CSQT_borderColor").value<QColor>());
-    layout->addWidget(borderColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+    appearanceLayout->addWidget(borderColorButton, row, 2,
+                                Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            displayValueCheckBox, SLOT(setEnabled(bool)));
+    // Keep the controls packed to the left and the rows top-aligned.
+    appearanceLayout->addItem(
+                new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding),
+                row, 0, 1, 4);
+    appearanceLayout->addItem(
+                new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum),
+                0, 3, row, 1);
+    appearanceLayout->setColumnStretch(3, 1);
+    layout->addWidget(appearanceGroup, 3, 0, 1, -1);
+
     connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
             knobColorButton, SLOT(setEnabled(bool)));
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            knobColorButton, SLOT(setEnabled(bool)));
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            knobTextColorButton, SLOT(setEnabled(bool)));
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            label, SLOT(setEnabled(bool)));
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            formatComboBox, SLOT(setEnabled(bool)));
-    connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
-            formatLabel, SLOT(setEnabled(bool)));
+
+    // Format, padding and text colour only apply when the value is shown.
+    auto updateValueControls = [this, formatLabel, paddingLabel, textLabel]() {
+        const bool flat = flatStyleCheckBox->isChecked();
+        const bool showValue = displayValueCheckBox->isChecked();
+        displayValueCheckBox->setEnabled(flat);
+        formatLabel->setEnabled(flat && showValue);
+        formatComboBox->setEnabled(flat && showValue);
+        paddingLabel->setEnabled(flat && showValue);
+        valuePaddingSpinBox->setEnabled(flat && showValue);
+        textLabel->setEnabled(flat && showValue);
+        knobTextColorButton->setEnabled(flat && showValue);
+    };
+    connect(flatStyleCheckBox, &QCheckBox::toggled,
+            this, [updateValueControls](bool) { updateValueControls(); });
+    connect(displayValueCheckBox, &QCheckBox::toggled,
+            this, [updateValueControls](bool) { updateValueControls(); });
+    updateValueControls();
 
     auto updateBackgroundControls = [this]() {
         const bool flat = flatStyleCheckBox->isChecked();
@@ -785,14 +804,12 @@ void QuteKnob::createPropertiesDialog()
             this, [updateBackgroundControls](bool) { updateBackgroundControls(); });
     updateBackgroundControls();
     const QString borderTip = tr("Colour of the border. A border is shown only when the width is greater than 0.");
-    borderColorLabel->setToolTip(borderTip);
     borderColorButton->setToolTip(borderTip);
     auto updateBorderColorState = [this](qreal width) {
         const bool flat = flatStyleCheckBox == nullptr
                 || flatStyleCheckBox->isChecked();
         const bool enabled = flat && width > 0;
         borderColorButton->setEnabled(enabled);
-        borderColorLabel->setEnabled(enabled);
     };
     connect(borderWidthSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
             this, updateBorderColorState);

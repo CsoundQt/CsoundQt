@@ -295,7 +295,6 @@ private:
     QDoubleSpinBox *stepSpinBox = nullptr;
     QDoubleSpinBox *valuePaddingSpinBox = nullptr;
     SelectColorButton *borderColorButton;
-    QLabel *borderColorLabel = nullptr;
 
 };
 

@@ -308,7 +308,16 @@ LiteHtmlView::LiteHtmlView(QWidget *parent)
     m_container->linkClicked = [this](const QUrl &url) { onLink(url); };
 }
 
-LiteHtmlView::~LiteHtmlView() = default;
+LiteHtmlView::~LiteHtmlView()
+{
+    ++m_loadGeneration;
+    if (m_asyncWatcher != nullptr) {
+        m_asyncWatcher->disconnect(this);
+        m_asyncWatcher->waitForFinished();
+        delete m_asyncWatcher;
+        m_asyncWatcher = nullptr;
+    }
+}
 
 struct LiteHtmlView::AsyncLoadResult
 {
@@ -341,7 +350,8 @@ bool LiteHtmlView::loadFileAsync(const QString &path, const QString &fragment)
     const int generation = ++m_loadGeneration;
     if (m_asyncWatcher != nullptr) {
         m_asyncWatcher->disconnect(this);
-        m_asyncWatcher->deleteLater();
+        m_asyncWatcher->waitForFinished();
+        delete m_asyncWatcher;
         m_asyncWatcher = nullptr;
     }
     const qreal zoomFactor = m_zoomFactor;
@@ -436,7 +446,8 @@ void LiteHtmlView::clear()
     ++m_loadGeneration;
     if (m_asyncWatcher != nullptr) {
         m_asyncWatcher->disconnect(this);
-        m_asyncWatcher->deleteLater();
+        m_asyncWatcher->waitForFinished();
+        delete m_asyncWatcher;
         m_asyncWatcher = nullptr;
     }
     m_doc.reset();
@@ -467,7 +478,8 @@ void LiteHtmlView::doLoad(const QString &path, const QString &fragment, bool pus
     ++m_loadGeneration;
     if (m_asyncWatcher != nullptr) {
         m_asyncWatcher->disconnect(this);
-        m_asyncWatcher->deleteLater();
+        m_asyncWatcher->waitForFinished();
+        delete m_asyncWatcher;
         m_asyncWatcher = nullptr;
     }
     m_zoomCommitTimer->stop(); // this load renders the requested zoom

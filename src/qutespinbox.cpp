@@ -22,15 +22,95 @@
 */
 
 #include "qutespinbox.h"
+#include "widgetlayout.h"
+#include <QFocusEvent>
+#include <QKeyEvent>
+#include <QLineEdit>
 #include <QStringBuilder>
 #include <cmath>
+
+// QAbstractSpinBox selects the whole value after each step (including clicks on
+// the arrow buttons), which hides the value while the arrows are used. Drop that
+// selection as soon as the step has been applied, but keep the next typed edit
+// replacing the whole value so entering a new number still works naturally.
+class SpinBoxControl : public QDoubleSpinBox
+{
+public:
+	explicit SpinBoxControl(QWidget *parent = nullptr)
+	    : QDoubleSpinBox(parent)
+	{
+		if (QLineEdit *edit = lineEdit())
+			edit->installEventFilter(this);
+	}
+
+	void stepBy(int steps) override
+	{
+		QDoubleSpinBox::stepBy(steps);
+		if (QLineEdit *edit = lineEdit()) {
+			edit->deselect();
+			m_replaceOnNextEdit = true;
+		}
+	}
+
+protected:
+	bool eventFilter(QObject *obj, QEvent *event) override
+	{
+		if (obj == lineEdit() && event->type() == QEvent::MouseButtonPress)
+			m_replaceOnNextEdit = false;
+		return QDoubleSpinBox::eventFilter(obj, event);
+	}
+
+	void keyPressEvent(QKeyEvent *event) override
+	{
+		if (m_replaceOnNextEdit) {
+			const Qt::KeyboardModifiers mods =
+			        event->modifiers() & ~Qt::KeypadModifier;
+			const bool plain = !(mods & (Qt::ControlModifier
+			                             | Qt::AltModifier
+			                             | Qt::MetaModifier));
+			const int key = event->key();
+			const bool editKey = key == Qt::Key_Backspace
+			        || key == Qt::Key_Delete
+			        || (plain && !event->text().isEmpty()
+			            && event->text().at(0).isPrint());
+			m_replaceOnNextEdit = false;
+			if (editKey) {
+				// Select all only for the duration of this key event so the
+				// typed character replaces the value instead of failing
+				// validation against the fixed decimals or range.
+				if (QLineEdit *edit = lineEdit())
+					edit->selectAll();
+				QDoubleSpinBox::keyPressEvent(event);
+				if (QLineEdit *edit = lineEdit(); edit && edit->hasSelectedText()) {
+					// The input was rejected. Leave the value visible and try
+					// again on the next key.
+					edit->deselect();
+					m_replaceOnNextEdit = true;
+				}
+				return;
+			}
+		}
+		QDoubleSpinBox::keyPressEvent(event);
+	}
+
+	void focusOutEvent(QFocusEvent *event) override
+	{
+		m_replaceOnNextEdit = false;
+		QDoubleSpinBox::focusOutEvent(event);
+	}
+
+private:
+	bool m_replaceOnNextEdit = false;
+};
 
 
 QuteSpinBox::QuteSpinBox(QWidget* parent) : QuteText(parent)
 {
 	delete m_widget; //delete widget created by parent constructor
-	m_widget = new QDoubleSpinBox(this);
+	m_widget = new SpinBoxControl(this);
 	m_widget->setContextMenuPolicy(Qt::NoContextMenu);
+    // Escape leaves the spin box for the widget panel/canvas like a line edit.
+    m_widget->installEventFilter(this);
     // Necessary to pass mouse tracking to widget panel for _MouseX channels
     m_widget->setMouseTracking(true);
 	static_cast<QDoubleSpinBox*>(m_widget)->setAccelerated(true);
@@ -46,8 +126,6 @@ QuteSpinBox::QuteSpinBox(QWidget* parent) : QuteText(parent)
 	setProperty("CSQT_resolution", (double) 0.01);
 	setProperty("CSQT_minimum",(double)  -99999999999.0);
 	setProperty("CSQT_maximum", (double) 999999999999.0);
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
 	setProperty("CSQT_showArrows", true);
     // For numbers with fixed resolution it makes more sense to align to the right
     setProperty("CSQT_alignment", "right");
@@ -166,10 +244,6 @@ QString QuteSpinBox::getWidgetXmlText()
 	//  s.writeTextElement("bordermode", property("CSQT_bordermode").toString());
 	//  s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
 	//  s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 	s.writeTextElement("value", QString::number(m_value));
 	s.writeEndElement();
 
@@ -497,7 +571,6 @@ void QuteSpinBox::applyProperties()
 	setProperty("CSQT_value", text->toPlainText().toDouble());
 	setProperty("CSQT_maximum", maxSpinBox->value());
 	setProperty("CSQT_minimum", minSpinBox->value());
-	//  setProperty("CSQT_randomizable",false);
     // setProperty("CSQT_bordermode", border->isChecked() ? "border" : "noborder");
     QuteWidget::applyProperties();  // Must be last so that the widgetChanged signal is last
 }
@@ -535,4 +608,29 @@ void QuteSpinBox::setInternalValue(double value)
 	m_value = value;
 	setProperty("CSQT_value", value);
     m_valueChanged = true;
+}
+
+void QuteSpinBox::addContextMenuActions(QMenu &menu)
+{
+	QuteWidget::addContextMenuActions(menu);
+	WidgetLayout *layout = static_cast<WidgetLayout *>(parentWidget());
+	if (layout == nullptr)
+		return;
+	QAction *transformAct = menu.addAction(tr("Transform to ScrollNumber"));
+	connect(transformAct, &QAction::triggered, layout,
+	        [layout, this]() { layout->transformSpinBoxToScrollNumber(this); });
+}
+
+bool QuteSpinBox::eventFilter(QObject *obj, QEvent *event)
+{
+	if (obj == m_widget && event->type() == QEvent::KeyPress) {
+		auto *keyEvent = static_cast<QKeyEvent *>(event);
+		if (keyEvent->key() == Qt::Key_Escape) {
+			// Move focus back to the panel so the spin box stops consuming
+			// keys (and shortcuts such as the edit-mode toggle keep working).
+			parentWidget()->setFocus(Qt::OtherFocusReason);
+			return true;
+		}
+	}
+	return QuteText::eventFilter(obj, event);
 }

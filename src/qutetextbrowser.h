@@ -111,6 +111,7 @@ private:
 	SelectColorButton *m_bgColorButton = nullptr;
 	QCheckBox *m_bgCheckBox = nullptr;
 	QCheckBox *m_visibleCheckBox = nullptr;
+	QCheckBox *m_lockedCheckBox = nullptr;
 	SelectColorButton *m_borderColorButton = nullptr;
 	QDoubleSpinBox *m_borderWidthSpin = nullptr;
 	QDoubleSpinBox *m_borderRadiusSpin = nullptr;

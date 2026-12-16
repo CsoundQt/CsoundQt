@@ -295,7 +295,6 @@ protected:
 	QGroupBox *widgetGroup = nullptr;
 	QLabel *widgetNameLabel = nullptr;
 	QGroupBox *midiGroup = nullptr;
-	QCheckBox *enabledCheckBox;
 	QWidget *m_widget;
 	QDialog *dialog;
 	QGridLayout *layout;  // For preference dialog
@@ -330,6 +329,10 @@ protected:
 
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
+	// Widgets can add their own entries to the context menu built by
+	// popUpMenu(). The panel-level actions (alignment, styles, etc.) are added
+	// around this hook by QuteWidget::popUpMenu().
+	virtual void addContextMenuActions(QMenu &menu);
 
 	QList<QAction *> getParentActionList();
 	QList<QAction *> getParentPresetList();

@@ -2835,7 +2835,6 @@ QuteTable::QuteTable(QWidget *parent) : QuteWidget(parent) {
     m_value = 0;
     m_tabnum = 0;
     // auto w = static_cast<QuteTableWidget*>(m_widget);
-    setProperty("CSQT_randomizable", false);
     m_widget->setContextMenuPolicy(Qt::NoContextMenu);
     m_widget->setMouseTracking(true);
     // Table displays take keyboard focus during performance.

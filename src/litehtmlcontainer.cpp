@@ -27,6 +27,43 @@ using namespace Qt::StringLiterals;
 
 using namespace litehtml;
 
+namespace {
+
+// QFontDatabase requires a live QGuiApplication and should be queried from the
+// GUI thread. The initial help page is parsed on a worker thread, so take a
+// one-time snapshot of the installed families on the GUI thread when the first
+// container is created, and only read the cached strings from workers
+// afterwards. This also avoids a QFontDatabase lookup for every font.
+struct FontDatabaseSnapshot
+{
+    QStringList families;
+    QString fixedFamily;
+    QString generalFamily;
+};
+
+const FontDatabaseSnapshot &fontDatabaseSnapshot()
+{
+    static const FontDatabaseSnapshot snapshot = [] {
+        FontDatabaseSnapshot data;
+        data.families = QFontDatabase::families();
+        data.fixedFamily =
+                QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+        data.generalFamily =
+                QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
+        return data;
+    }();
+    return snapshot;
+}
+
+} // namespace
+
+LiteHtmlContainer::LiteHtmlContainer()
+{
+    // The view creates its container on the GUI thread before any async load
+    // starts, so this warms the snapshot before a worker can use it.
+    (void)fontDatabaseSnapshot();
+}
+
 LiteHtmlContainer::~LiteHtmlContainer()
 {
     for (auto &kv : m_fonts)
@@ -49,12 +86,12 @@ uint_ptr LiteHtmlContainer::create_font(const font_description &descr, const doc
     // Resolve a possibly comma-separated CSS font-family list, picking the
     // first installed family; map generic names (monospace/serif/sans-serif).
     QString chosen;
+    const FontDatabaseSnapshot &fonts = fontDatabaseSnapshot();
     const QStringList families = QString::fromStdString(descr.family).split(',', Qt::SkipEmptyParts);
-    const QStringList installed = QFontDatabase::families();
     for (const QString &f : families)
     {
-        QString t = f.trimmed();
-        if (installed.contains(t))
+        const QString t = f.trimmed();
+        if (fonts.families.contains(t))
         {
             chosen = t;
             break;
@@ -62,11 +99,8 @@ uint_ptr LiteHtmlContainer::create_font(const font_description &descr, const doc
     }
     if (chosen.isEmpty())
     {
-        QString lower = QString::fromStdString(descr.family).toLower();
-        if (lower.contains("mono"))
-            chosen = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
-        else
-            chosen = QFontDatabase::systemFont(QFontDatabase::GeneralFont).family();
+        const QString lower = QString::fromStdString(descr.family).toLower();
+        chosen = lower.contains("mono") ? fonts.fixedFamily : fonts.generalFamily;
     }
     fd->font.setFamily(chosen);
     fd->font.setPixelSize(int(descr.size));

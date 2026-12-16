@@ -24,6 +24,7 @@
 
 #include "qutetext.h"
 #include "bundledfonts.h"
+#include "widgetlayout.h"
 #include <QAbstractTextDocumentLayout>
 #include <QLineEdit>
 #include <QMessageBox>
@@ -430,6 +431,9 @@ void QuteText::setType(QString type)
         if (!property("CSQT_textformat").isValid()) {
             setProperty("CSQT_textformat", "plain");
         }
+        if (!property("CSQT_bold").isValid()) {
+            setProperty("CSQT_bold", false);
+        }
         if (!property("CSQT_textorientation").isValid()) {
             setProperty("CSQT_textorientation", "horizontal");
         }
@@ -536,6 +540,27 @@ Qt::TextFormat QuteText::labelTextFormat() const
     return Qt::MarkdownText;
 }
 
+bool QuteText::effectiveBold() const
+{
+    if (!property("CSQT_bold").toBool())
+        return false;
+    if (m_typeid == QuteWidgetType::DISPLAY)
+        return true;
+    // Markdown controls emphasis in the text itself, so the label's bold flag
+    // only applies to plain text.
+    return m_typeid == QuteWidgetType::LABEL
+            && labelTextFormat() == Qt::PlainText;
+}
+
+void QuteText::applyBoldStyle()
+{
+    if (m_typeid != QuteWidgetType::DISPLAY && m_typeid != QuteWidgetType::LABEL)
+        return;
+    QFont font = m_widget->font();
+    font.setBold(effectiveBold());
+    m_widget->setFont(font);
+}
+
 void QuteText::updateLabelText()
 {
     QLabel *label = static_cast<QLabel *>(m_widget);
@@ -596,7 +621,7 @@ void QuteText::updateTextOrientation()
             : QuteTextLabel::Direction::Up);
 
     QFont font = WidgetUi::widgetFont(this);
-    font.setBold(property("CSQT_bold").toBool());
+    font.setBold(effectiveBold());
 
     QColor color = property("CSQT_color").value<QColor>();
     if (!isWidgetEnabled())
@@ -642,6 +667,7 @@ bool QuteText::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_textformat") {
+		applyBoldStyle();
 		updateLabelText();
 		updateTextOrientation();
 		m_valueChanged = true;
@@ -654,11 +680,7 @@ bool QuteText::applyProperty(const QString &name)
 		return true;
 	}
 	if (name == "CSQT_bold") {
-		if (m_type == "display") {
-			QFont boldFont = m_widget->font();
-			boldFont.setBold(property("CSQT_bold").toBool());
-			m_widget->setFont(boldFont);
-		}
+		applyBoldStyle();
 		updateTextOrientation();
 		return true;
 	}
@@ -750,10 +772,17 @@ void QuteText::applyInternalProperties()
          + colorWithAlpha(property("CSQT_bgcolor").value<QColor>())) :
         QString();
 
-    // Padding only applies to the QLabel-based widgets.
+    // Padding only applies to the QLabel-based widgets. A ScrollNumber is
+    // always vertically centred (its vertical gap follows from the widget
+    // height and font), so its padding only insets the value horizontally.
     QString paddingStr;
-    if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY
-            || m_typeid == QuteWidgetType::SCROLLNUMBER) {
+    if (m_typeid == QuteWidgetType::SCROLLNUMBER) {
+        const QString paddingPx = QString::number(propertyPixels("CSQT_padding"));
+        paddingStr = "; padding-left:" + paddingPx + "px"
+                + "; padding-right:" + paddingPx + "px"
+                + "; padding-top:0px; padding-bottom:0px";
+    } else if (m_typeid == QuteWidgetType::LABEL
+               || m_typeid == QuteWidgetType::DISPLAY) {
         paddingStr = "; padding:" + QString::number(propertyPixels("CSQT_padding")) + "px";
     }
 
@@ -771,17 +800,13 @@ void QuteText::applyInternalProperties()
             // grey the text explicitly for the disabled state.
             + "; } QLabel:disabled { color:" + disabledColor(textColor).name() + "; }");
 
+    // Displays and plain-text labels can opt into a bold face. Keep it on the
+    // widget font rather than in the stylesheet so a runtime "bold" toggle does
+    // not need to rebuild the whole style (and the stylesheet leaves font-weight
+    // unspecified). Apply it before importing text so Markdown inline styles
+    // pick up the right base font.
+    applyBoldStyle();
     updateLabelText();
-
-    // Displays can opt into a bold face. Keep it on the widget font rather than
-    // in the stylesheet so a runtime "bold" toggle does not need to rebuild the
-    // whole style (and the stylesheet leaves font-weight unspecified).
-    if (m_type == "display") {
-        QFont boldFont = m_widget->font();
-        boldFont.setBold(property("CSQT_bold").toBool());
-        m_widget->setFont(boldFont);
-    }
-
     updateTextOrientation();
 
 #ifdef  USE_WIDGET_MUTEX
@@ -923,7 +948,7 @@ QString QuteText::getQml()
 
         qml += QString("\t\t\tcolor: \"%1\"\n").arg(color);
         qml += QString("\t\tfont.family: \"%1\"\n").arg(property("CSQT_font").toString());
-        if (m_type == "display" && property("CSQT_bold").toBool()) {
+        if (effectiveBold()) {
             qml += "\t\t\tfont.bold: true\n";
         }
         // TODO: alignment
@@ -965,9 +990,10 @@ QString QuteText::getWidgetXmlText()
 		s.writeTextElement("precision", QString::number(property("CSQT_precision").toInt()));
 	if (m_typeid == QuteWidgetType::DISPLAY)
 		s.writeTextElement("format", property("CSQT_format").toString());
-	// Displays can opt into a bold face. Omit the element when false so
-	// existing files stay unchanged.
-	if (m_typeid == QuteWidgetType::DISPLAY && property("CSQT_bold").toBool())
+	// Displays and plain-text labels can opt into a bold face. Omit the
+	// element when false so existing files stay unchanged.
+	if ((m_typeid == QuteWidgetType::DISPLAY || m_typeid == QuteWidgetType::LABEL)
+	        && property("CSQT_bold").toBool())
 		s.writeTextElement("bold", "true");
 	s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
 	if (m_typeid == QuteWidgetType::LABEL) {
@@ -1043,6 +1069,7 @@ void QuteText::createPropertiesDialog()
     // Each property group is one row; new properties are appended in order.
     int row = 5;
     precisionSpinBox = nullptr;
+    boldCheckBox = nullptr;
 
     if (m_typeid == QuteWidgetType::DISPLAY) {
         QLabel *formatLabel = new QLabel(tr("Format"), dialog);
@@ -1168,10 +1195,21 @@ void QuteText::createPropertiesDialog()
     fontRow->addWidget(font);
     fontRow->addWidget(fontSize);
 
-    if (m_typeid == QuteWidgetType::DISPLAY) {
+    if (m_typeid == QuteWidgetType::LABEL || m_typeid == QuteWidgetType::DISPLAY) {
         boldCheckBox = new QCheckBox(tr("Bold"), dialog);
-        boldCheckBox->setToolTip(tr("Draw the display text with a bold face."));
+        boldCheckBox->setToolTip(m_typeid == QuteWidgetType::LABEL
+                ? tr("Draw the label text with a bold face. Markdown uses **text** instead.")
+                : tr("Draw the display text with a bold face."));
         boldCheckBox->setChecked(property("CSQT_bold").toBool());
+        if (m_typeid == QuteWidgetType::LABEL && textFormatComboBox != nullptr) {
+            const auto updateBoldEnabled = [this](int index) {
+                if (boldCheckBox != nullptr)
+                    boldCheckBox->setEnabled(index != 1);
+            };
+            connect(textFormatComboBox, &QComboBox::currentIndexChanged,
+                    this, updateBoldEnabled);
+            updateBoldEnabled(textFormatComboBox->currentIndex());
+        }
         fontRow->addWidget(boldCheckBox);
     }
 
@@ -1419,6 +1457,19 @@ void QuteText::createPropertiesDialog()
     else
         vertAlignmentComboBox->setCurrentIndex(0);
 
+}
+
+void QuteText::addContextMenuActions(QMenu &menu)
+{
+	QuteWidget::addContextMenuActions(menu);
+	if (m_typeid != QuteWidgetType::LABEL)
+		return;
+	WidgetLayout *layout = static_cast<WidgetLayout *>(parentWidget());
+	if (layout == nullptr)
+		return;
+	QAction *transformAct = menu.addAction(tr("Transform to TextBrowser"));
+	connect(transformAct, &QAction::triggered, layout,
+	        [layout, this]() { layout->transformLabelToTextBrowser(this); });
 }
 
 void QuteText::applyProperties()
@@ -1808,8 +1859,8 @@ QuteScrollNumber(QWidget* parent) : QuteText(parent)
     w->setFocusPolicy(Qt::StrongFocus);
 
 	//  connect(static_cast<ScrollNumberWidget*>(m_widget), SIGNAL(popUpMenu(QPoint)), this, SLOT(popUpMenu(QPoint)));
-    connect(w, SIGNAL(addValue(double)),
-            this, SLOT(addValue(double)));
+    connect(w, SIGNAL(addSteps(double)),
+            this, SLOT(addSteps(double)));
     connect(w, SIGNAL(setValue(double)),
             this, SLOT(setValueFromWidget(double)));
     connect(w, SIGNAL(doubleClick()),
@@ -1819,11 +1870,10 @@ QuteScrollNumber(QWidget* parent) : QuteText(parent)
 	m_typeid = QuteWidgetType::SCROLLNUMBER;
 
 	setProperty("CSQT_value", (double) 0.0);
-	setProperty("CSQT_resolution", (double) 0.1);
+	setProperty("CSQT_step", (double) 0.1);
+	setProperty("CSQT_resolution", (double) 1.0);
 	setProperty("CSQT_minimum",(double)  -9999999.0);
 	setProperty("CSQT_maximum", (double) 9999999.0);
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
 	setProperty("CSQT_mouseControl", "continuous");
 	setProperty("CSQT_mouseControlAct", "jump");
 
@@ -1845,9 +1895,10 @@ QuteScrollNumber(QWidget* parent) : QuteText(parent)
 
 	setProperty("CSQT_label", QVariant()); // Remove this property which is part of parent class.
 	setProperty("CSQT_precision", QVariant()); // Remove this property which is part of parent class.
-	m_places = 2;
+	m_places = 1;
 	m_min = -9999999.0;
 	m_max = 9999999.0;
+	m_step = 0.1;
 }
 
 QuteScrollNumber::~QuteScrollNumber()
@@ -1907,9 +1958,9 @@ void QuteScrollNumber::applyTriangleStyle()
 	               baseline, vSize, hSize);
 
 	if (visible) {
-		// The base class only emits the shorthand "padding" rule. Appending a
-		// per-side rule for the same selector lets the text start after the
-		// triangle without changing the other three sides.
+		// Scroll numbers only use horizontal padding. Appending a per-side rule
+		// lets the text start after the triangle while keeping the right inset
+		// and the zero vertical padding from the base stylesheet.
 		w->setStyleSheet(w->styleSheet()
 		                 + "QLabel { padding-left: "
 		                 + QString::number(padding + w->triangleExtraWidth())
@@ -1919,17 +1970,49 @@ void QuteScrollNumber::applyTriangleStyle()
 
 
 
+static int decimalPlacesForValue(double value)
+{
+	if (!(value > 0.0))
+		return 3;
+	for (int i = 0; i <= 8; ++i) {
+		const double scaled = value * std::pow(10.0, i);
+		if (std::abs(scaled - std::round(scaled)) < 1e-6)
+			return i;
+	}
+	return 8;
+}
+
 void QuteScrollNumber::setResolution(double resolution)
 {
-	//  qDebug() << "QuteScrollNumber::setResolution " << resolution;
 	static_cast<ScrollNumberWidget*>(m_widget)->setResolution(resolution);
-	int i;
-	for (i = 0; i < 8; i++) {
-		//     Check for used decimal places.
-		if ((resolution * pow(10, i)) == (int) (resolution * pow(10,i)) )
-			break;
-	}
-	m_places = i;
+}
+
+void QuteScrollNumber::setStep(double step)
+{
+	m_step = qMax(0.0, step);
+	static_cast<ScrollNumberWidget*>(m_widget)->setStep(m_step);
+	updatePlaces();
+}
+
+void QuteScrollNumber::updatePlaces()
+{
+	// A step defines both the snapping grid and the displayed precision. In
+	// continuous mode (step 0) fall back to the resolution value so older
+	// resolution-only widgets keep their decimal places.
+	double precisionBasis = m_step;
+	if (!(precisionBasis > 0.0))
+		precisionBasis = property("CSQT_resolution").toDouble();
+	m_places = decimalPlacesForValue(precisionBasis);
+}
+
+double QuteScrollNumber::snappedValue(double value) const
+{
+	if (!(m_step > 0.0))
+		return value;
+	double snapped = std::round(value / m_step) * m_step;
+	if (snapped == 0.0)
+		snapped = 0.0;
+	return snapped;
 }
 
 void QuteScrollNumber::setTextAlignment(int alignment)
@@ -1972,6 +2055,7 @@ QString QuteScrollNumber::getWidgetXmlText()
 	                  property("CSQT_bgcolormode").toBool()? "background":"nobackground");
 
 	s.writeTextElement("value", QString::number(m_value, 'f', 8));
+	s.writeTextElement("step", QString::number(property("CSQT_step").toDouble(), 'f', 8));
 	s.writeTextElement("resolution", QString::number(property("CSQT_resolution").toDouble(), 'f', 8));
 	s.writeTextElement("minimum", QString::number(property("CSQT_minimum").toDouble(), 'f', 8));
 	s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble(), 'f', 8));
@@ -1987,10 +2071,6 @@ QString QuteScrollNumber::getWidgetXmlText()
 		s.writeTextElement("prefixVSize", QString::number(property("CSQT_prefixVSize").toInt()));
 		s.writeTextElement("prefixHSize", QString::number(property("CSQT_prefixHSize").toInt()));
 	}
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 	s.writeStartElement("mouseControl");
 	s.writeAttribute("act", property("CSQT_mouseControl").toString());
 	s.writeEndElement();
@@ -2026,6 +2106,17 @@ void QuteScrollNumber::refreshWidget()
 void QuteScrollNumber::configureColorButtons()
 {
 	// The Appearance group uses separate labels for the colour buttons.
+}
+
+void QuteScrollNumber::addContextMenuActions(QMenu &menu)
+{
+	QuteText::addContextMenuActions(menu);
+	WidgetLayout *layout = static_cast<WidgetLayout *>(parentWidget());
+	if (layout == nullptr)
+		return;
+	QAction *transformAct = menu.addAction(tr("Transform to Spinbox"));
+	connect(transformAct, &QAction::triggered, layout,
+	        [layout, this]() { layout->transformScrollNumberToSpinBox(this); });
 }
 
 void QuteScrollNumber::createPropertiesDialog()
@@ -2112,10 +2203,20 @@ void QuteScrollNumber::createPropertiesDialog()
 	maxSpinBox->setRange(-999999999999.0, 999999999999.0);
 	maxSpinBox->setFixedWidth(valueFieldWidth);
 	maxSpinBox->setToolTip(tr("Maximum value"));
+	stepSpinBox = new QDoubleSpinBox(dialog);
+	stepSpinBox->setDecimals(6);
+	stepSpinBox->setRange(0.0, 99999.0);
+	stepSpinBox->setFixedWidth(valueFieldWidth);
+	stepSpinBox->setToolTip(tr("Value change per step. Values snap to multiples of "
+	                           "this step; 0 keeps the value continuous and uses "
+	                           "Resolution as the value change per pixel."));
 	resolutionSpinBox = new QDoubleSpinBox(dialog);
 	resolutionSpinBox->setDecimals(6);
+	resolutionSpinBox->setRange(0.000001, 99999.0);
 	resolutionSpinBox->setFixedWidth(valueFieldWidth);
-	resolutionSpinBox->setToolTip(tr("Value change per wheel/scroll step"));
+	resolutionSpinBox->setToolTip(tr("How many steps the mouse moves per pixel of "
+	                                 "drag (1 = one step per pixel). Lower values "
+	                                 "make dragging finer; Alt+drag is 4× finer."));
 
 	auto *valueGroup = new QGroupBox(tr("Value"), dialog);
 	auto *valueLayout = new QGridLayout(valueGroup);
@@ -2127,7 +2228,8 @@ void QuteScrollNumber::createPropertiesDialog()
 	                       Qt::AlignHCenter|Qt::AlignVCenter);
 	valueLayout->addWidget(maxSpinBox, 0, 3,
 	                       Qt::AlignLeft|Qt::AlignVCenter);
-	addField(valueLayout, 1, 0, tr("Resolution"), resolutionSpinBox);
+	addField(valueLayout, 1, 0, tr("Step"), stepSpinBox);
+	addField(valueLayout, 2, 0, tr("Resolution"), resolutionSpinBox);
 	prepareGroupLayout(valueLayout);
 
 	// The scroll number always has a background, so the background checkbox is
@@ -2271,6 +2373,7 @@ void QuteScrollNumber::createPropertiesDialog()
 	widgetLock.lockForRead();
 #endif
 
+	stepSpinBox->setValue(property("CSQT_step").toDouble());
 	resolutionSpinBox->setValue(property("CSQT_resolution").toDouble());
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 	maxSpinBox->setValue(property("CSQT_maximum").toDouble());
@@ -2284,6 +2387,7 @@ void QuteScrollNumber::applyProperties()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
+	setProperty("CSQT_step", stepSpinBox->value());
 	setProperty("CSQT_resolution", resolutionSpinBox->value());
 	setProperty("CSQT_value",text->toPlainText().toDouble());
 	setProperty("CSQT_minimum",minSpinBox->value());
@@ -2321,6 +2425,17 @@ bool QuteScrollNumber::applyProperty(const QString &name)
 		m_max = property("CSQT_maximum").toDouble();
 		return true;
 	}
+	if (name == "CSQT_step") {
+		setStep(property("CSQT_step").toDouble());
+		setValue(m_value);
+		return true;
+	}
+	if (name == "CSQT_resolution") {
+		setResolution(property("CSQT_resolution").toDouble());
+		updatePlaces();
+		setValue(m_value);
+		return true;
+	}
 	if (name == "CSQT_color") {
 		setTextColor(property("CSQT_color").value<QColor>());
 		return true;
@@ -2348,6 +2463,7 @@ void QuteScrollNumber::applyInternalProperties()
 	m_min = property("CSQT_minimum").toDouble();
 	m_max = property("CSQT_maximum").toDouble();
 	setResolution(property("CSQT_resolution").toDouble());
+	setStep(property("CSQT_step").toDouble());
 	setValue(property("CSQT_value").toDouble());
 	Qt::Alignment align;
 	QString alignText = property("CSQT_alignment").toString();
@@ -2380,10 +2496,18 @@ void QuteScrollNumber::addValue(double delta)
 	emitNewValue(m_value);
 }
 
+void QuteScrollNumber::addSteps(double steps)
+{
+	// With a positive step each mouse step advances by that value. In continuous
+	// mode the step acts as a unit so resolution remains the value per pixel.
+	const double unit = m_step > 0.0 ? m_step : 1.0;
+	addValue(steps * unit);
+}
+
 void QuteScrollNumber::setValue(double value)
 {
 	// Clamp once here; all callers (mouse, MIDI, dialog, Csound) go through it.
-	m_value = qBound(m_min, value, m_max);
+	m_value = qBound(m_min, snappedValue(value), m_max);
 	m_stringValue = QString::number(m_value, 'f', m_places);
 	setProperty("CSQT_value", m_value);
 	m_valueChanged = true;

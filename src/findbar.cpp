@@ -295,15 +295,16 @@ void FindBar::reposition()
 	// it does not move when the editor scrolls its viewport. The viewport
 	// rect is expressed in editor coordinates.
 	const QRect vp = m_editor->viewport()->geometry();
-	const int margin = 10;
-	const int maxWidth = qMax(0, vp.width() - 2 * margin);
+	// Sit flush against the top-right edge of the editor; an outer margin here
+	// reads as a stray gap between the panel and the editor border.
+	const int maxWidth = qMax(0, vp.width());
 	const int preferredWidth = 480; // wide enough for find + replace
 	QSize s = size();
 	s.setWidth(qMin(qMax(preferredWidth, s.width()), maxWidth));
-	int x = vp.right() - s.width() - margin + 1;
-	int y = vp.top() + margin;
-	x = qMax(vp.left() + margin, x);
-	y = qMax(vp.top() + margin, y);
+	int x = vp.right() - s.width() + 1;
+	int y = vp.top();
+	x = qMax(vp.left(), x);
+	y = qMax(vp.top(), y);
 	setGeometry(x, y, s.width(), s.height());
 	raise();
 }

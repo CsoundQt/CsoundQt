@@ -668,7 +668,7 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
             emit resized(pair);
 	}
 	else {
-		// A locked widget (labels) keeps its position when dragged.
+		// A locked widget keeps its position when dragged.
 		if (m_widget->property("CSQT_locked").toBool()) {
 			return;
 		}

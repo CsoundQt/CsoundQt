@@ -76,6 +76,7 @@ public:
 	
 
 protected:
+	void addContextMenuActions(QMenu &menu) override;
 
 private:
 	QLineEdit* name2LineEdit;

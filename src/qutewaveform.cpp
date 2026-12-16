@@ -1189,7 +1189,6 @@ QuteWaveform::QuteWaveform(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_offset", 0);
 	setProperty("CSQT_value", 0.0);
 	setProperty("CSQT_cursor", 0.0);
-	setProperty("CSQT_randomizable", false);
 }
 
 QuteWaveform::~QuteWaveform()
@@ -1610,7 +1609,6 @@ void QuteWaveform::createPropertiesDialog()
 		if (grid != nullptr) {
 			grid->removeWidget(descriptionLabel);
 			grid->removeWidget(descriptionLineEdit);
-			grid->removeWidget(enabledCheckBox);
 
 			label = new QLabel(tr("Cursor Channel"), widgetGroup);
 			grid->addWidget(label, 1, 0, Qt::AlignRight | Qt::AlignVCenter);
@@ -1684,8 +1682,6 @@ void QuteWaveform::createPropertiesDialog()
 			                Qt::AlignRight | Qt::AlignVCenter);
 			grid->addWidget(descriptionLineEdit, 3, 1, 1, 4,
 			                Qt::AlignVCenter);
-			grid->addWidget(enabledCheckBox, 4, 1, 1, 4,
-			                Qt::AlignLeft | Qt::AlignVCenter);
 		}
 	}
 

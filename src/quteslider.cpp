@@ -24,8 +24,10 @@
 #include "quteslider.h"
 
 #include <QFontMetrics>
+#include <QInputDialog>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QSpacerItem>
 #include <QPainterPath>
 
 #include <algorithm>
@@ -728,6 +730,11 @@ void QuteSliderControl::mouseReleaseEvent(QMouseEvent *event)
 
 void QuteSliderControl::mouseDoubleClickEvent(QMouseEvent *event)
 {
+	if (!event->modifiers()) {
+		emit doubleClick();
+		event->accept();
+		return;
+	}
 	if (!m_flat) {
 		QSlider::mouseDoubleClickEvent(event);
 		return;
@@ -779,6 +786,8 @@ QuteSlider::QuteSlider(QWidget *parent) : QuteWidget(parent)
 	}
 
 	connect(control(), SIGNAL(valueChanged(int)), this, SLOT(sliderChanged(int)));
+	connect(control(), &QuteSliderControl::doubleClick,
+	        this, &QuteSlider::setValueFromDialog);
 
 	setProperty("CSQT_minimum", 0.0);
 	setProperty("CSQT_maximum", 1.0);
@@ -787,8 +796,6 @@ QuteSlider::QuteSlider(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_mouseControl", "continuous");
 	setProperty("CSQT_mouseControlAct", "jump");
 	setProperty("CSQT_resolution", -1.0);
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
 	setProperty("CSQT_exponent", 1.0);
 	setProperty("CSQT_step", 0.0);
 
@@ -826,6 +833,24 @@ void QuteSlider::setMidiValue(int value)
 	double newval = w->mapping().toValue(value / 127.0);
 	setValue(newval);
 	emitNewValue(w->snappedValue(newval));
+}
+
+void QuteSlider::setValueFromDialog()
+{
+	auto w = control();
+	const double minimum = rangeMin();
+	const double maximum = rangeMax();
+	const double current = w->snappedValue(m_value);
+	bool ok = false;
+	const double entered = QInputDialog::getDouble(
+	            this, tr("Enter New Value"), tr("Value"),
+	            current, minimum, maximum, 3, &ok);
+	if (!ok)
+		return;
+	const double value = w->snappedValue(qBound(minimum, entered, maximum));
+	setValue(value);
+	refreshWidget();
+	emitNewValue(m_value);
 }
 
 void QuteSlider::refreshWidget()
@@ -1110,10 +1135,6 @@ QString QuteSlider::getWidgetXmlText()
 	s.writeCharacters(property("CSQT_mouseControl").toString());
 	s.writeEndElement();
 	s.writeTextElement("resolution", QString::number(property("CSQT_resolution").toDouble(), 'f', 8));
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 
 	s.writeTextElement("flatStyle",
 	                   property("CSQT_flatStyle").toBool() ? "true" : "false");
@@ -1181,7 +1202,6 @@ void QuteSlider::createPropertiesDialog()
 {
 	QuteWidget::createPropertiesDialog();
 	dialog->setWindowTitle("Slider");
-	int row = 2;
 	auto *valueGroup = new QGroupBox(tr("Value"), dialog);
 	auto *valueLayout = new QGridLayout(valueGroup);
 	valueLayout->setHorizontalSpacing(6);
@@ -1239,19 +1259,20 @@ void QuteSlider::createPropertiesDialog()
 	valueLayout->addWidget(stepSpinBox, 2, 1,
 	                       Qt::AlignLeft|Qt::AlignVCenter);
 
-	layout->addWidget(valueGroup, row, 0, 1, -1);
-	++row;
-
-	// Row 3 is the common channel row; the flat-style rows start below it.
-	row = 4;
+	// Appearance controls are their own group, arranged below Geometry/Value.
+	auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
+	auto *appearanceLayout = new QGridLayout(appearanceGroup);
+	appearanceLayout->setHorizontalSpacing(6);
+	appearanceLayout->setVerticalSpacing(6);
+	int row = 0;
 	m_flatControls.clear();
 	QLabel *label = nullptr;
 
-	flatStyleCheckBox = new QCheckBox(tr("Flat style"), dialog);
+	flatStyleCheckBox = new QCheckBox(tr("Flat style"), appearanceGroup);
 	flatStyleCheckBox->setToolTip(tr("Draw the slider with a flat, platform-independent "
 	                                 "appearance instead of the native style."));
 	flatStyleCheckBox->setChecked(property("CSQT_flatStyle").toBool());
-	layout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(flatStyleCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
 
 	QColor backgroundColor = WidgetUi::colorFromProperty(property("CSQT_bgcolor"));
@@ -1269,23 +1290,23 @@ void QuteSlider::createPropertiesDialog()
 	QColor fillColor = WidgetUi::colorFromProperty(property("CSQT_fillcolor"));
 	m_fillColorSet = fillColor.isValid();
 
-	label = new QLabel(tr("Mode"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	label = new QLabel(tr("Mode"), appearanceGroup);
+	appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << label;
-	fillModeComboBox = new QComboBox(dialog);
+	fillModeComboBox = new QComboBox(appearanceGroup);
 	fillModeComboBox->addItem(tr("Thumb"), u"thumb"_s);
 	fillModeComboBox->addItem(tr("Fill"), u"fill"_s);
 	{
 		const int index = fillModeComboBox->findData(property("CSQT_fillMode").toString());
 		fillModeComboBox->setCurrentIndex(index >= 0 ? index : 1);
 	}
-	layout->addWidget(fillModeComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(fillModeComboBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << fillModeComboBox;
 
-	label = new QLabel(tr("Click"), dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	label = new QLabel(tr("Click"), appearanceGroup);
+	appearanceLayout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	backgroundModeComboBox = new QComboBox(dialog);
+	backgroundModeComboBox = new QComboBox(appearanceGroup);
 	backgroundModeComboBox->addItem(tr("Nudge"), u"nudge"_s);
 	backgroundModeComboBox->addItem(tr("Jump"), u"jump"_s);
 	{
@@ -1293,26 +1314,32 @@ void QuteSlider::createPropertiesDialog()
 				property("CSQT_backgroundMode").toString());
 		backgroundModeComboBox->setCurrentIndex(index >= 0 ? index : 1);
 	}
-	layout->addWidget(backgroundModeComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(backgroundModeComboBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << backgroundModeComboBox;
 	++row;
 
-	label = new QLabel(tr("Background"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	label = new QLabel(tr("Background"), appearanceGroup);
+	appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << label;
-	backgroundColorButton = new SelectColorButton(dialog);
+	backgroundColorButton = new SelectColorButton(appearanceGroup);
 	backgroundColorButton->setColor(backgroundColor);
-	layout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(backgroundColorButton, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << backgroundColorButton;
 
-	label = new QLabel(tr("Fill"), dialog);
+	label = new QLabel(tr("Fill"), appearanceGroup);
 	label->setToolTip(tr("Colour of the filled part. Defaults to the foreground colour."));
-	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
+	appearanceLayout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	fillColorButton = new SelectColorButton(dialog);
+	fillColorButton = new SelectColorButton(appearanceGroup);
 	fillColorButton->setColor(m_fillColorSet ? fillColor : foregroundColor);
-	layout->addWidget(fillColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addWidget(fillColorButton, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	m_flatControls << fillColorButton;
+	++row;
+
+	// Separate the top options from the Thumb/Border table.
+	appearanceLayout->addItem(
+				new QSpacerItem(0, 4, QSizePolicy::Minimum, QSizePolicy::Fixed),
+				row, 0, 1, 4);
 	++row;
 
 	// Thumb and border share one compact table: Color, Width, Radius, Pad.
@@ -1321,69 +1348,75 @@ void QuteSlider::createPropertiesDialog()
 	thumbGrid->setVerticalSpacing(6);
 	thumbGrid->setColumnMinimumWidth(0, 74);
 
-	QLabel *thumbColorHeader = new QLabel(tr("Color"), dialog);
+	QLabel *thumbColorHeader = new QLabel(tr("Color"), appearanceGroup);
 	thumbColorHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	thumbGrid->addWidget(thumbColorHeader, 0, 1, Qt::AlignHCenter);
-	QLabel *thumbWidthHeader = new QLabel(tr("Width"), dialog);
+	QLabel *thumbWidthHeader = new QLabel(tr("Width"), appearanceGroup);
 	thumbWidthHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	thumbWidthHeader->setToolTip(tr("Length along the slider track."));
 	thumbGrid->addWidget(thumbWidthHeader, 0, 2, Qt::AlignHCenter);
-	QLabel *thumbRadiusHeader = new QLabel(tr("Radius"), dialog);
+	QLabel *thumbRadiusHeader = new QLabel(tr("Radius"), appearanceGroup);
 	thumbRadiusHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	thumbRadiusHeader->setToolTip(tr("Corner radius in points."));
 	thumbGrid->addWidget(thumbRadiusHeader, 0, 3, Qt::AlignHCenter);
-	QLabel *padHeader = new QLabel(tr("Pad"), dialog);
+	QLabel *padHeader = new QLabel(tr("Pad"), appearanceGroup);
 	padHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	padHeader->setToolTip(tr("Gap in points between the thumb and the slider edges."));
 	thumbGrid->addWidget(padHeader, 0, 4, Qt::AlignHCenter);
 
-	label = new QLabel(tr("Thumb"), dialog);
+	label = new QLabel(tr("Thumb"), appearanceGroup);
 	thumbGrid->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	foregroundColorButton = new SelectColorButton(dialog);
+	foregroundColorButton = new SelectColorButton(appearanceGroup);
 	foregroundColorButton->setFixedWidth(52);
 	foregroundColorButton->setColor(foregroundColor);
 	foregroundColorButton->setToolTip(tr("Colour of the thumb."));
 	thumbGrid->addWidget(foregroundColorButton, 1, 1, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << foregroundColorButton;
-	thumbWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0); // 0 hides the thumb in fill mode
+	thumbWidthSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 1000.0); // 0 hides the thumb in fill mode
 	thumbWidthSpinBox->setValue(property("CSQT_thumbWidth").toDouble());
 	thumbWidthSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbWidthSpinBox, 1, 2, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbWidthSpinBox;
-	thumbRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	thumbRadiusSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 1000.0);
 	thumbRadiusSpinBox->setValue(property("CSQT_thumbRadius").toDouble());
 	thumbRadiusSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbRadiusSpinBox, 1, 3, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbRadiusSpinBox;
-	thumbPaddingSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	thumbPaddingSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 1000.0);
 	thumbPaddingSpinBox->setValue(property("CSQT_thumbPadding").toDouble());
 	thumbPaddingSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(thumbPaddingSpinBox, 1, 4, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << thumbPaddingSpinBox;
 
-	label = new QLabel(tr("Border"), dialog);
+	label = new QLabel(tr("Border"), appearanceGroup);
 	thumbGrid->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
 	borderColorLabel = label;
-	borderColorButton = new SelectColorButton(dialog);
+	borderColorButton = new SelectColorButton(appearanceGroup);
 	borderColorButton->setFixedWidth(52);
 	borderColorButton->setColor(borderColor);
 	borderColorButton->setToolTip(tr("Colour of the border. A border is shown only when the width is greater than 0."));
 	thumbGrid->addWidget(borderColorButton, 2, 1, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderColorButton;
-	borderWidthSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 64.0);
+	borderWidthSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 64.0);
 	borderWidthSpinBox->setValue(property("CSQT_borderWidth").toDouble());
 	borderWidthSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(borderWidthSpinBox, 2, 2, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderWidthSpinBox;
-	borderRadiusSpinBox = WidgetUi::createPointSpinBox(dialog, 0.0, 1000.0);
+	borderRadiusSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 1000.0);
 	borderRadiusSpinBox->setValue(property("CSQT_borderRadius").toDouble());
 	borderRadiusSpinBox->setFixedWidth(60);
 	thumbGrid->addWidget(borderRadiusSpinBox, 2, 3, Qt::AlignHCenter|Qt::AlignVCenter);
 	m_flatControls << borderRadiusSpinBox;
 
-	layout->addLayout(thumbGrid, row, 0, 1, -1, Qt::AlignLeft|Qt::AlignTop);
+	appearanceLayout->addLayout(thumbGrid, row, 0, 1, 4, Qt::AlignLeft|Qt::AlignTop);
+	++row;
+
+	// Separate the Thumb/Border table from the Ruler controls.
+	appearanceLayout->addItem(
+				new QSpacerItem(0, 4, QSizePolicy::Minimum, QSizePolicy::Fixed),
+				row, 0, 1, 4);
 	++row;
 
 
@@ -1399,10 +1432,10 @@ void QuteSlider::createPropertiesDialog()
 	        this, updateThumbWidthRange);
 	updateThumbWidthRange();
 
-	label = new QLabel(tr("Ruler"), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
+	label = new QLabel(tr("Ruler"), appearanceGroup);
+	appearanceLayout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 	m_flatControls << label;
-	rulerComboBox = new QComboBox(dialog);
+	rulerComboBox = new QComboBox(appearanceGroup);
 	rulerComboBox->setObjectName(u"rulerComboBox"_s);
 	rulerComboBox->addItem(tr("Hide"), u"hide"_s);
 	rulerComboBox->addItem(tr("Full"), u"full"_s);
@@ -1413,12 +1446,12 @@ void QuteSlider::createPropertiesDialog()
 	}
 	m_flatControls << rulerComboBox;
 
-	rulerColorButton = new SelectColorButton(dialog);
+	rulerColorButton = new SelectColorButton(appearanceGroup);
 	rulerColorButton->setColor(WidgetUi::colorFromProperty(property("CSQT_rulercolor")));
 	rulerColorButton->setToolTip(tr("Colour of the ruler ticks and labels."));
 	m_flatControls << rulerColorButton;
 
-	rulerScaleComboBox = new QComboBox(dialog);
+	rulerScaleComboBox = new QComboBox(appearanceGroup);
 	rulerScaleComboBox->addItem(tr("Linear"), u"linear"_s);
 	rulerScaleComboBox->addItem(tr("dB"), u"db"_s);
 	{
@@ -1435,8 +1468,15 @@ void QuteSlider::createPropertiesDialog()
 	rulerRow->addWidget(rulerColorButton);
 	rulerRow->addWidget(rulerScaleComboBox);
 	rulerRow->addStretch();
-	layout->addLayout(rulerRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
+	appearanceLayout->addLayout(rulerRow, row, 1, 1, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
+
+	// Keep the grid packed to the left instead of distributing spare width
+	// through the control columns.
+	appearanceLayout->addItem(
+				new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum),
+				0, 4, row, 1);
+	appearanceLayout->setColumnStretch(4, 1);
 
 	auto refreshFlatControls = [this]() {
 		const bool flat = flatStyleCheckBox->isChecked();
@@ -1492,6 +1532,67 @@ void QuteSlider::createPropertiesDialog()
 	// While the fill colour is unset it follows the foreground.
 	WidgetUi::linkDerivedColorButton(foregroundColorButton, fillColorButton,
 	                                 &m_fillColorSet);
+
+	// Arrange the groups compactly:
+	//   Geometry   | Value
+	//   Appearance | Widget
+	//   MIDI (full width)
+	QWidget *buttonBar = nullptr;
+	for (int i = 0; layout != nullptr && i < layout->count(); ++i) {
+		QLayoutItem *item = layout->itemAt(i);
+		QWidget *candidate = item != nullptr ? item->widget() : nullptr;
+		if (candidate != nullptr && candidate != geometryGroup
+		        && candidate != widgetGroup && candidate != midiGroup) {
+			buttonBar = candidate;
+			break;
+		}
+	}
+	layout->removeWidget(geometryGroup);
+	layout->removeWidget(widgetGroup);
+	if (midiGroup != nullptr)
+		layout->removeWidget(midiGroup);
+	if (buttonBar != nullptr)
+		layout->removeWidget(buttonBar);
+
+	// Keep controls top-aligned when a group in the same row is taller.
+	auto addBottomSpacer = [](QGroupBox *group) {
+		if (group == nullptr)
+			return;
+		QLayout *groupLayout = group->layout();
+		if (groupLayout == nullptr)
+			return;
+		auto *spacer = new QSpacerItem(0, 0, QSizePolicy::Minimum,
+		                               QSizePolicy::Expanding);
+		if (auto *grid = qobject_cast<QGridLayout *>(groupLayout)) {
+			grid->addItem(spacer, grid->rowCount(), 0, 1,
+			              qMax(1, grid->columnCount()));
+		} else if (auto *box = qobject_cast<QBoxLayout *>(groupLayout)) {
+			box->addItem(spacer);
+		} else {
+			delete spacer;
+		}
+	};
+	QGroupBox *groups[] = {geometryGroup, valueGroup, appearanceGroup,
+	                       widgetGroup, midiGroup};
+	for (QGroupBox *group : groups)
+		addBottomSpacer(group);
+
+	auto *columnsWidget = new QWidget(dialog);
+	auto *columnsLayout = new QGridLayout(columnsWidget);
+	columnsLayout->setContentsMargins(0, 0, 0, 0);
+	columnsLayout->setHorizontalSpacing(10);
+	columnsLayout->setVerticalSpacing(10);
+	columnsLayout->addWidget(geometryGroup, 0, 0);
+	columnsLayout->addWidget(valueGroup, 0, 1);
+	columnsLayout->addWidget(appearanceGroup, 1, 0);
+	columnsLayout->addWidget(widgetGroup, 1, 1);
+	if (midiGroup != nullptr)
+		columnsLayout->addWidget(midiGroup, 2, 0, 1, 2);
+	columnsLayout->setColumnStretch(0, 1);
+	columnsLayout->setColumnStretch(1, 1);
+	layout->addWidget(columnsWidget, 0, 0, 1, -1);
+	if (buttonBar != nullptr)
+		layout->addWidget(buttonBar, 1, 0, 1, -1);
 }
 
 void QuteSlider::applyProperties()

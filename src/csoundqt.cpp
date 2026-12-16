@@ -1740,7 +1740,8 @@ void CsoundQt::closeEvent(QCloseEvent *event)
     while (!m_widgetWindows.isEmpty()) {
         WidgetWindow *window = m_widgetWindows.takeFirst();
         removePlaybackTempFile(window->page());
-        window->page()->stop();
+        if (window->page()->isRunning())
+            window->page()->stop();
         delete window;
     }
     // A normal quit leaves no playback copies behind.
@@ -2334,7 +2335,8 @@ void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
     const bool readOnly = page->readOnly;
     const bool modified = page->isModified();
 
-    page->stop();
+    if (page->isRunning())
+        page->stop();
     removePlaybackTempFile(page);
 
     // makeNewPage() bypasses the normal-open guard, so the editor can be
@@ -2408,7 +2410,8 @@ void CsoundQt::openCurrentInWidgetOnlyMode()
     // close the editor after the new window was created successfully.
     const QString fullText = page->getFullText();
     const bool readOnly = page->readOnly;
-    page->stop();
+    if (page->isRunning())
+        page->stop();
     removePlaybackTempFile(page);
 
     WidgetWindow *window = openWidgetWindowFromText(fileName, fullText, readOnly,
@@ -2535,7 +2538,8 @@ void CsoundQt::stopDetached(DocumentPage *page)
 {
     if (page == nullptr)
         return;
-    page->stop();
+    if (page->isRunning())
+        page->stop();
     removePlaybackTempFile(page);
     for (WidgetWindow *window : m_widgetWindows) {
         if (window->page() == page)
@@ -2776,7 +2780,8 @@ void CsoundQt::deleteTab(int index)
         index = curPage;
     }
     DocumentPage *d = documentPages[index];
-    d->stop();
+    if (d->isRunning())
+        d->stop();
     discardRenderStatus(d);
     removePlaybackTempFile(d);
     midiHandler->removeListener(d);
@@ -4723,12 +4728,14 @@ void CsoundQt::stop(int index)
 void CsoundQt::stopAll()
 {
     for (int i = 0; i < documentPages.size(); i++) {
-        documentPages[i]->stop();
+        if (documentPages[i]->isRunning())
+            documentPages[i]->stop();
         removePlaybackTempFile(documentPages[i]);
         updateTabIcon(i);
     }
     for (WidgetWindow *window : m_widgetWindows) {
-        window->page()->stop();
+        if (window->page()->isRunning())
+            window->page()->stop();
         removePlaybackTempFile(window->page());
     }
     markStopped();
@@ -4739,7 +4746,8 @@ void CsoundQt::stopAllOthers()
     for (int i = 0; i < documentPages.size(); i++) {
         if (i != curPage) {
             DocumentPage *documentPage = documentPages[i];
-            documentPage->stop();
+            if (documentPage->isRunning())
+                documentPage->stop();
             removePlaybackTempFile(documentPage);
             updateTabIcon(i);
         }
@@ -4747,7 +4755,8 @@ void CsoundQt::stopAllOthers()
     // The main document is being started, so detached widget-only documents
     // are "others" too.
     for (WidgetWindow *window : m_widgetWindows) {
-        window->page()->stop();
+        if (window->page()->isRunning())
+            window->page()->stop();
         removePlaybackTempFile(window->page());
     }
     //	markStopped();
@@ -5236,7 +5245,8 @@ void CsoundQt::stopRender(DocumentPage *page)
         m_renderStopButton->setEnabled(false);
     // Stops Csound and closes the output file; the result is a valid file with
     // everything rendered so far.
-    page->stop();
+    if (page != nullptr && page->isRunning())
+        page->stop();
     finishRenderStatus(page);
 }
 

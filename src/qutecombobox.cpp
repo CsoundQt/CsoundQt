@@ -171,8 +171,6 @@ QuteComboBox::QuteComboBox(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_menuitems", QString());
 	setProperty("CSQT_getitem", QString()); // method-like, read with invalue()
 	setProperty("CSQT_setitem", QString()); // method-like, written with outvalue()
-	setProperty("CSQT_randomizable", false);
-	setProperty("CSQT_randomizableGroup", 0);
 
 	// Flat menu defaults. Light-panel colours are the fallback; creation
 	// replaces them with dark-panel colours when needed.
@@ -228,10 +226,6 @@ QString QuteComboBox::getWidgetXmlText()
 	writeColorElement(s, "bordercolor", WidgetUi::colorFromProperty(property("CSQT_bordercolor")));
 	s.writeTextElement("borderWidth", WidgetUi::formatPoints(property("CSQT_borderWidth").toDouble()));
 	s.writeTextElement("borderRadius", WidgetUi::formatPoints(property("CSQT_borderRadius").toDouble()));
-	s.writeStartElement("randomizable");
-	s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-	s.writeCharacters(property("CSQT_randomizable").toBool() ? "true": "false");
-	s.writeEndElement();
 	s.writeEndElement();
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();

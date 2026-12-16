@@ -119,15 +119,19 @@ void ScopeWidget::setRuler(bool visible, double msPerUnit,
                                               : QColor(196, 196, 196);
 
     // Reserve margins for the ruler so it never covers the trace: the widest
-    // amplitude label on the left, one text line at the bottom.
+    // amplitude label on the left, one text line at the bottom. These lengths
+    // are in panel points so the ruler scales with the widget's magnification.
     int leftInset = 0;
     int bottomInset = 0;
     if (visible) {
+        const qreal scale = qMax<qreal>(0.01, WidgetUi::unitScale(this));
+        const int tickLength = qMax(1, WidgetUi::pointsToPixels(this, 2));
+        const int edgeGap = qMax(1, WidgetUi::pointsToPixels(this, 1));
         QFont font = this->font();
         font.setPixelSize(WidgetUi::pointsToPixels(this, 8));
         const QFontMetrics metrics(font);
-        // The text line sits directly under the two-pixel tick marks.
-        bottomInset = metrics.ascent() + 4;
+        // The text line sits directly under the tick marks.
+        bottomInset = metrics.ascent() + WidgetUi::pointsToPixels(this, 4);
         // Size the margin to the labels that will actually be drawn, using the
         // same steps and formatting as paintRuler(), so no empty strip is
         // reserved at the left edge.
@@ -138,7 +142,7 @@ void ScopeWidget::setRuler(bool visible, double msPerUnit,
         const double range = amplitudeTop - amplitudeBottom;
         if (range > 0.0) {
             const int targetTicks = std::clamp(
-                        int(std::lround(plotHeight / 34.0)), 2, 10);
+                        int(std::lround(plotHeight / (34.0 * scale))), 2, 10);
             const double step = niceRulerStep(range / targetTicks);
             widest = std::max(
                         metrics.horizontalAdvance(
@@ -162,8 +166,9 @@ void ScopeWidget::setRuler(bool visible, double msPerUnit,
                 }
             }
         }
-        // Two pixels to the axis tick plus one at the widget edge.
-        leftInset = widest > 0 ? widest + 3 : 16;
+        // Space for the axis tick plus a small margin at the widget edge.
+        leftInset = widest > 0 ? widest + tickLength + edgeGap
+                               : qMax(1, WidgetUi::pointsToPixels(this, 16));
     }
 
     if (m_rulerVisible == visible
@@ -189,12 +194,16 @@ void ScopeWidget::paintRuler()
 {
     if (!m_rulerVisible)
         return;
+    const qreal scale = qMax<qreal>(0.01, WidgetUi::unitScale(this));
+    const int tickLength = qMax(1, WidgetUi::pointsToPixels(this, 2));
+    const int edgeGap = qMax(1, WidgetUi::pointsToPixels(this, 1));
     const QRect viewRect = viewport()->rect();
     const int plotLeft = viewRect.left() + m_rulerLeftInset;
     const int plotRight = viewRect.left() + viewRect.width();
     const int plotWidth = plotRight - plotLeft;
     const int plotHeight = viewRect.height() - m_rulerBottomInset;
-    if (plotWidth < 20 || plotHeight < 20)
+    const int minimumPlot = qMax(1, WidgetUi::pointsToPixels(this, 20));
+    if (plotWidth < minimumPlot || plotHeight < minimumPlot)
         return;
 
     QPainter painter(viewport());
@@ -211,16 +220,17 @@ void ScopeWidget::paintRuler()
 
     // Tick labels are skipped when they would sit closer than this, so a
     // short widget never shows stacked values.
-    const int minimumLabelGap = metrics.height() + 3;
+    const int minimumLabelGap = metrics.height()
+            + qMax(1, WidgetUi::pointsToPixels(this, 3));
 
     // Axis lines on the boundary between the plot and the margins, so the
     // labels are visibly attached to the trace area.
     QColor axisColor = m_rulerColor;
     axisColor.setAlpha(170);
     painter.setPen(axisColor);
-    painter.drawLine(plotLeft - 1, viewRect.top(),
-                     plotLeft - 1, plotHeight);
-    painter.drawLine(plotLeft, plotHeight, plotRight - 1, plotHeight);
+    painter.drawLine(plotLeft - edgeGap, viewRect.top(),
+                     plotLeft - edgeGap, plotHeight);
+    painter.drawLine(plotLeft, plotHeight, plotRight - edgeGap, plotHeight);
 
     const double top = m_rulerAmplitudeTop;
     const double bottom = m_rulerAmplitudeBottom;
@@ -241,7 +251,7 @@ void ScopeWidget::paintRuler()
     if (top - bottom > 0.0) {
         const double range = top - bottom;
         const int targetTicks = std::clamp(
-                    int(std::lround(plotHeight / 34.0)), 2, 10);
+                    int(std::lround(plotHeight / (34.0 * scale))), 2, 10);
         const double step = niceRulerStep(range / targetTicks);
 
         struct Tick {
@@ -304,14 +314,15 @@ void ScopeWidget::paintRuler()
 
         for (const Tick &tick : drawn) {
             painter.setPen(tickColor);
-            // Two-pixel tick marks next to the axis.
-            painter.drawLine(plotLeft - 2, tick.y, plotLeft - 1, tick.y);
+            // Tick marks next to the axis.
+            painter.drawLine(plotLeft - tickLength, tick.y,
+                             plotLeft - edgeGap, tick.y);
             painter.setPen(textColor);
             const QString label = tick.extreme
                     ? QString::number(tick.value, 'g', 3)
                     : formatRulerValue(tick.value, step);
             const int width = metrics.horizontalAdvance(label);
-            painter.drawText(plotLeft - 2 - width, tick.baseline, label);
+            painter.drawText(plotLeft - tickLength - width, tick.baseline, label);
         }
     }
 
@@ -319,28 +330,29 @@ void ScopeWidget::paintRuler()
     // on the right, so 0 sits on the right and time increases to the left.
     const double totalMs = plotWidth * m_rulerMsPerUnit;
     if (m_rulerMsPerUnit > 0.0 && totalMs > 0.0) {
-        // Aim for a tick about every 40 px, never closer than 20 px (the
+        // Aim for a tick every 40 points, never closer than 20 points (the
         // labels are short, but they must stay readable on narrow scopes).
-        const double step = chooseRulerStep(m_rulerMsPerUnit, 40.0, 20.0);
-        // Text starts two pixels below the axis line (where the ticks end).
-        const int baseline = plotHeight + 2 + metrics.ascent();
+        const double step = chooseRulerStep(m_rulerMsPerUnit,
+                                            40.0 * scale, 20.0 * scale);
+        // Text starts below the axis line (where the ticks end).
+        const int baseline = plotHeight + tickLength + metrics.ascent();
         const QString unit = u"ms"_s;
         const int unitWidth = metrics.horizontalAdvance(unit);
         painter.setPen(textColor);
         // Right-aligned with the amplitude labels, in the bottom-left corner,
         // so it never competes with the time ticks.
-        painter.drawText(plotLeft - 2 - unitWidth, baseline, unit);
-        const int labelLeft = plotLeft + 3;
-        const int labelRight = plotRight - 2;
+        painter.drawText(plotLeft - tickLength - unitWidth, baseline, unit);
+        const int labelLeft = plotLeft + qMax(1, WidgetUi::pointsToPixels(this, 3));
+        const int labelRight = plotRight - qMax(1, WidgetUi::pointsToPixels(this, 2));
         for (double ms = 0.0; ms <= totalMs + step * 1e-6; ms += step) {
             const double position = ms / m_rulerMsPerUnit;
             const int tickX = plotRight - int(std::lround(position));
-            if (tickX < plotLeft - 1 || tickX > plotRight)
+            if (tickX < plotLeft - edgeGap || tickX > plotRight)
                 continue;
             const int x = std::clamp(tickX, plotLeft, plotRight - 1);
             painter.setPen(tickColor);
-            // Two-pixel tick marks below the time axis.
-            painter.drawLine(x, plotHeight + 1, x, plotHeight + 2);
+            // Tick marks below the time axis.
+            painter.drawLine(x, plotHeight + edgeGap, x, plotHeight + tickLength);
             painter.setPen(textColor);
             const QString label = formatRulerValue(ms, step);
             const int width = metrics.horizontalAdvance(label);
@@ -569,13 +581,15 @@ void QuteScope::updateRuler()
             m_label->move(10, 0);
         return;
     }
-    // One scene unit is one pixel. The oscilloscope shows width*factor samples
-    // across the width, and the trace uses +-height/2 for +-1/zoomY.
-    const int channels = qMax(1, ud->numChnls);
-    const double factor = channels * qMax(1.0, zoomx());
+    // One scene unit is one pixel. Magnification enlarges the widget's pixel
+    // size, so ScopeData reduces the frames per pixel by the same scale to
+    // keep the displayed time range constant. The interleaved channel count
+    // only affects buffer indexing, not elapsed time per pixel.
+    const qreal scale = qMax<qreal>(0.01, WidgetUi::unitScale(m_widget));
+    const double framesPerPixel = qMax(1.0, zoomx()) / scale;
     const double sampleRate = double(ud->sampleRate);
     const double msPerPixel = sampleRate > 0.0
-            ? 1000.0 * factor / sampleRate : 0.0;
+            ? 1000.0 * framesPerPixel / sampleRate : 0.0;
     view->setRuler(true, msPerPixel, 1.0 / zoomY, -1.0 / zoomY,
                    scopeColorFromProperty(property("CSQT_gridcolor"),
                                           QColor("#c4c4c4")));
@@ -1035,7 +1049,10 @@ void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
 	const int plotHeight = std::max(
 	            1, height - std::max(0, m_params->bottomInset));
 	const int yCentre = -height / 2 + plotHeight / 2;
-	double factor = numChnls * zoomx;
+	// Magnification scales the widget's pixel size. Keep the same time window
+	// by showing fewer frames per pixel as the panel grows.
+	const qreal scale = qMax<qreal>(0.01, WidgetUi::unitScale(m_params->widget));
+	double factor = numChnls * qMax(1.0, zoomx) / scale;
 	const long span = (long)(plotWidth * factor);
 	auto wrapIndex = [listSize](long v) {
 		v %= listSize;

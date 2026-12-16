@@ -36,6 +36,7 @@
 // painting and mouse handling.
 class QuteSliderControl : public QSlider
 {
+	Q_OBJECT
 public:
 	explicit QuteSliderControl(QWidget *parent = nullptr);
 
@@ -86,6 +87,9 @@ protected:
 	void mouseReleaseEvent(QMouseEvent *event) override;
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
 	void keyPressEvent(QKeyEvent *event) override;
+
+signals:
+	void doubleClick();
 
 private:
 	bool isVertical() const;
@@ -212,6 +216,7 @@ private:
 
 private slots:
 	void sliderChanged(int value);
+	void setValueFromDialog();
 	void setInternalValue(double value);   // This function must be protected using the widget mutex by the caller
 };
 

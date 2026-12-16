@@ -21,6 +21,7 @@
 */
 
 #include "qutemeter.h"
+#include "widgetlayout.h"
 
 #include <math.h> //for isnan
 
@@ -51,9 +52,6 @@ QuteMeter::QuteMeter(QWidget *parent) : QuteWidget(parent)
 
     setProperty("CSQT_color", QColor(Qt::green));
     setProperty("CSQT_bgcolor", QColor(30, 30, 30));
-    setProperty("CSQT_randomizable", false);
-    setProperty("CSQT_randomizableGroup", 0);
-    setProperty("CSQT_randomizableMode", "both");
 
     setProperty("CSQT_borderColor", "#00FF00");
     setProperty("CSQT_borderWidth", 1);
@@ -71,6 +69,20 @@ QuteMeter::~QuteMeter()
 }
 
 QuteWidgetType QuteMeter::getWidgetTypeID() { return QuteWidgetType::CONTROLLER; }
+
+void QuteMeter::addContextMenuActions(QMenu &menu)
+{
+	QuteWidget::addContextMenuActions(menu);
+	const QString type = property("CSQT_type").toString().trimmed().toLower();
+	if (type != u"fill"_s && type != u"line"_s)
+		return;
+	WidgetLayout *layout = static_cast<WidgetLayout *>(parentWidget());
+	if (layout == nullptr)
+		return;
+	QAction *transformAct = menu.addAction(tr("Transform to Slider"));
+	connect(transformAct, &QAction::triggered, layout,
+	        [layout, this]() { layout->transformControllerToSlider(this); });
+}
 
 
 void QuteMeter::setMidiValue(int value)
@@ -112,11 +124,6 @@ QString QuteMeter::getWidgetXmlText()
 
     QColor color = property("CSQT_color").value<QColor>();
     writeColorElement(s, "color", color);
-    s.writeStartElement("randomizable");
-    s.writeAttribute("mode", property("CSQT_randomizableMode").toString());
-    s.writeAttribute("group", QString::number(property("CSQT_randomizableGroup").toInt()));
-    s.writeCharacters(property("CSQT_randomizable").toBool() ? "true":"false");
-    s.writeEndElement();
 
     QColor bgcolor = property("CSQT_bgcolor").value<QColor>();
     writeColorElement(s, "bgcolor", bgcolor);
@@ -259,7 +266,6 @@ void QuteMeter::createPropertiesDialog()
         if (groupLayout != nullptr) {
             groupLayout->removeWidget(descriptionLabel);
             groupLayout->removeWidget(descriptionLineEdit);
-            groupLayout->removeWidget(enabledCheckBox);
 
             label = new QLabel(tr("Vertical Channel"), widgetGroup);
             groupLayout->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
@@ -274,8 +280,6 @@ void QuteMeter::createPropertiesDialog()
                                    Qt::AlignRight|Qt::AlignVCenter);
             groupLayout->addWidget(descriptionLineEdit, 2, 1, 1, 4,
                                    Qt::AlignVCenter);
-            groupLayout->addWidget(enabledCheckBox, 3, 1, 1, 4,
-                                   Qt::AlignLeft|Qt::AlignVCenter);
         }
     }
     //  if (static_cast<MeterWidget *>(m_widget)->getType() != "point" and ((MeterWidget *)m_widget)->getType() != "crosshair") {
@@ -904,10 +908,16 @@ void MeterWidget::setWidgetGeometry(int x,int y,int width,int height)
     // m_border->setRect(0, 0, width-1, height-1);
     updateBorderRect();
     setSceneRect(0,0, width, height);
-    setGeometry(x,y,width, height);
+    // Raise the maximum before resizing: otherwise growing with the panel zoom
+    // can be clamped to the previous smaller maximum.
     setMaximumSize(width, height);
+    setGeometry(x,y,width, height);
     m_vertical = width <= height;
     setType(m_type);  // update widgets which depend on verticality
+    {
+        QMutexLocker locker(&mutex);
+        updateGeometry<Axis::Both>();
+    }
 }
 
 

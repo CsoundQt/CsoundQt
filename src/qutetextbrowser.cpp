@@ -508,6 +508,7 @@ QuteTextBrowser::QuteTextBrowser(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_padding", 4);
 	setProperty("CSQT_visible", true);
 	setProperty("CSQT_enabled", true);
+	setProperty("CSQT_locked", false);
 
 	m_contentTimer.setSingleShot(true);
 	m_contentTimer.setInterval(150);
@@ -862,6 +863,8 @@ QString QuteTextBrowser::getWidgetXmlText()
 	s.writeTextElement(u"font"_s, property("CSQT_font").toString());
 	s.writeTextElement(u"fontsize"_s, WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement(u"padding"_s, WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
+	s.writeTextElement(u"locked"_s, property("CSQT_locked").toBool()
+	                   ? u"true"_s : u"false"_s);
 
 	writeColorElement(s, u"color"_s, property("CSQT_color").value<QColor>());
 	s.writeStartElement(u"bgcolor"_s);
@@ -928,7 +931,7 @@ void QuteTextBrowser::createPropertiesDialog()
 			groupLayout->addWidget(widgetNameLineEdit, 0, 1,
 			                       Qt::AlignLeft|Qt::AlignVCenter);
 			// No value channel and no tooltip description for a document
-			// widget: keep only the Name and put Enabled beside it.
+			// widget: keep only the Name and put Visible beside it.
 			if (descriptionLabel != nullptr) {
 				groupLayout->removeWidget(descriptionLabel);
 				descriptionLabel->hide();
@@ -937,17 +940,22 @@ void QuteTextBrowser::createPropertiesDialog()
 				groupLayout->removeWidget(descriptionLineEdit);
 				descriptionLineEdit->hide();
 			}
-			if (enabledCheckBox != nullptr) {
-				groupLayout->removeWidget(enabledCheckBox);
-				groupLayout->addWidget(enabledCheckBox, 0, 2, 1, 1,
-				                       Qt::AlignLeft|Qt::AlignVCenter);
-			}
 			m_visibleCheckBox = new QCheckBox(tr("Visible"), widgetGroup);
 			m_visibleCheckBox->setToolTip(tr("Show or hide the widget."));
 			m_visibleCheckBox->setChecked(property("CSQT_visible").toBool());
 			groupLayout->addWidget(m_visibleCheckBox, 0, 3, 1, 2,
 			                       Qt::AlignLeft|Qt::AlignVCenter);
 		}
+	}
+
+	m_lockedCheckBox = new QCheckBox(tr("Locked"), geometryGroup);
+	m_lockedCheckBox->setToolTip(tr("Lock the text browser in place so it cannot be dragged."));
+	m_lockedCheckBox->setChecked(property("CSQT_locked").toBool());
+	if (auto *geometryGrid = qobject_cast<QGridLayout *>(geometryGroup->layout())) {
+		geometryGrid->addWidget(m_lockedCheckBox, 0, 5,
+		                        Qt::AlignLeft|Qt::AlignVCenter);
+		geometryGrid->setColumnStretch(5, 0);
+		geometryGrid->setColumnStretch(6, 1);
 	}
 
 	auto *tabs = new QTabWidget(dialog);
@@ -1151,6 +1159,8 @@ void QuteTextBrowser::applyProperties()
 		setProperty("CSQT_css", m_cssEdit->toPlainText());
 	if (m_visibleCheckBox != nullptr)
 		setProperty("CSQT_visible", m_visibleCheckBox->isChecked());
+	if (m_lockedCheckBox != nullptr)
+		setProperty("CSQT_locked", m_lockedCheckBox->isChecked());
 	if (m_formatCombo != nullptr)
 		setProperty("CSQT_textformat", m_formatCombo->currentData().toString());
 	if (m_linksCombo != nullptr)

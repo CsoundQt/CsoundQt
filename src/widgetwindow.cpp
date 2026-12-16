@@ -418,7 +418,8 @@ WidgetWindow::~WidgetWindow()
         layout->blockSignals(true);
     }
     m_mainWindow->midiHandler->removeListener(m_page);
-    m_page->stop();
+    if (m_page->isRunning())
+        m_page->stop();
     m_mainWindow->removePlaybackTempFile(m_page);
     m_page->hideWidgets();
     const QList<WidgetLayout *> layouts = m_page->takeWidgetLayouts();

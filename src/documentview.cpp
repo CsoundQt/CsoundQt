@@ -2231,6 +2231,10 @@ void DocumentView::autoCompleteAtCursor(bool force) {
                 && !simpleNameRx.match(name).hasMatch()) {
             insert = '"'_L1 + name + '"'_L1;
         }
+        // Nothing left to complete when the typed text already is the exact
+        // candidate (e.g. a fully typed channel name in chnset).
+        if (insert == context.prefix)
+            return;
         QAction *action = syntaxMenu->addCompletion(
                     name, insert, name, 0, this, SLOT(insertAutoCompleteText()));
         action->setProperty("autocompleteContext", true);
@@ -2284,7 +2288,7 @@ void DocumentView::autoCompleteAtCursor(bool force) {
             typeWidth += 2;
             for (const WidgetPropertyInfo &property : matching) {
                 const QString insert = channel + '/'_L1 + property.name;
-                if (contextSeen.contains(insert))
+                if (insert == prefix || contextSeen.contains(insert))
                     continue;
                 const QString type = shortType(property.type);
                 QString toolTip = property.type;
@@ -2385,7 +2389,7 @@ void DocumentView::autoCompleteAtCursor(bool force) {
                         insert += '/'_L1;
                         display += '/'_L1;
                     }
-                    if (contextSeen.contains(insert))
+                    if (insert == prefix || contextSeen.contains(insert))
                         continue;
                     QAction *action = syntaxMenu->addCompletion(
                                 display, insert, entry.absoluteFilePath(),

@@ -29,6 +29,7 @@
 
 #include <QApplication>
 #include <QPainter>
+#include <QSpacerItem>
 #include <QTimer>
 using namespace Qt::StringLiterals;
 
@@ -596,7 +597,6 @@ void QuteButton::createPropertiesDialog()
 	};
 	connect(typeComboBox, &QComboBox::currentIndexChanged, this, updateTypeControls);
 	updateTypeControls();
-	layout->addWidget(behaviourGroup, 4, 0, 1, -1);
 
 	// ------------------------------------------------------------------
 	// Text: caption and the self-painted button's text style.
@@ -638,26 +638,17 @@ void QuteButton::createPropertiesDialog()
 	textLayout->addWidget(fontFamilyLabel, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
 
 	fontComboBox = WidgetUi::createFontFamilyComboBox(textGroup);
+	// Widen the closed combo so the full font family name is readable.
+	fontComboBox->setMinimumWidth(200);
 	fontComboBox->setCurrentText(BundledFonts::resolveFamily(property("CSQT_font").toString()));
 	fontComboBox->setToolTip(fontFamilyLabel->toolTip());
 
-	// Font family, size and baseline share one row: the size and baseline
-	// fields have no separate labels.
+	// Font family and size share one row; the size has no separate label.
 	auto *fontRow = new QHBoxLayout;
 	fontRow->setContentsMargins(0, 0, 0, 0);
 	fontRow->setSpacing(6);
 	fontRow->addWidget(fontComboBox);
 	fontRow->addWidget(fontSizeSpinBox);
-	auto *baselineLabel = new QLabel(tr("Baseline"), textGroup);
-	const QString baselineTip = tr("Vertical offset of the button text in points. "
-	                               "Positive values move it up, negative values down.");
-	baselineLabel->setToolTip(baselineTip);
-	fontRow->addWidget(baselineLabel);
-	baselineSpinBox = WidgetUi::createPointSpinBox(textGroup, -24.0, 24.0);
-	baselineSpinBox->setFixedWidth(72);
-	baselineSpinBox->setValue(property("CSQT_baseline").toDouble());
-	baselineSpinBox->setToolTip(baselineTip);
-	fontRow->addWidget(baselineSpinBox);
 	fontRow->addStretch();
 	textLayout->addLayout(fontRow, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	// The font family only applies to the self-painted (flat) button.
@@ -675,14 +666,24 @@ void QuteButton::createPropertiesDialog()
 	hAlignComboBox->setCurrentIndex(qMax(0, hAlignComboBox->findData(
 	            hAlign.isEmpty() ? "center" : hAlign)));
 	hAlignComboBox->setToolTip(alignTip);
+	auto *baselineLabel = new QLabel(tr("Baseline"), textGroup);
+	const QString baselineTip = tr("Vertical offset of the button text in points. "
+	                               "Positive values move it up, negative values down.");
+	baselineLabel->setToolTip(baselineTip);
+	baselineSpinBox = WidgetUi::createPointSpinBox(textGroup, -24.0, 24.0);
+	baselineSpinBox->setFixedWidth(72);
+	baselineSpinBox->setValue(property("CSQT_baseline").toDouble());
+	baselineSpinBox->setToolTip(baselineTip);
+
 	auto *alignRow = new QHBoxLayout;
 	alignRow->setContentsMargins(0, 0, 0, 0);
 	alignRow->setSpacing(6);
 	alignRow->addWidget(hAlignComboBox);
+	alignRow->addSpacing(10);
+	alignRow->addWidget(baselineLabel);
+	alignRow->addWidget(baselineSpinBox);
 	alignRow->addStretch();
 	textLayout->addLayout(alignRow, 3, 1, Qt::AlignLeft|Qt::AlignVCenter);
-
-	layout->addWidget(textGroup, 5, 0, 1, -1);
 
 	// ------------------------------------------------------------------
 	// Appearance: the self-painted button's colours and border.
@@ -815,7 +816,6 @@ void QuteButton::createPropertiesDialog()
 	borderExtras->addStretch();
 	borderColorLabel = addAppearanceRow(tr("Border"), borderColorButton,
 	                                    nullptr, borderExtras, false);
-	layout->addWidget(appearanceGroup, 6, 0, 1, -1);
 
 	auto refreshFlatControls = [this]() {
 		const bool flat = flatStyleCheckBox->isChecked();
@@ -870,6 +870,71 @@ void QuteButton::createPropertiesDialog()
 		midiLayout->setColumnStretch(6, 0);
 		midiLayout->setColumnStretch(7, 1);
 	}
+
+	// The base dialog created Geometry, Widget, MIDI and the button bar in a
+	// single column. Rearrange all groups into two columns so the button dialog
+	// stays short enough for smaller screens:
+	//   Geometry | Behaviour
+	//   Text     | Appearance
+	//   Widget   | MIDI
+	QWidget *buttonBar = nullptr;
+	for (int i = 0; layout != nullptr && i < layout->count(); ++i) {
+		QLayoutItem *item = layout->itemAt(i);
+		QWidget *candidate = item != nullptr ? item->widget() : nullptr;
+		if (candidate != nullptr && candidate != geometryGroup
+		        && candidate != widgetGroup && candidate != midiGroup) {
+			buttonBar = candidate;
+			break;
+		}
+	}
+	layout->removeWidget(geometryGroup);
+	layout->removeWidget(widgetGroup);
+	if (midiGroup != nullptr)
+		layout->removeWidget(midiGroup);
+	if (buttonBar != nullptr)
+		layout->removeWidget(buttonBar);
+
+	auto *columnsWidget = new QWidget(dialog);
+	auto *columnsLayout = new QGridLayout(columnsWidget);
+	columnsLayout->setContentsMargins(0, 0, 0, 0);
+	columnsLayout->setHorizontalSpacing(10);
+	columnsLayout->setVerticalSpacing(10);
+	columnsLayout->addWidget(geometryGroup, 0, 0);
+	columnsLayout->addWidget(behaviourGroup, 0, 1);
+	columnsLayout->addWidget(textGroup, 1, 0);
+	columnsLayout->addWidget(appearanceGroup, 1, 1);
+	columnsLayout->addWidget(widgetGroup, 2, 0);
+	if (midiGroup != nullptr)
+		columnsLayout->addWidget(midiGroup, 2, 1);
+	columnsLayout->setColumnStretch(0, 1);
+	columnsLayout->setColumnStretch(1, 1);
+	// The groups in a row share the height of the tallest one. Add a trailing
+	// expanding spacer to each group so its controls stay top-aligned instead
+	// of being vertically distributed (noticeable in e.g. the MIDI group).
+	auto addBottomSpacer = [](QGroupBox *group) {
+		if (group == nullptr)
+			return;
+		QLayout *groupLayout = group->layout();
+		if (groupLayout == nullptr)
+			return;
+		auto *spacer = new QSpacerItem(0, 0, QSizePolicy::Minimum,
+		                               QSizePolicy::Expanding);
+		if (auto *grid = qobject_cast<QGridLayout *>(groupLayout)) {
+			grid->addItem(spacer, grid->rowCount(), 0, 1,
+			              qMax(1, grid->columnCount()));
+		} else if (auto *box = qobject_cast<QBoxLayout *>(groupLayout)) {
+			box->addItem(spacer);
+		} else {
+			delete spacer;
+		}
+	};
+	QGroupBox *groups[] = {geometryGroup, behaviourGroup, textGroup,
+	                       appearanceGroup, widgetGroup, midiGroup};
+	for (QGroupBox *group : groups)
+		addBottomSpacer(group);
+	layout->addWidget(columnsWidget, 0, 0, 1, -1);
+	if (buttonBar != nullptr)
+		layout->addWidget(buttonBar, 1, 0, 1, -1);
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();

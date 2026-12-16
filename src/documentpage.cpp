@@ -838,41 +838,43 @@ QString DocumentPage::getCompanionFileName()
 
 void DocumentPage::copy()
 {
-    qDebug() << m_widgetLayouts[0]->hasFocus();
-
+    foreach (WidgetLayout *wl, m_widgetLayouts) {
+        if (wl->hasFocusWithin()) {
+            wl->copy();
+            return;
+        }
+    }
     if (m_view->childHasFocus()) {
         m_view->copy();
+        return;
     }
-    else  { // FIXME allow multiple layouts
+    // Preserve the historical fallback when the editor itself is not focused.
+    if (!m_widgetLayouts.isEmpty())
         m_widgetLayouts[0]->copy();
-    }
-
 }
 
 void DocumentPage::cut()
 {
-	foreach (WidgetLayout *wl, m_widgetLayouts) {
-		if (wl->hasFocus()) {
-			wl->cut();
-			return;
-		}
-	}
-	if (m_view->childHasFocus()) {
-		m_view->cut();
+    foreach (WidgetLayout *wl, m_widgetLayouts) {
+        if (wl->hasFocusWithin()) {
+            wl->cut();
+            return;
+        }
     }
+    if (m_view->childHasFocus())
+        m_view->cut();
 }
 
 void DocumentPage::paste()
 {
-	foreach (WidgetLayout *wl, m_widgetLayouts) {
-		if (wl->hasFocus()) {
-			wl->paste();
-			return;
-		}
-	}
-	if (m_view->childHasFocus()) {
-		m_view->paste();
-	}
+    foreach (WidgetLayout *wl, m_widgetLayouts) {
+        if (wl->hasFocusWithin()) {
+            wl->paste();
+            return;
+        }
+    }
+    if (m_view->childHasFocus())
+        m_view->paste();
 }
 
 void DocumentPage::undo()

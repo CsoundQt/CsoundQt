@@ -2264,6 +2264,15 @@ void WidgetLayout::captureFrozenPlots()
 		if (widget != nullptr && widget->isVisible())
 			m_frozenPlotPixmaps.insert(widget, widget->grab());
 	}
+	// Controllers are QGraphicsView-backed like the plots above: recording
+	// them into the zoom QPicture paints their viewports black. Freeze them
+	// as pixmaps during the zoom gesture too so they scale with the panel.
+	for (QuteWidget *widget : m_widgets) {
+		if (widget != nullptr && widget->isVisible()
+		        && widget->getWidgetTypeID() == QuteWidgetType::CONTROLLER) {
+			m_frozenPlotPixmaps.insert(widget, widget->grab());
+		}
+	}
 }
 
 void WidgetLayout::clearFrozenPlots()
@@ -2317,12 +2326,20 @@ void WidgetLayout::setFrozenPlotsHidden(bool hidden)
 	}
 	if (!m_frozenPlotsHidden)
 		return;
-	for (const QPointer<QuteWidget> &widget : m_hiddenPlotWidgets) {
+	const QVector<QPointer<QuteWidget>> restored = m_hiddenPlotWidgets;
+	for (const QPointer<QuteWidget> &widget : restored) {
 		if (!widget.isNull())
 			widget->show();
 	}
 	m_hiddenPlotWidgets.clear();
 	m_frozenPlotsHidden = false;
+	// The caller drops the frozen pixmaps right after this. Repaint the real
+	// widgets synchronously first, otherwise the newly exposed area can show
+	// one frame of panel background before the live widget draws itself.
+	for (const QPointer<QuteWidget> &widget : restored) {
+		if (!widget.isNull())
+			widget->repaint();
+	}
 	update();
 }
 
@@ -3060,6 +3077,16 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
             nodeName.prepend("CSQT_");
             widget->setProperty(nodeName.toLocal8Bit(), getColorFromElement(node));
         }
+        // Older scroll numbers stored the value step per mouse pixel in
+        // <resolution> and had no <step>. Move that into step and start at one
+        // step per pixel so existing files keep their drag speed and decimals.
+        else if (nodeName == "resolution"
+                 && widget->getWidgetTypeID() == QuteWidgetType::SCROLLNUMBER
+                 && mainnode.firstChildElement("step").isNull()) {
+            const double legacyStep = node.firstChild().nodeValue().toDouble();
+            widget->setProperty("CSQT_step", legacyStep);
+            widget->setProperty("CSQT_resolution", 1.0);
+        }
         // It's necessary to do a type conversion here rather than storing
         // the values as QVariant strings and then converting
         // because the property will be rightly typed, and that can be queried
@@ -3143,7 +3170,11 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
             widget->setProperty("CSQT_midicc", value);
             registerWidgetController(widget, value);
         }
-        else if (nodeName == "randomizable" || nodeName == "selected"
+        else if (nodeName == "randomizable") {
+            // Legacy CsoundQt tag; no longer stored or used.
+            continue;
+        }
+        else if (nodeName == "selected"
                  || nodeName == "visible"
                  || nodeName == "enabled"
                  || nodeName == "locked"
@@ -3158,11 +3189,6 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
                  || nodeName == "showruler"
                  || nodeName == "instant" ) {  // BOOL type
             QDomNode n = node.firstChild();
-            if (nodeName == "randomizable") {
-                if (node.attribute("group") != "") {
-                    widget->setProperty("CSQT_randomizableGroup", node.attribute("group").toInt() );
-                }
-            }
             nodeName.prepend("CSQT_");
             widget->setProperty(nodeName.toLocal8Bit(), n.nodeValue() == "true");
 
@@ -4705,13 +4731,8 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
 
     if (editing) {
         QMenu editMenu(tr("Edit", "Edit menu in widget layout right-click menu"), &menu);
-        cutAct->setEnabled(hasSelection);
-        copyAct->setEnabled(hasSelection);
         selectAllAct->setEnabled(hasWidgets);
         clearAct->setEnabled(hasWidgets);
-        editMenu.addAction(cutAct);
-        editMenu.addAction(copyAct);
-        editMenu.addAction(pasteAct);
         editMenu.addAction(selectAllAct);
         // Shortcut from the duplicate action is not working from some reason...
         //  menu.addAction(duplicateAct);
@@ -4722,6 +4743,15 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
             editMenu.addAction(toggleLockedAct);
         }
         menu.addMenu(&editMenu);
+        menu.addSeparator();
+    }
+
+    // Panel zoom belongs to the panel background context menu, not to the
+    // context menu of individual widgets.
+    if (zoomInAct != nullptr) {
+        menu.addAction(zoomInAct);
+        menu.addAction(zoomOutAct);
+        menu.addAction(zoomResetAct);
         menu.addSeparator();
     }
 
@@ -4875,8 +4905,8 @@ void WidgetLayout::widgetMoved(QPair<int, int> delta)
             continue;
         if (!memberWidgets.contains(widget)
                 && widget->property("CSQT_locked").toBool()) {
-            // Locked widgets (labels) keep their position in a group drag,
-            // but a container's own members always follow it.
+            // Locked widgets keep their position in a group drag, but a
+            // container's own members always follow it.
             continue;
         }
         const int newx = widget->x() + delta.first;
@@ -5320,7 +5350,7 @@ QString WidgetLayout::createNewScrollNumber(int x, int y, QString channel)
     QColor bgColor("#eff0f1");
     uuid = createScrollNumber(posx, posy, 60, 25, channel,
                               "left", defaultWidgetFontFamily(), 12, fgColor, bgColor,
-                              true, "border", 0.1, 0.0);
+                              true, "border", 0.1, 1.0, 0.0);
     widgetChanged();
     if (dialog && getOpenProperties()) {
         m_widgets.last()->openProperties();
@@ -7693,6 +7723,7 @@ QString WidgetLayout::createScrollNumber(qreal x, qreal y, qreal width, qreal he
                                                  const QColor &bgColor,
                                                  bool bgMode,
                                                  const QString &borderMode,
+                                                 double step,
                                                  double resolution,
                                                  double value)
 {
@@ -7702,6 +7733,7 @@ QString WidgetLayout::createScrollNumber(qreal x, qreal y, qreal width, qreal he
     widget->setProperty("CSQT_width", width);
     widget->setProperty("CSQT_height", height);
     widget->setType("scroll");
+    widget->setProperty("CSQT_step", step);
     widget->setProperty("CSQT_resolution", resolution);
     widget->setProperty("CSQT_objectName", channel);
     widget->setProperty("CSQT_alignment", alignment);
@@ -8770,65 +8802,402 @@ QColor WidgetLayout::getColorFromElement(QDomElement elem)
 
 void WidgetLayout::copy()
 {
-    qDebug() << "WidgetLayout::copy()";
+    if (!m_editMode)
+        return;
     QString text;
-    if (m_editMode) {
-        widgetsMutex.lock();
-        for (int i = 0; i < editWidgets.size() ; i++) {
-            if (editWidgets[i]->isSelected()) {
-                text += m_widgets[i]->getWidgetXmlText()+ "\n";
-            }
-        }
-        widgetsMutex.unlock();
-        QClipboard *clipboard = qApp->clipboard();
-        clipboard->setText(text);
+    widgetsMutex.lock();
+    const int count = qMin(editWidgets.size(), m_widgets.size());
+    for (int i = 0; i < count; ++i) {
+        if (editWidgets[i]->isSelected())
+            text += m_widgets[i]->getWidgetXmlText() + "\n";
     }
+    widgetsMutex.unlock();
+    if (!text.isEmpty())
+        qApp->clipboard()->setText(text);
 }
 
 void WidgetLayout::cut()
 {
-    qDebug() << "WidgetLayout::cut()";
-    if (m_editMode) {
-        WidgetLayout::copy();
-        widgetsMutex.lock();
-        for (int i = editWidgets.size() - 1; i >= 0 ; i--) {
-            if (editWidgets[i]->isSelected()) {
-                widgetsMutex.unlock();
-                deleteWidget(m_widgets[i]);
-                widgetsMutex.lock();
-            }
+    if (!m_editMode)
+        return;
+    WidgetLayout::copy();
+    widgetsMutex.lock();
+    for (int i = editWidgets.size() - 1; i >= 0 ; i--) {
+        if (editWidgets[i]->isSelected()) {
+            widgetsMutex.unlock();
+            deleteWidget(m_widgets[i]);
+            widgetsMutex.lock();
         }
-        widgetsMutex.unlock();
-        markHistory();
     }
+    widgetsMutex.unlock();
+    markHistory();
+    setModified(true);
 }
 
 void WidgetLayout::paste()
 {
-    qDebug() << "WidgetLayout::paste()";
-    if (m_editMode) {
-        deselectAll();
-        QClipboard *clipboard = qApp->clipboard();
-        QString clipboardText = clipboard->text();
-        QDomDocument doc;
-        QString errorText;
-        int lineNumber, column;
-        if (!doc.setContent("<doc>" + clipboardText + "</doc>",
-                            &errorText, &lineNumber, &column)) {
-            qDebug() <<"WidgetLayout::paste Parsing Error: " << errorText <<  lineNumber
-                   << column << clipboardText;
-        }
-        QDomElement docElement = doc.firstChildElement("doc");
-        QDomElement pl = docElement.firstChildElement("bsbObject");
-        while (!pl.isNull()) {
-            newXmlWidget(pl);
-            editWidgets.last()->select();
-            pl = pl.nextSiblingElement("bsbObject");
-        }
+    if (!m_editMode)
+        return;
+    QClipboard *clipboard = qApp->clipboard();
+    const QString clipboardText = clipboard->text();
+    if (clipboardText.trimmed().isEmpty())
+        return;
+    QDomDocument doc;
+    const QDomDocument::ParseResult parse =
+            doc.setContent("<doc>" + clipboardText + "</doc>");
+    if (!parse) {
+        qDebug() << "WidgetLayout::paste Parsing Error:" << parse.errorMessage
+                 << parse.errorLine << parse.errorColumn << clipboardText;
+        return;
     }
-    markHistory();
+    QDomElement docElement = doc.firstChildElement("doc");
+    QDomElement pl = docElement.firstChildElement("bsbObject");
+    if (pl.isNull())
+        return;
+    deselectAll();
+    // Pasting into another document (or pasting twice) needs fresh UUIDs and
+    // remapped tab-container assignments. Offset stays false so a copied
+    // widget keeps its authored position when moved between files.
+    m_uuidRemap.clear();
+    bool pasted = false;
+    while (!pl.isNull()) {
+        const int before = m_widgets.size();
+        newXmlWidget(pl, false, true);
+        if (m_widgets.size() > before) {
+            if (!editWidgets.isEmpty())
+                editWidgets.last()->select();
+            pasted = true;
+        }
+        pl = pl.nextSiblingElement("bsbObject");
+    }
+    m_uuidRemap.clear();
+    if (pasted) {
+        markHistory();
+        setModified(true);
+    }
 }
 
+bool WidgetLayout::hasFocusWithin() const
+{
+    QWidget *focus = QApplication::focusWidget();
+    if (focus == nullptr)
+        return false;
+    for (QWidget *widget = focus; widget != nullptr; widget = widget->parentWidget()) {
+        if (widget == this)
+            return true;
+        if (auto *scrollArea = qobject_cast<QScrollArea *>(widget)) {
+            if (scrollArea->widget() == this)
+                return true;
+        }
+    }
+    return false;
+}
+
+namespace {
+QString widgetXmlValue(const QDomElement &object, const QString &tag,
+                       const QString &fallback = QString())
+{
+    const QDomElement child = object.firstChildElement(tag);
+    return child.isNull() ? fallback : child.text();
+}
+
+void setWidgetXmlValue(QDomDocument &doc, QDomElement &object,
+                       const QString &tag, const QString &text)
+{
+    QDomElement child = object.firstChildElement(tag);
+    if (child.isNull()) {
+        child = doc.createElement(tag);
+        object.appendChild(child);
+    }
+    while (!child.firstChild().isNull())
+        child.removeChild(child.firstChild());
+    child.appendChild(doc.createTextNode(text));
+}
+
+void removeWidgetXmlChildren(QDomElement &object, const QStringList &tags)
+{
+    for (const QString &tag : tags) {
+        QDomElement child = object.firstChildElement(tag);
+        while (!child.isNull()) {
+            QDomElement next = child.nextSiblingElement(tag);
+            object.removeChild(child);
+            child = next;
+        }
+    }
+}
+
+void appendWidgetXmlText(QDomDocument &doc, QDomElement &object,
+                         const QString &tag, const QString &text)
+{
+    QDomElement child = doc.createElement(tag);
+    child.appendChild(doc.createTextNode(text));
+    object.appendChild(child);
+}
+
+void appendCopiedWidgetXml(QDomDocument &doc, QDomElement &object,
+                           const QDomElement &source, const QString &sourceTag,
+                           const QString &targetTag = QString())
+{
+    const QDomElement sourceChild = source.firstChildElement(sourceTag);
+    if (sourceChild.isNull())
+        return;
+    QDomElement child = doc.createElement(
+                targetTag.isEmpty() ? sourceTag : targetTag);
+    const QDomNamedNodeMap attributes = sourceChild.attributes();
+    for (int i = 0; i < attributes.count(); ++i) {
+        const QDomAttr attribute = attributes.item(i).toAttr();
+        child.setAttribute(attribute.name(), attribute.value());
+    }
+    child.appendChild(doc.createTextNode(sourceChild.text()));
+    object.appendChild(child);
+}
+} // namespace
+
+bool WidgetLayout::replaceWidgetWithXml(QuteWidget *widget,
+                                        const QDomElement &object)
+{
+    if (widget == nullptr || object.isNull())
+        return false;
+    int oldIndex = -1;
+    bool wasSelected = false;
+    widgetsMutex.lock();
+    oldIndex = m_widgets.indexOf(widget);
+    if (oldIndex >= 0 && oldIndex < editWidgets.size())
+        wasSelected = editWidgets.at(oldIndex)->isSelected();
+    widgetsMutex.unlock();
+    if (oldIndex < 0)
+        return false;
+
+    deleteWidget(widget);
+    m_uuidRemap.clear();
+    const int before = m_widgets.size();
+    newXmlWidget(object, false, false);
+    m_uuidRemap.clear();
+    if (m_widgets.size() != before + 1)
+        return false;
+
+    // Keep the replacement at the old z-order position instead of appending
+    // it on top of the other widgets.
+    widgetsMutex.lock();
+    QuteWidget *replacement = m_widgets.takeLast();
+    m_widgets.insert(qMin(oldIndex, m_widgets.size()), replacement);
+    if (!editWidgets.isEmpty()) {
+        FrameWidget *frame = editWidgets.takeLast();
+        editWidgets.insert(qMin(oldIndex, editWidgets.size()), frame);
+        if (wasSelected)
+            frame->select();
+        else
+            frame->deselect();
+    }
+    for (QuteWidget *w : m_widgets)
+        w->raise();
+    for (FrameWidget *f : editWidgets)
+        f->raise();
+    widgetsMutex.unlock();
+    if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
+        updateNameOverlay(true);
+    markHistory();
+    setModified(true);
+    return true;
+}
+
+void WidgetLayout::transformLabelToTextBrowser(QuteWidget *widget)
+{
+    if (widget == nullptr || widget->getWidgetTypeID() != QuteWidgetType::LABEL)
+        return;
+    QDomDocument doc;
+    const QDomDocument::ParseResult parse = doc.setContent(widget->getWidgetXmlText());
+    if (!parse) {
+        qDebug() << "WidgetLayout::transformLabelToTextBrowser parse error:"
+                 << parse.errorMessage << parse.errorLine << parse.errorColumn;
+        return;
+    }
+    QDomElement object = doc.documentElement();
+    if (object.isNull() || object.tagName() != "bsbObject")
+        return;
+    object.setAttribute("type", "BSBTextBrowser");
+
+    // Label-only presentation fields are not part of a TextBrowser.
+    for (QDomElement child = object.firstChildElement(); !child.isNull(); ) {
+        const QString tag = child.tagName();
+        QDomElement next = child.nextSiblingElement();
+        if (tag == u"alignment"_s || tag == u"valignment"_s
+                || tag == u"precision"_s || tag == u"textorientation"_s) {
+            object.removeChild(child);
+        }
+        child = next;
+    }
+    // The label text becomes Markdown content.
+    QDomElement textFormat = object.firstChildElement("textformat");
+    if (textFormat.isNull()) {
+        textFormat = doc.createElement("textformat");
+        object.appendChild(textFormat);
+    }
+    while (!textFormat.firstChild().isNull())
+        textFormat.removeChild(textFormat.firstChild());
+    textFormat.appendChild(doc.createTextNode("markdown"));
+
+    replaceWidgetWithXml(widget, object);
+}
+
+void WidgetLayout::transformSpinBoxToScrollNumber(QuteWidget *widget)
+{
+    if (widget == nullptr || widget->getWidgetTypeID() != QuteWidgetType::SPINBOX)
+        return;
+    QDomDocument doc;
+    const QDomDocument::ParseResult parse = doc.setContent(widget->getWidgetXmlText());
+    if (!parse) {
+        qDebug() << "WidgetLayout::transformSpinBoxToScrollNumber parse error:"
+                 << parse.errorMessage << parse.errorLine << parse.errorColumn;
+        return;
+    }
+    QDomElement object = doc.documentElement();
+    if (object.isNull() || object.tagName() != "bsbObject")
+        return;
+    // A spin box's resolution is its value increment; for a scroll number that
+    // is the step. One step per mouse pixel is the natural mapping.
+    const QString spinStep = widgetXmlValue(object, u"resolution"_s, u"0.01000000"_s);
+    object.setAttribute("type", "BSBScrollNumber");
+    removeWidgetXmlChildren(object, {u"showArrows"_s});
+    setWidgetXmlValue(doc, object, u"resolution"_s, u"1.00000000"_s);
+    setWidgetXmlValue(doc, object, u"step"_s,
+                      spinStep.isEmpty() ? u"0.01000000"_s : spinStep);
+    if (object.firstChildElement(u"mouseControl"_s).isNull()) {
+        QDomElement mouseControl = doc.createElement(u"mouseControl"_s);
+        mouseControl.setAttribute(u"act"_s, u""_s);
+        object.appendChild(mouseControl);
+    }
+    replaceWidgetWithXml(widget, object);
+}
+
+void WidgetLayout::transformScrollNumberToSpinBox(QuteWidget *widget)
+{
+    if (widget == nullptr || widget->getWidgetTypeID() != QuteWidgetType::SCROLLNUMBER)
+        return;
+    QDomDocument doc;
+    const QDomDocument::ParseResult parse = doc.setContent(widget->getWidgetXmlText());
+    if (!parse) {
+        qDebug() << "WidgetLayout::transformScrollNumberToSpinBox parse error:"
+                 << parse.errorMessage << parse.errorLine << parse.errorColumn;
+        return;
+    }
+    QDomElement object = doc.documentElement();
+    if (object.isNull() || object.tagName() != "bsbObject")
+        return;
+    // The scroll number's step becomes the spin box resolution.
+    const QString step = widgetXmlValue(object, u"step"_s);
+    const QString legacyResolution = widgetXmlValue(object, u"resolution"_s, u"1.00000000"_s);
+    const QString resolution = step.isEmpty() ? legacyResolution : step;
+    object.setAttribute("type", "BSBSpinBox");
+    removeWidgetXmlChildren(object,
+                            {u"step"_s, u"padding"_s, u"bordercolor"_s,
+                             u"bordermode"_s, u"borderradius"_s, u"borderwidth"_s,
+                             u"showTriangle"_s, u"prefixBaseline"_s,
+                             u"prefixVSize"_s, u"prefixHSize"_s,
+                             u"mouseControl"_s});
+    setWidgetXmlValue(doc, object, u"resolution"_s,
+                      resolution.isEmpty() ? u"1.00000000"_s : resolution);
+    if (object.firstChildElement(u"showArrows"_s).isNull())
+        setWidgetXmlValue(doc, object, u"showArrows"_s, u"true"_s);
+    replaceWidgetWithXml(widget, object);
+}
+
+void WidgetLayout::transformControllerToSlider(QuteWidget *widget)
+{
+    if (widget == nullptr || widget->getWidgetTypeID() != QuteWidgetType::CONTROLLER)
+        return;
+    QDomDocument sourceDoc;
+    const QDomDocument::ParseResult parse =
+            sourceDoc.setContent(widget->getWidgetXmlText());
+    if (!parse) {
+        qDebug() << "WidgetLayout::transformControllerToSlider parse error:"
+                 << parse.errorMessage << parse.errorLine << parse.errorColumn;
+        return;
+    }
+    const QDomElement source = sourceDoc.documentElement();
+    if (source.isNull() || source.tagName() != "bsbObject")
+        return;
+    const QString controllerType = widgetXmlValue(source, u"type"_s)
+            .trimmed().toLower();
+    if (controllerType != u"fill"_s && controllerType != u"line"_s)
+        return;
+
+    const QRect body = widget->bodyGeometry();
+    const bool horizontal = body.width() > body.height();
+    const QString channel = horizontal
+            ? widgetXmlValue(source, u"objectName"_s)
+            : widgetXmlValue(source, u"objectName2"_s);
+    const QString minimum = horizontal
+            ? widgetXmlValue(source, u"xMin"_s, u"0.00000000"_s)
+            : widgetXmlValue(source, u"yMin"_s, u"0.00000000"_s);
+    const QString maximum = horizontal
+            ? widgetXmlValue(source, u"xMax"_s, u"1.00000000"_s)
+            : widgetXmlValue(source, u"yMax"_s, u"1.00000000"_s);
+    const QString value = horizontal
+            ? widgetXmlValue(source, u"xValue"_s, u"0.00000000"_s)
+            : widgetXmlValue(source, u"yValue"_s, u"0.00000000"_s);
+    const QString color = widgetXmlValue(source, u"color"_s, u"#00ff00"_s);
+    const QString borderColor = widgetXmlValue(source, u"borderColor"_s, color);
+    const QString backgroundColor =
+            widgetXmlValue(source, u"bgcolor"_s, u"#202020"_s);
+    const QString borderWidth =
+            widgetXmlValue(source, u"borderWidth"_s, u"0.00000000"_s);
+    const QString pointSize =
+            widgetXmlValue(source, u"pointsize"_s, u"1.00000000"_s);
+    const QString exponent =
+            widgetXmlValue(source, u"exponent"_s, u"1.00000000"_s);
+
+    // Build a clean slider XML document. The slider body matches the
+    // controller body; the ruler stays hidden so it does not enlarge the body.
+    QDomDocument doc;
+    QDomElement object = doc.createElement(u"bsbObject"_s);
+    object.setAttribute(u"type"_s, horizontal ? u"BSBHSlider"_s : u"BSBVSlider"_s);
+    const QString version = source.attribute(u"version"_s);
+    object.setAttribute(u"version"_s, version.isEmpty() ? u"2"_s : version);
+    doc.appendChild(object);
+
+    appendWidgetXmlText(doc, object, u"objectName"_s, channel);
+    for (const QString &tag : {u"x"_s, u"y"_s, u"width"_s, u"height"_s,
+                               u"uuid"_s, u"widgetName"_s, u"visible"_s,
+                               u"enabled"_s, u"midichan"_s, u"midicc"_s,
+                               u"description"_s}) {
+        appendCopiedWidgetXml(doc, object, source, tag);
+    }
+    appendWidgetXmlText(doc, object, u"minimum"_s, minimum);
+    appendWidgetXmlText(doc, object, u"maximum"_s, maximum);
+    appendWidgetXmlText(doc, object, u"exponent"_s, exponent);
+    appendWidgetXmlText(doc, object, u"step"_s, u"0.00000000"_s);
+    appendWidgetXmlText(doc, object, u"value"_s, value);
+    appendWidgetXmlText(doc, object, u"mode"_s, u"lin"_s);
+    {
+        QDomElement mouseControl = doc.createElement(u"mouseControl"_s);
+        mouseControl.setAttribute(u"act"_s, u"jump"_s);
+        mouseControl.appendChild(doc.createTextNode(u"continuous"_s));
+        object.appendChild(mouseControl);
+    }
+    appendWidgetXmlText(doc, object, u"resolution"_s, u"-1.00000000"_s);
+    appendWidgetXmlText(doc, object, u"flatStyle"_s, u"true"_s);
+    appendWidgetXmlText(doc, object, u"bgcolor"_s, backgroundColor);
+    appendWidgetXmlText(doc, object, u"foreground"_s, color);
+    appendWidgetXmlText(doc, object, u"fillcolor"_s, color);
+    appendWidgetXmlText(doc, object, u"bordercolor"_s, borderColor);
+    appendWidgetXmlText(doc, object, u"borderWidth"_s, borderWidth);
+    appendWidgetXmlText(doc, object, u"borderRadius"_s, u"0.00000000"_s);
+    appendWidgetXmlText(doc, object, u"thumbWidth"_s,
+                        controllerType == u"line"_s ? pointSize
+                                                    : u"0.00000000"_s);
+    appendWidgetXmlText(doc, object, u"thumbPadding"_s, u"0.00000000"_s);
+    appendWidgetXmlText(doc, object, u"thumbRadius"_s, u"0.00000000"_s);
+    appendWidgetXmlText(doc, object, u"fillMode"_s,
+                        controllerType == u"line"_s ? u"thumb"_s : u"fill"_s);
+    appendWidgetXmlText(doc, object, u"backgroundMode"_s, u"jump"_s);
+    appendWidgetXmlText(doc, object, u"rulermode"_s, u"hide"_s);
+    appendWidgetXmlText(doc, object, u"rulerscale"_s, u"linear"_s);
+    appendWidgetXmlText(doc, object, u"rulercolor"_s, borderColor);
+    appendWidgetXmlText(doc, object, u"bodySize"_s, u"true"_s);
+
+    replaceWidgetWithXml(widget, object);
+}
 void WidgetLayout::setEditEnabled(bool enabled)
 {
     // Enabling edit capability must not enter edit mode by itself; disabling it
@@ -9384,8 +9753,8 @@ void WidgetLayout::toggleSelectedWidgetsLocked()
 
     bool changed = false;
     for (QuteWidget *widget : selected) {
-        // Only widgets that expose the property can be locked (currently
-        // labels). Do not create it on widgets that do not support it.
+        // Only widgets that expose the property can be locked (labels and
+        // text browsers). Do not create it on widgets that do not support it.
         if (!widget->property("CSQT_locked").isValid())
             continue;
         widget->setProperty("CSQT_locked",

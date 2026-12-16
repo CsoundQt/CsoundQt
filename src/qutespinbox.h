@@ -52,6 +52,8 @@ public:
 protected:
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
+	void addContextMenuActions(QMenu &menu) override;
+	bool eventFilter(QObject *obj, QEvent *event) override;
 
 protected slots:
 	void valueChanged(double value);

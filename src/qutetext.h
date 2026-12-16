@@ -26,6 +26,8 @@
 #include "qutewidget.h"
 #include "selectcolorbutton.h"
 
+#include <cmath>
+
 class QTimer;
 
 class QuteText : public QuteWidget
@@ -66,6 +68,7 @@ public:
 protected:
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
+	void addContextMenuActions(QMenu &menu) override;
 	// Set captions on the colour buttons (if any) before their colours are
 	// painted for the first time. Captioned buttons show the colour as a small
 	// icon swatch; uncaptioned buttons keep the old filled-button look.
@@ -74,6 +77,9 @@ protected:
 	// Render the current label text using the configured text format. Labels
 	// can show GitHub-flavoured Markdown; every other text widget stays plain.
 	void updateLabelText();
+	// Bold applies to displays and plain-text labels (not Markdown labels).
+	bool effectiveBold() const;
+	void applyBoldStyle();
 	Qt::TextFormat labelTextFormat() const;
 	// Configure the optional rotated text layer for labels and displays.
 	void updateTextOrientation();
@@ -91,7 +97,7 @@ protected:
     bool m_borderColorSet = false;
     QCheckBox *bg;
     QCheckBox *lockedCheckBox = nullptr; // labels only
-    QCheckBox *boldCheckBox = nullptr;   // displays only
+    QCheckBox *boldCheckBox = nullptr;   // labels and displays
     // QCheckBox *border;
 	QDoubleSpinBox *borderRadius;
 	QDoubleSpinBox *borderWidth;
@@ -173,8 +179,10 @@ protected:
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
 	virtual void configureColorButtons();
+	void addContextMenuActions(QMenu &menu) override;
 
 	QDoubleSpinBox* resolutionSpinBox;
+	QDoubleSpinBox *stepSpinBox = nullptr;
 	QDoubleSpinBox *minSpinBox;
 	QDoubleSpinBox *maxSpinBox;
 	QCheckBox *triangleCheckBox = nullptr;
@@ -183,14 +191,21 @@ protected:
 	QSpinBox *prefixHSizeSpinBox = nullptr;
 	int m_places;
 	double m_min, m_max;
+	double m_step = 0.1;
 
 	// Rebuild the label style so the optional triangle prefix gets its own
 	// column at the left edge, independent of the configured text alignment.
 	void applyTriangleStyle();
+	// Number of decimals needed to show the configured step (or the legacy
+	// continuous resolution when step is 0).
+	void updatePlaces();
+	double snappedValue(double value) const;
 
 public slots:
 	void setResolution(double resolution);
+	void setStep(double step);
 	void addValue(double delta);
+	void addSteps(double steps);
 	void setValueFromWidget(double value);
     void setValueFromDialog();
 };
@@ -213,6 +228,12 @@ public:
 	void setResolution(double resolution)
 	{
 		m_resolution = resolution;
+		m_pendingSteps = 0.0;
+	}
+	void setStep(double step)
+	{
+		m_step = step;
+		m_pendingSteps = 0.0;
 	}
 
 	// Configure the optional triangle prefix (like a Max/MSP number box).
@@ -246,18 +267,40 @@ protected:
 	virtual void paintEvent(QPaintEvent *event) override;
 	virtual void mouseMoveEvent(QMouseEvent * event)
 	{
-		if (pressed) {
-			double delta = (oldy - event->y()) * m_resolution;
-			if (event->modifiers() & Qt::AltModifier)
-				delta /= scrollNumberAltSlowFactor;
-			emit addValue(delta);
-			oldy = event->y();
+		if (!pressed)
+			return;
+		const int y = event->y();
+		const int dy = oldy - y;
+		oldy = y;
+		if (dy == 0)
+			return;
+		double stepsPerPixel = m_resolution;
+		if (!(stepsPerPixel > 0.0))
+			return;
+		if (event->modifiers() & Qt::AltModifier)
+			stepsPerPixel /= scrollNumberAltSlowFactor;
+		// With a positive step accumulate fractional steps so slow drag speeds
+		// still advance once enough mouse movement has been collected. In
+		// continuous mode (step 0) emit the fractional movement directly.
+		m_pendingSteps += dy * stepsPerPixel;
+		if (m_step > 0.0) {
+			const double wholeSteps = std::trunc(m_pendingSteps);
+			if (wholeSteps != 0.0) {
+				m_pendingSteps -= wholeSteps;
+				emit addSteps(wholeSteps);
+			}
+		} else {
+			const double delta = m_pendingSteps;
+			m_pendingSteps = 0.0;
+			if (delta != 0.0)
+				emit addSteps(delta);
 		}
 	}
 	virtual void mousePressEvent(QMouseEvent * event)
 	{
 		if (event->button() & Qt::LeftButton) {
 			oldy = event->y();
+			m_pendingSteps = 0.0;
 			pressed = true;
 		}
 	}
@@ -265,6 +308,7 @@ protected:
 	{
 		QLabel::mouseReleaseEvent(event);
 		pressed = false;
+		m_pendingSteps = 0.0;
 	}
 
     virtual void mouseDoubleClickEvent (QMouseEvent *event) {
@@ -275,9 +319,13 @@ protected:
     }
 
 private:
-	double m_resolution;
+	// Mouse steps per pixel of vertical drag. One means one step per pixel.
+	double m_resolution = 1.0;
+	// Positive value quantum for discrete drag; 0 means continuous drag.
+	double m_step = 0.1;
+	double m_pendingSteps = 0.0;
 //	double m_min, m_max;
-	int oldy;
+	int oldy = 0;
 	bool pressed;
 
 	bool m_triangleVisible = false;
@@ -304,6 +352,7 @@ private:
 	}
 
 signals:
+	void addSteps(double steps);
 	void addValue(double delta);
 	void setValue(double value);
     void doubleClick();
