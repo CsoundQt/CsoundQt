@@ -216,7 +216,8 @@ e
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>146</x>
@@ -225,11 +226,9 @@ e
  <height>657</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>236</r>
-  <g>236</g>
-  <b>236</b>
- </bgcolor>
+ <bgcolor mode="background">#ececec</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>9</x>
@@ -237,7 +236,9 @@ e
   <width>886</width>
   <height>44</height>
   <uuid>{2a56f609-3f3a-49a2-8ef2-04e1041ed49f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -246,17 +247,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>26</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -268,7 +263,9 @@ e
   <width>886</width>
   <height>66</height>
   <uuid>{49b99e1e-2b4b-4aef-b413-95171c64b350}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -279,17 +276,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -301,7 +292,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>484</width>
   <height>148</height>
   <uuid>{e39c91d6-a0bd-4681-8dbc-e384493e578c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -310,17 +303,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
@@ -332,7 +319,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>336</width>
   <height>22</height>
   <uuid>{7286a833-c0b0-4f55-8ecc-837453106e15}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -345,22 +334,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.73076900</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#00ea00</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>LiveInPreOver</objectName>
@@ -369,7 +348,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>27</width>
   <height>22</height>
   <uuid>{42e31476-6cb3-42b4-a1fd-8f48e76892ac}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -382,22 +363,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.00000000</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#c40e0c</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>LiveInPost</objectName>
@@ -406,7 +377,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>336</width>
   <height>22</height>
   <uuid>{77fcb44e-b9a2-423d-9764-52f01754d96d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -419,22 +392,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.59090900</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#00ea00</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>LiveInPostOver</objectName>
@@ -443,7 +406,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>27</width>
   <height>22</height>
   <uuid>{3e4c2001-fd4f-4b10-bd75-1766b5d1bbde}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -456,22 +421,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.00000000</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#c40e0c</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -480,7 +435,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>93</width>
   <height>28</height>
   <uuid>{9dd7688d-d7d4-4863-bbe8-44c1e622f2bd}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -489,17 +446,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -511,7 +462,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>97</width>
   <height>29</height>
   <uuid>{a6c9d0da-7821-4528-b193-9ee9af3d441f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -520,17 +473,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -542,7 +489,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>93</width>
   <height>31</height>
   <uuid>{bdebe2b5-07c1-4f1f-b7cb-d2f29a26a5f8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -551,17 +500,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -573,17 +516,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>260</width>
   <height>26</height>
   <uuid>{64de8264-0345-4faf-b16c-4af284a95268}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>-12.00000000</minimum>
   <maximum>12.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-7.47692308</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -592,7 +554,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>380</width>
   <height>215</height>
   <uuid>{e748e0c8-197c-4d4d-b893-9501e50ae02b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -601,17 +565,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
@@ -623,7 +581,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>338</width>
   <height>24</height>
   <uuid>{133bd5e9-655f-4ba7-895d-45c9c8e54eb3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -636,22 +596,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.68301880</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#00ea00</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBController" version="2">
   <objectName>outover</objectName>
@@ -660,7 +610,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>26</width>
   <height>24</height>
   <uuid>{dc5f0c73-a680-4e93-9855-6706fbd5180d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -673,22 +625,12 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <yValue>0.00000000</yValue>
   <type>fill</type>
   <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
+  <exponent>1.00000000</exponent>
+  <bordermode>border</bordermode>
   <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
+  <borderWidth>0</borderWidth>
+  <color>#c40e0c</color>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
@@ -697,18 +639,28 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>368</width>
   <height>105</height>
   <uuid>{c385ef49-3efa-4ec3-806a-ff883343cb9c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
+  <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
   <triggermode>NoTrigger</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>true</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -717,7 +669,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>882</width>
   <height>281</height>
   <uuid>{f470cb16-0510-44e6-b6e0-c532a68e3409}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -726,17 +680,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
@@ -748,7 +696,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>95</width>
   <height>27</height>
   <uuid>{dcc76929-4dec-4912-b228-fcab4a27e75f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -757,17 +707,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -779,17 +723,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>155</width>
   <height>24</height>
   <uuid>{2735c656-a8f6-429d-acc3-2fe0db7e078a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>-12.00000000</minimum>
   <maximum>12.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-2.55483871</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -798,7 +761,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>143</width>
   <height>27</height>
   <uuid>{d7297eb9-b0d9-43c7-a5cb-5c71793c04d0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -807,17 +772,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -829,7 +788,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>147</width>
   <height>25</height>
   <uuid>{ad4914bd-492d-45c0-bb8c-86e98247e37e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -838,17 +799,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -860,17 +815,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>222</width>
   <height>32</height>
   <uuid>{2a0c5abd-8f05-4f19-8c6e-5ceb8d4572dc}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>-1200.00000000</minimum>
   <maximum>1200.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -879,7 +853,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>101</width>
   <height>25</height>
   <uuid>{078aa6dc-ef57-4db7-949b-c11e729c837a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -888,17 +864,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -910,17 +880,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>177</width>
   <height>26</height>
   <uuid>{8b59f109-6fc3-4138-bb2e-93113fe13a40}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>1.00000000</minimum>
   <maximum>100.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>grainrate</objectName>
@@ -929,17 +918,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>252</width>
   <height>25</height>
   <uuid>{5df30f9c-f3dd-4ac9-8088-9cf169cd31f5}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>1.00000000</minimum>
   <maximum>200.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -948,7 +956,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>143</width>
   <height>27</height>
   <uuid>{cc73b249-baad-47fd-9842-b921037d1a6a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -957,17 +967,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -979,17 +983,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>152</width>
   <height>25</height>
   <uuid>{a142fe2c-da20-4aa8-a13b-0432a4cb6352}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -998,7 +1021,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>191</width>
   <height>27</height>
   <uuid>{175842e1-79f7-4518-882a-4555834acf3a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1007,17 +1032,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1029,17 +1048,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>265</width>
   <height>29</height>
   <uuid>{bd0a56e7-6873-484a-be88-67c57c0a66f4}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.88679245</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>centrand</objectName>
@@ -1048,17 +1086,36 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>306</width>
   <height>28</height>
   <uuid>{d2da0179-913a-4308-8b92-65f69293814b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1067,7 +1124,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>234</width>
   <height>25</height>
   <uuid>{558f5942-1622-49a1-aeac-5faede2c8d51}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1076,17 +1135,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1098,7 +1151,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>71</width>
   <height>29</height>
   <uuid>{ac7d4a98-e00c-4c47-9bb6-9bf8591999ce}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1107,17 +1162,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1129,7 +1178,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>90</width>
   <height>28</height>
   <uuid>{f41b248e-80fb-4cb5-a210-eded60c8c325}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1138,17 +1189,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1160,7 +1205,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>115</width>
   <height>28</height>
   <uuid>{5d0f4113-a2a8-4f15-872d-d10b174dcf71}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1169,17 +1216,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1191,7 +1232,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>140</width>
   <height>26</height>
   <uuid>{35980021-56da-4027-841b-abf660393ab2}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1243,7 +1286,14 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>8</selectedIndex>
-  <randomizable group="0">false</randomizable>
+  <font>Liberation Sans</font>
+  <fontsize>13.3333</fontsize>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#eff0f1</bgcolor>
+  <foreground>#34393a</foreground>
+  <bordercolor>#adbdc2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
  </bsbObject>
  <bsbObject type="BSBGraph" version="2">
   <objectName>ftab</objectName>
@@ -1252,12 +1302,15 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>256</width>
   <height>145</height>
   <uuid>{dcb84ff3-5289-475e-813f-db94e34bc296}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <value>0</value>
   <objectName2/>
+  <zoomx>1.00000000</zoomx>
   <zoomx>1.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
@@ -1271,6 +1324,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <enableTables>true</enableTables>
   <enableDisplays>true</enableDisplays>
   <all>true</all>
+  <bgcolor>#000000</bgcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1279,7 +1333,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>168</width>
   <height>27</height>
   <uuid>{2d0fa256-93bd-4690-911d-437222bc7428}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1288,17 +1344,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1310,7 +1360,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>185</width>
   <height>27</height>
   <uuid>{fbbd39e2-e473-4455-8e7c-a57724ae5010}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1319,17 +1371,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1341,7 +1387,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>30</width>
   <height>31</height>
   <uuid>{eecbf48f-983f-4ce5-bdcc-e6b1ae657b20}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1350,17 +1398,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1372,27 +1414,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{a44b45c8-8c22-4c53-9442-75339608f708}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>0.00100000</resolution>
   <minimum>-1e+12</minimum>
   <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -1402,7 +1438,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>30</width>
   <height>31</height>
   <uuid>{a5947f34-1e11-490f-bd5d-c543d6e4494e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1411,17 +1449,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1433,27 +1465,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{52bb78bb-8e63-44a1-a86a-5def867d5311}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>0.00100000</resolution>
   <minimum>-1e+12</minimum>
   <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -1463,27 +1489,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{c8857f63-c4d2-456d-92df-cf078b7c6525}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1000</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>152</value>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
@@ -1493,7 +1513,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>87</width>
   <height>59</height>
   <uuid>{209e708e-b0c9-4794-b610-fec1096126c8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1501,12 +1523,24 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Freeze!</text>
-  <image>/</image>
   <eventLine>i1 0 10</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
+  <font/>
+  <flatStyle>false</flatStyle>
+  <color>#0c0c0c</color>
+  <pressedColor>#3c3c3c</pressedColor>
+  <borderColor>#525252</borderColor>
+  <textColor>#dfdfdf</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>grainsize</objectName>
@@ -1515,27 +1549,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{9047dd54-fb61-4009-9867-802809da63cd}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1000</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>100</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -1545,27 +1573,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{d9780cbd-e79a-4741-b575-2a2a49790067}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>0.00100000</resolution>
   <minimum>0</minimum>
   <maximum>1000</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -1575,27 +1597,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{20a7f015-fe29-40d1-ac20-589371f9685d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>-10000</minimum>
   <maximum>10000</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -1605,27 +1621,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>76</width>
   <height>27</height>
   <uuid>{0cc8b907-1cb3-425d-b6f5-994a39abb647}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>1000</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -1635,27 +1645,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>79</width>
   <height>27</height>
   <uuid>{81528aba-64e8-4dc7-b127-daa1434195a2}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
   <font>Noto Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>0.10000000</resolution>
   <minimum>1</minimum>
   <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -1665,7 +1669,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>90</width>
   <height>29</height>
   <uuid>{cc0e0187-e5c9-4b44-b8c0-28d00d45cb89}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1674,17 +1680,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1696,7 +1696,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>110</width>
   <height>27</height>
   <uuid>{df57c2f7-4a74-460f-9f7f-b3efb8106306}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1705,17 +1707,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1727,7 +1723,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>80</width>
   <height>28</height>
   <uuid>{d09ab184-f4b1-4340-8730-e73b870bcf9a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1744,7 +1742,14 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>1</selectedIndex>
-  <randomizable group="0">false</randomizable>
+  <font>Liberation Sans</font>
+  <fontsize>13.3333</fontsize>
+  <flatStyle>false</flatStyle>
+  <bgcolor>#eff0f1</bgcolor>
+  <foreground>#34393a</foreground>
+  <bordercolor>#adbdc2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>inchnl</objectName>
@@ -1753,27 +1758,21 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>47</width>
   <height>27</height>
   <uuid>{2fce6993-35f8-4dd7-bedd-f809c0803989}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -1783,7 +1782,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <width>102</width>
   <height>29</height>
   <uuid>{df02308f-b978-4275-817e-1ad38c5b30d5}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1792,17 +1793,11 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>

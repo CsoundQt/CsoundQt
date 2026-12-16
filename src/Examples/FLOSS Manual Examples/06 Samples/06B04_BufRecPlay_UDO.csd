@@ -10,43 +10,43 @@ nchnls = 1
 
 /****** UDO definitions ******/
 opcode createBuffer, i, i
- ilen xin
- ift ftgen 0, 0, ilen*sr, 2, 0
- xout ift
+  len:i xin
+  ft:i = ftgen(0, 0, len*sr, 2, 0)
+  xout(ft)
 endop
 opcode recordBuffer, 0, aik
- ain, ift, krec  xin
- setksmps  1 ;k=a here in this UDO
- kndx init 0 ;initialize index
- if krec == 1 then
-  tablew ain, a(kndx), ift
-  kndx = (kndx+1) % ftlen(ift)
- endif
+  ain, ft:i, rec:k xin
+  setksmps(1)      ; k=a here in this UDO
+  ndx:k = init(0)  ; initialize index
+  if rec == 1 then
+    tablew(ain, a(ndx), ft)
+    ndx = (ndx+1) % ftlen(ft)
+  endif
 endop
 opcode keyPressed, k, kki
- kKey, kDown, iAscii xin
- kPrev init 0 ;previous key value
- kOut = (kKey == iAscii || (kKey == -1 && kPrev == iAscii) ? 1 : 0)
- kPrev = (kKey > 0 ? kKey : kPrev)
- kPrev = (kPrev == kKey && kDown == 0 ? 0 : kPrev)
- xout kOut
+  key:k, down:k, ascii:i xin
+  prev:k = init(0)  ; previous key value
+  kOut   = (key == ascii || (key == -1 && prev == ascii) ? 1 : 0)
+  prev   = (key > 0 ? key : prev)
+  prev   = (prev == key && down == 0 ? 0 : prev)
+  xout(kOut)
 endop
 opcode playBuffer, a, ik
- ift, kplay  xin
- setksmps  1 ;k=a here in this UDO
- kndx init 0 ;initialize index
- if kplay == 1 then
-  aRead table a(kndx), ift
-  kndx = (kndx+1) % ftlen(ift)
- endif
+  ft:i, play:k xin
+  setksmps(1)      ; k=a here in this UDO
+  ndx:k = init(0)  ; initialize index
+  if play == 1 then
+    read:a = table(a(ndx), ft)
+    ndx    = (ndx+1) % ftlen(ft)
+  endif
 endop
 
 
 instr RecPlay
- iBuffer = createBuffer(3) ;buffer for 3 seconds of recording
- kKey, kDown sensekey
- recordBuffer(inch(1), iBuffer, keyPressed(kKey,kDown,114))
- out playBuffer(iBuffer, keyPressed(kKey,kDown,112))
+  buffer:i = createBuffer(3)  ; buffer for 3 seconds of recording
+  key:k, down:k sensekey
+  recordBuffer(inch(1), buffer, keyPressed(key, down, 114))
+  out(playBuffer(buffer, keyPressed(key, down, 112)))
 endin
 
 </CsInstruments>

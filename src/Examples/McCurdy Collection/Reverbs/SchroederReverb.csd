@@ -18,85 +18,86 @@
 --env:SSDIR+=../../SourceMaterials
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps  = 32     ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1
+sr = 44100  ; Sample rate
+ksmps = 32  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1
 
 
 opcode FilePlay2, aa, Skoo  ; Credit to Joachim Heintz
   ; gives stereo output regardless your soundfile is mono or stereo
-  Sfil, kspeed, iskip, iloop xin
-  ichn filenchnls Sfil
-  if ichn == 1 then
-    aL diskin2 Sfil, kspeed, iskip, iloop
-    aR = aL
+  fil:S, speed:k, skip:i, loop:i xin
+  chn:i = filenchnls(fil)
+  if chn == 1 then
+    l:a = diskin2(fil, speed, skip, loop)
+    r:a = l
   else
-    aL, aR diskin2 Sfil, kspeed, iskip, iloop
+    l, r diskin2 fil, speed, skip, loop
   endif
-  xout aL, aR
+  xout(l, r)
 endop
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkingain invalue "LiveGain"
-    gkmix    invalue "Mix"
-    gkinput  invalue "Input"
+  trig:k = metro(10)
+  if (trig == 1) then
+    ingain@global:k = chnget:k("LiveGain")
+    mix@global:k    = chnget:k("Mix")
+    input@global:k  = chnget:k("Input")
 
-    gklpt1 invalue "LoopTime1"
-    gklpt2 invalue "LoopTime2"
-    gklpt3 invalue "LoopTime3"
-    gklpt4 invalue "LoopTime4"
-    gklpt5 invalue "LoopTime5"
-    gklpt6 invalue "LoopTime6"
+    lpt1@global:k = chnget:k("LoopTime1")
+    lpt2@global:k = chnget:k("LoopTime2")
+    lpt3@global:k = chnget:k("LoopTime3")
+    lpt4@global:k = chnget:k("LoopTime4")
+    lpt5@global:k = chnget:k("LoopTime5")
+    lpt6@global:k = chnget:k("LoopTime6")
 
-    gkrvt1 invalue "RvbTime1"
-    gkrvt2 invalue "RvbTime2"
-    gkrvt3 invalue "RvbTime3"
-    gkrvt4 invalue "RvbTime4"
-    gkrvt5 invalue "RvbTime5"
-    gkrvt6 invalue "RvbTime6"
+    rvt1@global:k = chnget:k("RvbTime1")
+    rvt2@global:k = chnget:k("RvbTime2")
+    rvt3@global:k = chnget:k("RvbTime3")
+    rvt4@global:k = chnget:k("RvbTime4")
+    rvt5@global:k = chnget:k("RvbTime5")
+    rvt6@global:k = chnget:k("RvbTime6")
   endif
 endin
 
-instr 1                 ; Plays file and outputs global variables
-  if gkinput == 0 then  ; If file input is selected...
-    Sfile invalue "_Browse1"
+instr 1               ; Plays file and outputs global variables
+  if input == 0 then  ; If file input is selected...
+    file:S = chnget:S("_Browse1")
     ; Generate 2 audio signals from a sound file (note the use of global variables)
-    gasigL, gasigR FilePlay2 Sfile, 1, 0, 1
-  else                         ; Otherwise
-    asigL, asigR ins           ; Take input from computer's audio input
-    gasigL = asigL * gkingain  ; Scale using 'input gain' slider
-    gasigR = asigR * gkingain  ; Scale using 'input gain' slider
-  endif                        ; End of conditional branching
+    sigL@global:a, sigR@global:a FilePlay2 file, 1, 0, 1
+  else                     ; Otherwise
+    sigL2:a, sigR2:a ins   ; Take input from computer's audio input
+    sigL = sigL2 * ingain  ; Scale using 'input gain' slider
+    sigR = sigR2 * ingain  ; Scale using 'input gain' slider
+  endif                    ; End of conditional branching
 endin
 
 instr 2  ; Reverb - always on
   ; If any of the input arguments changes generate a momentary '1' value (band)
-  ktrigger changed gklpt1, gklpt2, gklpt3, gklpt4, gklpt5, gklpt6
-  if ktrigger = 1 then  ; If query is true...
+  trigger:k = changed(lpt1, lpt2, lpt3, lpt4, lpt5, lpt6)
+  if trigger = 1 then  ; If query is true...
     ; Begin a reinitialization pass from label 'update' in order to force an update of
     ; i-rate controllers
-    reinit UPDATE
+    reinit(UPDATE)
   endif  ; End of this conditional branch
 
-UPDATE:                              ; Label called 'update'
-  a1 comb gasigL, gkrvt1, i(gklpt1)  ; Comb filter 1
-  a2 comb gasigL, gkrvt2, i(gklpt2)  ; Comb filter 2
-  a3 comb gasigL, gkrvt3, i(gklpt3)  ; Comb filter 3
-  a4 comb gasigL, gkrvt4, i(gklpt4)  ; Comb filter 4
-  aSum sum a1, a2, a3, a4            ; Mix the output from the four comb filters
-  a5 alpass aSum, gkrvt5, i(gklpt5)  ; Send the mixed output into the first allpass filter
+UPDATE:                             ; Label called 'update'
+  a1   = comb(sigL, rvt1, i(lpt1))  ; Comb filter 1
+  a2   = comb(sigL, rvt2, i(lpt2))  ; Comb filter 2
+  a3   = comb(sigL, rvt3, i(lpt3))  ; Comb filter 3
+  a4   = comb(sigL, rvt4, i(lpt4))  ; Comb filter 4
+  aSum = sum(a1, a2, a3, a4)        ; Mix the output from the four comb filters
+  ; Send the mixed output into the first allpass filter
+  a5 = alpass(aSum, rvt5, i(lpt5))
   ; Send the output of the first allpass filter into the second allpass filter
-  aRvb alpass a5, gkrvt6, i(gklpt6)
-  rireturn  ; Return from reinitialization pass (if applicable)
+  rvb:a = alpass(a5, rvt6, i(lpt6))
+  rireturn()  ; Return from reinitialization pass (if applicable)
   ; Create a mix between the wet and dry signals. Controllable by the user from an on
   ; screen slider
-  amix ntrpol aRvb, gasigL, gkmix
-  outs amix*0.7, amix*0.7  ; Send wet/dry mix audio to outputs
-  clear gasigL             ; Clear global audio variables
+  mix2:a = ntrpol(rvb, sigL, mix)
+  out(mix2*0.7, mix2*0.7)  ; Send wet/dry mix audio to outputs
+  clear(sigL)              ; Clear global audio variables
 endin
 </CsInstruments>
 <CsScore>

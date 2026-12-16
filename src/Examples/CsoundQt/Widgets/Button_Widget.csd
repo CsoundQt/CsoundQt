@@ -12,16 +12,13 @@ instr 2                     ; turned on in the score
   asig   = oscil(0.1, kvalue) * linsegr:a(0, 0.1, 1, 0.1, 0)
   out(asig, asig)
   
-  klatch = chnget:k("flatlatch")
-  if changed(klatch) == 1 then
-    outvalue "textbrowser/visible", klatch
-  endif
 endin
 
 schedule(2, 0, -1)
 
 </CsInstruments>
 </CsoundSynthesizer>
+
 
 
 
@@ -39,6 +36,7 @@ schedule(2, 0, -1)
  <uuid/>
  <bgcolor mode="background">#d4e0e6</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>85</x>
@@ -458,12 +456,13 @@ Buttons can be set to "latch".</label>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Latched flat button: shows the pressed colour while latched</description>
-  <type>event</type>
+  <type>property</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Flat Latched OFF</text>
   <pressedText>Flat Latched ON</pressedText>
   <eventLine>i1 0 -10</eventLine>
+  <property>textbrowser/visible</property>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
@@ -986,6 +985,7 @@ This is a paragraph
   <font>Noto Sans</font>
   <fontsize>10</fontsize>
   <padding>4</padding>
+  <locked>false</locked>
   <color>#e6e6e6</color>
   <bgcolor mode="background">#d2221f11</bgcolor>
   <bordermode>noborder</bordermode>

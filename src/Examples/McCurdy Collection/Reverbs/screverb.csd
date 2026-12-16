@@ -56,82 +56,82 @@ IN --> |          | --> [allpass] --> [allpass] --> [allpass] --> [allpass] --> 
 </CsOptions>
 <CsInstruments>
 0dbfs = 32768
-sr     = 44100  ; Sample rate
-ksmps = 64    ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
+sr = 44100  ; Sample rate
+ksmps = 64  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
 
 
-giExp1 ftgen 0, 0, 129, -25, 0, 20.0, 128, 20000.0  ; Table for exp slider
+exp1@global:i = ftgen(0, 0, 129, -25, 0, 20.0, 128, 20000.0)  ; Table for exp slider
 
 
 opcode FilePlay2, aa, Skoo  ; Credit to Joachim Heintz
   ; gives stereo output regardless your soundfile is mono or stereo
-  Sfil, kspeed, iskip, iloop xin
-  ichn filenchnls Sfil
-  if ichn == 1 then
-    aL diskin2 Sfil, kspeed, iskip, iloop
-    aR = aL
+  fil:S, speed:k, skip2:i, loop:i xin
+  chn:i = filenchnls(fil)
+  if chn == 1 then
+    l:a = diskin2(fil, speed, skip2, loop)
+    r:a = l
   else
-    aL, aR diskin2 Sfil, kspeed, iskip, iloop
+    l, r diskin2 fil, speed, skip2, loop
   endif
-  xout aL, aR
+  xout(l, r)
 endop
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkingain invalue "LiveGain"
-    gkfblvl  invalue "FBLevel"
-    kfco     invalue "CutFreq"
-    gkfco tablei kfco, giExp1, 1
-    outvalue "CutFreq_Value", gkfco
-    gkpitchm invalue "Modulation"
-    gkmix    invalue "Mix"
-    gkamp    invalue "Amplitude"
-    gkskip   invalue "Init"
-    gkinput  invalue "Input"
+  trig:k = metro(10)
+  if (trig == 1) then
+    ingain@global:k = chnget:k("LiveGain")
+    fblvl@global:k = chnget:k("FBLevel")
+    fco2:k = chnget:k("CutFreq")
+    fco@global:k = tablei(fco2, exp1, 1)
+    chnset(fco, "CutFreq_Value")
+    pitchm@global:k = chnget:k("Modulation")
+    mix@global:k    = chnget:k("Mix")
+    amp@global:k    = chnget:k("Amplitude")
+    skip@global:k   = chnget:k("Init")
+    input@global:k  = chnget:k("Input")
   endif
 endin
 
-instr 1                 ; Plays file and outputs global variables
-  if gkinput == 0 then  ; If file input is selected...
-    Sfile invalue "_Browse1"
+instr 1               ; Plays file and outputs global variables
+  if input == 0 then  ; If file input is selected...
+    file:S = chnget:S("_Browse1")
     ; Generate 2 audio signals from a sound file (note the use of global variables)
-    gasigL, gasigR FilePlay2 Sfile, 1, 0, 1
-  else                         ; Otherwise
-    asigL, asigR ins           ; Take input from computer's audio input
-    gasigL = asigL * gkingain  ; Scale using 'input gain' slider
-    gasigR = asigR * gkingain  ; Scale using 'input gain' slider
-  endif                        ; End of conditional branching
+    sigL@global:a, sigR@global:a FilePlay2 file, 1, 0, 1
+  else                     ; Otherwise
+    sigL2:a, sigR2:a ins   ; Take input from computer's audio input
+    sigL = sigL2 * ingain  ; Scale using 'input gain' slider
+    sigR = sigR2 * ingain  ; Scale using 'input gain' slider
+  endif                    ; End of conditional branching
 endin
 
 instr 2
-  denorm gasigL, gasigR  ; Denormalize both channels of audio signal
+  denorm(sigL, sigR)  ; Denormalize both channels of audio signal
   ; Generate a momentary '1' pulse in output 'kswitch' if any of the scanned input
   ; variables change. (output 'kswitch' is normally zero)
-  kSwitch changed gkpitchm, gkskip
+  kSwitch = changed(pitchm, skip)
   if kSwitch = 1 then  ; IF kSwitch=1 THEN
-    reinit UPDATE      ; Begin a reinitialization pass from label 'update'
+    reinit(UPDATE)     ; Begin a reinitialization pass from label 'update'
   endif                ; End of conditional branching
 
 UPDATE:  ; A label
-  arvbL, arvbR reverbsc gasigL, gasigR, gkfblvl, gkfco, sr, i(gkpitchm), i(gkskip)
-  rireturn  ; Return to performance time passes
+  rvbL:a, rvbR:a reverbsc sigL, sigR, fblvl, fco, sr, i(pitchm), i(skip)
+  rireturn()  ; Return to performance time passes
   ; Create a dry/wet mix between the dry and the reverberated signal
-  amixL ntrpol gasigL, arvbL, gkmix
+  mixL:a = ntrpol(sigL, rvbL, mix)
   ; Create a dry/wet mix between the dry and the reverberated signal
-  amixR ntrpol gasigR, arvbR, gkmix
-  outs amixL * gkamp, amixR * gkamp
-  clear gasigL, gasigR  ; Clear global audio variables
+  mixR:a = ntrpol(sigR, rvbR, mix)
+  out(mixL * amp, mixR * amp)
+  clear(sigL, sigR)  ; Clear global audio variables
 endin
 
 instr 11  ; Init
-  outvalue "FBLevel", 0.7
-  outvalue "CutFreq", 0.89965
-  outvalue "Modulation", 1.0
-  outvalue "Mix", 0.5
-  outvalue "Amplitude", 0.6
+  chnset(0.7,     "FBLevel")
+  chnset(0.89965, "CutFreq")
+  chnset(1.0,     "Modulation")
+  chnset(0.5,     "Mix")
+  chnset(0.6,     "Amplitude")
 endin
 </CsInstruments>
 <CsScore>

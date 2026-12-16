@@ -4,29 +4,29 @@
 </CsOptions>
 <CsInstruments>
 
-sr	= 44100
+sr = 44100
 ksmps = 32
-nchnls	= 2
-0dbfs	= 1
+nchnls = 2
+0dbfs = 1
 
 giPortHandle OSCinit 47120
 
 instr Send
- kSendTrigger init 0
- kArray[] fillarray 1, 2, 3, 4, 5, 6, 7
- if metro(1)==1 then
-  kSendTrigger += 1
-  kArray *= 2
- endif
- OSCsend kSendTrigger, "", 47120, "/exmp_3/array", "A", kArray
+  sendTrigger:k = init(0)
+  array:k[] = [1, 2, 3, 4, 5, 6, 7]
+  if metro(1) == 1 then
+    sendTrigger += 1
+    array *= 2
+  endif
+  OSCsend sendTrigger, "", 47120, "/exmp_3/array", "A", array
 endin
 
 instr Receive
- kReceiveArray[] init 7
- kGotIt OSClisten giPortHandle, "/exmp_3/array", "A", kReceiveArray
- if kGotIt == 1 then
-  printarray kReceiveArray
- endif
+  receiveArray:k[] = init(7)
+  kGotIt OSClisten giPortHandle, "/exmp_3/array", "A", receiveArray
+  if kGotIt == 1 then
+    printarray(receiveArray)
+  endif
 endin
 
 </CsInstruments>

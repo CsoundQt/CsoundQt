@@ -16,99 +16,99 @@
 
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps = 64    ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1      ; Maximum amplitude regardless of bit depth
+sr = 44100  ; Sample rate
+ksmps = 64  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1   ; Maximum amplitude regardless of bit depth
 
 
 ; Sine wave function table (size:64 for non-interpolating opcodes)
-gisine ftgen 0, 0, 64, 10, 1
+sine@global:i = ftgen(0, 0, 64, 10, 1)
 ; Sine wave function table (size:65 for interpolating opcodes)
-gisinei    ftgen 0, 0, 65, 10, 1
-giExp20000 ftgen 0, 0, 129, -25, 0, 20.0, 128, 20000.0  ; Tables for exp slider
+sinei@global:i    = ftgen(0, 0, 65, 10, 1)
+exp20000@global:i = ftgen(0, 0, 129, -25, 0, 20.0, 128, 20000.0)  ; Tables for exp slider
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    kcps invalue "Base_Frequency"
-    gkcps tablei kcps, giExp20000, 1
-    outvalue "Base_Frequency_Value", gkcps
-    gkamp    invalue "Amplitude"
-    gkndx    invalue "Index"
-    gkcar    invalue "Carrier_Frequency"
-    gkmod    invalue "Modulator_Frequency"
-    gkopcode invalue "Opcode"
+  trig:k = metro(10)
+  if (trig == 1) then
+    cps2:k = chnget:k("Base_Frequency")
+    cps@global:k = tablei(cps2, exp20000, 1)
+    chnset(cps, "Base_Frequency_Value")
+    amp@global:k = chnget:k("Amplitude")
+    ndx@global:k = chnget:k("Index")
+    car@global:k = chnget:k("Carrier_Frequency")
+    mod@global:k = chnget:k("Modulator_Frequency")
+    gkopcode = chnget("Opcode")
   endif
 endin
 
 instr 1            ; Foscil/foscili instrument
   if p4 != 0 then  ; MIDI
-    ioct = p4      ; Read oct value from MIDI input
-    iamp = p5      ; READ midi-velocity-amp FROM MIDI INPUT
+    oct:i  = p4    ; Read oct value from MIDI input
+    amp2:i = p5    ; READ midi-velocity-amp FROM MIDI INPUT
     ; Set amplitude to received p5 received from instr 1 (i.e. MIDI velocity) multiplied
     ; by slider gkamp.
-    kamp = iamp * gkamp
+    amp3:k = amp2 * amp
     ; Set index to slider gkndx multiplied by amplitude values received from calling
     ; instrument
-    kndx = iamp * gkndx
+    ndx2:k = amp2 * ndx
     ; Pitch
     ; bend===========================================================================================================================================================
-    iSemitoneBendRange = 4  ; Pitch bend range in semitones
-    imin               = 0  ; Equilibrium position
+    semitoneBendRange:i = 4  ; Pitch bend range in semitones
+    min:i = 0                ; Equilibrium position
     ; Max pitch displacement (in oct format)
-    imax = iSemitoneBendRange * .0833333
+    max:i = semitoneBendRange * .0833333
     ; Pitch bend variable (in oct format)
-    kbend pchbend imin, imax
-    kcps = cpsoct(ioct + kbend)  ; Set fundemental from MIDI
+    bend:k = pchbend(min, max)
+    cps2:k = cpsoct(oct + bend)  ; Set fundemental from MIDI
     ; =====================================================================================================================================================================
-  else            ; GUI
-    kamp = gkamp  ; Set kamp to slider value gkamp
-    kcps = gkcps  ; Set fundemental to slider gkcps
-    kndx = gkndx  ; Set index to slider gkndx
+  else          ; GUI
+    amp3 = amp  ; Set kamp to slider value gkamp
+    cps2 = cps  ; Set fundemental to slider gkcps
+    ndx2 = ndx  ; Set index to slider gkndx
   endif
 
   ; Portamento function (will be used to smooth parameter moved by widgets)
-  iporttime = .05
+  porttime:i = .05
   ; Portamento function (will be used to smooth parameter moved by widgets)
-  kporttime linseg 0, .001, iporttime, 1, iporttime
+  porttime2:k = linseg(0, .001, porttime, 1, porttime)
 
-  aAntiClick linsegr 0, 0.001, 1, 0.01, 0  ; Anti click envelope
+  antiClick:a = linsegr(0, 0.001, 1, 0.01, 0)  ; Anti click envelope
 
   ; Apply smoothing portamento to the variable 'kndx'
-  kndx portk kndx, kporttime
+  ndx2 = portk(ndx2, porttime2)
   ; Apply smoothing portamento to the variable 'kcps'
-  kcps portk kcps, kporttime
+  cps2 = portk(cps2, porttime2)
   ; Apply smoothing portamento to the variable 'kamp'
-  kamp portk kamp, kporttime
-  aAntiClick linsegr 0, 0.001, 1, 0.01, 0  ; Anti click envelope
+  amp3 = portk(amp3, porttime2)
+  antiClick = linsegr(0, 0.001, 1, 0.01, 0)  ; Anti click envelope
 
   ; Select the approriate fm opcode according to the setting of the 'type' tick box
   ; selecter
   if gkopcode == 0 then
     ; Foscil
-    ares foscil kamp, kcps, gkcar, gkmod, kndx, gisine  ; Fm synthesis using foscil
+    res:a = foscil(amp3, cps2, car, mod, ndx2, sine)  ; Fm synthesis using foscil
   elseif gkopcode == 1 then
     ; Foscili
-    ares foscili kamp, kcps, gkcar, gkmod, kndx, gisinei  ; Fm synthesis using foscili
+    res = foscili(amp3, cps2, car, mod, ndx2, sinei)  ; Fm synthesis using foscili
   elseif gkopcode == 2 then
     ; ;First principles
     ; Fm synthesis from first principles
     ; Calculate the peak deviation of the modulator from the values given for base
     ; frequency and the index of modulation
-    kpeakdeviation = kcps * kndx
+    peakdeviation:k = cps2 * ndx2
     ; Output opcode amplitude         |     frequency        | function_table
-    amod oscili kpeakdeviation, kcps * gkmod, gisinei  ; Define the modulator waveform
+    mod2:a = oscili(peakdeviation, cps2 * mod, sinei)  ; Define the modulator waveform
     ; Define the carrier waveform (note how its frequency is modulated (through addition)
     ; by the audio output of the modulator waveform)
-    ares oscili kamp, (kcps * gkcar) + amod, gisinei
-  endif                                      ; End of conditional branching
-  outs ares * aAntiClick, ares * aAntiClick  ; Send audio to outputs
+    res = oscili(amp3, (cps2 * car) + mod2, sinei)
+  endif                                  ; End of conditional branching
+  out(res * antiClick, res * antiClick)  ; Send audio to outputs
 endin
 
 instr 2  ; Init
-  outvalue "_SetPresetIndex", 0
+  chnset(0, "_SetPresetIndex")
 endin
 </CsInstruments>
 <CsScore>
@@ -128,11 +128,9 @@ i 2 0.1 0  ; Init
  <height>328</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>241</r>
-  <g>226</g>
-  <b>185</b>
- </bgcolor>
+ <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>2</x>
@@ -140,86 +138,25 @@ i 2 0.1 0  ; Init
   <width>512</width>
   <height>320</height>
   <uuid>{aa607456-d368-4d59-8497-d16d608404c3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label/>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="background">
-   <r>5</r>
-   <g>27</g>
-   <b>150</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <padding>5</padding>
+  <locked>true</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="background">#1d2d86</bgcolor>
+  <bordercolor>#9e9e9e</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>5</borderradius>
-  <borderwidth>2</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>514</x>
-  <y>2</y>
-  <width>355</width>
-  <height>320</height>
-  <uuid>{74928ed2-b701-4668-9a11-74763d317e9b}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label/>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="background">
-   <r>5</r>
-   <g>27</g>
-   <b>150</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>5</borderradius>
-  <borderwidth>2</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>519</x>
-  <y>35</y>
-  <width>347</width>
-  <height>281</height>
-  <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>-----------------------------------------------------------------------------------
-The opcodes foscil and foscili implement the classic Chowning modulator-oscillator pairing used in basic FM synthesis. The difference between foscil and foscili is that foscil reads from the function table without interpolation whereas foscili reads from the function table with linear interpolation. Therefore foscili can perform satisfactorily with a small function table whereas foscil will really need a larger function table to preovide similarly high quality results. foscil demands more RAM, foscili demands more CPU. In general foscili will provide smoother results. In this example the table used is rather small (64 points) so as to clearly highlight the difference. It is not difficult to implement this FM algorithm from first principles using individual oscillators and the third option from the list of tick boxes chooses this bit of code.</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b3555</objectName>
@@ -228,17 +165,34 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>124</width>
   <height>30</height>
   <uuid>{24979132-c53f-4414-ac6b-6b4f503ecfe8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text> ON / OFF (MIDI)</text>
-  <image>/</image>
+  <text>ON / OFF (MIDI)</text>
   <eventLine>i 1 0 -1</eventLine>
   <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
+  <fontsize>13.3333</fontsize>
+  <font/>
+  <flatStyle>true</flatStyle>
+  <color>#cbceff</color>
+  <pressedColor>#9a9cc1</pressedColor>
+  <borderColor>#9a9cc1</borderColor>
+  <textColor>#202020</textColor>
+  <pressedTextColor/>
+  <borderWidth>2</borderWidth>
+  <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -247,27 +201,25 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>247</width>
   <height>83</height>
   <uuid>{53a95371-23f7-4d54-a6c6-63bbabdb388d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label/>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#a3a760</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -276,27 +228,25 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>32</width>
   <height>46</height>
   <uuid>{81ded06c-d53f-4a6d-a597-5f1b68b18042}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>:</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>27</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>Carrier_Frequency</objectName>
@@ -305,25 +255,21 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>80</width>
   <height>28</height>
   <uuid>{6f8fc775-201d-40f9-931b-687c9b3ef417}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>0.00010000</resolution>
   <minimum>0.125</minimum>
   <maximum>8</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0.125</value>
  </bsbObject>
@@ -334,25 +280,21 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>80</width>
   <height>28</height>
   <uuid>{fd4b783c-f008-4a1c-b2e6-50340aad9093}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>0.00010000</resolution>
   <minimum>0.125</minimum>
   <maximum>8</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>0.125</value>
  </bsbObject>
@@ -363,45 +305,64 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>180</width>
   <height>30</height>
   <uuid>{541ace1b-b1de-4c04-8d84-1de90288dded}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Amplitude</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Amplitude</objectName>
   <x>8</x>
-  <y>63</y>
+  <y>68.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{eac88081-deaa-45c0-b896-32a3ffedc74a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.20000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Amplitude</objectName>
@@ -410,27 +371,26 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>60</width>
   <height>30</height>
   <uuid>{3be43919-ad18-4aef-b554-03c4b4d991c3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.200</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -439,45 +399,64 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>180</width>
   <height>30</height>
   <uuid>{0c691576-66a5-4aa6-a82c-48f930da9708}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Base Frequency</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Base_Frequency</objectName>
   <x>8</x>
-  <y>106</y>
+  <y>111.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{9cf53cef-488f-4075-b87f-dc2c3e6a21e6}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.33199999</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Index</objectName>
@@ -486,45 +465,65 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>60</width>
   <height>30</height>
   <uuid>{c03c8ac7-b287-4328-8e07-bbf81f16291a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>5.000</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Index</objectName>
   <x>8</x>
-  <y>148</y>
+  <y>153.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{9e41022a-6d97-415e-82ef-dafd223f6de8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>20.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>5.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -533,27 +532,25 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>180</width>
   <height>30</height>
   <uuid>{dd30e1bc-c2a4-4d61-8df6-fafe394c7687}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Index</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -562,86 +559,26 @@ The opcodes foscil and foscili implement the classic Chowning modulator-oscillat
   <width>70</width>
   <height>50</height>
   <uuid>{a41c9bd7-bf11-4aeb-99d0-39e0949d0da0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Modulator
 Frequency</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>155</x>
-  <y>5</y>
-  <width>305</width>
-  <height>35</height>
-  <uuid>{c35c6c13-7799-4395-9775-f3006b3eafcb}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>foscil / foscili </label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>565</x>
-  <y>4</y>
-  <width>250</width>
-  <height>35</height>
-  <uuid>{28873f9f-f41a-4961-9ae9-c3948ecc50f0}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>foscil / foscili </label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Base_Frequency_Value</objectName>
@@ -650,27 +587,26 @@ Frequency</label>
   <width>60</width>
   <height>30</height>
   <uuid>{eb489cb5-93a5-43ca-bd05-14ec2a67e140}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>198.239</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -679,28 +615,26 @@ Frequency</label>
   <width>70</width>
   <height>50</height>
   <uuid>{c02f397c-1af1-422c-a07d-84c5641723f0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Carrier
 Frequency</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>Opcode</objectName>
@@ -709,9 +643,12 @@ Frequency</label>
   <width>140</width>
   <height>28</height>
   <uuid>{e921e050-a3c1-4442-9228-fd26e7451987}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <bsbDropdownItemList>
    <bsbDropdownItem>
     <name>foscil</name>
@@ -730,8 +667,15 @@ Frequency</label>
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>2</selectedIndex>
-  <randomizable group="0">false</randomizable>
+  <font>Liberation Sans</font>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
+  <bgcolor>#e0e0e0</bgcolor>
+  <foreground>#202020</foreground>
+  <bordercolor>#9a9cc1</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>5</borderRadius>
+  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -740,27 +684,56 @@ Frequency</label>
   <width>118</width>
   <height>33</height>
   <uuid>{c8c81ce3-c2d2-4e0d-8767-3fb12ed3242c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>OPCODE</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>514</x>
+  <y>2</y>
+  <width>355</width>
+  <height>320</height>
+  <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <label># foscil / foscili
+--------------------
+
+The opcodes foscil and foscili implement the classic Chowning modulator-oscillator pairing used in basic FM synthesis. The difference between foscil and foscili is that foscil reads from the function table without interpolation whereas foscili reads from the function table with linear interpolation. Therefore foscili can perform satisfactorily with a small function table whereas foscil will really need a larger function table to preovide similarly high quality results. foscil demands more RAM, foscili demands more CPU. In general foscili will provide smoother results. In this example the table used is rather small (64 points) so as to clearly highlight the difference. It is not difficult to implement this FM algorithm from first principles using individual oscillators and the third option from the list of tick boxes chooses this bit of code.</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>8</padding>
+  <textformat>markdown</textformat>
+  <locked>true</locked>
+  <color>#fafafa</color>
+  <bgcolor mode="background">#2f3f86</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>

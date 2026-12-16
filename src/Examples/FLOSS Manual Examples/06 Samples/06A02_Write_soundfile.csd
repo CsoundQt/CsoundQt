@@ -6,16 +6,16 @@
 -oWriteToDisk1.wav -W
 </CsOptions>
 <CsInstruments>
-sr     =  44100
-ksmps  =  32
-nchnls =  1
-0dbfs  =  1
+sr = 44100
+ksmps = 32
+nchnls = 1
+0dbfs = 1
 
-  instr 1 ; a simple tone generator
-aEnv    expon    0.2, p3, 0.001           ; a percussive envelope
-aSig    poscil   aEnv, cpsmidinn(p4)      ; audio oscillator
-        out      aSig                     ; send audio to output
-  endin
+instr 1                               ; a simple tone generator
+  env:a = expon(0.2, p3, 0.001)       ; a percussive envelope
+  sig:a = poscil(env, cpsmidinn(p4))  ; audio oscillator
+  out(sig)                            ; send audio to output
+endin
 </CsInstruments>
 
 <CsScore>

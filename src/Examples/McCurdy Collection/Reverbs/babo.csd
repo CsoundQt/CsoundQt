@@ -21,91 +21,91 @@
 --env:SSDIR+=../../SourceMaterials
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps = 64    ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1      ; Maximum sound intensity level regardless of bit depth
+sr = 44100  ; Sample rate
+ksmps = 64  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1   ; Maximum sound intensity level regardless of bit depth
 
 
 opcode FilePlay2, aa, Skoo  ; Credit to Joachim Heintz
   ; gives stereo output regardless your soundfile is mono or stereo
-  Sfil, kspeed, iskip, iloop xin
-  ichn filenchnls Sfil
-  if ichn == 1 then
-    aL diskin2 Sfil, kspeed, iskip, iloop
-    aR = aL
+  fil:S, speed:k, skip:i, loop:i xin
+  chn:i = filenchnls(fil)
+  if chn == 1 then
+    l:a = diskin2(fil, speed, skip, loop)
+    r:a = l
   else
-    aL, aR diskin2 Sfil, kspeed, iskip, iloop
+    l, r diskin2 fil, speed, skip, loop
   endif
-  xout aL, aR
+  xout(l, r)
 endop
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkingain invalue "LiveGain"
-    gkmix    invalue "Mix"
-    gkrx     invalue "RoomX"
-    gkry     invalue "RoomY"
-    gkrz     invalue "RoomZ"
-    gksrcx   invalue "SourceX"
-    gksrcy   invalue "SourceY"
-    gksrcz   invalue "SourceZ"
-    gkdiff   invalue "Diffusion"
+  trig:k = metro(10)
+  if (trig == 1) then
+    ingain@global:k = chnget:k("LiveGain")
+    mix@global:k = chnget:k("Mix")
+    rx@global:k = chnget:k("RoomX")
+    ry@global:k = chnget:k("RoomY")
+    rz@global:k = chnget:k("RoomZ")
+    srcx@global:k = chnget:k("SourceX")
+    srcy@global:k = chnget:k("SourceY")
+    srcz@global:k = chnget:k("SourceZ")
+    diff@global:k = chnget:k("Diffusion")
 
-    gkinput invalue "Input"
+    input@global:k = chnget:k("Input")
   endif
 endin
 
 instr 1  ; Plays file and outputs global variables
 
-  if gkinput == 0 then  ; If file input is selected...
-    Sfile invalue "_Browse1"
+  if input == 0 then  ; If file input is selected...
+    file:S = chnget:S("_Browse1")
     ; Generate 2 audio signals from a sound file (note the use of global variables)
-    gasigL, gasigR FilePlay2 Sfile, 1, 0, 1
-  else                         ; Otherwise
-    asigL, asigR ins           ; Take input from computer's audio input
-    gasigL = asigL * gkingain  ; Scale using 'input gain' slider
-    gasigR = asigR * gkingain  ; Scale using 'input gain' slider
-  endif                        ; End of conditional branching
+    sigL@global:a, sigR@global:a FilePlay2 file, 1, 0, 1
+  else                     ; Otherwise
+    sigL2:a, sigR2:a ins   ; Take input from computer's audio input
+    sigL = sigL2 * ingain  ; Scale using 'input gain' slider
+    sigR = sigR2 * ingain  ; Scale using 'input gain' slider
+  endif                    ; End of conditional branching
 endin
 
 instr 2  ; Reverb - always on
   ; Generate a momentary '1' pulse in output 'kswitch' if any of the scanned input
   ; variables change. (output 'kswitch' is normally zero)
-  kSwitch changed gkrx, gkry, gkrz, gksrcx, gksrcy, gksrcz, gkdiff
+  kSwitch = changed(rx, ry, rz, srcx, srcy, srcz, diff)
   if kSwitch = 1 then  ; IF kSwitch=1 THEN
-    reinit UPDATE      ; Begin a reinitialization pass from label 'update'
+    reinit(UPDATE)     ; Begin a reinitialization pass from label 'update'
   endif                ; End of conditional branching
 UPDATE:                ; A label
-  irx init i(gkrx)     ; Create i-rate variables from k-rate variables
-  iry init i(gkry)     ; Create i-rate variables from k-rate variables
-  irz init i(gkrz)     ; Create i-rate variables from k-rate variables
+  rx2:i = init(i(rx))  ; Create i-rate variables from k-rate variables
+  ry2:i = init(i(ry))  ; Create i-rate variables from k-rate variables
+  rz2:i = init(i(rz))  ; Create i-rate variables from k-rate variables
   ; The actual location of the source sound is defined relative to the size of the room
-  ksrcx init i(gksrcx) * irx
+  srcx2:k = init(i(srcx) * rx2)
   ; The actual location of the source sound is defined relative to the size of the room
-  ksrcy init i(gksrcy) * iry
+  srcy2:k = init(i(srcy) * ry2)
   ; The actual location of the source sound is defined relative to the size of the room
-  ksrcz init i(gksrcz) * irz
-  idiff init i(gkdiff)  ; Create i-rate variables from k-rate variables
+  srcz2:k = init(i(srcz) * rz2)
+  diff2:i = init(i(diff))  ; Create i-rate variables from k-rate variables
 
-  aRvbL, aRvbR babo (gasigL + gasigR) * .3, ksrcx, ksrcy, ksrcz, irx, iry, irz, idiff
-  rireturn  ; Return to performance time passes
+  rvbL:a, rvbR:a babo (sigL + sigR) * .3, srcx2, srcy2, srcz2, rx2, ry2, rz2, diff2
+  rireturn()  ; Return to performance time passes
   ; Create the wet dry mix at the outputs
-  outs (aRvbL * gkmix) + (gasigL * (1 - gkmix)), (aRvbR * gkmix) + (gasigR * (1 - gkmix))
-  clear gasigL, gasigR  ; Clear global audio variables
+  out((rvbL * mix) + (sigL * (1 - mix)), (rvbR * mix) + (sigR * (1 - mix)))
+  clear(sigL, sigR)  ; Clear global audio variables
 endin
 
 instr 11  ; Init
-  outvalue "Mix", .5
-  outvalue "RoomX", 5
-  outvalue "RoomY", 6
-  outvalue "RoomZ", 4
-  outvalue "SourceX", .5
-  outvalue "SourceY", .5
-  outvalue "SourceZ", .5
-  outvalue "Diffusion", 1
+  chnset(.5, "Mix")
+  chnset(5,  "RoomX")
+  chnset(6,  "RoomY")
+  chnset(4,  "RoomZ")
+  chnset(.5, "SourceX")
+  chnset(.5, "SourceY")
+  chnset(.5, "SourceZ")
+  chnset(1,  "Diffusion")
 endin
 </CsInstruments>
 <CsScore>

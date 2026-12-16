@@ -4,27 +4,29 @@
 </CsOptions>
 <CsInstruments>
 
-sr	= 44100
+sr = 44100
 ksmps = 32
-nchnls	= 2
-0dbfs	= 1
+nchnls = 2
+0dbfs = 1
 
-giPortHandle OSCinit 47120
+oschandler@global:i = oscinit(47120)
 
 instr Send
- kSendTrigger = 1
- kSendValue = 17
- OSCsend kSendTrigger, "", 47120, "/exmp_1/int", "i", kSendValue
+  sendTrigger:k = 1
+  sendValue:k   = 17
+  oscsend(sendTrigger, "", 47120, "/exmp_1/int", "i", sendValue)
 endin
 
 instr Receive
- kReceiveValue init 0
- kGotIt OSClisten giPortHandle, "/exmp_1/int", "i", kReceiveValue
- if kGotIt == 1 then
-  printf "Message Received for '%s' at time %f: kReceiveValue = %d\n",
-         1, "/exmp_1/int", times:k(), kReceiveValue
- endif
+  receiveValue:k = init(0)
+  gotit:k = osclisten(oschandler, "/exmp_1/int", "i", receiveValue)
+  if gotit == 1 then
+    println("Message Received for '%s' at time %f: received value = %d\n",
+            "/exmp_1/int", times:k(), receiveValue)
+  endif
 endin
+
+
 
 </CsInstruments>
 <CsScore>
@@ -33,3 +35,17 @@ i "Send" 1 1    ;then after one second send message
 </CsScore>
 </CsoundSynthesizer>
 ;example by joachim heintz
+
+<bsbPanel units="pt">
+ <label/>
+ <objectName/>
+ <x>100</x>
+ <y>100</y>
+ <width>320</width>
+ <height>240</height>
+ <visible>true</visible>
+ <uuid/>
+ <bgcolor mode="background">#353535</bgcolor>
+ <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
+</bsbPanel>

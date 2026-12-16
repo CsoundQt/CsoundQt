@@ -35,96 +35,96 @@
 
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps  = 1      ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1      ; Maximum amplitude regardless of bit depth
+sr = 44100  ; Sample rate
+ksmps = 1   ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1   ; Maximum amplitude regardless of bit depth
 
 
 ; Function table that stores a single cycle of a sine wave
-gisine     ftgen 0, 0, 4096, 10, 1
-giExp20000 ftgen 0, 0, 129, -25, 0, 20.0, 128, 20000.0  ; Tables for exp slider
+sine@global:i = ftgen(0, 0, 4096, 10, 1)
+exp20000@global:i = ftgen(0, 0, 129, -25, 0, 20.0, 128, 20000.0)  ; Tables for exp slider
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    kbasefreq invalue "Base_Frequency"
-    gkbasefreq tablei kbasefreq, giExp20000, 1
-    outvalue "Base_Frequency_Value", gkbasefreq
+  trig:k = metro(10)
+  if (trig == 1) then
+    basefreq2:k = chnget:k("Base_Frequency")
+    basefreq@global:k = tablei(basefreq2, exp20000, 1)
+    chnset(basefreq, "Base_Frequency_Value")
 
-    gkindex1 invalue "Modulation_Index_1"
-    gkindex2 invalue "Modulation_Index_2"
+    index1@global:k = chnget:k("Modulation_Index_1")
+    index2@global:k = chnget:k("Modulation_Index_2")
 
-    gkCarRatio  invalue "Carrier_Frequency"
-    gkMod1Ratio invalue "Modulator1_Frequency"
-    gkMod2Ratio invalue "Modulator2_Frequency"
+    carRatio@global:k  = chnget:k("Carrier_Frequency")
+    mod1Ratio@global:k = chnget:k("Modulator1_Frequency")
+    mod2Ratio@global:k = chnget:k("Modulator2_Frequency")
 
-    gkCarAmp invalue "Carrier_Amplitude"
+    carAmp@global:k = chnget:k("Carrier_Amplitude")
   endif
 endin
 
 instr 1            ; Fm instrument
   if p4 != 0 then  ; MIDI
-    ioct = p4      ; Read oct value from MIDI input
-    iamp = p5      ; READ midi-velocity-amp FROM MIDI INPUT
+    oct:i = p4     ; Read oct value from MIDI input
+    amp:i = p5     ; READ midi-velocity-amp FROM MIDI INPUT
     ; Set amplitude to received p5 (i.e. MIDI velocity) multiplied by slider
     ; "carrier_amplitude"
-    kCarAmp = iamp * gkCarAmp
+    carAmp2:k = amp * carAmp
 
     ; Pitch
     ; bend===========================================================================================================================================================
-    iSemitoneBendRange = 4  ; Pitch bend range in semitones
-    imin               = 0  ; Equilibrium position
+    semitoneBendRange:i = 4  ; Pitch bend range in semitones
+    min:i = 0                ; Equilibrium position
     ; Max pitch displacement (in oct format)
-    imax = iSemitoneBendRange * .0833333
+    max:i = semitoneBendRange * .0833333
     ; Pitch bend variable (in oct format)
-    kbend pchbend imin, imax
-    kbasefreq = cpsoct(ioct + kbend)  ; Set fundemental from MIDI
+    bend:k = pchbend(min, max)
+    basefreq2:k = cpsoct(oct + bend)  ; Set fundemental from MIDI
     ; =====================================================================================================================================================================
-  else                      ; GUI
-    kbasefreq = gkbasefreq  ; Set fundemental from GUI slider "base_frequency"
-    kCarAmp   = gkCarAmp    ; SET kamp TO SLIDER VALUE "Carrier_Amplitude"
+  else                    ; GUI
+    basefreq2 = basefreq  ; Set fundemental from GUI slider "base_frequency"
+    carAmp2   = carAmp    ; SET kamp TO SLIDER VALUE "Carrier_Amplitude"
   endif
 
   ; Portamento time (to be applied to k-rate variables in order to implement damping)
-  iporttime = .02
-  kporttime linseg 0, .001, iporttime, 1, iporttime  ; Final variable will ramp up
+  porttime:i  = .02
+  porttime2:k = linseg(0, .001, porttime, 1, porttime)  ; Final variable will ramp up
 
-  kbasefreq portk kbasefreq, kporttime  ; Portamento applied
-  kindex1   portk gkindex1, kporttime   ; Portamento applied
-  kindex2   portk gkindex2, kporttime   ; Portamento applied
-  kCarAmp   portk kCarAmp, kporttime    ; Portamento applied
+  basefreq2 = portk(basefreq2, porttime2)  ; Portamento applied
+  index12:k = portk(index1, porttime2)     ; Portamento applied
+  index22:k = portk(index2, porttime2)     ; Portamento applied
+  carAmp2   = portk(carAmp2, porttime2)    ; Portamento applied
 
   ; Calcualate the peak deviation of the modulator from the values given for base
   ; frequency and the index of modulation
-  kpeakdeviation1 = kbasefreq * kindex1
+  peakdeviation1:k = basefreq2 * index12
   ; Calcualate the peak deviation of the modulator from the values given for base
   ; frequency and the index of modulation
-  kpeakdeviation2 = kbasefreq * kindex2
+  peakdeviation2:k = basefreq2 * index22
 
-  aAntiClick linsegr 0, 0.001, 1, 0.01, 0  ; Anti click envelope
+  antiClick:a = linsegr(0, 0.001, 1, 0.01, 0)  ; Anti click envelope
 
   ; Output  opcode amplitude          |     frequency      | function_table
   ; Define the modulator waveform
-  aModulator1 oscili kpeakdeviation1, kbasefreq * gkMod1Ratio, gisine
+  modulator1:a = oscili(peakdeviation1, basefreq2 * mod1Ratio, sine)
   ; Define the modulator waveform
-  aModulator2 oscili kpeakdeviation2, (kbasefreq * gkMod2Ratio) + aModulator1, gisine
+  modulator2:a = oscili(peakdeviation2, (basefreq2 * mod2Ratio) + modulator1, sine)
   ; Define the carrier waveform (note how its frequency is modulated (through addition) by
   ; the audio output of the modulator waveform)
-  aCarrier oscili kCarAmp*aAntiClick, (kbasefreq * gkCarRatio) + aModulator2, gisine
+  carrier:a = oscili(carAmp2*antiClick, (basefreq2 * carRatio) + modulator2, sine)
   ; Send the audio output of the carrier waveform *only* to the outputs
-  outs aCarrier, aCarrier
+  out(carrier, carrier)
 
-  ktrig metro 10  ; Create a repeating trigger signal
-  if ktrig == 1 then
-    outvalue "Peak_Dev_1", kpeakdeviation1
-    outvalue "Peak_Dev_2", kpeakdeviation2
+  trig:k = metro(10)  ; Create a repeating trigger signal
+  if trig == 1 then
+    chnset(peakdeviation1, "Peak_Dev_1")
+    chnset(peakdeviation2, "Peak_Dev_2")
   endif
 endin
 
 instr 2  ; Init
-  outvalue "_SetPresetIndex", 0
+  chnset(0, "_SetPresetIndex")
 endin
 </CsInstruments>
 <CsScore>
@@ -133,6 +133,8 @@ i 10 0 3600  ; GUI
 i 2 0.1 0    ; Init
 </CsScore>
 </CsoundSynthesizer>
+
+
 
 <bsbPanel units="pt">
  <label>Widgets</label>
@@ -143,11 +145,9 @@ i 2 0.1 0    ; Init
  <height>410</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>241</r>
-  <g>226</g>
-  <b>185</b>
- </bgcolor>
+ <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>2</x>
@@ -155,91 +155,25 @@ i 2 0.1 0    ; Init
   <width>512</width>
   <height>400</height>
   <uuid>{aa607456-d368-4d59-8497-d16d608404c3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label/>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="background">
-   <r>5</r>
-   <g>27</g>
-   <b>150</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <padding>5</padding>
+  <locked>true</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="background">#1d2d86</bgcolor>
+  <bordercolor>#9e9e9e</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>5</borderradius>
-  <borderwidth>2</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>514</x>
-  <y>2</y>
-  <width>386</width>
-  <height>400</height>
-  <uuid>{74928ed2-b701-4668-9a11-74763d317e9b}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label/>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="background">
-   <r>5</r>
-   <g>27</g>
-   <b>150</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>5</borderradius>
-  <borderwidth>2</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>518</x>
-  <y>58</y>
-  <width>373</width>
-  <height>342</height>
-  <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>------------------------------------------------------------------------------------------
-This three oscillator algorithm has the audio output of a modulator modulating the frequency of a second modulator, the audio output of which modulates the frequency of a carrier.
-The modulation index control for modulator 2, as well as controlling the amount of influence modulator 2 has on the carrier, inevitably also governs the influence modulator 1 has on the carrier.
-This type of arrangement is capable of generating extremely complex and sometimes chaotic spectra therefore care and subtlety are probably needed.
-Note that 'Modulation Index 1' is also controllable from the number box beneath the slider. This is included to permit fine and precise control of this parameter.
-Some of the presets in this example demonstrate the more extreme and strident spectra possible with this FM algorithm.
-When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b5732</objectName>
@@ -248,17 +182,34 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>124</width>
   <height>30</height>
   <uuid>{24979132-c53f-4414-ac6b-6b4f503ecfe8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text> ON / OFF (MIDI)</text>
-  <image>/</image>
+  <text>ON / OFF (MIDI)</text>
   <eventLine>i 1 0 -1</eventLine>
   <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
+  <fontsize>13.3333</fontsize>
+  <font/>
+  <flatStyle>true</flatStyle>
+  <color>#cbceff</color>
+  <pressedColor>#9a9cc1</pressedColor>
+  <borderColor>#9a9cc1</borderColor>
+  <textColor>#202020</textColor>
+  <pressedTextColor/>
+  <borderWidth>2</borderWidth>
+  <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Carrier_Amplitude</objectName>
@@ -267,45 +218,65 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>60</width>
   <height>30</height>
   <uuid>{745d6bee-b951-4a03-9fe8-9e10d5ae4556}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.600</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Carrier_Amplitude</objectName>
   <x>8</x>
-  <y>305</y>
+  <y>310.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{06814721-6151-4baa-84e2-8f39843b07a4}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.60000002</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -314,27 +285,25 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>180</width>
   <height>30</height>
   <uuid>{c6d7165c-6730-426f-b293-52b411bc73cf}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Carrier Amplitude</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -343,27 +312,25 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>358</width>
   <height>83</height>
   <uuid>{53a95371-23f7-4d54-a6c6-63bbabdb388d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label/>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>14</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#a3a760</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -372,27 +339,25 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>32</width>
   <height>46</height>
   <uuid>{81ded06c-d53f-4a6d-a597-5f1b68b18042}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>:</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>27</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>Carrier_Frequency</objectName>
@@ -401,27 +366,23 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>80</width>
   <height>28</height>
   <uuid>{6f8fc775-201d-40f9-931b-687c9b3ef417}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>0.00010000</resolution>
   <minimum>0.125</minimum>
   <maximum>20</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0.125</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>Modulator1_Frequency</objectName>
@@ -430,27 +391,23 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>80</width>
   <height>28</height>
   <uuid>{fd4b783c-f008-4a1c-b2e6-50340aad9093}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>0.00010000</resolution>
   <minimum>0.125</minimum>
   <maximum>20</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0.125</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -459,28 +416,26 @@ When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <width>70</width>
   <height>50</height>
   <uuid>{d7a84933-3d3a-4adf-8289-84a4413362a7}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Modulator 1
 Frequency</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -489,28 +444,26 @@ Frequency</label>
   <width>70</width>
   <height>50</height>
   <uuid>{7723878b-fcac-4444-84a2-a4ba87008431}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Carrier
 Frequency</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -519,45 +472,64 @@ Frequency</label>
   <width>180</width>
   <height>30</height>
   <uuid>{541ace1b-b1de-4c04-8d84-1de90288dded}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Base Frequency</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Base_Frequency</objectName>
   <x>8</x>
-  <y>63</y>
+  <y>68.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{eac88081-deaa-45c0-b896-32a3ffedc74a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.23295900</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Base_Frequency_Value</objectName>
@@ -566,27 +538,26 @@ Frequency</label>
   <width>60</width>
   <height>30</height>
   <uuid>{3be43919-ad18-4aef-b554-03c4b4d991c3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>100.000</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -595,45 +566,64 @@ Frequency</label>
   <width>180</width>
   <height>30</height>
   <uuid>{0c691576-66a5-4aa6-a82c-48f930da9708}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Modulation Index 1</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Modulation_Index_1</objectName>
   <x>8</x>
-  <y>106</y>
+  <y>111.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{9cf53cef-488f-4075-b87f-dc2c3e6a21e6}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>3.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Modulation_Index_2</objectName>
@@ -642,45 +632,65 @@ Frequency</label>
   <width>60</width>
   <height>30</height>
   <uuid>{c03c8ac7-b287-4328-8e07-bbf81f16291a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>3.000</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Modulation_Index_2</objectName>
   <x>8</x>
-  <y>148</y>
+  <y>153.5</y>
   <width>500</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{9e41022a-6d97-415e-82ef-dafd223f6de8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>3.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#6c6c00</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#ffff00</fillcolor>
+  <bordercolor>#ffff00</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -689,27 +699,25 @@ Frequency</label>
   <width>180</width>
   <height>30</height>
   <uuid>{dd30e1bc-c2a4-4d61-8df6-fafe394c7687}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Modulation Index 2</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -718,28 +726,26 @@ Frequency</label>
   <width>70</width>
   <height>50</height>
   <uuid>{a41c9bd7-bf11-4aeb-99d0-39e0949d0da0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Modulator 2
 Frequency</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>Modulator2_Frequency</objectName>
@@ -748,27 +754,23 @@ Frequency</label>
   <width>80</width>
   <height>28</height>
   <uuid>{4613a393-76fd-495c-8e3b-95f1257e8326}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>0.00010000</resolution>
   <minimum>0.125</minimum>
   <maximum>20</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0.125</value>
+  <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -777,143 +779,25 @@ Frequency</label>
   <width>32</width>
   <height>46</height>
   <uuid>{42146cc9-014a-446b-94e1-296f9c3f8fdb}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>:</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>27</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>155</x>
-  <y>5</y>
-  <width>305</width>
-  <height>35</height>
-  <uuid>{c35c6c13-7799-4395-9775-f3006b3eafcb}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>FM Synthesis</label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>114</x>
-  <y>28</y>
-  <width>387</width>
-  <height>31</height>
-  <uuid>{20b81ac9-e24a-4a60-bdb1-2c3bc2c578cf}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>Modulator->Modulator->Carrier</label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>562</x>
-  <y>27</y>
-  <width>288</width>
-  <height>50</height>
-  <uuid>{dd72e305-5880-4889-b044-bf9d9333880b}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>Modulator->Modulator->Carrier</label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>578</x>
-  <y>4</y>
-  <width>250</width>
-  <height>35</height>
-  <uuid>{28873f9f-f41a-4961-9ae9-c3948ecc50f0}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <label>FM Synthesis</label>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Peak_Dev_1</objectName>
@@ -922,27 +806,26 @@ Frequency</label>
   <width>60</width>
   <height>28</height>
   <uuid>{bde34782-49c0-47e9-a5bb-1151657e6610}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <label>100.000</label>
+  <description/>
+  <label>300.000</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Peak_Dev_2</objectName>
@@ -951,27 +834,26 @@ Frequency</label>
   <width>60</width>
   <height>28</height>
   <uuid>{f81f2df4-7205-480a-87e3-6d851d08312b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <label>100.000</label>
+  <description/>
+  <label>300.000</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -980,27 +862,25 @@ Frequency</label>
   <width>80</width>
   <height>38</height>
   <uuid>{72e281e6-31e1-429b-8e9b-fddb7a4b7809}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>P. Dev. 1</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1009,27 +889,25 @@ Frequency</label>
   <width>80</width>
   <height>38</height>
   <uuid>{c9bd7c94-edba-4166-8960-1821efe2e88d}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>P. Dev. 2</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1038,122 +916,159 @@ Frequency</label>
   <width>294</width>
   <height>38</height>
   <uuid>{024ca7a4-84dd-4d37-bbb5-1963bc37de79}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Presets</label>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPresetIndex</objectName>
-  <x>69</x>
-  <y>361</y>
-  <width>44</width>
-  <height>28</height>
-  <uuid>{dace86e6-2bd1-4e11-8230-036973772d8f}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>16</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <resolution>1.00000000</resolution>
-  <minimum>0</minimum>
-  <maximum>10</maximum>
-  <randomizable group="0">false</randomizable>
-  <value>0</value>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#a3a760</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>_GetPresetName</objectName>
-  <x>117</x>
+  <x>187</x>
   <y>360</y>
-  <width>180</width>
+  <width>110</width>
   <height>30</height>
   <uuid>{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Init</label>
   <alignment>center</alignment>
+  <valignment>center</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
   <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBScrollNumber" version="2">
-  <objectName>Modulation_Index_1</objectName>
-  <x>427</x>
-  <y>128</y>
-  <width>80</width>
-  <height>25</height>
-  <uuid>{06fdaf07-2d54-44c6-8bc5-bc999eac9aa5}</uuid>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>514</x>
+  <y>2</y>
+  <width>386</width>
+  <height>400</height>
+  <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
+  <label># FM Synthesis
+--------------------
+
+### Modulator->Modulator->Carrier
+
+------------------
+
+This three oscillator algorithm has the audio output of a modulator modulating the frequency of a second modulator, the audio output of which modulates the frequency of a carrier.
+The modulation index control for modulator 2, as well as controlling the amount of influence modulator 2 has on the carrier, inevitably also governs the influence modulator 1 has on the carrier.
+This type of arrangement is capable of generating extremely complex and sometimes chaotic spectra therefore care and subtlety are probably needed.
+Note that 'Modulation Index 1' is also controllable from the number box beneath the slider. This is included to permit fine and precise control of this parameter.
+Some of the presets in this example demonstrate the more extreme and strident spectra possible with this FM algorithm.
+When the 'On/Off' switch is off the instrument can be played from MIDI.</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>8</padding>
+  <textformat>markdown</textformat>
+  <locked>true</locked>
+  <color>#fafafa</color>
+  <bgcolor mode="background">#2f3f86</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>Modulation_Index_1</objectName>
+  <x>447</x>
+  <y>127</y>
+  <width>60</width>
+  <height>25</height>
+  <uuid>{77159a2b-6e7d-40c4-b46c-670447e8b46a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <label>3.000</label>
+  <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <value>9.31100000</value>
-  <resolution>0.00100000</resolution>
-  <minimum>0.00000000</minimum>
-  <maximum>100.00000000</maximum>
-  <bordermode>border</bordermode>
+  <fontsize>9</fontsize>
+  <precision>3</precision>
+  <format/>
+  <padding>5</padding>
+  <color>#e0e0e0</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBScrollNumber" version="2">
+  <objectName>_SetPresetIndex</objectName>
+  <x>124</x>
+  <y>360</y>
+  <width>62</width>
+  <height>29</height>
+  <uuid>{83cb76ab-986e-4d11-bd7f-6db0cba83113}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <alignment>left</alignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <color>#34393a</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <value>0.00000000</value>
+  <resolution>1.00000000</resolution>
+  <minimum>0.00000000</minimum>
+  <maximum>7.00000000</maximum>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>7</borderradius>
+  <borderwidth>2</borderwidth>
+  <padding>4</padding>
+  <showTriangle>true</showTriangle>
+  <prefixBaseline>-1</prefixBaseline>
+  <prefixVSize>80</prefixVSize>
+  <prefixHSize>68</prefixHSize>
   <randomizable group="0">false</randomizable>
-  <mouseControl act=""/>
+  <mouseControl act="continuous"/>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>
-<preset name="Init" number="0" >
+<preset name="Init" number="0" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1179,7 +1094,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Preset 1</value>
 </preset>
-<preset name="Preset 1" number="1" >
+<preset name="Preset 1" number="1" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1205,7 +1120,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Init</value>
 </preset>
-<preset name="Preset 2" number="2" >
+<preset name="Preset 2" number="2" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1231,7 +1146,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Preset 1</value>
 </preset>
-<preset name="Preset 3" number="3" >
+<preset name="Preset 3" number="3" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1257,7 +1172,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Preset 1</value>
 </preset>
-<preset name="Preset 4" number="4" >
+<preset name="Preset 4" number="4" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1283,7 +1198,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Preset 3</value>
 </preset>
-<preset name="Preset 5" number="5" >
+<preset name="Preset 5" number="5" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1309,7 +1224,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Preset 4</value>
 </preset>
-<preset name="Preset 6" number="6" >
+<preset name="Preset 6" number="6" recalled="2026-12-16T00:56:35Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>
@@ -1335,7 +1250,7 @@ Frequency</label>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="1" >0.00000000</value>
 <value id="{f21d8bf3-cad5-40b6-ac3f-bbdcbe8f2a57}" mode="4" >Init</value>
 </preset>
-<preset name="Preset 7" number="7" >
+<preset name="Preset 7" number="7" recalled="2026-12-16T00:56:34Z" >
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="1" >0.00000000</value>
 <value id="{24979132-c53f-4414-ac6b-6b4f503ecfe8}" mode="4" >0</value>
 <value id="{745d6bee-b951-4a03-9fe8-9e10d5ae4556}" mode="1" >0.60000002</value>

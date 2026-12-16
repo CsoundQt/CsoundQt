@@ -16,25 +16,24 @@ fn seqTest() S {
 
 instr SeqTest
   patter:i[] = [1/1, 6/5, 3/2, 9/5, 2/1, 12/5, 3, 18/5]
-  f0:k = mtof(int(chnget:k("pitch")))
+  f0:k = lag(mtof(chnget:k("pitch")), 0.5)
   detune:k  = chnget("detune")
   combdel:k = chnget:k("delay")
   
   freq1:k = int(phasor(1/8)*8) * f0 * 0.25
-  sig1:a[] = [butlp(vco2(1, freq1+detune), 5*freq1),
-              butlp(vco2(1, freq1-detune), 5*freq1)]
+  sig1:a[] = run(vco2, 2, 1, [freq1+detune, freq1-detune])
+  sig1     = run(butlp, 2, sig1, 5*freq1)
   
   freq2:k = int(phasor(1/4)*8) * f0 
-  sig2:a[] = [butlp(vco2(1, freq2+detune), 4*freq2),
-              butlp(vco2(1, freq2-detune), 4*freq2)]
+  sig2:a[] = run(vco2, 2, 1, [freq2+detune, freq2-detune])
+  sig2     = run(butlp, 2, sig2, 4*freq2)
+   
   
   freq3:k = int(phasor(1/2)*8) * f0 * 2
-  sig3:a[] = [butlp(vco2(1, freq3+detune), 3*freq3),
-              butlp(vco2(1, freq3-detune), 3*freq3)]
+  sig3:a[] = run(butlp, 2, run:a[](vco2, 2, 1, [freq3+detune, freq3-detune]), 3*freq3)
   
   sig:a[] = sig1*1.4 + sig2 + sig3*0.7
-  sig = run(create(vcomb, lenarray(sig), "akki->a"), sig, chnget:k("decay1"), combdel, 2)
-  
+  sig = run(vcomb, lenarray(sig), sig, chnget:k("decay1"), a(lag(combdel, 0.05)), 2)
   sig *= interp(db:k(lag:k(chnget:k("vol"), 0.5)))
   out(sig)
   
@@ -44,6 +43,7 @@ schedule(SeqTest, 0, -1)
 
 </CsInstruments>
 </CsoundSynthesizer>
+
 
 
 
@@ -80,7 +80,7 @@ schedule(SeqTest, 0, -1)
   <maximum>72.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>64.80000000</value>
+  <value>63.96720000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -94,8 +94,8 @@ schedule(SeqTest, 0, -1)
   <borderColor>#6b5c4c</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
-  <format>int</format>
-  <integerMode>true</integerMode>
+  <format>1decimal</format>
+  <integerMode>false</integerMode>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>detune</objectName>
@@ -114,7 +114,7 @@ schedule(SeqTest, 0, -1)
   <maximum>10.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>3.06200000</value>
+  <value>2.21800000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -202,7 +202,7 @@ schedule(SeqTest, 0, -1)
   <maximum>12.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-25.30320000</value>
+  <value>-32.50320000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -263,7 +263,7 @@ schedule(SeqTest, 0, -1)
   <maximum>10.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>7.30000000</value>
+  <value>4.93750000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -297,7 +297,7 @@ schedule(SeqTest, 0, -1)
   <maximum>10.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>5.48920000</value>
+  <value>3.80170000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -385,7 +385,7 @@ schedule(SeqTest, 0, -1)
   <maximum>2.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.37500000</value>
+  <value>0.24048798</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>

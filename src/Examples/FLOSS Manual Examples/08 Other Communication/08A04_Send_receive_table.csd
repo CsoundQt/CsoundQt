@@ -4,35 +4,35 @@
 </CsOptions>
 <CsInstruments>
 
-sr	= 44100
+sr = 44100
 ksmps = 32
-nchnls	= 2
-0dbfs	= 1
+nchnls = 2
+0dbfs = 1
 
 giPortHandle OSCinit 47120
 
-giTable_1 ftgen 0, 0, 1024, 10, 1
-giTable_2 ftgen 0, 0, 1024, 10, 1, 1, 1, 1, 1
-giTable_3 ftgen 0, 0, 1024, 10, 1, .5, 3, .1
+table_1@global:i = ftgen(0, 0, 1024, 10, 1)
+table_2@global:i = ftgen(0, 0, 1024, 10, 1, 1, 1, 1, 1)
+table_3@global:i = ftgen(0, 0, 1024, 10, 1, .5, 3, .1)
 
 
 instr Send
- kSendTrigger init 1
- kTable init giTable_1
- kTime init 0
- OSCsend kSendTrigger, "", 47120, "/exmp_4/table", "G", kTable
- if timeinsts() >= kTime+1 then
-  kSendTrigger += 1
-  kTable += 1
-  kTime = timeinsts()
- endif
+  sendTrigger:k = init(1)
+  table:k = init(table_1)
+  kTime = init(0)
+  OSCsend sendTrigger, "", 47120, "/exmp_4/table", "G", table
+  if timeinsts() >= kTime+1 then
+    sendTrigger += 1
+    table       += 1
+    kTime = timeinsts()
+  endif
 endin
 
 instr Receive
- iReceiveTable ftgen 0, 0, 1024, 2, 0
- kGotIt OSClisten giPortHandle, "/exmp_4/table", "G", iReceiveTable
- aOut poscil .2, 400, iReceiveTable
- out aOut, aOut
+  receiveTable:i = ftgen(0, 0, 1024, 2, 0)
+  kGotIt OSClisten giPortHandle, "/exmp_4/table", "G", receiveTable
+  aOut = poscil(.2, 400, receiveTable)
+  out(aOut, aOut)
 endin
 
 </CsInstruments>

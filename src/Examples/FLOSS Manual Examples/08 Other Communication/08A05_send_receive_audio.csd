@@ -4,24 +4,24 @@
 </CsOptions>
 <CsInstruments>
 
-sr	= 44100
+sr = 44100
 ksmps = 128
-nchnls	= 2
-0dbfs	= 1
+nchnls = 2
+0dbfs = 1
 
 giPortHandle OSCinit 47120
 
 instr Send
- kSendTrigger init 1
- aSend poscil .2, 400
- OSCsend kSendTrigger, "", 47120, "/exmp_5/audio", "a", aSend
- kSendTrigger += 1
+  sendTrigger:k = init(1)
+  send:a = poscil(.2, 400)
+  OSCsend sendTrigger, "", 47120, "/exmp_5/audio", "a", send
+  sendTrigger += 1
 endin
 
 instr Receive
- aReceive init 0
- kGotIt OSClisten giPortHandle, "/exmp_5/audio", "a", aReceive
- out aReceive, aReceive
+  receive:a = init(0)
+  kGotIt OSClisten giPortHandle, "/exmp_5/audio", "a", receive
+  out(receive, receive)
 endin
 
 </CsInstruments>

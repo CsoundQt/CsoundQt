@@ -26,46 +26,6 @@ giovlap  = gifftsiz / 4  ; overlap
 giwinsiz = gifftsiz * 2  ; window size
 giwintyp = 1             ; von hann window
 
-opcode ShowLED_a(Soutchan:S, asig:a, ktrig:k, kdb:k, kdbrange:k):()
-  ; shows an audiosignal in an outvalue channel, in dB or raw amplitudes
-  ; Soutchan: string as name of the outvalue channel
-  ; asig: audio signal to be shown
-  ; kdispfreq: refresh frequency of the display (Hz)
-  ; kdb: 1 = show as db, 0 = show as raw amplitudes (both in the range 0-1)
-  ; kdbrange: if idb=1: which dB range is shown
-  kdispval max_k asig, ktrig, 1
-  if kdb != 0 then
-    kdb  = dbfsamp(kdispval)
-    kval = (kdbrange + kdb) / kdbrange
-  else
-    kval = kdispval
-  endif
-  if ktrig == 1 then
-    outvalue Soutchan, kval
-  endif
-endop
-
-opcode ShowOver_a(Soutchan:S, asig:a, ktrig:k, khold:k):()
-  ; shows if asig has been larger than 1 and stays khold seconds
-  ; Soutchan: string as name of the outvalue channel
-  ; kdispfreq: refresh frequency of the display (Hz)
-  kon init 0
-  ktim times
-  kstart init 0
-  kend   init 0
-  khold = (khold < .01 ? .01 : khold)  ; avoiding too short hold times
-  kmax max_k asig, ktrig, 1
-  if kon == 0 && kmax > 1 && ktrig == 1 then
-    kstart = ktim
-    kend   = kstart + khold
-    outvalue Soutchan, kmax
-    kon = 1
-  endif
-  if kon == 1 && ktim > kend && ktrig == 1 then
-    outvalue Soutchan, 0
-    kon = 0
-  endif
-endop
 
 opcode Y_x4p_k(kx:k, kx1:k, kx2:k, ky1:k, ky2:k):k
   ; calculates y from two given points in x dimension, two in y dimension, and an x input,
@@ -89,11 +49,10 @@ instr 1  ; master instrument
   gkTrigDisp metro 10
   gkshowdb  chnget "showdb"
   gkdbrange chnget "dbrange"
-  ShowLED_a  "LiveInPre", aLiveInPre, gkTrigDisp, gkshowdb, gkdbrange
-  ShowOver_a "LiveInPreOver", aLiveInPre, gkTrigDisp, 2
-  ShowLED_a  "LiveInPost", aLiveInPost, gkTrigDisp, gkshowdb, gkdbrange
-  ShowOver_a "LiveInPostOver", aLiveInPost, gkTrigDisp, 2
-
+  
+  vupre:k  = lagud(dbamp(rms(aLiveInPre)+0.00001), 0.1, 0.8)
+  vupost:k = lagud(dbamp(rms(aLiveInPost)+0.00001), 0.1, 0.8)
+  
   ;;get values for transpositions
   krmstim   chnget "rmstim"    ; time in seconds for making rms measurements
   kthreshup chnget "threshup"  ; db threshold for upper values
@@ -106,9 +65,9 @@ instr 1  ; master instrument
   ;;analyze rms and show it
   ktrig metro 1
   krms rms aLiveInPost, 1
-  kdb = dbamp(krms)
+  kdb = dbamp(krms+0.000001)
   kmeanamp max_k aLiveInPost, ktrig, 1
-  chnset kdb, "rms"
+  chnset lagud(kdb, 0.05, 0.2), "rms"
 
   ;;calculate transposition values from current rms
   kcent Y_x4p_k kdb, kthreshlow, kthreshup, kcentlow, kcentup
@@ -143,8 +102,12 @@ instr 1  ; master instrument
   outch 1, aout, 2, aout
 
   ;;show output
-  ShowLED_a  "out", aout, gkTrigDisp, gkshowdb, gkdbrange
-  ShowOver_a "outover", aout, gkTrigDisp, 2
+  vu1:k = lagud(dbamp(rms(aout)+0.00001), 0.2, 1)
+  if metro(30) == 1 then
+    chnset(vu1, "vu1")
+    chnset(vupre, "vupre")
+    chnset(vupost, "vupost")
+  endif
 
 endin
 
@@ -158,7 +121,8 @@ e
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>203</x>
@@ -167,11 +131,9 @@ e
  <height>622</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>220</r>
-  <g>220</g>
-  <b>220</b>
- </bgcolor>
+ <bgcolor mode="background">#dcdcdc</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>9</x>
@@ -179,7 +141,9 @@ e
   <width>886</width>
   <height>44</height>
   <uuid>{2a56f609-3f3a-49a2-8ef2-04e1041ed49f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -188,17 +152,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>26</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -210,7 +168,9 @@ e
   <width>891</width>
   <height>50</height>
   <uuid>{49b99e1e-2b4b-4aef-b413-95171c64b350}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -220,17 +180,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -239,10 +193,12 @@ e
   <objectName/>
   <x>8</x>
   <y>173</y>
-  <width>484</width>
-  <height>148</height>
+  <width>498</width>
+  <height>215</height>
   <uuid>{e39c91d6-a0bd-4681-8dbc-e384493e578c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -251,168 +207,14 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>LiveInPre</objectName>
-  <x>117</x>
-  <y>205</y>
-  <width>336</width>
-  <height>22</height>
-  <uuid>{7286a833-c0b0-4f55-8ecc-837453106e15}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>out1_post</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.09974708</xValue>
-  <yValue>0.73076900</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>LiveInPreOver</objectName>
-  <x>451</x>
-  <y>205</y>
-  <width>27</width>
-  <height>22</height>
-  <uuid>{42e31476-6cb3-42b4-a1fd-8f48e76892ac}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>outLover</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>LiveInPost</objectName>
-  <x>113</x>
-  <y>281</y>
-  <width>336</width>
-  <height>22</height>
-  <uuid>{77fcb44e-b9a2-423d-9764-52f01754d96d}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>out2_post</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.10528557</xValue>
-  <yValue>0.59090900</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>LiveInPostOver</objectName>
-  <x>447</x>
-  <y>281</y>
-  <width>27</width>
-  <height>22</height>
-  <uuid>{3e4c2001-fd4f-4b10-bd75-1766b5d1bbde}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>outRover</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -421,7 +223,9 @@ e
   <width>93</width>
   <height>28</height>
   <uuid>{9dd7688d-d7d4-4863-bbe8-44c1e622f2bd}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -430,29 +234,25 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>16</x>
-  <y>281</y>
+  <x>15</x>
+  <y>296</y>
   <width>97</width>
   <height>29</height>
   <uuid>{a6c9d0da-7821-4528-b193-9ee9af3d441f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -461,17 +261,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -483,7 +277,9 @@ e
   <width>93</width>
   <height>31</height>
   <uuid>{bdebe2b5-07c1-4f1f-b7cb-d2f29a26a5f8}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -492,263 +288,44 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>518</x>
-  <y>172</y>
-  <width>380</width>
-  <height>217</height>
-  <uuid>{e748e0c8-197c-4d4d-b893-9501e50ae02b}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label> OUTPUT</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>out</objectName>
-  <x>525</x>
-  <y>238</y>
-  <width>338</width>
-  <height>24</height>
-  <uuid>{133bd5e9-655f-4ba7-895d-45c9c8e54eb3}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>out</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.25955719</xValue>
-  <yValue>0.25955719</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>0</r>
-   <g>234</g>
-   <b>0</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBController" version="2">
-  <objectName>outover</objectName>
-  <x>860</x>
-  <y>238</y>
-  <width>26</width>
-  <height>24</height>
-  <uuid>{dc5f0c73-a680-4e93-9855-6706fbd5180d}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <objectName2>outRover</objectName2>
-  <xMin>0.00000000</xMin>
-  <xMax>1.00000000</xMax>
-  <yMin>0.00000000</yMin>
-  <yMax>1.00000000</yMax>
-  <xValue>0.00000000</xValue>
-  <yValue>0.00000000</yValue>
-  <type>fill</type>
-  <pointsize>1</pointsize>
-  <fadeSpeed>0.00000000</fadeSpeed>
-  <mouseControl act="press">jump</mouseControl>
-  <bordermode>noborder</bordermode>
-  <borderColor>#00FF00</borderColor>
-  <color>
-   <r>196</r>
-   <g>14</g>
-   <b>12</b>
-  </color>
-  <randomizable group="0" mode="both">false</randomizable>
-  <bgcolor>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </bgcolor>
-  <bgcolormode>true</bgcolormode>
- </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
-  <objectName>dbrange</objectName>
-  <x>413</x>
-  <y>333</y>
-  <width>79</width>
-  <height>27</height>
-  <uuid>{81528aba-64e8-4dc7-b127-daa1434195a2}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <resolution>0.10000000</resolution>
-  <minimum>1</minimum>
-  <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
-  <value>50</value>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>326</x>
-  <y>332</y>
-  <width>90</width>
-  <height>29</height>
-  <uuid>{cc0e0187-e5c9-4b44-b8c0-28d00d45cb89}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label>dB-Range</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>137</x>
-  <y>333</y>
-  <width>110</width>
-  <height>27</height>
-  <uuid>{df57c2f7-4a74-460f-9f7f-b3efb8106306}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label>Show LED's as</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBDropdown" version="2">
-  <objectName>showdb</objectName>
-  <x>246</x>
-  <y>333</y>
-  <width>80</width>
-  <height>28</height>
-  <uuid>{d09ab184-f4b1-4340-8730-e73b870bcf9a}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <bsbDropdownItemList>
-   <bsbDropdownItem>
-    <name>raw amps</name>
-    <value>0</value>
-    <stringvalue/>
-   </bsbDropdownItem>
-   <bsbDropdownItem>
-    <name>dB</name>
-    <value>1</value>
-    <stringvalue/>
-   </bsbDropdownItem>
-  </bsbDropdownItemList>
-  <selectedIndex>1</selectedIndex>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
   <x>522</x>
-  <y>269</y>
+  <y>274</y>
   <width>368</width>
   <height>105</height>
   <uuid>{c385ef49-3efa-4ec3-806a-ff883343cb9c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
+  <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
   <triggermode>NoTrigger</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>false</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -757,7 +334,9 @@ e
   <width>888</width>
   <height>198</height>
   <uuid>{f470cb16-0510-44e6-b6e0-c532a68e3409}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -766,29 +345,25 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>526</x>
-  <y>205</y>
+  <x>528</x>
+  <y>186</y>
   <width>95</width>
   <height>27</height>
   <uuid>{dcc76929-4dec-4912-b228-fcab4a27e75f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -797,59 +372,50 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>inchnl</objectName>
-  <x>97</x>
-  <y>334</y>
+  <x>120</x>
+  <y>335</y>
   <width>47</width>
   <height>27</height>
   <uuid>{2fce6993-35f8-4dd7-bedd-f809c0803989}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>1</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>-3</x>
-  <y>333</y>
+  <x>12</x>
+  <y>336</y>
   <width>102</width>
   <height>29</height>
   <uuid>{df02308f-b978-4275-817e-1ad38c5b30d5}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -858,17 +424,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -880,7 +440,9 @@ e
   <width>266</width>
   <height>30</height>
   <uuid>{0d90798d-f4cd-4370-baf7-d117997cae4e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -889,17 +451,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -911,7 +467,9 @@ e
   <width>235</width>
   <height>24</height>
   <uuid>{90dc5bd9-22fd-4aab-ac2a-a6e7cf34778a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -920,17 +478,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -942,28 +494,23 @@ e
   <width>64</width>
   <height>27</height>
   <uuid>{de281b04-9f42-41a7-9ad2-75515d6cd2e3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>50</value>
+  <value>20</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -972,7 +519,9 @@ e
   <width>213</width>
   <height>42</height>
   <uuid>{dc562970-3547-4613-b423-f980f4a82ccb}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -981,17 +530,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1003,26 +546,21 @@ e
   <width>64</width>
   <height>27</height>
   <uuid>{323951d3-56d2-48d5-afdc-c1eb8f54d4f5}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>-50</minimum>
   <maximum>0</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>-20</value>
  </bsbObject>
@@ -1033,7 +571,9 @@ e
   <width>266</width>
   <height>30</height>
   <uuid>{30f7237e-42cb-49f9-9b89-0896da60f44c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1042,17 +582,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1064,7 +598,9 @@ e
   <width>235</width>
   <height>24</height>
   <uuid>{635ff1ef-bd61-4e26-9c16-f01fd8ec1a59}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1073,17 +609,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1095,28 +625,23 @@ e
   <width>64</width>
   <height>27</height>
   <uuid>{618669e3-8f70-44e5-aeb5-89bd7647b97e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
   <maximum>1e+12</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>450</value>
+  <value>600</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1125,7 +650,9 @@ e
   <width>213</width>
   <height>42</height>
   <uuid>{545f1c7f-6f98-4c47-9e3c-a07a88ce7a0f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1134,17 +661,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1156,26 +677,21 @@ e
   <width>64</width>
   <height>27</height>
   <uuid>{e2c3db92-0dd4-4a90-8819-43b132af448c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>-50</minimum>
   <maximum>0</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
   <value>-40</value>
  </bsbObject>
@@ -1186,7 +702,9 @@ e
   <width>136</width>
   <height>42</height>
   <uuid>{d4ae25c0-9a81-4fd8-afce-694d22d3a04f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1195,17 +713,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1217,28 +729,23 @@ e
   <width>64</width>
   <height>27</height>
   <uuid>{e459468b-1ea5-4944-a962-65cc28b63eaf}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>right</alignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>0.00100000</resolution>
   <minimum>0.001</minimum>
   <maximum>1</maximum>
+  <showArrows>true</showArrows>
   <randomizable group="0">false</randomizable>
-  <value>0.001</value>
+  <value>0.01</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1247,7 +754,9 @@ e
   <width>136</width>
   <height>30</height>
   <uuid>{ccf95bda-000e-42c9-903d-c7d6d0ce0315}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1256,17 +765,11 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
@@ -1278,27 +781,24 @@ e
   <width>68</width>
   <height>29</height>
   <uuid>{0d761b7a-0eec-4bd7-a464-fe07f49af4dd}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <label>-54.061</label>
+  <label>-43</label>
   <alignment>right</alignment>
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>border</bordermode>
+  <precision>0</precision>
+  <format/>
+  <padding>5</padding>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>true</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
@@ -1309,7 +809,9 @@ e
   <width>891</width>
   <height>50</height>
   <uuid>{c365e002-1222-4401-bf75-06202dd0bca6}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1318,179 +820,169 @@ e
   <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#000000</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBHSlider" version="2">
-  <objectName>ingaindb</objectName>
-  <x>115</x>
-  <y>244</y>
-  <width>260</width>
-  <height>26</height>
-  <uuid>{64de8264-0345-4faf-b16c-4af284a95268}</uuid>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vu1</objectName>
+  <x>526</x>
+  <y>236</y>
+  <width>362</width>
+  <height>18</height>
+  <uuid>{c454e478-2199-4d5f-9917-ecedc52f13a3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
-  <midicc>0</midicc>
+  <midicc>-3</midicc>
   <description/>
-  <minimum>-12.00000000</minimum>
-  <maximum>12.00000000</maximum>
-  <value>0.27692308</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>453</x>
-  <y>243</y>
-  <width>30</width>
-  <height>31</height>
-  <uuid>{eecbf48f-983f-4ce5-bdcc-e6b1ae657b20}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <label>dB</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
-  <objectName>ingaindb</objectName>
-  <x>375</x>
-  <y>245</y>
-  <width>76</width>
-  <height>27</height>
-  <uuid>{a44b45c8-8c22-4c53-9442-75339608f708}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <resolution>0.00100000</resolution>
-  <minimum>-1e+12</minimum>
-  <maximum>1e+12</maximum>
-  <randomizable group="0">false</randomizable>
-  <value>0.276923</value>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#5a5a5a</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#5a5a5a</bordercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>outgaindb</objectName>
-  <x>622</x>
-  <y>205</y>
-  <width>155</width>
-  <height>24</height>
+  <x>641</x>
+  <y>185</y>
+  <width>246</width>
+  <height>22</height>
   <uuid>{2735c656-a8f6-429d-acc3-2fe0db7e078a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <minimum>-12.00000000</minimum>
+  <minimum>-36.00000000</minimum>
   <maximum>12.00000000</maximum>
-  <value>-0.69677419</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-2.63414634</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#aecedf</fillcolor>
+  <bordercolor>#6d7684</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#6d7684</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>858</x>
-  <y>203</y>
-  <width>30</width>
-  <height>31</height>
-  <uuid>{a5947f34-1e11-490f-bd5d-c543d6e4494e}</uuid>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vupre</objectName>
+  <x>119</x>
+  <y>206</y>
+  <width>331</width>
+  <height>18</height>
+  <uuid>{96bfc9f8-53b4-4d3c-93a3-ce3d3a5b47ad}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#5a5a5a</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#5a5a5a</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVUMeter" version="2">
+  <objectName>vupost</objectName>
+  <x>120</x>
+  <y>295</y>
+  <width>331</width>
+  <height>18</height>
+  <uuid>{32b02d64-e9ed-4ec6-bb1a-978d06b6c695}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <objectName2/>
+  <rulermode>compact</rulermode>
+  <rulercolor>#5a5a5a</rulercolor>
+  <exponent>0.50000000</exponent>
+  <cursorcolor>#ffffff</cursorcolor>
+  <cursorwidth>1</cursorwidth>
+  <bgcolor>#202020</bgcolor>
+  <bgcolormode>true</bgcolormode>
+  <bordercolor>#5a5a5a</bordercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>ingaindb</objectName>
+  <x>117</x>
+  <y>250</y>
+  <width>246</width>
+  <height>22</height>
+  <uuid>{3e978ad5-310c-4158-8c9d-64804f1186bb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <label>dB</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
-  <objectName>outgaindb</objectName>
-  <x>778</x>
-  <y>204</y>
-  <width>76</width>
-  <height>27</height>
-  <uuid>{52bb78bb-8e63-44a1-a86a-5def867d5311}</uuid>
-  <visible>true</visible>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>14</fontsize>
-  <color>
-   <r>0</r>
-   <g>0</g>
-   <b>0</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <resolution>0.00100000</resolution>
-  <minimum>-1e+12</minimum>
-  <maximum>1e+12</maximum>
+  <minimum>-36.00000000</minimum>
+  <maximum>12.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-12.78048780</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
-  <value>-0.696774</value>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#aecedf</fillcolor>
+  <bordercolor>#6d7684</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#6d7684</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
 </bsbPanel>

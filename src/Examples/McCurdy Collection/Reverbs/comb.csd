@@ -16,79 +16,79 @@
 --env:SSDIR+=../../SourceMaterials
 </CsOptions>
 <CsInstruments>
-sr     = 44100  ; Sample rate
-ksmps = 64    ; Number of audio samples in each control cycle
-nchnls = 2      ; Number of channels (2=stereo)
-0dbfs  = 1      ; Maximum sound intensity level regardless of bit depth
+sr = 44100  ; Sample rate
+ksmps = 64  ; Number of audio samples in each control cycle
+nchnls = 2  ; Number of channels (2=stereo)
+0dbfs = 1   ; Maximum sound intensity level regardless of bit depth
 
 
-giExp1 ftgen 0, 0, 129, -25, 0, 0.0001, 128, 0.1   ; Table for exp slider
-giExp2 ftgen 0, 0, 129, -25, 0, 0.0001, 128, 10.0  ; Table for exp slider
+exp1@global:i = ftgen(0, 0, 129, -25, 0, 0.0001, 128, 0.1)   ; Table for exp slider
+exp2@global:i = ftgen(0, 0, 129, -25, 0, 0.0001, 128, 10.0)  ; Table for exp slider
 
 
 opcode FilePlay2, aa, Skoo  ; Credit to Joachim Heintz
   ; gives stereo output regardless your soundfile is mono or stereo
-  Sfil, kspeed, iskip, iloop xin
-  ichn filenchnls Sfil
-  if ichn == 1 then
-    aL diskin2 Sfil, kspeed, iskip, iloop
-    aR = aL
+  fil:S, speed:k, skip:i, loop:i xin
+  chn:i = filenchnls(fil)
+  if chn == 1 then
+    l:a = diskin2(fil, speed, skip, loop)
+    r:a = l
   else
-    aL, aR diskin2 Sfil, kspeed, iskip, iloop
+    l, r diskin2 fil, speed, skip, loop
   endif
-  xout aL, aR
+  xout(l, r)
 endop
 
 
 instr 10  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkingain invalue "LiveGain"
-    klpt     invalue "LoopTime"
-    gklpt tablei klpt, giExp1, 1
-    outvalue "LoopTime_Value", gklpt
-    krvt invalue "RvbTime"
-    gkrvt tablei krvt, giExp2, 1
-    outvalue "RvbTime_Value", gkrvt
-    gkamp   invalue "Amplitude"
-    gkinput invalue "Input"
+  trig:k = metro(10)
+  if (trig == 1) then
+    ingain@global:k = chnget:k("LiveGain")
+    lpt2:k = chnget:k("LoopTime")
+    lpt@global:k = tablei(lpt2, exp1, 1)
+    chnset(lpt, "LoopTime_Value")
+    rvt2:k = chnget:k("RvbTime")
+    rvt@global:k = tablei(rvt2, exp2, 1)
+    chnset(rvt, "RvbTime_Value")
+    amp@global:k   = chnget:k("Amplitude")
+    input@global:k = chnget:k("Input")
   endif
 endin
 
 instr 1  ; Plays file and outputs global variables
 
-  if gkinput == 0 then  ; If file input is selected...
-    Sfile invalue "_Browse1"
+  if input == 0 then  ; If file input is selected...
+    file:S = chnget:S("_Browse1")
     ; Generate 2 audio signals from a sound file (note the use of global variables)
-    gasigL, gasigR FilePlay2 Sfile, 1, 0, 1
-  else                         ; Otherwise
-    asigL, asigR ins           ; Take input from computer's audio input
-    gasigL = asigL * gkingain  ; Scale using 'input gain' slider
-    gasigR = asigR * gkingain  ; Scale using 'input gain' slider
-  endif                        ; End of conditional branching
+    sigL@global:a, sigR@global:a FilePlay2 file, 1, 0, 1
+  else                     ; Otherwise
+    sigL2:a, sigR2:a ins   ; Take input from computer's audio input
+    sigL = sigL2 * ingain  ; Scale using 'input gain' slider
+    sigR = sigR2 * ingain  ; Scale using 'input gain' slider
+  endif                    ; End of conditional branching
 endin
 
 instr 2  ; Reverb - always on
   ; Generate a momentary '1' pulse in output 'kswitch' if any of the scanned input
   ; variables change. (output 'kswitch' is normally zero)
-  kSwitch changed gklpt
+  kSwitch = changed(lpt)
   if kSwitch = 1 then  ; IF kSwitch=1 THEN
-    reinit UPDATE      ; Begin a reinitialization pass from label 'update'
+    reinit(UPDATE)     ; Begin a reinitialization pass from label 'update'
   endif                ; End of conditional branching
 UPDATE:                ; A label
   ; Output opcode | input | reverb_time | loop_time_(delay_time)
-  aresL comb gasigL, gkrvt, i(gklpt)
-  aresR comb gasigR, gkrvt, i(gklpt)
-  rireturn  ; Return to performance time passes
+  resL:a = comb(sigL, rvt, i(lpt))
+  resR:a = comb(sigR, rvt, i(lpt))
+  rireturn()  ; Return to performance time passes
   ; Send comb output to the audio outputs and scale using the GUI slider variable gkamp
-  outs aresL * gkamp, aresR * gkamp
-  clear gasigL, gasigR  ; Clear global audio variables
+  out(resL * amp, resR * amp)
+  clear(sigL, sigR)  ; Clear global audio variables
 endin
 
 instr 11  ; Init
-  outvalue "LoopTime", 0.45
-  outvalue "RvbTime", 0.66
-  outvalue "Amplitude", .7
+  chnset(0.45, "LoopTime")
+  chnset(0.66, "RvbTime")
+  chnset(.7,   "Amplitude")
 endin
 </CsInstruments>
 <CsScore>

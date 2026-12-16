@@ -3,23 +3,24 @@
 -odac ; activate real-time audio output
 </CsOptions>
 <CsInstruments>
-sr      =       44100
-ksmps   =       32
-nchnls  =       1
-0dbfs   =       1
+sr = 44100
+ksmps = 32
+nchnls = 1
+0dbfs = 1
 
-gaSig   init   0; set initial value for global audio variable (silence)
+sig@global:a = init(0)  ; set initial value for global audio variable (silence)
 
-  instr 1 ; a simple tone generator
-aEnv    expon    0.2, p3, 0.001              ; percussive amplitude envelope
-aSig    poscil   aEnv, cpsmidinn(p4)         ; audio oscillator
-        out      aSig
-  endin
+instr 1                                ; a simple tone generator
+  env:a  = expon(0.2, p3, 0.001)       ; percussive amplitude envelope
+  sig2:a = poscil(env, cpsmidinn(p4))  ; audio oscillator
+  out(sig2)
+endin
 
-  instr 2 ; write to a file (always on in order to record everything)
-aSig    monitor                              ; read audio from output bus
-        fout "WriteToDisk2.wav",4,aSig   ; write audio to file (16bit mono)
-  endin
+; write to a file (always on in order to record everything)
+instr 2
+  sig2:a = monitor()                 ; read audio from output bus
+  fout("WriteToDisk2.wav", 4, sig2)  ; write audio to file (16bit mono)
+endin
 
 </CsInstruments>
 <CsScore>

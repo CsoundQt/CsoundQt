@@ -82,7 +82,7 @@ schedule(1, 0, -1)
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Scroll Number Widgets are similar to display widgets but their values can be changed by dragging with the mouse. The number of decimal places used and the size of the step for each mouse pixel is set by the resolution in the properties.</label>
+  <label>Scroll Number Widgets are similar to display widgets but their values can be changed by dragging with the mouse. Step sets the value change per step (and the shown decimals); Resolution sets how many steps the mouse moves per pixel of drag.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
