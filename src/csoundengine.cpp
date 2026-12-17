@@ -661,13 +661,19 @@ void CsoundEngine::fillAudioChannelMonitors(CsoundUserData *ud)
         if (monitor->buffer.availableWriteSpace() < ksmps) {
             continue;
         }
-        // Resolve and copy in one call. Clearing the scratch buffer first means
-        // a missing or non-audio channel yields silence instead of stale data,
-        // so we do not need an extra csoundGetChannelVarTypeName() hash lookup
-        // on every k-cycle.
+        // Clearing the scratch buffer first means a missing or non-audio
+        // channel yields silence instead of stale data.
         std::fill_n(m_audioMonitorScratch.begin(), ksmps, cs_float(0));
-        csoundGetAudioChannel(ud->csound, monitor->nameUtf8.constData(),
-                              m_audioMonitorScratch.data());
+        // A monitored channel may currently be a PVS (or other non-audio)
+        // channel, e.g. after switching a Spectrograph from PVS to Audio
+        // source. Only pass real audio channels to csoundGetAudioChannel();
+        // non-audio channels remain silent instead of being read as audio.
+        const char *varType = csoundGetChannelVarTypeName(
+                    ud->csound, monitor->nameUtf8.constData());
+        if (varType != nullptr && strcmp(varType, "a") == 0) {
+            csoundGetAudioChannel(ud->csound, monitor->nameUtf8.constData(),
+                                  m_audioMonitorScratch.data());
+        }
         monitor->buffer.putManyScaled(m_audioMonitorScratch.constData(), ksmps,
                                       1.0 / ud->zerodBFS);
     }

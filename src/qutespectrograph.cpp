@@ -21,6 +21,7 @@
 #include "types.h"
 
 #include <QApplication>
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFocusEvent>
@@ -39,10 +40,35 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 using namespace Qt::StringLiterals;
 
 namespace {
+
+QStringList renderModesForRealFrequencies(bool realFrequencies)
+{
+    if (realFrequencies)
+        return {u"points"_s, u"gaussianhull"_s};
+    return {u"line"_s, u"fill"_s, u"step"_s, u"stepfill"_s};
+}
+
+QString renderModeDisplayName(const QString &mode)
+{
+    if (mode == u"line"_s)
+        return QObject::tr("Line");
+    if (mode == u"fill"_s)
+        return QObject::tr("Fill");
+    if (mode == u"step"_s)
+        return QObject::tr("Step");
+    if (mode == u"stepfill"_s)
+        return QObject::tr("Step Filled");
+    if (mode == u"points"_s)
+        return QObject::tr("Points");
+    if (mode == u"gaussianhull"_s)
+        return QObject::tr("Gaussian Hull");
+    return mode;
+}
 
 double niceStep(double rawStep)
 {
@@ -195,12 +221,16 @@ void SpectrographView::setAmplitudeRange(double minDb, double maxDb)
 
 QStringList SpectrographView::renderModeNames()
 {
-    return {u"line"_s, u"fill"_s, u"step"_s, u"stepfill"_s};
+    return {u"line"_s, u"fill"_s, u"step"_s, u"stepfill"_s,
+            u"points"_s, u"gaussianhull"_s};
 }
 
 QString SpectrographView::canonicalRenderMode(const QString &name)
 {
     const QString candidate = name.trimmed().toLower();
+    // Legacy name from before the Points / Gaussian Hull split.
+    if (candidate == u"stems"_s)
+        return u"points"_s;
     return renderModeNames().contains(candidate) ? candidate
                                                  : u"fill"_s;
 }
@@ -211,6 +241,32 @@ void SpectrographView::setRenderMode(const QString &mode)
     if (value == m_renderMode)
         return;
     m_renderMode = value;
+    update(plotRect());
+}
+
+void SpectrographView::setPointRadius(int pixels)
+{
+    const int radius = std::clamp(pixels, 1, 64);
+    if (radius == m_pointRadius)
+        return;
+    m_pointRadius = radius;
+    update(plotRect());
+}
+
+void SpectrographView::setPointOpacity(double opacity)
+{
+    const double value = std::clamp(opacity, 0.0, 1.0);
+    if (qFuzzyCompare(value, m_pointOpacity))
+        return;
+    m_pointOpacity = value;
+    update(plotRect());
+}
+
+void SpectrographView::setGaussianWidth(double hz)
+{
+    if (!std::isfinite(hz) || hz <= 0.0 || qFuzzyCompare(hz, m_gaussWidthHz))
+        return;
+    m_gaussWidthHz = hz;
     update(plotRect());
 }
 
@@ -238,6 +294,7 @@ void SpectrographView::setPeakFrequency(double frequency, bool visible)
 void SpectrographView::clear()
 {
     m_magnitudes.clear();
+    m_frequencies.clear();
     m_hasPeak = false;
     m_peakFrequency = 0.0;
     update(plotRect());
@@ -626,6 +683,253 @@ void SpectrographView::rebuildBackground()
     painter.drawRect(plot.adjusted(0, 0, -1, -1));
 }
 
+void SpectrographView::paintPoints(QPainter &painter, const QRect &plot,
+                                      bool explicitFrequencies,
+                                      bool withHull) const
+{
+    const int bins = m_magnitudes.size();
+    if (bins <= 0 || plot.isEmpty())
+        return;
+
+    const double binHz = (bins > 1 && m_nyquist > 0.0)
+            ? m_nyquist / double(bins - 1) : 0.0;
+    const double baseline = double(plot.bottom());
+    const double radius = double(std::clamp(m_pointRadius, 1, 64));
+
+    struct VisibleBin {
+        double frequency;
+        double magnitude;
+        double db;
+    };
+    QVector<VisibleBin> visible;
+    visible.reserve(bins);
+    for (int i = 0; i < bins; ++i) {
+        const double magnitude = m_magnitudes.at(i);
+        if (!std::isfinite(magnitude) || magnitude <= 0.0)
+            continue;
+        const double frequency = explicitFrequencies
+                ? m_frequencies.at(i) : double(i) * binHz;
+        if (!std::isfinite(frequency))
+            continue;
+        const double db = magnitude > 1e-12
+                ? 20.0 * std::log10(magnitude) : -120.0;
+        // Points below the displayed amplitude floor are omitted rather than
+        // clamped onto the bottom axis.
+        if (db < m_minDb)
+            continue;
+        visible.append({frequency, magnitude, db});
+    }
+    if (visible.isEmpty())
+        return;
+
+    const double span = m_maxFreq - m_minFreq;
+    const bool computeHull = withHull && span > 0.0 && m_gaussWidthHz > 0.0;
+    QPolygonF fillPolygon;
+    QVector<QPolygonF> outlineRuns;
+    if (computeHull) {
+        const double sigma = m_gaussWidthHz;
+        // One sample per pixel is enough for smooth Gaussians; oversample only
+        // when the configured sigma is narrow relative to the display span.
+        const int minSamples = int(std::ceil(span / (sigma * 0.5))) + 1;
+        const int samples = std::clamp(std::max(plot.width(), minSamples),
+                                       2, 8192);
+        QVector<double> sum(samples, 0.0);
+        const double samplesPerHz = double(samples - 1) / span;
+        const double sigmaSamples = sigma * samplesPerHz;
+        if (sigmaSamples > 0.0) {
+            // Truncated Gaussian kernel sampled once per update. Sampling the
+            // kernel onto the integer sample grid avoids exp() and per-sample
+            // interpolation in the bin loop.
+            const int kernelRadius =
+                    std::max(1, int(std::ceil(4.0 * sigmaSamples)));
+            QVector<double> kernel(kernelRadius + 1);
+            for (int k = 0; k <= kernelRadius; ++k) {
+                const double d = double(k) / sigmaSamples;
+                kernel[k] = std::exp(-0.5 * d * d);
+            }
+            const double reach = 4.0 * sigma;
+            for (const VisibleBin &bin : visible) {
+                if (bin.frequency < m_minFreq - reach
+                        || bin.frequency > m_maxFreq + reach)
+                    continue;
+                const int center = int(std::lround(
+                        (bin.frequency - m_minFreq) * samplesPerHz));
+                const int first = std::max(0, center - kernelRadius);
+                const int last = std::min(samples - 1, center + kernelRadius);
+                for (int s = first; s <= last; ++s)
+                    sum[s] += bin.magnitude * kernel[std::abs(s - center)];
+            }
+        }
+
+        const double dbSpan = std::max(1e-9, m_maxDb - m_minDb);
+        const int yTop = plot.top();
+        const double yScale = double(std::max(1, plot.height() - 1)) / dbSpan;
+        auto hullY = [&](double db) {
+            const double clamped = std::clamp(db, m_minDb, m_maxDb);
+            return double(yTop) + std::lround((m_maxDb - clamped) * yScale);
+        };
+        fillPolygon.reserve(samples + 2);
+        fillPolygon.append(QPointF(double(plot.left()), baseline));
+        QPolygonF currentRun;
+        auto flushRun = [&]() {
+            if (currentRun.isEmpty())
+                return;
+            outlineRuns.append(currentRun);
+            currentRun.clear();
+        };
+        const double xSpan = double(plot.width() - 1) / double(samples - 1);
+        for (int s = 0; s < samples; ++s) {
+            const double x = double(plot.left()) + xSpan * double(s);
+            const double value = sum.at(s);
+            const double db = value > 1e-12
+                    ? 20.0 * std::log10(value) : -120.0;
+            const double y = hullY(db);
+            fillPolygon.append(QPointF(x, y));
+            if (db >= m_minDb)
+                currentRun.append(QPointF(x, y));
+            else
+                flushRun();
+        }
+        flushRun();
+        fillPolygon.append(QPointF(double(plot.right()), baseline));
+        if (outlineRuns.isEmpty())
+            fillPolygon.clear();
+    }
+
+    painter.save();
+    painter.setClipRect(plot);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+
+    // Subtle fill of the summed Gaussian hull. The outline below covers the
+    // edge, so skipping antialiasing on this large polygon is safe and faster.
+    if (!fillPolygon.isEmpty()) {
+        QColor fillColor = m_fgColor.lighter(120);
+        fillColor.setAlpha(48);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(fillColor);
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.drawPolygon(fillPolygon);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+    }
+
+    // Individual bin points. Alpha opacity keeps overlapping points visible.
+    QColor pointColor = m_fgColor;
+    pointColor.setAlphaF(float(std::clamp(m_pointOpacity, 0.0, 1.0)));
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(pointColor);
+    for (const VisibleBin &bin : visible) {
+        const int x = frequencyToX(bin.frequency);
+        if (x < plot.left() || x > plot.right())
+            continue;
+        const double y = dbToY(std::min(bin.db, m_maxDb));
+        painter.drawEllipse(QRectF(double(x) - radius, y - radius,
+                                   radius * 2.0, radius * 2.0));
+    }
+
+    // Outline of the summed Gaussian hull. A 1px antialiased pen is
+    // substantially cheaper than the earlier 1.5px stroke while keeping the
+    // hull smooth at low resolutions.
+    if (!outlineRuns.isEmpty()) {
+        QColor outlineColor = m_fgColor.lighter(150);
+        outlineColor.setAlpha(220);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        painter.setPen(QPen(outlineColor, 1.0));
+        painter.setBrush(Qt::NoBrush);
+        for (const QPolygonF &run : outlineRuns) {
+            if (run.size() >= 2)
+                painter.drawPolyline(run);
+            else if (run.size() == 1)
+                painter.drawPoint(run.first());
+        }
+    }
+    painter.restore();
+}
+
+void SpectrographView::paintExplicitSpectrum(QPainter &painter,
+                                             const QRect &plot) const
+{
+    const int bins = m_magnitudes.size();
+    if (bins <= 0 || m_frequencies.size() != bins || plot.isEmpty())
+        return;
+
+    struct Point {
+        double frequency;
+        double db;
+    };
+    QVector<Point> points;
+    points.reserve(bins);
+    for (int i = 0; i < bins; ++i) {
+        const double frequency = m_frequencies.at(i);
+        const double magnitude = m_magnitudes.at(i);
+        if (!std::isfinite(frequency) || !std::isfinite(magnitude)
+                || magnitude <= 0.0)
+            continue;
+        if (frequency < m_minFreq || frequency > m_maxFreq)
+            continue;
+        const double db = magnitude > 1e-12
+                ? 20.0 * std::log10(magnitude) : -120.0;
+        if (db < m_minDb)
+            continue;
+        points.append({frequency, db});
+    }
+    if (points.isEmpty())
+        return;
+
+    std::sort(points.begin(), points.end(),
+              [](const Point &a, const Point &b) {
+        return a.frequency < b.frequency;
+    });
+    QPolygonF line;
+    line.reserve(points.size());
+    for (const Point &point : points) {
+        const int x = frequencyToX(point.frequency);
+        if (x < plot.left() || x > plot.right())
+            continue;
+        line.append(QPointF(double(x), dbToY(point.db)));
+    }
+    if (line.isEmpty())
+        return;
+
+    const bool filled = m_renderMode == u"fill"_s
+            || m_renderMode == u"stepfill"_s;
+    const bool stepped = m_renderMode == u"step"_s
+            || m_renderMode == u"stepfill"_s;
+    QPolygonF drawLine = line;
+    if (stepped) {
+        drawLine.clear();
+        drawLine.reserve(line.size() * 2);
+        for (qsizetype i = 0; i < line.size(); ++i) {
+            if (i > 0)
+                drawLine.append(QPointF(line.at(i).x(), line.at(i - 1).y()));
+            drawLine.append(line.at(i));
+        }
+    }
+
+    painter.save();
+    painter.setClipRect(plot);
+    if (filled) {
+        QPolygonF area;
+        area.reserve(drawLine.size() + 2);
+        area.append(QPointF(drawLine.first().x(), plot.bottom()));
+        for (const QPointF &point : drawLine)
+            area.append(point);
+        area.append(QPointF(drawLine.last().x(), plot.bottom()));
+        QColor fillColor = m_fgColor;
+        fillColor.setAlpha(45);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(fillColor);
+        painter.drawPolygon(area);
+    }
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(QPen(m_fgColor, 1.0));
+    painter.setBrush(Qt::NoBrush);
+    if (drawLine.size() > 1)
+        painter.drawPolyline(drawLine);
+    else
+        painter.drawPoint(drawLine.first());
+    painter.restore();
+}
+
 void SpectrographView::paintEvent(QPaintEvent *event)
 {
     Q_UNUSED(event);
@@ -646,7 +950,15 @@ void SpectrographView::paintEvent(QPaintEvent *event)
     // Spectrum curve. The view stores linear magnitudes; convert only the
     // points that are actually drawn to dB.
     const int bins = m_magnitudes.size();
-    if (bins > 1 && m_nyquist > 0.0) {
+    const bool explicitFrequencies = !m_frequencies.isEmpty()
+            && m_frequencies.size() == bins;
+    if (m_renderMode == u"points"_s
+            || m_renderMode == u"gaussianhull"_s) {
+        paintPoints(painter, plot, explicitFrequencies,
+                    m_renderMode == u"gaussianhull"_s);
+    } else if (explicitFrequencies) {
+        paintExplicitSpectrum(painter, plot);
+    } else if (bins > 1 && m_nyquist > 0.0) {
         const double binCount = bins - 1;
         const double minBin = std::clamp(
                     m_minFreq / m_nyquist * binCount, 0.0, binCount);
@@ -908,7 +1220,8 @@ void SpectrographView::wheelEvent(QWheelEvent *event)
     const bool shift = modifiers & Qt::ShiftModifier;
     const QPoint position = event->position().toPoint();
 
-    if (modifiers & Qt::ControlModifier) {
+    if ((modifiers & Qt::ControlModifier)
+            && !(modifiers & (Qt::AltModifier | Qt::MetaModifier))) {
         // A touchpad can report both axes at once; the larger motion wins.
         const bool horizontal = std::abs(rawX) > std::abs(rawY);
         const double steps = (horizontal ? rawX : rawY) / 120.0;
@@ -950,8 +1263,40 @@ void SpectrographView::wheelEvent(QWheelEvent *event)
     event->accept();
 }
 
+bool SpectrographView::event(QEvent *event)
+{
+    // Claim Ctrl++ / Ctrl+- when focused so the application-wide editor font
+    // zoom shortcut does not steal them from the Spectrograph's amplitude
+    // zoom. Panel zoom now uses Ctrl+Alt, so there is no conflict there.
+    if (event->type() == QEvent::ShortcutOverride && hasFocus()) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        const Qt::KeyboardModifiers mods = keyEvent->modifiers();
+        const bool ctrl = mods & Qt::ControlModifier;
+        const bool altMeta = mods & (Qt::AltModifier | Qt::MetaModifier);
+        if (ctrl && !altMeta) {
+            switch (keyEvent->key()) {
+            case Qt::Key_Plus:
+            case Qt::Key_Equal:
+            case Qt::Key_Minus:
+            case Qt::Key_Underscore:
+                keyEvent->accept();
+                return true;
+            default:
+                break;
+            }
+        }
+    }
+    return QWidget::event(event);
+}
+
 void SpectrographView::keyPressEvent(QKeyEvent *event)
 {
+    // Leave Ctrl+Alt combinations for the widget panel (and do not treat
+    // physical Control as the widget-local Ctrl on macOS).
+    if (event->modifiers() & (Qt::AltModifier | Qt::MetaModifier)) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
     const bool ctrl = (event->modifiers() & Qt::ControlModifier) != 0;
     const double centerFreq = (m_minFreq + m_maxFreq) * 0.5;
     const double centerDb = (m_minDb + m_maxDb) * 0.5;
@@ -1057,6 +1402,11 @@ QuteSpectrograph::QuteSpectrograph(QWidget *parent) : QuteWidget(parent)
     setProperty("CSQT_minamp", -90.0);
     setProperty("CSQT_maxamp", 0.0);
     setProperty("CSQT_rendermode", u"fill"_s);
+    setProperty("CSQT_source", u"audio"_s);
+    setProperty("CSQT_userealfreqs", true);
+    setProperty("CSQT_pointsize", 3.0);
+    setProperty("CSQT_pointopacity", 0.95);
+    setProperty("CSQT_gausswidth", 25.0);
     setProperty("CSQT_peakchannel", QString());
     setProperty("CSQT_bgcolor", QColor("#101010"));
     setProperty("CSQT_foreground", QColor("#40ff40"));
@@ -1111,6 +1461,15 @@ QString QuteSpectrograph::getWidgetXmlText()
     writer.writeTextElement(u"maxamp"_s,
                             QString::number(m_maxAmp, 'g', 12));
     writer.writeTextElement(u"rendermode"_s, m_renderMode);
+    writer.writeTextElement(u"source"_s, m_source);
+    writer.writeTextElement(u"userealfreqs"_s,
+                            m_useRealFreqs ? u"true"_s : u"false"_s);
+    writer.writeTextElement(u"pointsize"_s,
+                            WidgetUi::formatPoints(m_pointRadiusPoints, 2));
+    writer.writeTextElement(u"pointopacity"_s,
+                            QString::number(m_pointOpacity, 'g', 12));
+    writer.writeTextElement(u"gausswidth"_s,
+                            QString::number(m_gaussWidth, 'g', 12));
     writer.writeTextElement(u"peakchannel"_s, m_peakChannel);
     writeColorElement(writer, u"bgcolor"_s, m_bgColor);
     writeColorElement(writer, u"foreground"_s, m_fgColor);
@@ -1133,6 +1492,12 @@ void QuteSpectrograph::setCsoundUserData(CsoundUserData *ud)
         old->csEngine->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
     m_activeMonitorName.clear();
+    m_activePvsName.clear();
+    m_pvsFrameData.clear();
+    m_pvsFftSize = 0;
+    m_pvsFormat = -1;
+    m_pvsFrameCount = 0;
+    m_pvsFrameValid = false;
     m_wasRunning = false;
     m_mousePressed = false;
     m_pointerValid = false;
@@ -1152,10 +1517,21 @@ void QuteSpectrograph::updateMonitor()
     if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr) {
         releaseMonitor();
         m_activeMonitorName.clear();
+        m_activePvsName.clear();
         return;
     }
 
     const QString name = m_channel.trimmed();
+    if (m_source == u"pvs"_s) {
+        releaseMonitor();
+        m_activeMonitorName.clear();
+        if (name != m_activePvsName) {
+            m_activePvsName = name;
+            clearSpectrum();
+        }
+        return;
+    }
+    m_activePvsName.clear();
     if (name == m_activeMonitorName)
         return;
 
@@ -1172,6 +1548,115 @@ void QuteSpectrograph::releaseMonitor()
             && m_csoundUserData->csEngine != nullptr)
         m_csoundUserData->csEngine->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
+}
+
+void QuteSpectrograph::updatePvsData()
+{
+    if (m_csoundUserData == nullptr || m_csoundUserData->csound == nullptr)
+        return;
+    const QString name = m_channel.trimmed();
+    if (name.isEmpty()) {
+        if (m_pvsFrameValid) {
+            m_pvsFrameValid = false;
+            clearSpectrum();
+        }
+        return;
+    }
+
+    CSOUND *cs = m_csoundUserData->csound;
+    const QByteArray channel = name.toUtf8();
+    void *rawChannel = nullptr;
+    if (csoundGetChannelPtr(cs, &rawChannel, channel.constData(),
+                            CSOUND_PVS_CHANNEL | CSOUND_OUTPUT_CHANNEL)
+                != CSOUND_SUCCESS
+            || rawChannel == nullptr) {
+        if (m_pvsFrameValid) {
+            m_pvsFrameValid = false;
+            clearSpectrum();
+        }
+        return;
+    }
+    auto *pvs = reinterpret_cast<PVSDAT *>(rawChannel);
+
+    // Read the frame metadata under the channel lock. The raw frame copy
+    // happens in a second locked step once our buffer has been sized, so no
+    // allocation occurs while Csound's channel spinlock is held.
+    csoundLockChannel(cs, channel.constData());
+    const int32_t format = csoundPvsDataFormat(pvs);
+    const int32_t fftSize = csoundPvsDataFFTSize(pvs);
+    const uint32_t frameCount = csoundPvsDataFramecount(pvs);
+    const bool supportedFormat = format == PVS_AMP_FREQ
+            || format == PVS_AMP_PHASE;
+    const bool ready = supportedFormat && fftSize >= 2
+            && fftSize <= (1 << 20)
+            && csoundGetPvsData(pvs) != nullptr;
+    csoundUnlockChannel(cs, channel.constData());
+
+    if (!ready) {
+        if (m_pvsFrameValid) {
+            m_pvsFrameValid = false;
+            clearSpectrum();
+        }
+        return;
+    }
+    if (m_pvsFrameValid && frameCount == m_pvsFrameCount
+            && fftSize == m_pvsFftSize && format == m_pvsFormat)
+        return;
+
+    const int frameValues = fftSize + 2;
+    if (m_pvsFrameData.size() < frameValues)
+        m_pvsFrameData.resize(frameValues);
+
+    bool copied = false;
+    csoundLockChannel(cs, channel.constData());
+    const cs_float32 *frame = csoundGetPvsData(pvs);
+    const bool stillMatches = frame != nullptr
+            && csoundPvsDataFFTSize(pvs) == fftSize
+            && csoundPvsDataFormat(pvs) == format;
+    if (stillMatches) {
+        std::memcpy(m_pvsFrameData.data(), frame,
+                    size_t(frameValues) * sizeof(float));
+        copied = true;
+    }
+    csoundUnlockChannel(cs, channel.constData());
+    if (!copied)
+        return;
+
+    const int bins = fftSize / 2 + 1;
+    QVector<double> &magnitudes = m_view->spectrumBuffer();
+    magnitudes.resize(bins);
+    QVector<double> &frequencies = m_view->frequencyBuffer();
+    const bool useRealFrequencies = m_useRealFreqs
+            && format == PVS_AMP_FREQ;
+    if (useRealFrequencies)
+        frequencies.resize(bins);
+    else
+        frequencies.clear();
+
+    for (int k = 0; k < bins; ++k) {
+        const double amplitude = double(m_pvsFrameData.at(2 * k));
+        magnitudes[k] = std::isfinite(amplitude)
+                ? std::abs(amplitude) : 0.0;
+        if (useRealFrequencies)
+            frequencies[k] = double(m_pvsFrameData.at(2 * k + 1));
+    }
+
+    m_pvsFftSize = fftSize;
+    m_pvsFormat = format;
+    m_pvsFrameCount = frameCount;
+    m_pvsFrameValid = true;
+
+    const double nyq = nyquist();
+    m_view->spectrumUpdated(nyq);
+    const double fullMin = std::clamp(m_minFreq, 0.0, nyq);
+    double fullMax = effectiveMaxFreq();
+    if (fullMax <= fullMin)
+        m_view->setFrequencyBounds(0.0, nyq);
+    else
+        m_view->setFrequencyBounds(fullMin, fullMax);
+
+    if (m_mousePressed)
+        updatePeakFromPointer();
 }
 
 void QuteSpectrograph::writePeakChannel(double value)
@@ -1204,6 +1689,10 @@ void QuteSpectrograph::rebuildWindow()
 
 void QuteSpectrograph::clearSpectrum()
 {
+    m_pvsFrameValid = false;
+    m_pvsFrameCount = 0;
+    m_pvsFftSize = 0;
+    m_pvsFormat = -1;
     m_view->clear();
     if (m_mousePressed)
         updatePeakFromPointer();
@@ -1232,6 +1721,48 @@ int QuteSpectrograph::clampFftSize(int value)
 void QuteSpectrograph::applyInternalProperties()
 {
     QuteWidget::applyInternalProperties();
+
+    QString source = property("CSQT_source").toString().trimmed().toLower();
+    if (source != u"pvs"_s)
+        source = u"audio"_s;
+    const bool sourceChanged = source != m_source;
+    m_source = source;
+    setProperty("CSQT_source", m_source);
+
+    const QVariant useRealValue = property("CSQT_userealfreqs");
+    const bool useRealFrequencies = useRealValue.isValid()
+            ? useRealValue.toBool() : true;
+    const bool useRealChanged = useRealFrequencies != m_useRealFreqs;
+    m_useRealFreqs = useRealFrequencies;
+    setProperty("CSQT_userealfreqs", m_useRealFreqs);
+
+    if (sourceChanged || useRealChanged) {
+        if (sourceChanged)
+            m_activePvsName.clear();
+        clearSpectrum();
+    }
+
+    double pointRadius = property("CSQT_pointsize").toDouble();
+    if (!std::isfinite(pointRadius) || pointRadius <= 0.0)
+        pointRadius = 3.0;
+    pointRadius = std::clamp(pointRadius, 0.5, 32.0);
+    m_pointRadiusPoints = pointRadius;
+    setProperty("CSQT_pointsize", m_pointRadiusPoints);
+
+    double pointOpacity = property("CSQT_pointopacity").toDouble();
+    if (!std::isfinite(pointOpacity))
+        pointOpacity = 0.95;
+    pointOpacity = std::clamp(pointOpacity, 0.0, 1.0);
+    m_pointOpacity = pointOpacity;
+    setProperty("CSQT_pointopacity", m_pointOpacity);
+
+    double gaussWidth = property("CSQT_gausswidth").toDouble();
+    if (!std::isfinite(gaussWidth) || gaussWidth <= 0.0)
+        gaussWidth = 25.0;
+    const double nyquistValue = std::max(1.0, sampleRate() * 0.5);
+    gaussWidth = std::clamp(gaussWidth, 0.5, nyquistValue);
+    m_gaussWidth = gaussWidth;
+    setProperty("CSQT_gausswidth", m_gaussWidth);
 
     const int fftSize =
             clampFftSize(property("CSQT_fftsize").toInt());
@@ -1306,8 +1837,14 @@ void QuteSpectrograph::applyInternalProperties()
     setProperty("CSQT_minamp", m_minAmp);
     setProperty("CSQT_maxamp", m_maxAmp);
 
-    m_renderMode = SpectrographView::canonicalRenderMode(
+    QString renderMode = SpectrographView::canonicalRenderMode(
                 property("CSQT_rendermode").toString());
+    const bool realFrequencies = m_source == u"pvs"_s && m_useRealFreqs;
+    const QStringList allowedRenderModes =
+            renderModesForRealFrequencies(realFrequencies);
+    if (!allowedRenderModes.contains(renderMode))
+        renderMode = realFrequencies ? u"points"_s : u"fill"_s;
+    m_renderMode = renderMode;
     setProperty("CSQT_rendermode", m_renderMode);
 
     m_bgColor = WidgetUi::colorFromProperty(property("CSQT_bgcolor"),
@@ -1346,6 +1883,11 @@ bool QuteSpectrograph::applyProperty(const QString &name)
             || name == u"CSQT_minamp"_s
             || name == u"CSQT_maxamp"_s
             || name == u"CSQT_rendermode"_s
+            || name == u"CSQT_source"_s
+            || name == u"CSQT_userealfreqs"_s
+            || name == u"CSQT_pointsize"_s
+            || name == u"CSQT_pointopacity"_s
+            || name == u"CSQT_gausswidth"_s
             || name == u"CSQT_bgcolor"_s
             || name == u"CSQT_foreground"_s
             || name == u"CSQT_gridcolor"_s
@@ -1418,6 +1960,9 @@ void QuteSpectrograph::syncViewSettings()
     m_view->setGridColor(m_gridColor);
     m_view->setAmplitudeRange(m_minAmp, m_maxAmp);
     m_view->setRenderMode(m_renderMode);
+    m_view->setPointRadius(propertyPixels("CSQT_pointsize"));
+    m_view->setPointOpacity(m_pointOpacity);
+    m_view->setGaussianWidth(m_gaussWidth);
     m_view->setTuning(tuningA4());
 
     double fullMin = std::clamp(m_minFreq, 0.0, nyq);
@@ -1462,6 +2007,11 @@ void QuteSpectrograph::updateData()
     // only touched while the mouse is held without dragging, and on release.
     if (!m_wasRunning) {
         m_wasRunning = true;
+        if (m_source == u"pvs"_s) {
+            m_pvsFrameValid = false;
+            m_pvsFrameCount = 0;
+            clearSpectrum();
+        }
         writePeakChannel(-1.0);
     }
 
@@ -1469,6 +2019,11 @@ void QuteSpectrograph::updateData()
         return;
 
     updateMonitor();
+    if (m_source == u"pvs"_s) {
+        updatePvsData();
+        return;
+    }
+    m_view->clearFrequencyData();
     if (m_monitor == nullptr)
         return;
     if (m_fftSize <= 0)
@@ -1542,6 +2097,102 @@ int QuteSpectrograph::nearestPeakBin(double clickFrequency) const
     if (bins < 3)
         return -1;
 
+    const QVector<double> &frequencies = m_view->frequencies();
+    if (frequencies.size() == bins) {
+        const double nyq = nyquist();
+        const double minFreq = m_view->viewMinFreq();
+        const double maxFreq = m_view->viewMaxFreq();
+        const double span = std::max(1e-9, maxFreq - minFreq);
+        const int width = std::max(1, m_view->plotWidth());
+        const double binHz = nyq / double(std::max(1, bins - 1));
+        const double windowPx = std::clamp(width / 10.0, 8.0, 48.0);
+        const double windowHz = std::max(binHz * 2.0,
+                                         windowPx * span / width);
+        const double halfWindow = windowHz * 0.5;
+
+        struct Column {
+            double amplitude = -1.0;
+            int bin = -1;
+        };
+        QVector<Column> columns(width);
+        for (int i = 0; i < bins; ++i) {
+            const double frequency = frequencies.at(i);
+            if (!std::isfinite(frequency)
+                    || frequency < minFreq || frequency > maxFreq)
+                continue;
+            const double amplitude = spectrum.at(i);
+            if (!std::isfinite(amplitude) || amplitude < 0.0)
+                continue;
+            const int col = std::clamp(int(std::lround(
+                    (frequency - minFreq) / span * double(width - 1))),
+                    0, width - 1);
+            if (amplitude > columns[col].amplitude) {
+                columns[col].amplitude = amplitude;
+                columns[col].bin = i;
+            }
+        }
+
+        const int clickCol = std::clamp(int(std::lround(
+                (clickFrequency - minFreq) / span * double(width - 1))),
+                0, width - 1);
+        const double halfCols = std::max(1.0,
+                halfWindow / span * double(width - 1));
+        const int firstCol = std::max(0,
+                int(std::floor(double(clickCol) - halfCols)));
+        const int lastCol = std::min(width - 1,
+                int(std::ceil(double(clickCol) + halfCols)));
+        auto columnAmplitude = [&columns](int col) {
+            if (col < 0 || col >= columns.size() || columns.at(col).bin < 0)
+                return -1.0;
+            return columns.at(col).amplitude;
+        };
+
+        double bestScore = -1.0;
+        int bestBin = -1;
+        for (int col = firstCol; col <= lastCol; ++col) {
+            if (columns.at(col).bin < 0)
+                continue;
+            const double amplitude = columns.at(col).amplitude;
+            const double left = columnAmplitude(col - 1);
+            const double right = columnAmplitude(col + 1);
+            const bool leftOk = left < 0.0 || amplitude >= left;
+            const bool rightOk = right < 0.0 || amplitude > right;
+            if (!(leftOk && rightOk))
+                continue;
+            const double frequency = frequencies.at(columns.at(col).bin);
+            const double distance = std::abs(frequency - clickFrequency);
+            const double factor = std::max(0.0,
+                    1.0 - distance / std::max(1e-9, halfWindow));
+            const double score = amplitude * factor;
+            if (score > bestScore) {
+                bestScore = score;
+                bestBin = columns.at(col).bin;
+            }
+        }
+        if (bestBin >= 0)
+            return bestBin;
+        for (int i = 0; i < bins; ++i) {
+            const double frequency = frequencies.at(i);
+            if (!std::isfinite(frequency)
+                    || frequency < minFreq || frequency > maxFreq)
+                continue;
+            const double distance = std::abs(frequency - clickFrequency);
+            if (distance > halfWindow)
+                continue;
+            const double amplitude = spectrum.at(i);
+            if (!std::isfinite(amplitude) || amplitude < 0.0)
+                continue;
+            const double factor = std::max(0.0,
+                    1.0 - distance / std::max(1e-9, halfWindow));
+            const double score = amplitude * factor;
+            if (score > bestScore) {
+                bestScore = score;
+                bestBin = i;
+            }
+        }
+        return bestBin;
+    }
+
     const double nyq = nyquist();
     const double span = std::max(
                 1e-9, m_view->viewMaxFreq() - m_view->viewMinFreq());
@@ -1564,6 +2215,14 @@ double QuteSpectrograph::peakFrequencyForBin(int bin) const
     const double nyq = nyquist();
     if (bins < 2 || bin < 0 || bin >= bins)
         return 0.0;
+
+    const QVector<double> &frequencies = m_view->frequencies();
+    if (frequencies.size() == bins) {
+        const double frequency = frequencies.at(bin);
+        if (!std::isfinite(frequency))
+            return 0.0;
+        return std::clamp(frequency, 0.0, nyq);
+    }
 
     const double binHz = nyq / double(bins - 1);
     double frequency = bin * binHz;
@@ -1612,13 +2271,7 @@ void QuteSpectrograph::createPropertiesDialog()
 {
     QuteWidget::createPropertiesDialog();
     dialog->setWindowTitle(tr("Spectrograph"));
-    dialog->resize(500, 520);
-
-    const QString channelTip =
-            tr("Name of the Csound audio channel to analyze, for example "
-               "created with chnset asignal, \"spec\".");
-    channelLabel->setToolTip(channelTip);
-    nameLineEdit->setToolTip(channelTip);
+    dialog->resize(500, 650);
 
     int row = 4;
     const int spinWidth = 90;
@@ -1628,6 +2281,27 @@ void QuteSpectrograph::createPropertiesDialog()
     // (Kaiser Beta) do not contribute, so set a common minimum to keep the
     // Spectrogram and Spectrograph dialogs aligned.
     layout->setColumnMinimumWidth(2, 70);
+
+    QLabel *sourceLabel = new QLabel(tr("Source"), dialog);
+    sourceLabel->setToolTip(tr("Read the spectrum from an audio channel or "
+                               "from a PVS (f-signal) channel."));
+    layout->addWidget(sourceLabel, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    m_sourceCombo = new QComboBox(dialog);
+    m_sourceCombo->addItem(tr("Audio"), u"audio"_s);
+    m_sourceCombo->addItem(tr("PVS"), u"pvs"_s);
+    m_sourceCombo->setFixedWidth(comboWidth);
+    m_sourceCombo->setToolTip(sourceLabel->toolTip());
+    layout->addWidget(m_sourceCombo, row, 1,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+    m_useRealFreqCheck = new QCheckBox(tr("Use real frequencies"), dialog);
+    m_useRealFreqCheck->setToolTip(
+                tr("For PVS_AMP_FREQ frames, plot each bin at its actual "
+                   "frequency. When unchecked, the frequency column is "
+                   "ignored and bins are placed at uniform FFT bin centers, "
+                   "as in PVS_AMP_PHASE."));
+    layout->addWidget(m_useRealFreqCheck, row, 2, 1, 2,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+    ++row;
 
     QLabel *label = new QLabel(tr("FFT Size"), dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
@@ -1693,22 +2367,57 @@ void QuteSpectrograph::createPropertiesDialog()
     };
 
     label = new QLabel(tr("Render"), dialog);
-    label->setToolTip(tr("Line draws the spectrum curve, Fill fills the area "
-                         "under it, Step keeps each value constant until the "
-                         "next bin, and Step Filled does both."));
+    label->setToolTip(tr("Audio: Line, Fill, Step or Step Filled. PVS with "
+                         "real frequencies: Points or Gaussian Hull. PVS with "
+                         "uniform bin centres supports all modes."));
     layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
     m_renderCombo = new QComboBox(dialog);
-    m_renderCombo->addItem(tr("Line"), u"line"_s);
-    m_renderCombo->addItem(tr("Fill"), u"fill"_s);
-    m_renderCombo->addItem(tr("Step"), u"step"_s);
-    m_renderCombo->addItem(tr("Step Filled"), u"stepfill"_s);
     m_renderCombo->setToolTip(label->toolTip());
-    m_renderCombo->setFixedWidth(comboWidth);
+    m_renderCombo->setFixedWidth(132);
     layout->addWidget(m_renderCombo, row, 1, 1, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
 
+    label = new QLabel(tr("Point Radius"), dialog);
+    label->setToolTip(tr("Radius of each bin point, in points."));
+    layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    m_pointRadiusSpin = WidgetUi::createPointSpinBox(dialog, 0.5, 32.0, 0.5);
+    m_pointRadiusSpin->setValue(m_pointRadiusPoints);
+    m_pointRadiusSpin->setFixedWidth(spinWidth);
+    m_pointRadiusSpin->setToolTip(label->toolTip());
+    layout->addWidget(m_pointRadiusSpin, row, 1,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+
+    label = new QLabel(tr("Point Opacity"), dialog);
+    label->setToolTip(tr("Opacity of the bin points."));
+    layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+    m_pointOpacitySpin = new QDoubleSpinBox(dialog);
+    m_pointOpacitySpin->unsetLocale();
+    m_pointOpacitySpin->setDecimals(2);
+    m_pointOpacitySpin->setRange(0.0, 1.0);
+    m_pointOpacitySpin->setSingleStep(0.05);
+    m_pointOpacitySpin->setValue(m_pointOpacity);
+    m_pointOpacitySpin->setFixedWidth(spinWidth);
+    m_pointOpacitySpin->setToolTip(label->toolTip());
+    layout->addWidget(m_pointOpacitySpin, row, 3,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+    ++row;
+
     const int maxFrequency = int(std::lround(sampleRate() * 0.5));
+
+    label = new QLabel(tr("Gaussian Width"), dialog);
+    label->setToolTip(tr("Width (sigma) of the Gaussian sum hull drawn in "
+                         "Gaussian Hull mode, in Hz."));
+    layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    m_gaussWidthSpin = WidgetUi::createPointSpinBox(dialog, 0.5,
+                                                    std::max(1.0, sampleRate() * 0.5),
+                                                    1.0);
+    m_gaussWidthSpin->setSuffix(tr(" Hz"));
+    m_gaussWidthSpin->setValue(m_gaussWidth);
+    m_gaussWidthSpin->setToolTip(label->toolTip());
+    layout->addWidget(m_gaussWidthSpin, row, 1, 1, 3,
+                      Qt::AlignLeft | Qt::AlignVCenter);
+    ++row;
 
     m_minFreqSpin = new QSpinBox(dialog);
     m_minFreqSpin->setRange(0, maxFrequency);
@@ -1786,6 +2495,9 @@ void QuteSpectrograph::createPropertiesDialog()
     ++row;
 
 
+    const int sourceIndex = m_sourceCombo->findData(m_source);
+    m_sourceCombo->setCurrentIndex(sourceIndex >= 0 ? sourceIndex : 0);
+    m_useRealFreqCheck->setChecked(m_useRealFreqs);
     const int fftIndex = m_fftSizeCombo->findData(m_fftSize);
     m_fftSizeCombo->setCurrentIndex(fftIndex >= 0 ? fftIndex : 2);
     m_updateFreqSpin->setValue(m_updateFreq);
@@ -1796,29 +2508,79 @@ void QuteSpectrograph::createPropertiesDialog()
     m_maxFreqSpin->setValue(int(std::lround(m_maxFreq>0.0 ? m_maxFreq : sampleRate()*.5)));
     m_minAmpSpin->setValue(int(std::lround(m_minAmp)));
     m_maxAmpSpin->setValue(int(std::lround(m_maxAmp)));
-    const int renderIndex = m_renderCombo->findData(m_renderMode);
-    m_renderCombo->setCurrentIndex(renderIndex >= 0 ? renderIndex : 1);
+    m_pointRadiusSpin->setValue(m_pointRadiusPoints);
+    m_pointOpacitySpin->setValue(m_pointOpacity);
+    m_gaussWidthSpin->setValue(m_gaussWidth);
     m_peakChannelEdit->setText(m_peakChannel);
     m_bgColorButton->setColor(m_bgColor);
     m_fgColorButton->setColor(m_fgColor);
     m_gridColorButton->setColor(m_gridColor);
 
-    auto updateBetaEnabled = [this]() {
-        if (m_betaSpin == nullptr || m_windowCombo == nullptr)
+    auto updateSourceUi = [this]() {
+        if (m_sourceCombo == nullptr || m_fftSizeCombo == nullptr
+                || m_windowCombo == nullptr)
             return;
+        const bool pvs = m_sourceCombo->currentData().toString()
+                == u"pvs"_s;
+        if (m_useRealFreqCheck != nullptr)
+            m_useRealFreqCheck->setEnabled(pvs);
+        if (m_renderCombo != nullptr) {
+            const bool realFrequencies = pvs
+                    && m_useRealFreqCheck != nullptr
+                    && m_useRealFreqCheck->isChecked();
+            const QStringList modes =
+                    renderModesForRealFrequencies(realFrequencies);
+            const QString previous = m_renderCombo->currentData().toString();
+            QString selected;
+            if (modes.contains(previous))
+                selected = previous;
+            else if (modes.contains(m_renderMode))
+                selected = m_renderMode;
+            else
+                selected = realFrequencies ? u"points"_s : u"fill"_s;
+            const QSignalBlocker blocker(m_renderCombo);
+            m_renderCombo->clear();
+            for (const QString &mode : modes)
+                m_renderCombo->addItem(renderModeDisplayName(mode), mode);
+            const int index = m_renderCombo->findData(selected);
+            m_renderCombo->setCurrentIndex(index >= 0 ? index : 0);
+        }
+        m_fftSizeCombo->setEnabled(!pvs);
+        m_windowCombo->setEnabled(!pvs);
         const bool kaiser = m_windowCombo->currentData().toString()
                 == u"kaiser"_s;
-        m_betaSpin->setVisible(kaiser);
+        const bool showBeta = kaiser && !pvs;
+        if (m_betaSpin != nullptr) {
+            m_betaSpin->setVisible(showBeta);
+            m_betaSpin->setEnabled(!pvs);
+        }
         if (m_betaLabel != nullptr)
-            m_betaLabel->setVisible(kaiser);
+            m_betaLabel->setVisible(showBeta);
+        const QString channelTip = pvs
+                ? tr("Name of the Csound PVS channel to analyze, for example "
+                     "created with pvsout fsig, \"spec\".")
+                : tr("Name of the Csound audio channel to analyze, for "
+                     "example created with chnset asignal, \"spec\".");
+        if (channelLabel != nullptr) {
+            channelLabel->setText(pvs ? tr("PVS Channel") : tr("Channel"));
+            channelLabel->setToolTip(channelTip);
+        }
+        if (nameLineEdit != nullptr)
+            nameLineEdit->setToolTip(channelTip);
     };
+    connect(m_sourceCombo, &QComboBox::currentIndexChanged,
+            dialog, [updateSourceUi](int) { updateSourceUi(); });
     connect(m_windowCombo, &QComboBox::currentIndexChanged,
-            dialog, [updateBetaEnabled](int) { updateBetaEnabled(); });
-    updateBetaEnabled();
+            dialog, [updateSourceUi](int) { updateSourceUi(); });
+    connect(m_useRealFreqCheck, &QCheckBox::toggled,
+            dialog, [updateSourceUi](bool) { updateSourceUi(); });
+    updateSourceUi();
 }
 
 void QuteSpectrograph::applyProperties()
 {
+    setProperty("CSQT_source", m_sourceCombo->currentData().toString());
+    setProperty("CSQT_userealfreqs", m_useRealFreqCheck->isChecked());
     setProperty("CSQT_fftsize",
                 m_fftSizeCombo->currentData().toInt());
     setProperty("CSQT_updatefreq", m_updateFreqSpin->value());
@@ -1835,6 +2597,9 @@ void QuteSpectrograph::applyProperties()
     setProperty("CSQT_maxamp", m_maxAmpSpin->value());
     setProperty("CSQT_rendermode",
                 m_renderCombo->currentData().toString());
+    setProperty("CSQT_pointsize", m_pointRadiusSpin->value());
+    setProperty("CSQT_pointopacity", m_pointOpacitySpin->value());
+    setProperty("CSQT_gausswidth", m_gaussWidthSpin->value());
     setProperty("CSQT_peakchannel",
                 m_peakChannelEdit->text().trimmed());
     setProperty("CSQT_bgcolor", m_bgColorButton->getColor());
@@ -1848,10 +2613,20 @@ QHash<QString, QString> QuteSpectrograph::propertyDescriptions() const
 {
     QHash<QString, QString> descriptions =
             QuteWidget::propertyDescriptions();
+    descriptions.insert(u"source"_s,
+                        tr("Analyze an audio channel or a PVS (f-signal) "
+                           "channel."));
+    descriptions.insert(u"userealfreqs"_s,
+                        tr("For PVS_AMP_FREQ frames, plot bins at their "
+                           "actual frequencies. Disable to ignore the "
+                           "frequency column and use uniform FFT bin "
+                           "centers."));
     descriptions.insert(u"fftsize"_s,
-                        tr("FFT size: 512, 1024, 2048, 4096 or 8192."));
+                        tr("FFT size: 512, 1024, 2048, 4096 or 8192. "
+                           "Ignored in PVS mode, where the size comes from "
+                           "the PVS frame."));
     descriptions.insert(u"updatefreq"_s,
-                        tr("FFT updates per second (1 to 30)."));
+                        tr("Spectrum updates per second (1 to 30)."));
     descriptions.insert(u"windowtype"_s,
                         tr("Analysis window: hann, hanning or kaiser."));
     descriptions.insert(u"beta"_s,
@@ -1866,8 +2641,17 @@ QHash<QString, QString> QuteSpectrograph::propertyDescriptions() const
     descriptions.insert(u"maxamp"_s,
                         tr("Highest displayed amplitude, in dB."));
     descriptions.insert(u"rendermode"_s,
-                        tr("Spectrum rendering: line, fill, step or "
-                           "stepfill."));
+                        tr("Spectrum rendering. Audio: line, fill, step or "
+                           "stepfill. PVS with real frequencies: points or "
+                           "gaussianhull. PVS with uniform bin centres: any "
+                           "mode."));
+    descriptions.insert(u"pointsize"_s,
+                        tr("Radius of each bin point, in points."));
+    descriptions.insert(u"pointopacity"_s,
+                        tr("Opacity of the bin points."));
+    descriptions.insert(u"gausswidth"_s,
+                        tr("Width (sigma) of the Gaussian sum hull drawn in "
+                           "Gaussian Hull mode, in Hz."));
     descriptions.insert(u"peakchannel"_s,
                         tr("Control channel receiving the nearest peak "
                            "frequency while the mouse is pressed, 0 when "

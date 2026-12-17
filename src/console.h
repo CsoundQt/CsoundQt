@@ -39,7 +39,7 @@ public:
 	virtual ~Console();
 
 	virtual void setDefaultFont(QFont font);
-	virtual void setColors(QColor textColor, QColor bgColor);
+	virtual void setColors(QColor textColor, QColor bgColor, bool clear = true);
 	void scrollToEnd();
 	void setKeyRepeatMode(bool repeat);
 	//     void refresh();

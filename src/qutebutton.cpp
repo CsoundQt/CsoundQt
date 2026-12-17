@@ -29,6 +29,7 @@
 
 #include <QApplication>
 #include <QPainter>
+#include <QSignalBlocker>
 #include <QSpacerItem>
 #include <QTimer>
 using namespace Qt::StringLiterals;
@@ -178,7 +179,7 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	setProperty("CSQT_eventLine", "");
 	setProperty("CSQT_latch", false);
 	setProperty("CSQT_momentaryMidiButton", false); // used for latched button if bound to MIDI controller
-    // setProperty("CSQT_latched", false);
+	setProperty("CSQT_latched", false);
     m_latched = false;
     // Buttons historically used Qt typographic points for their font.
     setProperty("CSQT_fontsize", WidgetUi::legacyPointFontSize(10.0));
@@ -231,10 +232,17 @@ void QuteButton::setValue(double value)
 	} else {
 		m_currentValue = value != 0 ? m_value : 0.0;
 	}
+	updateLatchedProperty();
 	m_valueChanged = true;
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
+}
+
+void QuteButton::updateLatchedProperty()
+{
+	m_latched = m_currentValue != 0.0;
+	setProperty("CSQT_latched", m_latched);
 }
 
 void QuteButton::setValue(QString text)
@@ -392,7 +400,7 @@ QString QuteButton::getWidgetXmlText()
 	s.writeTextElement("latch", property("CSQT_latch").toString());
 	s.writeTextElement("momentaryMidiButton", property("CSQT_momentaryMidiButton").toString());
 	// s.writeTextElement("latched", property("CSQT_latched").toString());
-	s.writeTextElement("latched", QVariant(m_latched).toString());
+	s.writeTextElement("latched", QVariant(m_currentValue != 0.0).toString());
     s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement("font", property("CSQT_font").toString());
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
@@ -1002,8 +1010,7 @@ void QuteButton::refreshWidget()
 	//  setProperty("CSQT_value", m_value);
 	//  setProperty("CSQT_stringvalue", m_stringValue);
 
-	// setProperty("CSQT_latched", m_currentValue != 0);
-	m_latched = m_currentValue != 0;
+	updateLatchedProperty();
 	// Reflect a value pushed from Csound (chnset) or MIDI on the button. This
 	// runs on the GUI thread (the widget update timer), unlike setValue() which
 	// can be called from the Csound performance thread. Works for both native
@@ -1119,12 +1126,22 @@ void QuteButton::applyInternalProperties()
     m_value = property("CSQT_pressedValue").toDouble();
 	//  m_value2 = property("CSQT_value2").toDouble();
 	m_stringValue = property("CSQT_stringvalue").toString();
+	// <latched> is the saved runtime state of a latched button. Restore it so
+	// the button reopens in the same state and publishes its channel value.
+	const bool latched = property("CSQT_latched").toBool();
+	m_currentValue = latched ? m_value : 0.0;
+	updateLatchedProperty();
 	QString type = normalizedButtonType(property("CSQT_type").toString());
 	if (type != property("CSQT_type").toString())
 		setProperty("CSQT_type", type);
     auto w = static_cast<QPushButton*>(m_widget);
     QutePushButton *b = button();
-    w->setCheckable(property("CSQT_latch").toBool());
+    const bool latch = property("CSQT_latch").toBool();
+    w->setCheckable(latch);
+	if (latch) {
+		const QSignalBlocker blocker(w);
+		w->setChecked(m_currentValue != 0.0);
+	}
 
 	const bool flat = property("CSQT_flatStyle").toBool();
 	QColor bg = property("CSQT_color").value<QColor>();
@@ -1326,6 +1343,7 @@ void QuteButton::buttonPressed()
     } else {
 		m_currentValue = m_value;
     }
+    updateLatchedProperty();
     performAction();
 }
 
@@ -1340,6 +1358,7 @@ void QuteButton::buttonReleased()
 	const QString type = property("CSQT_type").toString();
 	if (!isLatch ) {
         m_currentValue = 0;
+        updateLatchedProperty();
 		if (type == "event" && hasIndefiniteDuration() ) {
 			performAction(); // to stop the playing instrument
 		}

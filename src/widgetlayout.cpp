@@ -114,7 +114,7 @@ static QHash<QString, qreal> &sessionPanelZooms()
     return zooms;
 }
 
-// Rebuild the real widgets this long after the last Ctrl+wheel input. Devices
+// Rebuild the real widgets this long after the last panel zoom wheel input. Devices
 // that report Qt::ScrollEnd do not need the timeout.
 static constexpr int ZoomVectorCommitMs = 200;
 
@@ -1248,6 +1248,81 @@ static void installHoverFilter(QObject *filter, QWidget *root)
         child->installEventFilter(filter);
 }
 
+PanelScrollArea::PanelScrollArea(QWidget *parent)
+    : QScrollArea(parent)
+{
+    // Widgets are placed manually by applyViewOffset(); default alignment is
+    // top-left, matching QScrollArea's normal geometry when no scrollbars exist.
+    setAlignment(Qt::AlignLeft | Qt::AlignTop);
+}
+
+void PanelScrollArea::setViewOffset(const QPoint &offset)
+{
+    if (m_viewOffset == offset)
+        return;
+    m_viewOffset = offset;
+    applyViewOffset();
+}
+
+void PanelScrollArea::applyViewOffset()
+{
+    if (m_applyingViewOffset)
+        return;
+    QWidget *content = widget();
+    if (content == nullptr)
+        return;
+    m_applyingViewOffset = true;
+    const QPoint base(-horizontalScrollBar()->value(),
+                      -verticalScrollBar()->value());
+    content->move(base + m_viewOffset);
+    m_applyingViewOffset = false;
+}
+
+bool PanelScrollArea::event(QEvent *event)
+{
+    const bool result = QScrollArea::event(event);
+    switch (event->type()) {
+    case QEvent::LayoutRequest:
+    case QEvent::Resize:
+    case QEvent::Show:
+        applyViewOffset();
+        break;
+    default:
+        break;
+    }
+    return result;
+}
+
+bool PanelScrollArea::eventFilter(QObject *watched, QEvent *event)
+{
+    const bool result = QScrollArea::eventFilter(watched, event);
+    if (!m_applyingViewOffset && watched == widget()) {
+        switch (event->type()) {
+        case QEvent::Resize:
+        case QEvent::Move:
+        case QEvent::Show:
+        case QEvent::LayoutRequest:
+            applyViewOffset();
+            break;
+        default:
+            break;
+        }
+    }
+    return result;
+}
+
+void PanelScrollArea::resizeEvent(QResizeEvent *event)
+{
+    QScrollArea::resizeEvent(event);
+    applyViewOffset();
+}
+
+void PanelScrollArea::scrollContentsBy(int dx, int dy)
+{
+    QScrollArea::scrollContentsBy(dx, dy);
+    applyViewOffset();
+}
+
 WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
 {
     selectionFrame = new QRubberBand(QRubberBand::Rectangle, this);
@@ -1543,10 +1618,9 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
                         m_createOverlay->updateIcons();
                 });
     }
-    // Zoom shortcuts: implemented with an application event filter instead of
-    // QShortcut because the editor's font zoom is an ApplicationShortcut on the
-    // same keys (Ctrl++/Ctrl+-). Accepting ShortcutOverride for the focused
-    // panel lets the panel win without an "ambiguous shortcut" conflict.
+    // Ctrl++ / Ctrl+- zoom the panel when the panel background is focused;
+    // focused widgets such as the Spectrograph keep them for their own zoom.
+    // Ctrl+Alt++ / Ctrl+Alt+- remain available as an explicit panel chord.
     zoomInAct = new QAction(tr("Zoom In") + "\tCtrl++", this);
     zoomInAct->setStatusTip(tr("Zoom the widget panel in by 10 %"));
     connect(zoomInAct, &QAction::triggered, this,
@@ -2168,6 +2242,14 @@ void WidgetLayout::setPanelZoom(qreal zoom)
     if (QWidget *popup = QApplication::activePopupWidget())
         popup->hide();
     // A discrete zoom (shortcut, menu, toolbar) ends a wheel gesture.
+    resetWheelZoomGesture();
+    for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
+         ancestor = ancestor->parentWidget()) {
+        if (auto *area = qobject_cast<PanelScrollArea *>(ancestor)) {
+            area->setViewOffset(QPoint());
+            break;
+        }
+    }
     commitZoomVector();
     captureFrozenPlots();
     suppressZoomFrames();
@@ -2343,7 +2425,8 @@ void WidgetLayout::setFrozenPlotsHidden(bool hidden)
 	update();
 }
 
-void WidgetLayout::wheelZoom(qreal zoom, Qt::ScrollPhase phase)
+void WidgetLayout::wheelZoom(qreal zoom, Qt::ScrollPhase phase,
+                             const QPoint &globalAnchor)
 {
 	zoom = qBound(0.25, zoom, 4.0);
 	if (qFuzzyCompare(zoom, m_panelZoom))
@@ -2367,16 +2450,42 @@ void WidgetLayout::wheelZoom(qreal zoom, Qt::ScrollPhase phase)
 	}
 	const qreal previousZoom = m_panelZoom;
 	m_panelZoom = zoom;
-	applyZoomGeometry(previousZoom);
+	applyZoomGeometry(previousZoom, globalAnchor);
 	if (phase == Qt::ScrollEnd)
 		commitZoomVector();
 	else
 		m_zoomCommitTimer->start();
 }
 
-void WidgetLayout::applyZoomGeometry(qreal previousZoom)
+void WidgetLayout::applyZoomGeometry(qreal previousZoom,
+                                     const QPoint &globalAnchor)
 {
 	ScrollPositionGuard scrollGuard(this);
+	// Capture the pre-zoom scroll state and anchor point before widgets resize.
+	QScrollArea *area = nullptr;
+	for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
+	     ancestor = ancestor->parentWidget()) {
+		if ((area = qobject_cast<QScrollArea *>(ancestor)) != nullptr)
+			break;
+	}
+	PanelScrollArea *panelArea = qobject_cast<PanelScrollArea *>(area);
+	QPoint viewportAnchor;
+	bool anchorInViewport = false;
+	QPoint oldScroll;
+	QPoint oldViewOffset;
+	QPoint oldPoint;
+	if (area != nullptr) {
+		QWidget *viewport = area->viewport();
+		viewportAnchor = viewport->mapFromGlobal(globalAnchor);
+		anchorInViewport = viewport->rect().contains(viewportAnchor);
+		if (anchorInViewport) {
+			oldScroll = QPoint(area->horizontalScrollBar()->value(),
+			                   area->verticalScrollBar()->value());
+			if (panelArea != nullptr)
+				oldViewOffset = panelArea->viewOffset();
+			oldPoint = mapFrom(viewport, viewportAnchor);
+		}
+	}
 	QHash<QuteText *, QString> editorTexts;
 	for (QuteWidget *widget : m_widgets) {
 		auto *text = qobject_cast<QuteText *>(widget);
@@ -2405,24 +2514,22 @@ void WidgetLayout::applyZoomGeometry(qreal previousZoom)
 	updateZoomLabel();
 
 	// Keep the point under the cursor where it was, like zooming a document.
-	QScrollArea *area = nullptr;
-	for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
-	     ancestor = ancestor->parentWidget()) {
-		if ((area = qobject_cast<QScrollArea *>(ancestor)) != nullptr)
-			break;
-	}
-	if (area != nullptr && previousZoom > 0.0) {
-		QWidget *viewport = area->viewport();
-		const QPoint inViewport = viewport->mapFromGlobal(QCursor::pos());
-		if (viewport->rect().contains(inViewport)) {
-			const QPoint anchor = mapFrom(viewport, inViewport);
-			const qreal change = m_panelZoom / previousZoom - 1.0;
-			area->horizontalScrollBar()->setValue(
-			        area->horizontalScrollBar()->value()
-			        + qRound(anchor.x() * change));
-			area->verticalScrollBar()->setValue(
-			        area->verticalScrollBar()->value()
-			        + qRound(anchor.y() * change));
+	// When scrollbars cannot absorb the shift (content still fits the
+	// viewport), compensate with the scroll area's pixel view offset instead.
+	if (area != nullptr && previousZoom > 0.0 && anchorInViewport) {
+		const qreal change = m_panelZoom / previousZoom - 1.0;
+		const QPoint desiredScroll(
+		        qRound(double(oldScroll.x()) - double(oldViewOffset.x())
+		               + double(oldPoint.x()) * change),
+		        qRound(double(oldScroll.y()) - double(oldViewOffset.y())
+		               + double(oldPoint.y()) * change));
+		area->horizontalScrollBar()->setValue(desiredScroll.x());
+		area->verticalScrollBar()->setValue(desiredScroll.y());
+		if (panelArea != nullptr) {
+			const QPoint actualScroll(
+			        area->horizontalScrollBar()->value(),
+			        area->verticalScrollBar()->value());
+			panelArea->setViewOffset(actualScroll - desiredScroll);
 		}
 	}
 	for (auto it = editorTexts.constBegin(); it != editorTexts.constEnd(); ++it)
@@ -2586,10 +2693,15 @@ bool WidgetLayout::handleZoomKeyEvent(QObject *watched, QKeyEvent *event)
     const Qt::KeyboardModifiers mods = event->modifiers()
             & (Qt::ControlModifier | Qt::ShiftModifier
                | Qt::AltModifier | Qt::MetaModifier);
-    if (!(mods & Qt::ControlModifier)
-            || (mods & (Qt::AltModifier | Qt::MetaModifier))) {
+    const bool panelFocused = (receiver == this)
+            || (QApplication::focusWidget() == this);
+    const bool plainCtrl = (mods & Qt::ControlModifier)
+            && !(mods & (Qt::AltModifier | Qt::MetaModifier));
+    const bool ctrlAlt = (mods & Qt::ControlModifier)
+            && (mods & Qt::AltModifier)
+            && !(mods & Qt::MetaModifier);
+    if (!(plainCtrl && panelFocused) && !ctrlAlt)
         return false;
-    }
     // Prefer the produced character: on layouts where '+' is a shifted digit
     // the virtual key differs, while the text is exactly what the user typed.
     // Ctrl often clears the text, so fall back to key codes when it is empty
@@ -3100,7 +3212,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
                  || nodeName == "selectionchangeddur"
                  || nodeName == "beta"
                  || nodeName == "minfreq" || nodeName == "maxfreq"
-                 || nodeName == "minamp" || nodeName == "maxamp") {  // DOUBLE type
+                 || nodeName == "minamp" || nodeName == "maxamp"
+                 || nodeName == "pointopacity" || nodeName == "gausswidth") {  // DOUBLE type
             nodeName.prepend("CSQT_");
             widget->setProperty(nodeName.toLocal8Bit(), node.firstChild().nodeValue().toDouble());
         }
@@ -3187,6 +3300,8 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
                  || nodeName == "usebackground"
                  || nodeName == "showoverlay"
                  || nodeName == "showruler"
+                 || nodeName == "userealfreqs"
+                 || nodeName == "latched"
                  || nodeName == "instant" ) {  // BOOL type
             QDomNode n = node.firstChild();
             nodeName.prepend("CSQT_");
@@ -4830,12 +4945,7 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     }
 
     currentPosition = position;
-    //  if (m_sbActive) {
-    //    currentPosition.setX(currentPosition.x() + scrollArea->horizontalScrollBar()->value());
-    //    currentPosition.setY(currentPosition.y() + scrollArea->verticalScrollBar()->value() - 20);
-    //  }
     menu.exec(globalPos);
-    //  menu.exec(event->pos());
 }
 
 void WidgetLayout::deselectAll()
@@ -6619,18 +6729,129 @@ void WidgetLayout::keyReleaseEvent(QKeyEvent *event)
     QWidget::keyReleaseEvent(event); // Propagate event
 }
 
+// Ctrl+wheel belongs to the widget under the pointer when that widget has its
+// own plot zoom; elsewhere it zooms the widget panel. The decision is locked
+// for the whole gesture (see handleWheelZoomEvent) so pointer movement cannot
+// switch targets mid-zoom.
+static constexpr int WheelZoomGestureMs = 250;
+
+static bool hasPanelZoomModifiers(QWheelEvent *event)
+{
+    const Qt::KeyboardModifiers mods = event->modifiers();
+    return (mods & Qt::ControlModifier)
+            && !(mods & (Qt::AltModifier | Qt::MetaModifier));
+}
+
+static QWidget *zoomWheelTargetFor(QObject *watched,
+                                   const QPointF &globalPosition)
+{
+    // Prefer the actual wheel receiver: it is authoritative for synthetic and
+    // real events. Fall back to the widget under the global cursor when the
+    // event is delivered to a non-widget object.
+    QWidget *start = qobject_cast<QWidget *>(watched);
+    if (start == nullptr)
+        start = QApplication::widgetAt(globalPosition.toPoint());
+    for (QWidget *widget = start; widget != nullptr;
+         widget = widget->parentWidget()) {
+        if (qobject_cast<SpectrographView *>(widget) != nullptr
+                || qobject_cast<SpectrogramView *>(widget) != nullptr
+                || qobject_cast<QuteTableWidget *>(widget) != nullptr) {
+            return widget;
+        }
+    }
+    return nullptr;
+}
+
+void WidgetLayout::resetWheelZoomGesture()
+{
+    m_wheelZoomTarget = WheelZoomTarget::None;
+    m_wheelZoomWidgetTarget.clear();
+    m_wheelZoomGestureTimer.invalidate();
+}
+
+bool WidgetLayout::handleWheelZoomEvent(QObject *watched, QWheelEvent *event)
+{
+    if (m_forwardingWheelZoom || !hasPanelZoomModifiers(event))
+        return false;
+
+    bool onPanel = false;
+    const QWidget *panelParent = parentWidget();
+    for (const QObject *ancestor = watched; ancestor != nullptr;
+         ancestor = ancestor->parent()) {
+        if (ancestor == this || ancestor == panelParent) {
+            onPanel = true;
+            break;
+        }
+    }
+    if (!onPanel)
+        return false;
+
+    if (m_wheelZoomTarget != WheelZoomTarget::None) {
+        const bool lostWidget = m_wheelZoomTarget == WheelZoomTarget::Widget
+                && m_wheelZoomWidgetTarget.isNull();
+        if (lostWidget || !m_wheelZoomGestureTimer.isValid()
+                || m_wheelZoomGestureTimer.elapsed() > WheelZoomGestureMs) {
+            resetWheelZoomGesture();
+        }
+    }
+    if (m_wheelZoomTarget == WheelZoomTarget::None) {
+        if (QWidget *target = zoomWheelTargetFor(watched, event->globalPosition())) {
+            m_wheelZoomTarget = WheelZoomTarget::Widget;
+            m_wheelZoomWidgetTarget = target;
+        } else {
+            m_wheelZoomTarget = WheelZoomTarget::Panel;
+        }
+    }
+    m_wheelZoomGestureTimer.restart();
+
+    bool consume = false;
+    if (m_wheelZoomTarget == WheelZoomTarget::Widget) {
+        QWidget *target = m_wheelZoomWidgetTarget.data();
+        QWidget *receiver = qobject_cast<QWidget *>(watched);
+        const bool direct = target != nullptr && receiver != nullptr
+                && (receiver == target || target->isAncestorOf(receiver));
+        if (direct) {
+            consume = false; // let the widget handle its own plot zoom
+        } else if (target != nullptr) {
+            // The pointer drifted off the widget during the same gesture:
+            // forward the event so the locked target keeps zooming.
+            const QPointF localPos =
+                    target->mapFromGlobal(event->globalPosition().toPoint());
+            QWheelEvent forwarded(localPos, event->globalPosition(),
+                                  event->pixelDelta(), event->angleDelta(),
+                                  event->buttons(), event->modifiers(),
+                                  event->phase(), event->inverted());
+            m_forwardingWheelZoom = true;
+            QCoreApplication::sendEvent(target, &forwarded);
+            m_forwardingWheelZoom = false;
+            consume = true;
+        } else {
+            m_wheelZoomTarget = WheelZoomTarget::Panel;
+            zoomFromWheel(event);
+            consume = true;
+        }
+    } else {
+        zoomFromWheel(event);
+        consume = true;
+    }
+
+    if (event->phase() == Qt::ScrollEnd)
+        resetWheelZoomGesture();
+    return consume;
+}
+
 void WidgetLayout::wheelEvent(QWheelEvent *event)
 {
-    // Browser-like zoom: Ctrl+wheel over the panel background changes the
-    // magnification. Widgets that use the wheel (sliders, spin boxes, ...)
-    // consume it themselves, so this only sees the bare panel.
+    // Ctrl+wheel over the panel background changes the panel magnification.
+    // Widgets that use the wheel (sliders, spin boxes, ...) consume it
+    // themselves, so this only sees the bare panel.
     if (!zoomFromWheel(event))
         QWidget::wheelEvent(event);
 }
 
 bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
 {
-    if (!(event->modifiers() & Qt::ControlModifier))
+    if (!hasPanelZoomModifiers(event))
         return false;
     // Touchpads and high-resolution wheels delimit the gesture explicitly.
     if (event->phase() == Qt::ScrollEnd) {
@@ -6653,7 +6874,8 @@ bool WidgetLayout::zoomFromWheel(QWheelEvent *event)
     // per event. Clamp a single event so a large flick cannot skip the range.
     delta = qBound(-240, delta, 240);
     const qreal factor = 1.0 + 0.03 * delta / 120.0;
-    wheelZoom(m_panelZoom * factor, event->phase());
+    wheelZoom(m_panelZoom * factor, event->phase(),
+              event->globalPosition().toPoint());
     event->accept();
     return true;
 }
@@ -6987,30 +7209,24 @@ bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 {
 	// Interacting with the panel ends the zoom gesture, so the click hits the
 	// real widgets rather than the recorded appearance.
-	if (event->type() == QEvent::MouseButtonPress && m_zoomVectorActive)
-		commitZoomVector();
-	if (event->type() == QEvent::Wheel
-	        && !(static_cast<QWheelEvent *>(event)->modifiers()
-	             & Qt::ControlModifier)
-	        && m_zoomVectorActive) {
-		commitZoomVector();
+	if (event->type() == QEvent::MouseButtonPress) {
+		resetWheelZoomGesture();
+		if (m_zoomVectorActive)
+			commitZoomVector();
 	}
-	// Ctrl+wheel over the panel zooms, browser-like, wherever the pointer is:
-	// the layout background, a widget or the widget toolbar strip.
-	if (event->type() == QEvent::Wheel
-	        && (static_cast<QWheelEvent *>(event)->modifiers()
-	            & Qt::ControlModifier)) {
-		bool onPanel = false;
-		const QWidget *panelParent = parentWidget();
-		for (const QObject *ancestor = watched; ancestor != nullptr;
-		     ancestor = ancestor->parent()) {
-			if (ancestor == this || ancestor == panelParent) {
-				onPanel = true;
-				break;
+	if (event->type() == QEvent::Wheel) {
+		auto *wheelEvent = static_cast<QWheelEvent *>(event);
+		if (!hasPanelZoomModifiers(wheelEvent)) {
+			resetWheelZoomGesture();
+			if (!(wheelEvent->modifiers() & Qt::ControlModifier)
+			        && m_zoomVectorActive) {
+				commitZoomVector();
 			}
 		}
-		if (onPanel && zoomFromWheel(static_cast<QWheelEvent *>(event)))
-			return true;
+	}
+	if (event->type() == QEvent::Wheel
+	        && handleWheelZoomEvent(watched, static_cast<QWheelEvent *>(event))) {
+		return true;
 	}
 	if (m_shiftPressReplaying)
 		return QWidget::eventFilter(watched, event);
@@ -7162,6 +7378,8 @@ bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 void WidgetLayout::mousePressEvent(QMouseEvent *event)
 {
     auto evbutton = event->button();
+    if (evbutton & Qt::LeftButton)
+        this->setFocus(Qt::MouseFocusReason);
     if (m_editMode && (evbutton & Qt::LeftButton)) {
         beginSelection(event->globalPosition().toPoint());
     }

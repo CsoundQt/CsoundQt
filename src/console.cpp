@@ -152,7 +152,7 @@ void Console::setDefaultFont(QFont font)
 	document()->setDefaultFont(font);
 }
 
-void Console::setColors(QColor textColor, QColor bgColor)
+void Console::setColors(QColor textColor, QColor bgColor, bool clear)
 {
     // Sets the colors of the csound console. Colors for warnings
     // and errors are set depending on these colors (is it dark
@@ -189,8 +189,10 @@ void Console::setColors(QColor textColor, QColor bgColor)
     // Debug messages are muted towards the background so they stay unobtrusive
     m_debugColor = mixColor(m_textColor, m_bgColor, 45);
 
-    reset(); // at the moment it is easiest just to clear console, not change colors (contents -> appendMessage)
-
+    // The docked console clears its history on a colour change; widget consoles
+    // keep their messages when their colours are applied or zoomed.
+    if (clear)
+        reset();
 }
 
 void Console::reset()

@@ -25,12 +25,14 @@
 #include <QPixmap>
 #include <QVector>
 
+class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
 class QLineEdit;
 class QSpinBox;
 class QTimer;
+class QPainter;
 class SelectColorButton;
 
 // The painting and interaction part of the Spectrograph widget. It draws the
@@ -51,10 +53,22 @@ public:
     // analyzer can fill it in place.
     QVector<double> &spectrumBuffer() { return m_magnitudes; }
     const QVector<double> &spectrum() const { return m_magnitudes; }
+    // Optional per-bin frequencies. When non-empty (and the same size as the
+    // spectrum), bins are plotted at these frequencies instead of uniform FFT
+    // bin centers.
+    QVector<double> &frequencyBuffer() { return m_frequencies; }
+    const QVector<double> &frequencies() const { return m_frequencies; }
+    void clearFrequencyData() { m_frequencies.clear(); }
     void spectrumUpdated(double nyquist);
     void setPeakFrequency(double frequency, bool visible);
     void setRenderMode(const QString &mode);
     QString renderMode() const { return m_renderMode; }
+    void setPointRadius(int pixels);
+    int pointRadius() const { return m_pointRadius; }
+    void setPointOpacity(double opacity);
+    double pointOpacity() const { return m_pointOpacity; }
+    void setGaussianWidth(double hz);
+    double gaussianWidth() const { return m_gaussWidthHz; }
     static QStringList renderModeNames();
     static QString canonicalRenderMode(const QString &name);
     void clear();
@@ -85,6 +99,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
+    bool event(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void hideEvent(QHideEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
@@ -108,8 +123,12 @@ private:
     void invalidateBackground();
     void ensureBackground();
     void rebuildBackground();
+    void paintPoints(QPainter &painter, const QRect &plot,
+                     bool explicitFrequencies, bool withHull) const;
+    void paintExplicitSpectrum(QPainter &painter, const QRect &plot) const;
 
     QVector<double> m_magnitudes;
+    QVector<double> m_frequencies;
     double m_nyquist = 24000.0;
 
     // Configured full ranges.
@@ -125,6 +144,9 @@ private:
     double m_maxDb = 0.0;
     double m_a4 = 440.0;
     QString m_renderMode = QStringLiteral("fill");
+    int m_pointRadius = 3;
+    double m_pointOpacity = 0.95;
+    double m_gaussWidthHz = 25.0;
 
     QColor m_bgColor = QColor("#101010");
     QColor m_fgColor = QColor("#40ff40");
@@ -184,6 +206,7 @@ private slots:
 private:
     void updateMonitor();
     void releaseMonitor();
+    void updatePvsData();
     void writePeakChannel(double value);
     void updatePeakFromPointer();
     int nearestPeakBin(double clickFrequency) const;
@@ -217,9 +240,23 @@ private:
     double m_minAmp = -90.0;
     double m_maxAmp = 0.0;
     QString m_renderMode = QStringLiteral("fill");
+    QString m_source = QStringLiteral("audio");
+    bool m_useRealFreqs = true;
+    double m_pointRadiusPoints = 3.0;
+    double m_pointOpacity = 0.95;
+    double m_gaussWidth = 25.0;
     QColor m_bgColor = QColor("#101010");
     QColor m_fgColor = QColor("#40ff40");
     QColor m_gridColor = QColor("#ffff7f");
+
+    // PVS frame cache. The raw frame is copied while holding Csound's channel
+    // lock, then converted to magnitudes/frequencies outside the lock.
+    QString m_activePvsName;
+    QVector<float> m_pvsFrameData;
+    int m_pvsFftSize = 0;
+    int m_pvsFormat = -1;
+    quint32 m_pvsFrameCount = 0;
+    bool m_pvsFrameValid = false;
 
     QVector<double> m_window;
     // Reused analysis buffers: the spectrum itself is owned by the view.
@@ -232,6 +269,8 @@ private:
     bool m_wasRunning = false;
 
     // Property dialog controls.
+    QComboBox *m_sourceCombo = nullptr;
+    QCheckBox *m_useRealFreqCheck = nullptr;
     QComboBox *m_fftSizeCombo = nullptr;
     QSpinBox *m_updateFreqSpin = nullptr;
     QComboBox *m_windowCombo = nullptr;
@@ -242,6 +281,9 @@ private:
     QSpinBox *m_minAmpSpin = nullptr;
     QSpinBox *m_maxAmpSpin = nullptr;
     QComboBox *m_renderCombo = nullptr;
+    QDoubleSpinBox *m_pointRadiusSpin = nullptr;
+    QDoubleSpinBox *m_pointOpacitySpin = nullptr;
+    QDoubleSpinBox *m_gaussWidthSpin = nullptr;
     QLineEdit *m_peakChannelEdit = nullptr;
     SelectColorButton *m_bgColorButton = nullptr;
     SelectColorButton *m_fgColorButton = nullptr;

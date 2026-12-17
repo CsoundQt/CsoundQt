@@ -133,11 +133,11 @@ namespace {
 
 // Window hosting a detached widget panel. Closing it returns the panel to
 // the dock instead of leaving it stranded inside a hidden window.
-class DetachedPanelWindow : public QScrollArea
+class DetachedPanelWindow : public PanelScrollArea
 {
 public:
     DetachedPanelWindow(DocumentPage *page, CsoundQt *app)
-        : QScrollArea(), m_page(page), m_app(app)
+        : PanelScrollArea(), m_page(page), m_app(app)
     {
     }
 

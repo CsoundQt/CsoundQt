@@ -25,6 +25,7 @@
 
 #include <QtGui>
 #include <QElapsedTimer>
+#include <QScrollArea>
 #include <atomic>
 
 #define CSQT_MAX_EVENTS 4096
@@ -104,6 +105,31 @@ public:
 class FocusBracketOverlay;
 
 class PeekKeyWatcher;
+
+// QScrollArea used for contained widget panels. In addition to normal
+// scrollbars it supports a pixel view offset so wheel zoom can keep the
+// logical point under the cursor anchored even while the content is smaller
+// than the viewport and scrollbars have no range yet.
+class PanelScrollArea : public QScrollArea
+{
+	Q_OBJECT
+public:
+	explicit PanelScrollArea(QWidget *parent = nullptr);
+	void setViewOffset(const QPoint &offset);
+	QPoint viewOffset() const { return m_viewOffset; }
+
+protected:
+	bool event(QEvent *event) override;
+	bool eventFilter(QObject *watched, QEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
+	void scrollContentsBy(int dx, int dy) override;
+
+private:
+	void applyViewOffset();
+
+	QPoint m_viewOffset;
+	bool m_applyingViewOffset = false;
+};
 
 class WidgetLayout : public QWidget
 {
@@ -419,7 +445,7 @@ public:
 	QAction *alignRightAct;
 	QAction *alignTopAct;
 	QAction *alignBottomAct;
-	// Panel zoom (Ctrl++ / Ctrl+- / Ctrl+=)
+	// Panel zoom (Ctrl++ / Ctrl+- when panel focused; Ctrl+Alt+0 reset)
 	QAction *zoomInAct = nullptr;
 	QAction *zoomOutAct = nullptr;
 	QAction *zoomResetAct = nullptr;
@@ -671,13 +697,16 @@ private:
 	// Reflect the effective panel magnification in the widget toolbar.
 	void updateZoomLabel();
 	bool zoomFromWheel(QWheelEvent *event);
+	bool handleWheelZoomEvent(QObject *watched, QWheelEvent *event);
+	void resetWheelZoomGesture();
 	// full=true bypasses the deferred label previews for the final apply.
 	void applyZoom(bool full = false);
-	// Ctrl+wheel zoom: the panel really resizes on every wheel tick, but its
+	// Panel wheel zoom: the panel really resizes on every wheel tick, but its
 	// content is replayed from a vector recording instead of being re-laid out.
 	// One real applyZoom() rebuilds the widgets when the gesture ends.
-	void wheelZoom(qreal zoom, Qt::ScrollPhase phase);
-	void applyZoomGeometry(qreal previousZoom);
+	void wheelZoom(qreal zoom, Qt::ScrollPhase phase,
+	               const QPoint &globalAnchor);
+	void applyZoomGeometry(qreal previousZoom, const QPoint &globalAnchor);
 	bool beginZoomVector();
 	void commitZoomVector();
 	void discardZoomVector();
@@ -705,13 +734,20 @@ private:
 	bool panelBackgroundIsDark() const;
 	QPointer<WidgetCreateOverlay> m_createOverlay;
 	// Vector recording of the panel content, replayed scaled during a
-	// Ctrl+wheel zoom gesture. Children have updates disabled meanwhile.
+	// panel wheel zoom gesture. Children have updates disabled meanwhile.
 	QPicture m_zoomPicture;
 	QSize m_zoomPictureSize;
 	QTimer *m_zoomCommitTimer = nullptr;
 	QTimer *m_zoomFramesTimer = nullptr;
 	bool m_zoomVectorActive = false;
 	bool m_zoomFramesSuppressed = false;
+	// Ctrl+wheel gesture routing: the target (panel or a zoomable widget) is
+	// chosen once when the gesture starts and stays locked until it ends.
+	enum class WheelZoomTarget { None, Panel, Widget };
+	WheelZoomTarget m_wheelZoomTarget = WheelZoomTarget::None;
+	QPointer<QWidget> m_wheelZoomWidgetTarget;
+	QElapsedTimer m_wheelZoomGestureTimer;
+	bool m_forwardingWheelZoom = false;
 	QHash<QuteWidget *, QPixmap> m_frozenPlotPixmaps;
 	bool m_frozenPlotsHidden = false;
 	QVector<QPointer<QuteWidget>> m_hiddenPlotWidgets;
@@ -1031,8 +1067,7 @@ protected:
 			}
 		}
 		if (m_layout != nullptr) {
-			if (event->type() == QEvent::MouseButtonPress
-					&& m_layout->isEditMode()) {
+			if (event->type() == QEvent::MouseButtonPress) {
 				auto *mouseEvent = static_cast<QMouseEvent *>(event);
 				if (mouseEvent->button() == Qt::LeftButton)
 					m_layout->setFocus(Qt::MouseFocusReason);

@@ -148,6 +148,7 @@ private:
 	int m_pressTime = 50;
 
     void performAction();
+	void updateLatchedProperty();
 	void flashPress();
 	bool hasIndefiniteDuration();
 	QutePushButton *button() const { return static_cast<QutePushButton *>(m_widget); }

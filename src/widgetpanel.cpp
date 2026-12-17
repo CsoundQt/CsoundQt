@@ -53,7 +53,7 @@ WidgetPanel::~WidgetPanel()
 void WidgetPanel::addWidgetLayout(WidgetLayout *w)
 {
 	QScrollArea *scrollArea;
-	scrollArea = new QScrollArea(this);
+	scrollArea = new PanelScrollArea(this);
 	scrollArea->setWidget(w);
 	scrollArea->setAutoFillBackground(true);
     scrollArea->setBackgroundRole(QPalette::Window);

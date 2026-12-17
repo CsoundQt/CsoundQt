@@ -43,8 +43,20 @@ public:
 	void appendMessage(QString message);
 	void appendMessage(QString message, int role);
 	void scrollToEnd();
+    void applyInternalProperties() override;
+    bool applyProperty(const QString &name) override;
 
 protected:
+    void createPropertiesDialog() override;
+    void applyProperties() override;
+
+private:
+    void applyConsoleStyle();
+
+    QComboBox *fontComboBox = nullptr;
+    QDoubleSpinBox *fontSizeSpinBox = nullptr;
+    SelectColorButton *textColorButton = nullptr;
+    SelectColorButton *backgroundColorButton = nullptr;
 };
 
 #endif

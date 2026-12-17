@@ -152,7 +152,7 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     connect(m_page, &DocumentPage::stopRequested, this, &WidgetWindow::stop);
 
     WidgetLayout *layout = m_page->getWidgetLayout();
-    m_scrollArea = new QScrollArea(this);
+    m_scrollArea = new PanelScrollArea(this);
     m_scrollArea->setWidgetResizable(false);
     // No frame: the scroll area is the whole central widget, and Fusion draws
     // a bright 1px frame line directly below the toolbar otherwise.
