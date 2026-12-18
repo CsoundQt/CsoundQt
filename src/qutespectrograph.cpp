@@ -40,7 +40,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
 
 using namespace Qt::StringLiterals;
 
@@ -1609,13 +1608,13 @@ void QuteSpectrograph::updatePvsData()
 
     bool copied = false;
     csoundLockChannel(cs, channel.constData());
-    const cs_float32 *frame = csoundGetPvsData(pvs);
+    const auto *frame = csoundGetPvsData(pvs);
     const bool stillMatches = frame != nullptr
             && csoundPvsDataFFTSize(pvs) == fftSize
             && csoundPvsDataFormat(pvs) == format;
     if (stillMatches) {
-        std::memcpy(m_pvsFrameData.data(), frame,
-                    size_t(frameValues) * sizeof(float));
+        for (int i = 0; i < frameValues; ++i)
+            m_pvsFrameData[i] = static_cast<float>(frame[i]);
         copied = true;
     }
     csoundUnlockChannel(cs, channel.constData());
