@@ -163,6 +163,7 @@ signals:
 	void pause();
 	void stop();
 	void render();
+	void presetManager();
 	//     void selectMidiInDevices(QPoint pos);
 	//     void selectMidiOutDevices(QPoint pos);
 	//     void selectAudioInDevices(QPoint pos);

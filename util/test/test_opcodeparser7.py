@@ -140,15 +140,38 @@ class TestNameResolution(unittest.TestCase):
             ['vco2'])
         self.assertEqual(in_args, '(kamp, kcps [,imode, kpw, kphs, inyx])')
 
-    def test_optional_groups_already_in_one_group_are_kept(self):
+    def test_optional_groups_already_in_one_group_are_normalized(self):
         name, out_args, in_args = opcodeparser7.resolve(
             'ares = oscili(xamp, xcps[, ifn, iphs])', ['oscili'])
-        self.assertEqual(in_args, '(xamp, xcps[, ifn, iphs])')
+        self.assertEqual(in_args, '(xamp, xcps[,ifn, iphs])')
 
-    def test_nested_optional_groups_are_left_alone(self):
+    def test_nested_optional_groups_are_flattened(self):
         name, out_args, in_args = opcodeparser7.resolve(
             'kres = x(kamp [, iatt [, idec]])', ['x'])
-        self.assertEqual(in_args, '(kamp [,iatt [,idec]])')
+        self.assertEqual(in_args, '(kamp [,iatt, idec])')
+
+    def test_deeply_nested_optional_groups_are_flattened(self):
+        name, out_args, in_args = opcodeparser7.resolve(
+            'a1 = diskin2(ifilcod[, kpitch[, iskiptim [, iwrap[, iformat'
+            '[, iwsize[, ibufsize[, iskipinit]]]]]]])', ['diskin2'])
+        self.assertEqual(
+            in_args,
+            '(ifilcod[,kpitch, iskiptim, iwrap, iformat, iwsize, ibufsize,'
+            ' iskipinit])')
+
+    def test_all_optional_arguments_form_one_group(self):
+        name, out_args, in_args = opcodeparser7.resolve(
+            'kx = urandom([imin] [,imax])', ['urandom'])
+        self.assertEqual(in_args, '([imin, imax])')
+
+    def test_array_types_and_notation_are_preserved(self):
+        name, out_args, in_args = opcodeparser7.resolve(
+            'var:a[] = dbap(sig:a, src:k[], lpos:i[][], [,wgts:i[]])',
+            ['dbap'])
+        self.assertEqual(in_args, '(sig:a, src:k[], lpos:i[][], [,wgts:i[]])')
+        name, out_args, in_args = opcodeparser7.resolve(
+            'ares = foo(a [,b] […])', ['foo'])
+        self.assertEqual(in_args, '(a [,b, …])')
 
     def test_ellipsis_is_one_character(self):
         name, out_args, in_args = opcodeparser7.resolve(

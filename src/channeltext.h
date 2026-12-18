@@ -13,6 +13,7 @@
 #define CHANNELTEXT_H
 
 #include <QString>
+#include <QStringList>
 
 // Result of looking for a literal channel argument on one source line.
 struct ChannelTextResult
@@ -36,5 +37,11 @@ struct ChannelTextResult
 // unless cursorPos lies strictly inside that string.
 ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
                                      bool requireInsideString = false);
+
+// Return every literal channel name used by a channel opcode on this line.
+// All occurrences are collected (for example both names in two chnget calls
+// on one line). Variables and expressions are rejected; only complete double
+// quoted strings count.
+QStringList findChannelLiterals(const QString &line);
 
 #endif // CHANNELTEXT_H

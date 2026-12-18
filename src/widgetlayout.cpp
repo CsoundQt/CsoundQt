@@ -1256,12 +1256,93 @@ PanelScrollArea::PanelScrollArea(QWidget *parent)
     setAlignment(Qt::AlignLeft | Qt::AlignTop);
 }
 
-void PanelScrollArea::setViewOffset(const QPoint &offset)
+QPoint PanelScrollArea::scrollTarget() const
 {
-    if (m_viewOffset == offset)
+    return m_scrollTarget;
+}
+
+void PanelScrollArea::setScrollTarget(const QPoint &desiredScroll)
+{
+    applyScrollTarget(desiredScroll, true);
+}
+
+void PanelScrollArea::resetScrollTarget()
+{
+    QWidget *content = widget();
+    if (content == nullptr)
         return;
-    m_viewOffset = offset;
-    applyViewOffset();
+    const QSize viewportSize = viewport()->size();
+    const QSize contentSize = content->size();
+    const int maxX = qMax(0, contentSize.width() - viewportSize.width());
+    const int maxY = qMax(0, contentSize.height() - viewportSize.height());
+    const QPoint standard(qBound(0, horizontalScrollBar()->value(), maxX),
+                          qBound(0, verticalScrollBar()->value(), maxY));
+    m_scrollTarget = standard;
+    m_viewOffset = QPoint();
+    applyScrollTarget(standard, false);
+}
+
+void PanelScrollArea::applyScrollTarget(const QPoint &desiredScroll, bool extendRange)
+{
+    if (m_applyingViewOffset)
+        return;
+    QWidget *content = widget();
+    if (content == nullptr)
+        return;
+    m_applyingViewOffset = true;
+    m_scrollTarget = desiredScroll;
+
+    const QSize viewportSize = viewport()->size();
+    const QSize contentSize = content->size();
+    auto rangeFor = [extendRange](int contentLength, int viewportLength,
+                                  int desired) -> QPair<int, int> {
+        const int standardMax = qMax(0, contentLength - viewportLength);
+        if (!extendRange)
+            return {0, standardMax};
+        if (contentLength > viewportLength) {
+            // Standard pan range [0, content - viewport], extended only enough
+            // to include the anchored position.
+            return {qMin(0, desired), qMax(standardMax, desired)};
+        }
+        // Content fits: scroll values [content - viewport, 0] keep it wholly
+        // visible with a margin. If an anchored zoom pushed it partly outside,
+        // expose a range that lets the user scroll it back into view.
+        const int rightMargin = contentLength - viewportLength; // <= 0
+        if (desired > 0)
+            return {0, desired};
+        if (desired < rightMargin)
+            return {desired, 0};
+        return {0, 0};
+    };
+    auto applyDimension = [&](int contentLength, int viewportLength,
+                              int desired, QScrollBar *bar) -> int {
+        const QPair<int, int> range =
+                rangeFor(contentLength, viewportLength, desired);
+        if (bar->minimum() != range.first || bar->maximum() != range.second)
+            bar->setRange(range.first, range.second);
+        const int actual = qBound(range.first, desired, range.second);
+        if (bar->value() != actual)
+            bar->setValue(actual);
+        return actual;
+    };
+    const int actualX = applyDimension(contentSize.width(), viewportSize.width(),
+                                       desiredScroll.x(), horizontalScrollBar());
+    const int actualY = applyDimension(contentSize.height(), viewportSize.height(),
+                                       desiredScroll.y(), verticalScrollBar());
+    m_viewOffset = QPoint(actualX - desiredScroll.x(),
+                          actualY - desiredScroll.y());
+    const QPoint targetPosition(-actualX + m_viewOffset.x(),
+                                -actualY + m_viewOffset.y());
+    if (content->pos() != targetPosition)
+        content->move(targetPosition);
+    m_applyingViewOffset = false;
+}
+
+void PanelScrollArea::refreshScrollRanges()
+{
+    if (m_applyingViewOffset)
+        return;
+    applyScrollTarget(m_scrollTarget, true);
 }
 
 void PanelScrollArea::applyViewOffset()
@@ -1280,12 +1361,16 @@ void PanelScrollArea::applyViewOffset()
 
 bool PanelScrollArea::event(QEvent *event)
 {
+    if (m_applyingViewOffset)
+        return false;
+    m_applyingViewOffset = true;
     const bool result = QScrollArea::event(event);
+    m_applyingViewOffset = false;
     switch (event->type()) {
     case QEvent::LayoutRequest:
     case QEvent::Resize:
     case QEvent::Show:
-        applyViewOffset();
+        refreshScrollRanges();
         break;
     default:
         break;
@@ -1295,14 +1380,18 @@ bool PanelScrollArea::event(QEvent *event)
 
 bool PanelScrollArea::eventFilter(QObject *watched, QEvent *event)
 {
+    if (m_applyingViewOffset)
+        return false;
+    m_applyingViewOffset = true;
     const bool result = QScrollArea::eventFilter(watched, event);
-    if (!m_applyingViewOffset && watched == widget()) {
+    m_applyingViewOffset = false;
+    if (watched == widget()) {
         switch (event->type()) {
         case QEvent::Resize:
         case QEvent::Move:
         case QEvent::Show:
         case QEvent::LayoutRequest:
-            applyViewOffset();
+            refreshScrollRanges();
             break;
         default:
             break;
@@ -1313,13 +1402,23 @@ bool PanelScrollArea::eventFilter(QObject *watched, QEvent *event)
 
 void PanelScrollArea::resizeEvent(QResizeEvent *event)
 {
+    if (m_applyingViewOffset)
+        return;
+    m_applyingViewOffset = true;
     QScrollArea::resizeEvent(event);
-    applyViewOffset();
+    m_applyingViewOffset = false;
+    refreshScrollRanges();
 }
 
 void PanelScrollArea::scrollContentsBy(int dx, int dy)
 {
+    if (m_applyingViewOffset)
+        return;
+    m_applyingViewOffset = true;
     QScrollArea::scrollContentsBy(dx, dy);
+    m_applyingViewOffset = false;
+    m_scrollTarget = QPoint(horizontalScrollBar()->value() - m_viewOffset.x(),
+                            verticalScrollBar()->value() - m_viewOffset.y());
     applyViewOffset();
 }
 
@@ -1848,6 +1947,8 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
         QMessageBox::warning(this, tr("Widget Error"),
                              tr("Widgets can't be read! No widgets created."));
         qDebug() << "WidgetLayout::loadXmlWidgets Error parsing xml text! Aborting.";
+        m_hasPanel = false;
+        m_panelXmlLoaded = false;
         publishChannelSnapshot();
         return;
     }
@@ -1861,9 +1962,12 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     QDomNode p = panel.item(0);
     if (p.isNull()) {
         qDebug() << "WidgetLayout::loadXmlWidgets no bsbPanel element! Aborting.";
+        m_hasPanel = false;
+        m_panelXmlLoaded = false;
         publishChannelSnapshot();
         return;
     }
+    m_hasPanel = true;
     const bool hasPanelForeground =
             !p.toElement().firstChildElement("foreground").isNull();
     m_panelPoints = p.toElement().attribute("units") == "pt";
@@ -1944,6 +2048,41 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
         QTimer::singleShot(0, this, [this]() { setModified(true); });
     }
     publishChannelSnapshot();
+}
+
+void WidgetLayout::clearPanel()
+{
+    m_unknownWidgetFonts.clear();
+    m_uuidRemap.clear();
+    m_label.clear();
+    m_objectName.clear();
+    m_uuid.clear();
+    m_startupPreset = -1;
+    m_visible = true;
+    m_hasPanel = false;
+    m_panelXmlLoaded = false;
+    m_geometryFormatUpgraded = false;
+    presets.clear();
+    m_currentPreset = -1;
+    m_nextPresetIndex = 0;
+    clearWidgetLayout();
+    m_history.clear();
+    m_historyIndex = 0;
+    emit presetsChanged();
+    publishChannelSnapshot();
+}
+
+void WidgetLayout::ensurePanelInitialized()
+{
+    if (m_hasPanel)
+        return;
+    static const QString defaultPanel = QStringLiteral(
+                "<bsbPanel units=\"pt\"><visible>true</visible>"
+                "<x>100</x><y>100</y><width>320</width><height>240</height>"
+                "</bsbPanel>");
+    loadXmlWidgets(defaultPanel);
+    if (m_hasPanel)
+        markHistory();
 }
 
 void WidgetLayout::reportUnknownWidgetFonts()
@@ -2056,6 +2195,8 @@ void WidgetLayout::loadXmlPresets(QString xmlPresets)
 
 QString WidgetLayout::getWidgetsText()
 {
+    if (!m_hasPanel)
+        return QString();
     // This function must be used with care as it accesses the widgets, which
     // may cause crashing since widgets are not reentrant
     QStringList txts = {QStringLiteral("<bsbPanel units=\"pt\">\n")};
@@ -2110,6 +2251,8 @@ QString WidgetLayout::getPresetsText()
 
 QString WidgetLayout::getSelectedWidgetsText()
 {
+    if (!m_hasPanel)
+        return QString();
     QString l;
     l += "<bsbPanel units=\"pt\">\n";
     widgetsMutex.lock();
@@ -2243,13 +2386,6 @@ void WidgetLayout::setPanelZoom(qreal zoom)
         popup->hide();
     // A discrete zoom (shortcut, menu, toolbar) ends a wheel gesture.
     resetWheelZoomGesture();
-    for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
-         ancestor = ancestor->parentWidget()) {
-        if (auto *area = qobject_cast<PanelScrollArea *>(ancestor)) {
-            area->setViewOffset(QPoint());
-            break;
-        }
-    }
     commitZoomVector();
     captureFrozenPlots();
     suppressZoomFrames();
@@ -2262,6 +2398,13 @@ void WidgetLayout::setPanelZoom(qreal zoom)
     if (!key.isEmpty())
         sessionPanelZooms().insert(key, zoom);
     applyZoom();
+    for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
+         ancestor = ancestor->parentWidget()) {
+        if (auto *area = qobject_cast<PanelScrollArea *>(ancestor)) {
+            area->resetScrollTarget();
+            break;
+        }
+    }
 }
 
 void WidgetLayout::applyZoom(bool full)
@@ -2471,18 +2614,17 @@ void WidgetLayout::applyZoomGeometry(qreal previousZoom,
 	PanelScrollArea *panelArea = qobject_cast<PanelScrollArea *>(area);
 	QPoint viewportAnchor;
 	bool anchorInViewport = false;
-	QPoint oldScroll;
-	QPoint oldViewOffset;
+	QPoint oldScrollTarget;
 	QPoint oldPoint;
 	if (area != nullptr) {
 		QWidget *viewport = area->viewport();
 		viewportAnchor = viewport->mapFromGlobal(globalAnchor);
 		anchorInViewport = viewport->rect().contains(viewportAnchor);
 		if (anchorInViewport) {
-			oldScroll = QPoint(area->horizontalScrollBar()->value(),
-			                   area->verticalScrollBar()->value());
-			if (panelArea != nullptr)
-				oldViewOffset = panelArea->viewOffset();
+			oldScrollTarget = panelArea != nullptr
+			        ? panelArea->scrollTarget()
+			        : QPoint(area->horizontalScrollBar()->value(),
+			                 area->verticalScrollBar()->value());
 			oldPoint = mapFrom(viewport, viewportAnchor);
 		}
 	}
@@ -2514,22 +2656,19 @@ void WidgetLayout::applyZoomGeometry(qreal previousZoom,
 	updateZoomLabel();
 
 	// Keep the point under the cursor where it was, like zooming a document.
-	// When scrollbars cannot absorb the shift (content still fits the
-	// viewport), compensate with the scroll area's pixel view offset instead.
+	// PanelScrollArea extends its scrollbar range when the anchored position
+	// moves part of the logical view out of view, so scrollbars can bring the
+	// hidden part back.
 	if (area != nullptr && previousZoom > 0.0 && anchorInViewport) {
 		const qreal change = m_panelZoom / previousZoom - 1.0;
 		const QPoint desiredScroll(
-		        qRound(double(oldScroll.x()) - double(oldViewOffset.x())
-		               + double(oldPoint.x()) * change),
-		        qRound(double(oldScroll.y()) - double(oldViewOffset.y())
-		               + double(oldPoint.y()) * change));
-		area->horizontalScrollBar()->setValue(desiredScroll.x());
-		area->verticalScrollBar()->setValue(desiredScroll.y());
+		        qRound(double(oldScrollTarget.x()) + double(oldPoint.x()) * change),
+		        qRound(double(oldScrollTarget.y()) + double(oldPoint.y()) * change));
 		if (panelArea != nullptr) {
-			const QPoint actualScroll(
-			        area->horizontalScrollBar()->value(),
-			        area->verticalScrollBar()->value());
-			panelArea->setViewOffset(actualScroll - desiredScroll);
+			panelArea->setScrollTarget(desiredScroll);
+		} else {
+			area->horizontalScrollBar()->setValue(desiredScroll.x());
+			area->verticalScrollBar()->setValue(desiredScroll.y());
 		}
 	}
 	for (auto it = editorTexts.constBegin(); it != editorTexts.constEnd(); ++it)
@@ -3526,6 +3665,8 @@ bool WidgetLayout::uuidFree(QString uuid)
 
 void WidgetLayout::registerWidget(QuteWidget * widget)
 {
+    if (!m_loadingWidgets && !m_hasPanel)
+        ensurePanelInitialized();
     widgetsMutex.lock();
     connect(widget, SIGNAL(widgetChanged(QuteWidget *)),
             this, SLOT(widgetChanged(QuteWidget *)));
@@ -4129,6 +4270,11 @@ void WidgetLayout::setToggleLockedAction(QAction *action)
 void WidgetLayout::setEditModeAction(QAction *action)
 {
     m_editModeAction = action;
+}
+
+void WidgetLayout::setDockWidgetsAction(QAction *action)
+{
+    m_dockWidgetsAction = action;
 }
 
 void WidgetLayout::setWidgetNameOverlayAction(QAction *action)
@@ -4925,6 +5071,10 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
             DockPanelUtils::addPanelActions(dock, menu, false,
                     [this](QMenu &panelMenu) {
                 QAction *detachAct = panelMenu.addAction(tr("Detach as Window"));
+                if (m_dockWidgetsAction != nullptr) {
+                    detachAct->setShortcut(m_dockWidgetsAction->shortcut());
+                    detachAct->setShortcutVisibleInContextMenu(true);
+                }
                 connect(detachAct, &QAction::triggered, this, [this]() {
                     QTimer::singleShot(0, this, [this]() {
                         emit detachRequested();
@@ -4937,6 +5087,10 @@ void WidgetLayout::createContextMenu(const QPoint &position, const QPoint &globa
     } else if (property("csqtDetached").toBool()) {
         menu.addSeparator();
         QAction *attachAct = menu.addAction(tr("Attach as Panel"));
+        if (m_dockWidgetsAction != nullptr) {
+            attachAct->setShortcut(m_dockWidgetsAction->shortcut());
+            attachAct->setShortcutVisibleInContextMenu(true);
+        }
         connect(attachAct, &QAction::triggered, this, [this]() {
             QTimer::singleShot(0, this, [this]() {
                 emit attachRequested();
@@ -5423,7 +5577,7 @@ QString WidgetLayout::createNewDisplay(int x, int y, QString channel)
     QColor bgColor("#eff0f1");
     uuid = createText(posx, posy, 60, 25, "display", channel,
                       "left", defaultWidgetFontFamily(), 12, fgColor, bgColor,
-                      true, "border", "Display");
+                      true, "border", "");
     if (QuteWidget *widget = m_widgets.last()) {
         widget->setProperty("CSQT_borderradius", 4);
         widget->setProperty("CSQT_borderwidth", 1);

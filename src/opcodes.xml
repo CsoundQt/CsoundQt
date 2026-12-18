@@ -94,8 +94,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>oscil3</opcodename>(kamp, kcps [,ifn, iphs])</synopsis>
 </opcode>
 <opcode><desc>A simple oscillator with linear interpolation.</desc>
-<synopsis>ares =<opcodename>oscili</opcodename>(xamp, xcps[, ifn, iphs])</synopsis>
-<synopsis>kres =<opcodename>oscili</opcodename>(kamp, kcps[, ifn, iphs])</synopsis>
+<synopsis>ares =<opcodename>oscili</opcodename>(xamp, xcps[,ifn, iphs])</synopsis>
+<synopsis>kres =<opcodename>oscili</opcodename>(kamp, kcps[,ifn, iphs])</synopsis>
 </opcode>
 <opcode><desc>A linearly interpolated oscillator that allows changing the table number at k-rate.</desc>
 <synopsis>ares =<opcodename>oscilikt</opcodename>(xamp, xcps, kfn [,iphs, istor])</synopsis>
@@ -130,8 +130,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>poscil3</opcodename>(kamp, kcps [,ifn, iphs])</synopsis>
 </opcode>
 <opcode><desc>Generates a quadrature oscillator as an array of complex samples.</desc>
-<synopsis>signal:Complex[] =<opcodename>quadosc</opcodename>(kfreq [,ipolar [,iskip]])</synopsis>
-<synopsis>signal:Complex[] =<opcodename>quadosc</opcodename>(afreq [,ipolar [,iskip]])</synopsis>
+<synopsis>signal:Complex[] =<opcodename>quadosc</opcodename>(kfreq [,ipolar, iskip])</synopsis>
+<synopsis>signal:Complex[] =<opcodename>quadosc</opcodename>(afreq [,ipolar, iskip])</synopsis>
 </opcode>
 <opcode><desc>Easier-to-use user-controllable vibrato.</desc>
 <synopsis>kout =<opcodename>vibr</opcodename>(kAverageAmp, kAverageFreq, ifn)</synopsis>
@@ -190,28 +190,28 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>a1, a2 =<opcodename>crossfmpmi</opcodename>(xfrq1, xfrq2, xndx1, xndx2, kcps, ifn1, ifn2 [,iphs1, iphs2])</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a Hammond B3 organ sound.</desc>
-<synopsis>ares =<opcodename>fmb3</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[, ifn1, ifn2, ifn3, ifn4, ivfn])</synopsis>
+<synopsis>ares =<opcodename>fmb3</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[,ifn1, ifn2, ifn3, ifn4, ivfn])</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a tublar bell sound.</desc>
-<synopsis>ares =<opcodename>fmbell</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[, ifn1, ifn2, ifn3, ifn4, ivfn, isus])</synopsis>
+<synopsis>ares =<opcodename>fmbell</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[,ifn1, ifn2, ifn3, ifn4, ivfn, isus])</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a &amp;#8220;Heavy Metal&amp;#8221; sound.</desc>
 <synopsis>ares =<opcodename>fmmetal</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate, ifn1, ifn2, ifn3, ifn4, ivfn)</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a percussive flute sound.</desc>
-<synopsis>ares =<opcodename>fmpercfl</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[, ifn1, ifn2, ifn3, ifn4, ivfn])</synopsis>
+<synopsis>ares =<opcodename>fmpercfl</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate[,ifn1, ifn2, ifn3, ifn4, ivfn])</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a Fender Rhodes electric piano sound.</desc>
 <synopsis>ares =<opcodename>fmrhode</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate, ifn1, ifn2, ifn3, ifn4, ivfn)</synopsis>
 </opcode>
 <opcode><desc>FM Singing Voice Synthesis.</desc>
-<synopsis>ares =<opcodename>fmvoice</opcodename>(kamp, kfreq, kvowel, ktilt, kvibamt, kvibrate[, ifn1, ifn2, ifn3, ifn4, ivibfn])</synopsis>
+<synopsis>ares =<opcodename>fmvoice</opcodename>(kamp, kfreq, kvowel, ktilt, kvibamt, kvibrate[,ifn1, ifn2, ifn3, ifn4, ivibfn])</synopsis>
 </opcode>
 <opcode><desc>Uses FM synthesis to create a Wurlitzer electric piano sound.</desc>
 <synopsis>ares =<opcodename>fmwurlie</opcodename>(kamp, kfreq, kc1, kc2, kvdepth, kvrate, ifn1, ifn2, ifn3, ifn4, ivfn)</synopsis>
 </opcode>
 <opcode><desc>A basic frequency modulated oscillator.</desc>
-<synopsis>ares =<opcodename>foscil</opcodename>(xamp, kcps, xcar, xmod, kndx [,ifn , iphs])</synopsis>
+<synopsis>ares =<opcodename>foscil</opcodename>(xamp, kcps, xcar, xmod, kndx [,ifn, iphs])</synopsis>
 </opcode>
 <opcode><desc>Basic frequency modulated oscillator with linear interpolation.</desc>
 <synopsis>ares =<opcodename>foscili</opcodename>(xamp, kcps, xcar, xmod, kndx [,ifn, iphs])</synopsis>
@@ -219,7 +219,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Signal Generators:Granular Synthesis">
 <opcode><desc>Synchronous granular synthesis, using a soundfile as source.</desc>
-<synopsis>asig =<opcodename>diskgrain</opcodename>(Sfname, kamp, kfreq, kpitch, kgrsize, kprate, ifun, iolaps [,imaxgrsize , ioffset])</synopsis>
+<synopsis>asig =<opcodename>diskgrain</opcodename>(Sfname, kamp, kfreq, kpitch, kgrsize, kprate, ifun, iolaps [,imaxgrsize, ioffset])</synopsis>
 </opcode>
 <opcode><desc>Produces sinusoid bursts useful for formant and granular synthesis.</desc>
 <synopsis>ares =<opcodename>fof</opcodename>(xamp, xfund, xform, koct, kband, kris, kdur, kdec, iolaps, ifna, ifnb, itotdur [,iphs, ifmode, iskip])</synopsis>
@@ -302,16 +302,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ky, kz =<opcodename>bpfcos</opcodename>(kx, ixs[], iys[], izs[])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified points with cosine interpolation.</desc>
-<synopsis>ares =<opcodename>cosseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>cosseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>cosseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>cosseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified absolute points with cosine interpolation.</desc>
-<synopsis>ares =<opcodename>cossegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>cossegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>cossegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>cossegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified points with cosine interpolation, including a release segment.</desc>
-<synopsis>ares =<opcodename>cossegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
-<synopsis>kres =<opcodename>cossegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
+<synopsis>ares =<opcodename>cossegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
+<synopsis>kres =<opcodename>cossegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
 </opcode>
 <opcode><desc>Generates a normalised exponential curve in range 0 to 1 of arbitrary steepness.</desc>
 <synopsis>kout =<opcodename>expcurve</opcodename>(kindex, ksteepness)</synopsis>
@@ -321,73 +321,73 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>expon</opcodename>(ia, idur, ib)</synopsis>
 </opcode>
 <opcode><desc>Trace a series of exponential segments between specified points.</desc>
-<synopsis>ares =<opcodename>expseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>expseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>expseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>expseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>An exponential segment generator operating at a-rate.</desc>
-<synopsis>ares =<opcodename>expsega</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>expsega</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of exponential segments between specified absolute points.</desc>
-<synopsis>ares =<opcodename>expsegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>expsegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>expsegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>expsegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>An exponential segment generator operating at a-rate with absolute times.</desc>
-<synopsis>ares =<opcodename>expsegba</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>expsegba</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of exponential segments between specified points including a release segment.</desc>
-<synopsis>ares =<opcodename>expsegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
-<synopsis>kres =<opcodename>expsegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
+<synopsis>ares =<opcodename>expsegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
+<synopsis>kres =<opcodename>expsegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
 </opcode>
 <opcode><desc>An implementation of a logarithmic gain curve which is similar to the gainslider~ object from Cycling 74 Max / MSP.</desc>
 <synopsis>kout =<opcodename>gainslider</opcodename>(kindex)</synopsis>
 </opcode>
 <opcode><desc>Linear to cosine interpolation.</desc>
-<synopsis>ky =<opcodename>lincos</opcodename>(kx, ky0, ky1 [,kx0, kx1 ])</synopsis>
-<synopsis>iy =<opcodename>lincos</opcodename>(ix, iy0, iy1 [,ix0, ix1 ])</synopsis>
+<synopsis>ky =<opcodename>lincos</opcodename>(kx, ky0, ky1 [,kx0, kx1])</synopsis>
+<synopsis>iy =<opcodename>lincos</opcodename>(ix, iy0, iy1 [,ix0, ix1])</synopsis>
 </opcode>
 <opcode><desc>Trace a straight line between specified points.</desc>
 <synopsis>ares =<opcodename>line</opcodename>(ia, idur, ib)</synopsis>
 <synopsis>kres =<opcodename>line</opcodename>(ia, idur, ib)</synopsis>
 </opcode>
 <opcode><desc>Linear to linear interpolation.</desc>
-<synopsis>ky =<opcodename>linlin</opcodename>(kx, ky0, ky1 [,kx0, kx1 ])</synopsis>
-<synopsis>iy =<opcodename>linlin</opcodename>(ix, iy0, iy1 [,ix0, ix1 ])</synopsis>
-<synopsis>kys[] =<opcodename>linlin</opcodename>(kxs[], ky0, ky1 [,kx0, kx1 ])</synopsis>
-<synopsis>iys[] =<opcodename>linlin</opcodename>(ixs[], ky0, ky1, [ kx0, kx1 ])</synopsis>
-<synopsis>kC[] =<opcodename>linlin</opcodename>(kx, kA[], kB[] [,kx0, kx1 ])</synopsis>
+<synopsis>ky =<opcodename>linlin</opcodename>(kx, ky0, ky1 [,kx0, kx1])</synopsis>
+<synopsis>iy =<opcodename>linlin</opcodename>(ix, iy0, iy1 [,ix0, ix1])</synopsis>
+<synopsis>kys[] =<opcodename>linlin</opcodename>(kxs[], ky0, ky1 [,kx0, kx1])</synopsis>
+<synopsis>iys[] =<opcodename>linlin</opcodename>(ixs[], ky0, ky1, [kx0, kx1])</synopsis>
+<synopsis>kC[] =<opcodename>linlin</opcodename>(kx, kA[], kB[] [,kx0, kx1])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified points.</desc>
-<synopsis>ares =<opcodename>linseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>linseg</opcodename>(ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>linseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>linseg</opcodename>(ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified absolute points.</desc>
-<synopsis>ares =<opcodename>linsegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>linsegb</opcodename>(ia, itim1, ib [,itim2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>linsegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>linsegb</opcodename>(ia, itim1, ib [,itim2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Trace a series of line segments between specified points including a release segment.</desc>
-<synopsis>ares =<opcodename>linsegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
-<synopsis>kres =<opcodename>linsegr</opcodename>(ia, idur1, ib [,idur2, ic] […], irel, iz)</synopsis>
+<synopsis>ares =<opcodename>linsegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
+<synopsis>kres =<opcodename>linsegr</opcodename>(ia, idur1, ib [,idur2, ic, …, irel, iz])</synopsis>
 </opcode>
 <opcode><desc>This opcode implements a formula for generating a normalised logarithmic curve in range 0 - 1.</desc>
 <synopsis>kout =<opcodename>logcurve</opcodename>(kindex, ksteepness)</synopsis>
 </opcode>
 <opcode><desc>Generate control signal consisting of linear segments delimited by two or more specified points.</desc>
-<synopsis>ksig =<opcodename>loopseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0 [,kvalue1, ktime1, kvalue2, ktime2][…])</synopsis>
+<synopsis>ksig =<opcodename>loopseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0 [,kvalue1, ktime1, kvalue2, ktime2, …])</synopsis>
 </opcode>
 <opcode><desc>Control signals based on linear segments.</desc>
-<synopsis>ksig =<opcodename>loopsegp</opcodename>(kphase, kvalue0, kdur0, kvalue1 [,kdur1, … , kdurN-1, kvalueN])</synopsis>
+<synopsis>ksig =<opcodename>loopsegp</opcodename>(kphase, kvalue0, kdur0, kvalue1 [,kdur1, …, kdurN-1, kvalueN])</synopsis>
 </opcode>
 <opcode><desc>Generate control signal consisting of exponential or linear segments delimited by two or more specified points.</desc>
-<synopsis>ksig =<opcodename>looptseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktype0, ktime0 [,kvalue1, ktype1, ktime1, kvalue2, ktype2, ktime2] […] [,kvalueN, ktypeN, ktimeN])</synopsis>
+<synopsis>ksig =<opcodename>looptseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktype0, ktime0 [,kvalue1, ktype1, ktime1, kvalue2, ktype2, ktime2, …, kvalueN, ktypeN, ktimeN])</synopsis>
 </opcode>
 <opcode><desc>Generate control signal consisting of exponential segments delimited by two or more specified points.</desc>
-<synopsis>ksig =<opcodename>loopxseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2] […])</synopsis>
+<synopsis>ksig =<opcodename>loopxseg</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2, …])</synopsis>
 </opcode>
 <opcode><desc>Generate control signal consisting of held segments.</desc>
-<synopsis>ksig =<opcodename>lpshold</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2] […])</synopsis>
+<synopsis>ksig =<opcodename>lpshold</opcodename>(kfreq, ktrig, iphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2, …])</synopsis>
 </opcode>
 <opcode><desc>Control signals based on held segments.</desc>
-<synopsis>ksig =<opcodename>lpsholdp</opcodename>(kphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2] […])</synopsis>
+<synopsis>ksig =<opcodename>lpsholdp</opcodename>(kphase, kvalue0, ktime0  [,kvalue1, ktime1, kvalue2, ktime2, …])</synopsis>
 </opcode>
 <opcode><desc>Maps a value through a curve defined by a table of breakpoints.</desc>
 <synopsis>y:k =<opcodename>remap</opcodename>(x:k, xdata[], ydata[], mode:i, bounds:i [,fill:i])</synopsis>
@@ -395,7 +395,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>y:a =<opcodename>remap</opcodename>(x:a, xdata[], ydata[], mode:i, bounds:i [,fill:i])</synopsis>
 </opcode>
 <opcode><desc>Arbitrary signal scaling.</desc>
-<synopsis>kscl =<opcodename>scale</opcodename>(kinput, kmax, kmin[, kimax, kimin])</synopsis>
+<synopsis>kscl =<opcodename>scale</opcodename>(kinput, kmax, kmin[,kimax, kimin])</synopsis>
 </opcode>
 <opcode><desc>Arbitrary signal scaling with optional smoothing.</desc>
 <synopsis>iscl = scale2:<opcodename>i</opcodename>(iinput, imin, imax [,iinmin, iinmax])</synopsis>
@@ -404,24 +404,24 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kscl =<opcodename>scale2</opcodename>(kinput, kmin, kmax [,kimin, kimax, ihtime])</synopsis>
 </opcode>
 <opcode><desc>Constructs a user-definable envelope.</desc>
-<synopsis>ares =<opcodename>transeg</opcodename>(ia, idur, itype, ib [,idur2, itype, ic] …)</synopsis>
-<synopsis>kres =<opcodename>transeg</opcodename>(ia, idur, itype, ib [,idur2, itype, ic] …)</synopsis>
+<synopsis>ares =<opcodename>transeg</opcodename>(ia, idur, itype, ib [,idur2, itype, ic …])</synopsis>
+<synopsis>kres =<opcodename>transeg</opcodename>(ia, idur, itype, ib [,idur2, itype, ic …])</synopsis>
 </opcode>
 <opcode><desc>Constructs a user-definable envelope in absolute time.</desc>
-<synopsis>ares =<opcodename>transegb</opcodename>(ia, itim, itype, ib [,itim2, itype, ic] …)</synopsis>
-<synopsis>kres =<opcodename>transegb</opcodename>(ia, itim, itype, ib [,itim2, itype, ic] …)</synopsis>
+<synopsis>ares =<opcodename>transegb</opcodename>(ia, itim, itype, ib [,itim2, itype, ic …])</synopsis>
+<synopsis>kres =<opcodename>transegb</opcodename>(ia, itim, itype, ib [,itim2, itype, ic …])</synopsis>
 </opcode>
 <opcode><desc>Constructs a user-definable envelope with extended release segment.</desc>
-<synopsis>ares =<opcodename>transegr</opcodename>(ia, idur, itype, ib [,idur2, itype, ic] …)</synopsis>
-<synopsis>kres =<opcodename>transegr</opcodename>(ia, idur, itype, ib [,idur2, itype, ic] …)</synopsis>
+<synopsis>ares =<opcodename>transegr</opcodename>(ia, idur, itype, ib [,idur2, itype, ic …])</synopsis>
+<synopsis>kres =<opcodename>transegr</opcodename>(ia, idur, itype, ib [,idur2, itype, ic …])</synopsis>
 </opcode>
 <opcode><desc>Triggers a series of exponential segments between specified points.</desc>
-<synopsis>ares =<opcodename>trigexpseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>trigexpseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>trigexpseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>trigexpseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>Triggers a series of line segments between specified points.</desc>
-<synopsis>ares =<opcodename>triglinseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic] […])</synopsis>
-<synopsis>kres =<opcodename>triglinseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic] […])</synopsis>
+<synopsis>ares =<opcodename>triglinseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic, …])</synopsis>
+<synopsis>kres =<opcodename>triglinseg</opcodename>(kTrig, ia, idur1, ib [,idur2, ic, …])</synopsis>
 </opcode>
 <opcode><desc>2D linear interpolation.</desc>
 <synopsis>kout =<opcodename>xyscale</opcodename>(kx, ky, k00, k10, k01, k11)</synopsis>
@@ -524,8 +524,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ax, ay, az =<opcodename>planet</opcodename>(kmass1, kmass2, ksep, ix, iy, iz, ivx, ivy, ivz, idelta [,ifriction, iskip])</synopsis>
 </opcode>
 <opcode><desc>Creates a tone similar to a piano string prepared in a Cageian fashion.</desc>
-<synopsis>ares =<opcodename>prepiano</opcodename>(ifreq, iNS, iD, iK, iT30, iB, kbcl, kbcr, imass, ihvfreq, iinit, ipos, ivel, isfreq, isspread[, irattles, irubbers])</synopsis>
-<synopsis>al, ar =<opcodename>prepiano</opcodename>(ifreq, iNS, iD, iK, iT30, iB, kbcl, kbcr, imass, ihvfreq, iinit, ipos, ivel, isfreq, isspread[, irattles, irubbers])</synopsis>
+<synopsis>ares =<opcodename>prepiano</opcodename>(ifreq, iNS, iD, iK, iT30, iB, kbcl, kbcr, imass, ihvfreq, iinit, ipos, ivel, isfreq, isspread[,irattles, irubbers])</synopsis>
+<synopsis>al, ar =<opcodename>prepiano</opcodename>(ifreq, iNS, iD, iK, iT30, iB, kbcl, kbcr, imass, ihvfreq, iinit, ipos, ivel, isfreq, isspread[,irattles, irubbers])</synopsis>
 </opcode>
 <opcode><desc>Semi-physical model of a sandpaper sound.</desc>
 <synopsis>ares =<opcodename>sandpaper</opcodename>(iamp, idettack [,inum, idamp, imaxshake])</synopsis>
@@ -661,7 +661,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kout =<opcodename>jitter</opcodename>(kamp, kcpsMin, kcpsMax)</synopsis>
 </opcode>
 <opcode><desc>Generates a segmented line with user-controllable random segments.</desc>
-<synopsis>kout =<opcodename>jitter2</opcodename>(ktotamp, kamp1, kcps1, kamp2, kcps2, kamp3, kcps3[ , iopt])</synopsis>
+<synopsis>kout =<opcodename>jitter2</opcodename>(ktotamp, kamp1, kcps1, kamp2, kcps2, kamp3, kcps3[,iopt])</synopsis>
 </opcode>
 <opcode><desc>A jitter-spline generator.</desc>
 <synopsis>ares =<opcodename>jspline</opcodename>(xamp, kcpsMin, kcpsMax)</synopsis>
@@ -836,7 +836,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ar1, ar2 =<opcodename>sflooper</opcodename>(ivel, inotenum, kamp, kpitch, ipreindex, kloopstart, kloopend, kcrossfade [,istart, imode, ifenv, iskip, iflag])</synopsis>
 </opcode>
 <opcode><desc>Assigns all presets of a SoundFont2 (SF2) sample file to a sequence of progressive index numbers.</desc>
-<synopsis><opcodename>sfpassign</opcodename>(istartindex, ifilhandle[, imsgs])</synopsis>
+<synopsis><opcodename>sfpassign</opcodename>(istartindex, ifilhandle[,imsgs])</synopsis>
 </opcode>
 <opcode><desc>Plays a SoundFont2 (SF2) sample preset, generating a stereo sound.</desc>
 <synopsis>ar1, ar2 =<opcodename>sfplay</opcodename>(ivel, inotenum, xamp, xfreq, ipreindex [,iflag, ioffset, ienv])</synopsis>
@@ -921,11 +921,11 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres<opcodename>ptablei</opcodename>kndx, ifn [,ixmode, ixoff, iwrap]</synopsis>
 </opcode>
 <opcode><desc>Fast table opcode.</desc>
-<synopsis>kr =<opcodename>tab</opcodename>(kndx, ifn[, ixmode])</synopsis>
-<synopsis>ar =<opcodename>tab</opcodename>(xndx, ifn[, ixmode])</synopsis>
+<synopsis>kr =<opcodename>tab</opcodename>(kndx, ifn[,ixmode])</synopsis>
+<synopsis>ar =<opcodename>tab</opcodename>(xndx, ifn[,ixmode])</synopsis>
 </opcode>
 <opcode aliases="tab_i"><desc>Fast table opcodes.</desc>
-<synopsis>ir =<opcodename>tabi</opcodename>(indx, ifn[, ixmode])</synopsis>
+<synopsis>ir =<opcodename>tabi</opcodename>(indx, ifn[,ixmode])</synopsis>
 </opcode>
 <opcode><desc>Accesses table values by direct indexing.</desc>
 <synopsis>ares =<opcodename>table</opcodename>(andx, ifn [,ixmode, ixoff, iwrap])</synopsis>
@@ -1024,27 +1024,27 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ihandle =<opcodename>fiopen</opcodename>(ifilename, imode)</synopsis>
 </opcode>
 <opcode><desc>Outputs a-rate signals to a specified file of an arbitrary number of channels.</desc>
-<synopsis><opcodename>fout</opcodename>(ifilename, iformat, aout1 [,aout2, aout3,…,aoutN])</synopsis>
+<synopsis><opcodename>fout</opcodename>(ifilename, iformat, aout1 [,aout2, aout3, …, aoutN])</synopsis>
 <synopsis><opcodename>fout</opcodename>(ifilename, iformat, array[])</synopsis>
 </opcode>
 <opcode><desc>Outputs i-rate signals of an arbitrary number of channels to a specified file.</desc>
-<synopsis><opcodename>fouti</opcodename>(ihandle, iformat, iflag, iout1 [,iout2, iout3,….,ioutN])</synopsis>
+<synopsis><opcodename>fouti</opcodename>(ihandle, iformat, iflag, iout1 [,iout2, iout3, …., ioutN])</synopsis>
 </opcode>
 <opcode><desc>Outputs i-rate signals from an arbitrary number of channels to a specified file.</desc>
-<synopsis><opcodename>foutir</opcodename>(ihandle, iformat, iflag, iout1 [,iout2, iout3,….,ioutN])</synopsis>
+<synopsis><opcodename>foutir</opcodename>(ihandle, iformat, iflag, iout1 [,iout2, iout3, …., ioutN])</synopsis>
 </opcode>
 <opcode><desc>Outputs k-rate signals of an arbitrary number of channels to a specified file, in raw (headerless) format.</desc>
-<synopsis><opcodename>foutk</opcodename>(ifilename, iformat, kout1 [,kout2, kout3,….,koutN])</synopsis>
+<synopsis><opcodename>foutk</opcodename>(ifilename, iformat, kout1 [,kout2, kout3, …., koutN])</synopsis>
 </opcode>
 <opcode><desc>Similar to printks but prints to a file.</desc>
-<synopsis><opcodename>fprintks</opcodename>("filename", "string" [,kval1, kval2] […])</synopsis>
+<synopsis><opcodename>fprintks</opcodename>("filename", "string" [,kval1, kval2, …])</synopsis>
 </opcode>
 <opcode><desc>Similar to prints but prints to a file.</desc>
-<synopsis><opcodename>fprints</opcodename>("filename", "string" [,ival1, ival2] […])</synopsis>
+<synopsis><opcodename>fprints</opcodename>("filename", "string" [,ival1, ival2, …])</synopsis>
 </opcode>
 <opcode><desc>Reads a JSON file into a declared user-defined type or a one-dimensional typed array.</desc>
-<synopsis>value:Type =<opcodename>jsonunmarshalfile</opcodename>(Spath [,iflags [,imaxdepth]])</synopsis>
-<synopsis>values:T[] =<opcodename>jsonunmarshalfile</opcodename>(Spath [,iflags [,imaxdepth]])</synopsis>
+<synopsis>value:Type =<opcodename>jsonunmarshalfile</opcodename>(Spath [,iflags, imaxdepth])</synopsis>
+<synopsis>values:T[] =<opcodename>jsonunmarshalfile</opcodename>(Spath [,iflags, imaxdepth])</synopsis>
 </opcode>
 <opcode><desc>Read a line of text from an external file once each k-cycle.</desc>
 <synopsis>Sres, kline =<opcodename>readf</opcodename>(ifilname)</synopsis>
@@ -1078,11 +1078,11 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>astate =<opcodename>digiInBela</opcodename>(ipin)</synopsis>
 </opcode>
 <opcode><desc>Reads audio data from an external device or stream and can alter its pitch.</desc>
-<synopsis>ar1 [,ar2 [,ar3 [,… arN]]] =<opcodename>diskin</opcodename>(ifilcod[, kpitch[, iskiptim [,iwraparound[, iformat[, iskipinit]]]]])</synopsis>
+<synopsis>ar1 [,ar2 [,ar3 [,… arN]]] =<opcodename>diskin</opcodename>(ifilcod[,kpitch, iskiptim, iwraparound, iformat, iskipinit])</synopsis>
 </opcode>
 <opcode><desc>Reads audio data from a file, and can alter its pitch using one of several available interpolation types, as well as convert the sample rate to match the orchestra sr setting.</desc>
-<synopsis>a1[, a2[, … aN]] =<opcodename>diskin2</opcodename>(ifilcod[, kpitch[, iskiptim [,iwrap[, iformat[, iwsize[, ibufsize[, iskipinit]]]]]]])</synopsis>
-<synopsis>ar1[] =<opcodename>diskin2</opcodename>(ifilcod[, kpitch[, iskiptim [,iwrap[, iformat[, iwsize[, ibufsize[, iskipinit]]]]]]])</synopsis>
+<synopsis>a1[, a2[, … aN]] =<opcodename>diskin2</opcodename>(ifilcod[,kpitch, iskiptim, iwrap, iformat, iwsize, ibufsize, iskipinit])</synopsis>
+<synopsis>ar1[] =<opcodename>diskin2</opcodename>(ifilcod[,kpitch, iskiptim, iwrap, iformat, iwsize, ibufsize, iskipinit])</synopsis>
 </opcode>
 <opcode><desc>Reads mono audio data from an external device or stream.</desc>
 <synopsis>ar1 =<opcodename>in</opcodename>()</synopsis>
@@ -1121,8 +1121,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>inz</opcodename>(ksig1)</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Reads mono or stereo audio data from an external MP3 file.</desc>
-<synopsis>ar1, ar2 =<opcodename>mp3in</opcodename>(ifilcod[, iskptim, iformat, iskipinit, ibufsize])</synopsis>
-<synopsis>ar1 =<opcodename>mp3in</opcodename>(ifilcod[, iskptim, iformat, iskipinit, ibufsize])</synopsis>
+<synopsis>ar1, ar2 =<opcodename>mp3in</opcodename>(ifilcod[,iskptim, iformat, iskipinit, ibufsize])</synopsis>
+<synopsis>ar1 =<opcodename>mp3in</opcodename>(ifilcod[,iskptim, iformat, iskipinit, ibufsize])</synopsis>
 </opcode>
 <opcode><desc>Reads audio data from an external device or stream.</desc>
 <synopsis>ar1[, ar2[, ar3[, … a24]]] =<opcodename>soundin</opcodename>(ifilcod [,iskptim, iformat, iskipinit, ibufsize])</synopsis>
@@ -1148,7 +1148,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>aarra =<opcodename>monitor</opcodename>()</synopsis>
 </opcode>
 <opcode><desc>Writes audio data to an external device or stream, either from audio variables or from an audio array.</desc>
-<synopsis><opcodename>out</opcodename>(asig1[, asig2,….])</synopsis>
+<synopsis><opcodename>out</opcodename>(asig1[,asig2, ….])</synopsis>
 <synopsis><opcodename>out</opcodename>(aarray)</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Writes 32-channel audio data to an external device or stream.</desc>
@@ -1158,10 +1158,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>outall</opcodename>(asig)</synopsis>
 </opcode>
 <opcode><desc>Writes audio data with an arbitrary number of channels to an external device or stream.</desc>
-<synopsis><opcodename>outc</opcodename>(asig1 [,asig2] […])</synopsis>
+<synopsis><opcodename>outc</opcodename>(asig1 [,asig2, …])</synopsis>
 </opcode>
 <opcode><desc>Writes multi-channel audio data, with user-controllable channels, to an external device or stream.</desc>
-<synopsis><opcodename>outch</opcodename>(kchan1, asig1 [,kchan2, asig2] […])</synopsis>
+<synopsis><opcodename>outch</opcodename>(kchan1, asig1 [,kchan2, asig2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Writes 6-channel audio data to an external device or stream.</desc>
 <synopsis><opcodename>outh</opcodename>(asig1, asig2, asig3, asig4, asig5, asig6)</synopsis>
@@ -1227,7 +1227,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>chano</opcodename>(aval, kchan)</synopsis>
 </opcode>
 <opcode aliases="chn_k"><desc>Declare a channel of the named software bus.</desc>
-<synopsis><opcodename>chnk</opcodename>(Sname, imode[, itype, idflt, imin, ima, ix, iy, iwidth, iheight, Sattributes])</synopsis>
+<synopsis><opcodename>chnk</opcodename>(Sname, imode[,itype, idflt, imin, ima, ix, iy, iwidth, iheight, Sattributes])</synopsis>
 </opcode>
 <opcode aliases="chn_a"><desc>Declare a channel of the named software bus.</desc>
 <synopsis><opcodename>chna</opcodename>(Sname, imode)</synopsis>
@@ -1240,17 +1240,17 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>chnarray</opcodename>(Sname, imode, Stype, iSizes[])</synopsis>
 </opcode>
 <opcode><desc>Clears a number of audio output channel of the named software bus.</desc>
-<synopsis><opcodename>chnclear</opcodename>(Sname1[, Sname2,…])</synopsis>
+<synopsis><opcodename>chnclear</opcodename>(Sname1[,Sname2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Sets the contents of one or more array channels to zero.</desc>
-<synopsis><opcodename>chnclear_array</opcodename>(Sname1[, Sname2, …])</synopsis>
+<synopsis><opcodename>chnclear_array</opcodename>(Sname1[,Sname2, …])</synopsis>
 </opcode>
 <opcode><desc>Sets the contents of one or more array channels to zero.</desc>
-<synopsis><opcodename>chncleararray</opcodename>(Sname1[, Sname2, …])</synopsis>
+<synopsis><opcodename>chncleararray</opcodename>(Sname1[,Sname2, …])</synopsis>
 </opcode>
 <opcode><desc>Export a global variable as a channel of the bus.</desc>
-<synopsis>gival =<opcodename>chnexport</opcodename>(Sname, imode[, itype, idflt, imin, imax])</synopsis>
-<synopsis>gkval =<opcodename>chnexport</opcodename>(Sname, imode[, itype, idflt, imin, imax])</synopsis>
+<synopsis>gival =<opcodename>chnexport</opcodename>(Sname, imode[,itype, idflt, imin, imax])</synopsis>
+<synopsis>gkval =<opcodename>chnexport</opcodename>(Sname, imode[,itype, idflt, imin, imax])</synopsis>
 <synopsis>gaval =<opcodename>chnexport</opcodename>(Sname, imode)</synopsis>
 <synopsis>gSval =<opcodename>chnexport</opcodename>(Sname, imode)</synopsis>
 </opcode>
@@ -1315,7 +1315,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>xinarg1 [,xinarg2] … [xinargN]<opcodename>xin</opcodename></synopsis>
 </opcode>
 <opcode><desc>Retrieves variables from a user-defined opcode block.</desc>
-<synopsis><opcodename>xout</opcodename>(xoutarg1 [,xoutarg2] … [,xoutargN])</synopsis>
+<synopsis><opcodename>xout</opcodename>(xoutarg1 [,xoutarg2 …, xoutargN])</synopsis>
 </opcode>
 </category>
 <category name="Signal I/O:Printing and Display">
@@ -1329,16 +1329,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>flashtxt</opcodename>( iwhich, String)</synopsis>
 </opcode>
 <opcode><desc>Displays the values of init (i-rate) variables.</desc>
-<synopsis><opcodename>print</opcodename>(iarg [,iarg1, iarg2] […])</synopsis>
+<synopsis><opcodename>print</opcodename>(iarg [,iarg1, iarg2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Prints the type of a variable or expression.</desc>
 <synopsis><opcodename>print_type</opcodename>(xarg)</synopsis>
 </opcode>
 <opcode aliases="printf_i"><desc>printf-style formatted output.</desc>
-<synopsis><opcodename>printfi</opcodename>(Sfmt, itrig, [iarg1[, iarg2[, … ]]])</synopsis>
+<synopsis><opcodename>printfi</opcodename>(Sfmt, itrig, [iarg1, iarg2, …])</synopsis>
 </opcode>
 <opcode><desc>printf-style formatted output.</desc>
-<synopsis><opcodename>printf</opcodename>(Sfmt, ktrig, [xarg1[, xarg2[, … ]]])</synopsis>
+<synopsis><opcodename>printf</opcodename>(Sfmt, ktrig, [xarg1, xarg2, …])</synopsis>
 </opcode>
 <opcode><desc>Prints one k-rate value at specified intervals.</desc>
 <synopsis><opcodename>printk</opcodename>(itime, kval [,ispace, inamed])</synopsis>
@@ -1347,19 +1347,19 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>printk2</opcodename>(kvar [,inumspaces, inamed])</synopsis>
 </opcode>
 <opcode><desc>Prints at k-rate using a printf() style syntax.</desc>
-<synopsis><opcodename>printks</opcodename>("string", itime [,xval1, xval2] […])</synopsis>
+<synopsis><opcodename>printks</opcodename>("string", itime [,xval1, xval2, …])</synopsis>
 </opcode>
 <opcode><desc>Prints a new value every time a control variable changes using a printf() style syntax.</desc>
 <synopsis><opcodename>printks2</opcodename>("string", kval)</synopsis>
 </opcode>
 <opcode><desc>Prints at k-rate using a printf() style syntax like printks, appends a new line.</desc>
-<synopsis><opcodename>println</opcodename>("string" [,xval1, xval2] […])</synopsis>
+<synopsis><opcodename>println</opcodename>("string" [,xval1, xval2, …])</synopsis>
 </opcode>
 <opcode><desc>Prints at init-time using a printf() style syntax.</desc>
-<synopsis><opcodename>prints</opcodename>("string" [,xval1, xval2] […])</synopsis>
+<synopsis><opcodename>prints</opcodename>("string" [,xval1, xval2, …])</synopsis>
 </opcode>
 <opcode><desc>Prints at k-rate using a printf() style syntax.</desc>
-<synopsis><opcodename>printsk</opcodename>("string" [,xval1, xval2] […])</synopsis>
+<synopsis><opcodename>printsk</opcodename>("string" [,xval1, xval2, …])</synopsis>
 </opcode>
 <opcode><desc>Prints the type of a variable or expression.</desc>
 <synopsis><opcodename>printtype</opcodename>(xarg)</synopsis>
@@ -1439,7 +1439,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>dconv</opcodename>(asig, isize, ifn)</synopsis>
 </opcode>
 <opcode><desc>Low latency multichannel convolution, using a function table as impulse response source.</desc>
-<synopsis>a1[, a2[, a3[, … a8]]] =<opcodename>ftconv</opcodename>(ain, ift, iplen[, iskipsamples [,iirlen[, iskipinit]]])</synopsis>
+<synopsis>a1[, a2[, a3[, … a8]]] =<opcodename>ftconv</opcodename>(ain, ift, iplen[,iskipsamples, iirlen, iskipinit])</synopsis>
 </opcode>
 <opcode><desc>Uses an index into a table of ftable numbers to morph between adjacent tables in the list.</desc>
 <synopsis><opcodename>ftmorf</opcodename>(kftndx, iftfn, iresfn)</synopsis>
@@ -1448,7 +1448,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>liveconv</opcodename>(ain, ift, iplen, kupdate, kclear)</synopsis>
 </opcode>
 <opcode><desc>Convolution based on a uniformly partitioned overlap-save algorithm.</desc>
-<synopsis>ar1 [,ar2 [,ar3 [,ar4]]] =<opcodename>pconvolve</opcodename>(ain, ifilcod [,ipartitionsize [,ichannel]])</synopsis>
+<synopsis>ar1 [,ar2 [,ar3 [,ar4]]] =<opcodename>pconvolve</opcodename>(ain, ifilcod [,ipartitionsize, ichannel])</synopsis>
 </opcode>
 <opcode><desc>A time-varying convolution (FIR filter) opcode.</desc>
 <synopsis>ares =<opcodename>tvconv</opcodename>(asig1, asig2, xfreez1, xfreez2, iparts, ifils)</synopsis>
@@ -1462,10 +1462,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>delay1</opcodename>(asig [,iskip])</synopsis>
 </opcode>
 <opcode><desc>Delays an input signal by some time interval.</desc>
-<synopsis>kr =<opcodename>delayk</opcodename>(ksig, idel[, imode])</synopsis>
+<synopsis>kr =<opcodename>delayk</opcodename>(ksig, idel[,imode])</synopsis>
 </opcode>
 <opcode><desc>Delays an input signal by some time interval.</desc>
-<synopsis>kr =<opcodename>vdel_k</opcodename>(ksig, kdel, imdel[, imode])</synopsis>
+<synopsis>kr =<opcodename>vdel_k</opcodename>(ksig, kdel, imdel[,imode])</synopsis>
 </opcode>
 <opcode><desc>Reads from an automatically established digital delay line.</desc>
 <synopsis>ares =<opcodename>delayr</opcodename>(idlt [,iskip])</synopsis>
@@ -1493,7 +1493,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>deltapxw</opcodename>(ain, adel, iwsize [,indx])</synopsis>
 </opcode>
 <opcode><desc>Multitap delay line implementation.</desc>
-<synopsis>ares =<opcodename>multitap</opcodename>(asig [,itime1, igain1, itime2, igain2] […])</synopsis>
+<synopsis>ares =<opcodename>multitap</opcodename>(asig [,itime1, igain1, itime2, igain2, …])</synopsis>
 </opcode>
 <opcode><desc>An interpolating variable time delay.</desc>
 <synopsis>ares =<opcodename>vdelay</opcodename>(asig, adel, imaxdel [,iskip])</synopsis>
@@ -1522,16 +1522,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Signal Modifiers:Panning and Spatialization">
 <opcode deprecated="true"><desc>Decodes an ambisonic B format signal into loudspeaker specific signals.</desc>
-<synopsis>ao1, ao2<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]]</synopsis>
-<synopsis>ao1, ao2, ao3, ao4<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]]</synopsis>
-<synopsis>ao1, ao2, ao3, ao4, ao5<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]]</synopsis>
-<synopsis>ao1, ao2, ao3, ao4, ao5, ao6, ao7, ao8<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]]</synopsis>
+<synopsis>ao1, ao2<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq]</synopsis>
+<synopsis>ao1, ao2, ao3, ao4<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq]</synopsis>
+<synopsis>ao1, ao2, ao3, ao4, ao5<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq]</synopsis>
+<synopsis>ao1, ao2, ao3, ao4, ao5, ao6, ao7, ao8<opcodename>bformdec</opcodename>isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq]</synopsis>
 </opcode>
 <opcode><desc>Decodes an ambisonic B format signal into loudspeaker specific signals.</desc>
-<synopsis>ao1, ao2 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]])</synopsis>
-<synopsis>ao1, ao2, ao3, ao4 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]])</synopsis>
-<synopsis>ao1, ao2, ao3, ao4, ao5 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]])</synopsis>
-<synopsis>ao1, ao2, ao3, ao4, ao5, ao6, ao7, ao8 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av [,abk, al, am, an, ao, ap, aq]])</synopsis>
+<synopsis>ao1, ao2 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq])</synopsis>
+<synopsis>ao1, ao2, ao3, ao4 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq])</synopsis>
+<synopsis>ao1, ao2, ao3, ao4, ao5 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq])</synopsis>
+<synopsis>ao1, ao2, ao3, ao4, ao5, ao6, ao7, ao8 =<opcodename>bformdec1</opcodename>(isetup, aw, ax, ay, az [,ar, as, at, au, av, abk, al, am, an, ao, ap, aq])</synopsis>
 <synopsis>aout[] =<opcodename>bformdec1</opcodename>(isetup, abform[])</synopsis>
 </opcode>
 <opcode><desc>Decodes an Ambisonics B format signal into loudspeaker specific signals, with dual--band decoding and near--field compensation.</desc>
@@ -1621,35 +1621,35 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ar1, …, ar16 =<opcodename>vbap16</opcodename>(asig, kazim [,kelev, kspread])</synopsis>
 </opcode>
 <opcode><desc>Distribute an audio signal among 16 channels with moving virtual sources.</desc>
-<synopsis>ar1, …, ar16 =<opcodename>vbap16move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
+<synopsis>ar1, …, ar16 =<opcodename>vbap16move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Distributes an audio signal among 4 channels.</desc>
 <synopsis>ar1, ar2, ar3, ar4 =<opcodename>vbap4</opcodename>(asig, kazim [,kelev, kspread])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Distributes an audio signal among 4 channels with moving virtual sources.</desc>
-<synopsis>ar1, ar2, ar3, ar4 =<opcodename>vbap4move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
+<synopsis>ar1, ar2, ar3, ar4 =<opcodename>vbap4move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Distributes an audio signal among 8 channels.</desc>
 <synopsis>ar1, …, ar8 =<opcodename>vbap8</opcodename>(asig, kazim [,kelev, kspread])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Distributes an audio signal among 8 channels with moving virtual sources.</desc>
-<synopsis>ar1, …, ar8 =<opcodename>vbap8move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
+<synopsis>ar1, …, ar8 =<opcodename>vbap8move</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
 </opcode>
 <opcode><desc>Calculates the gains for a sound location for up to 64.</desc>
 <synopsis>k1[, k2…] =<opcodename>vbapg</opcodename>(kazim [,kelev, kspread, ilayout])</synopsis>
 <synopsis>karray[] =<opcodename>vbapg</opcodename>(kazim [,kelev, kspread, ilayout])</synopsis>
 </opcode>
 <opcode><desc>Calculates the gains for a sound location between multiple channels with moving virtual sources.</desc>
-<synopsis>kr1[, kr2…] =<opcodename>vbapgmove</opcodename>(idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
-<synopsis>karray[] =<opcodename>vbapgmove</opcodename>(idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
+<synopsis>kr1[, kr2…] =<opcodename>vbapgmove</opcodename>(idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
+<synopsis>karray[] =<opcodename>vbapgmove</opcodename>(idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
 </opcode>
 <opcode><desc>Configures VBAP output according to loudspeaker parameters.</desc>
-<synopsis><opcodename>vbaplsinit</opcodename>(idim, ilsnum [,idir1, idir2] […] [,idir32])</synopsis>
+<synopsis><opcodename>vbaplsinit</opcodename>(idim, ilsnum [,idir1, idir2, …, idir32])</synopsis>
 <synopsis><opcodename>vbaplsinit</opcodename>(idim, ilsnum, ilsarray)</synopsis>
 </opcode>
 <opcode><desc>Distributes an audio signal among upto 64 channels with moving virtual sources.</desc>
-<synopsis>ar1[, ar2…] =<opcodename>vbapmove</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
-<synopsis>aarray[] =<opcodename>vbapmove</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2] […])</synopsis>
+<synopsis>ar1[, ar2…] =<opcodename>vbapmove</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
+<synopsis>aarray[] =<opcodename>vbapmove</opcodename>(asig, idur, ispread, ifldnum, ifld1 [,ifld2, …])</synopsis>
 </opcode>
 <opcode><desc>Writes a multi-channel audio signal to a ZAK array.</desc>
 <synopsis><opcodename>vbapz</opcodename>(inumchnls, istartndx, asig, kazim [,kelev, kspread])</synopsis>
@@ -1675,7 +1675,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>combinv</opcodename>(asig, krvt, ilpt [,iskip, insmps])</synopsis>
 </opcode>
 <opcode><desc>Opcode version of Jezar's Freeverb.</desc>
-<synopsis>aoutL, aoutR =<opcodename>freeverb</opcodename>(ainL, ainR, kRoomSize, kHFDamp[, iSRate[, iSkip]])</synopsis>
+<synopsis>aoutL, aoutR =<opcodename>freeverb</opcodename>(ainL, ainR, kRoomSize, kHFDamp[,iSRate, iSkip])</synopsis>
 </opcode>
 <opcode><desc>Three different nested all-pass filters, useful for implementing reverbs.</desc>
 <synopsis>ares =<opcodename>nestedap</opcodename>(asig, imode, imaxdel, idel1, igain1 [,idel2, igain2, idel3, igain3, istor])</synopsis>
@@ -1684,7 +1684,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>nreverb</opcodename>(asig, ktime, khdif [,iskip, inumCombs, ifnCombs, inumAlpas, ifnAlpas])</synopsis>
 </opcode>
 <opcode><desc>Models the reverberation of a rectangular metal plate with settable physical characteristics when excited by audio signal(s).</desc>
-<synopsis>a1[, a2, …] =<opcodename>platerev</opcodename>(itabexcite. itabouts, kbndry, iaspect, istiff, idecay, iloss, aexcite1[, aexcite2, …])</synopsis>
+<synopsis>a1[, a2, …] =<opcodename>platerev</opcodename>(itabexcite. itabouts, kbndry, iaspect, istiff, idecay, iloss, aexcite1[,aexcite2, …])</synopsis>
 </opcode>
 <opcode><desc>Reverberates an input signal with a &amp;#8220;natural room&amp;#8221; frequency response.</desc>
 <synopsis>ares =<opcodename>reverb</opcodename>(asig, krvt [,iskip])</synopsis>
@@ -1693,10 +1693,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>reverb2</opcodename>(asig, ktime, khdif [,iskip, inumCombs, ifnCombs, inumAlpas, ifnAlpas])</synopsis>
 </opcode>
 <opcode><desc>8 delay line stereo FDN reverb.</desc>
-<synopsis>aoutL, aoutR =<opcodename>reverbsc</opcodename>(ainL, ainR, kfblvl, kfco[, israte[, ipitchm[, iskip]]])</synopsis>
+<synopsis>aoutL, aoutR =<opcodename>reverbsc</opcodename>(ainL, ainR, kfblvl, kfco[,israte, ipitchm, iskip])</synopsis>
 </opcode>
 <opcode><desc>Applies stereo reverberation using eight delay lines and simpler delay interpolation than reverbsc.</desc>
-<synopsis>aoutL, aoutR =<opcodename>reverbsc2</opcodename>(ainL, ainR, kfblvl, kfco [,israte [,ipitchm [,iskip]]])</synopsis>
+<synopsis>aoutL, aoutR =<opcodename>reverbsc2</opcodename>(ainL, ainR, kfblvl, kfco [,israte, ipitchm, iskip])</synopsis>
 </opcode>
 <opcode><desc>Variably reverberates an input signal with a flat frequency response.</desc>
 <synopsis>ares =<opcodename>valpass</opcodename>(asig, krvt, xlpt, imaxlpt [,iskip, insmps])</synopsis>
@@ -1707,7 +1707,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Signal Modifiers:Sample Level Operators">
 <opcode><desc>Mixes low level (~1e-20 for floats, and ~1e-56 for doubles) noise to a list of a-rate signals.</desc>
-<synopsis><opcodename>denorm</opcodename>(a1[, a2[, a3[, … ]]])</synopsis>
+<synopsis><opcodename>denorm</opcodename>(a1[,a2, a3, …])</synopsis>
 </opcode>
 <opcode><desc>Modify a signal by differentiation.</desc>
 <synopsis>ares =<opcodename>diff</opcodename>(asig [,iskip])</synopsis>
@@ -1791,10 +1791,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Signal Modifiers:Special Effects">
 <opcode><desc>Distort an audio signal via waveshaping and optional clipping.</desc>
-<synopsis>ar =<opcodename>distort</opcodename>(asig, kdist, ifn[, ihp, istor])</synopsis>
+<synopsis>ar =<opcodename>distort</opcodename>(asig, kdist, ifn[,ihp, istor])</synopsis>
 </opcode>
 <opcode><desc>Modified hyperbolic tangent distortion.</desc>
-<synopsis>ares =<opcodename>distort1</opcodename>(asig, kpregain, kpostgain, kshape1, kshape2[, imode])</synopsis>
+<synopsis>ares =<opcodename>distort1</opcodename>(asig, kpregain, kpostgain, kshape1, kshape2[,imode])</synopsis>
 </opcode>
 <opcode><desc>A fast and robust method for approximating sound propagation, achieving convincing Doppler shifts without having to solve equations.</desc>
 <synopsis>ashifted =<opcodename>doppler</opcodename>(asource, ksourceposition, kmicposition [,isoundspeed, ifiltercutoff])</synopsis>
@@ -1806,10 +1806,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>harmon</opcodename>(asig, kestfrq, kmaxvar, kgenfreq1, kgenfreq2, imode, iminfrq, iprd)</synopsis>
 </opcode>
 <opcode><desc>Analyze an audio input and generate harmonizing voices in synchrony with formants preserved.</desc>
-<synopsis>ares =<opcodename>harmon2</opcodename>(asig, koct, kfrq1, kfrq2, icpsmode, ilowest[, ipolarity])</synopsis>
+<synopsis>ares =<opcodename>harmon2</opcodename>(asig, koct, kfrq1, kfrq2, icpsmode, ilowest[,ipolarity])</synopsis>
 </opcode>
 <opcode><desc>Analyze an audio input and generate harmonizing voices in synchrony with formants preserved.</desc>
-<synopsis>ares =<opcodename>harmon3</opcodename>(asig, koct, kfrq1, kfrq2, kfrq3, icpsmode, ilowest[, ipolarity])</synopsis>
+<synopsis>ares =<opcodename>harmon3</opcodename>(asig, koct, kfrq1, kfrq2, kfrq3, icpsmode, ilowest[,ipolarity])</synopsis>
 </opcode>
 <opcode><desc>Analyze an audio input and generate harmonizing voices in synchrony with formants preserved.</desc>
 <synopsis>ares =<opcodename>harmon4</opcodename>(asig, koct, kfrq1, kfrq2, kfrq3, kfrq4, icpsmode, ilowest [,ipolarity])</synopsis>
@@ -1939,16 +1939,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>lpf18</opcodename>(asig, xfco, xres, xdist [,iskip])</synopsis>
 </opcode>
 <opcode><desc>Moog ladder lowpass filter.</desc>
-<synopsis>asig =<opcodename>moogladder</opcodename>(ain, kcf, kres[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder</opcodename>(ain, acf, kres[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder</opcodename>(ain, kcf, ares[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder</opcodename>(ain, acf, ares[, istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder</opcodename>(ain, kcf, kres[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder</opcodename>(ain, acf, kres[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder</opcodename>(ain, kcf, ares[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder</opcodename>(ain, acf, ares[,istor])</synopsis>
 </opcode>
 <opcode><desc>Moog ladder lowpass filter.</desc>
-<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, kcf, kres[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, acf, kres[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, kcf, ares[, istor])</synopsis>
-<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, acf, ares[, istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, kcf, kres[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, acf, kres[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, kcf, ares[,istor])</synopsis>
+<synopsis>asig =<opcodename>moogladder2</opcodename>(ain, acf, ares[,istor])</synopsis>
 </opcode>
 <opcode><desc>A digital emulation of the Moog diode ladder filter configuration.</desc>
 <synopsis>ares =<opcodename>moogvcf</opcodename>(asig, xfco, xres [,iscale, iskip])</synopsis>
@@ -1957,22 +1957,22 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>moogvcf2</opcodename>(asig, xfco, xres [,iscale, iskip])</synopsis>
 </opcode>
 <opcode><desc>Moog voltage-controlled highpass filter emulation.</desc>
-<synopsis>asig =<opcodename>mvchpf</opcodename>(ain, xcf[, istor])</synopsis>
+<synopsis>asig =<opcodename>mvchpf</opcodename>(ain, xcf[,istor])</synopsis>
 </opcode>
 <opcode><desc>Moog voltage-controlled lowpass filter emulation.</desc>
 <synopsis>asig =<opcodename>mvclpf1</opcodename>(ain, xcf, xres[,istor])</synopsis>
 </opcode>
 <opcode><desc>Moog voltage-controlled lowpass filter emulation.</desc>
-<synopsis>asig =<opcodename>mvclpf2</opcodename>(ain, xcf, xres[, istor])</synopsis>
+<synopsis>asig =<opcodename>mvclpf2</opcodename>(ain, xcf, xres[,istor])</synopsis>
 </opcode>
 <opcode><desc>Moog voltage-controlled lowpass filter emulation.</desc>
-<synopsis>asig =<opcodename>mvclpf3</opcodename>(ain, xcf, xres[, istor])</synopsis>
+<synopsis>asig =<opcodename>mvclpf3</opcodename>(ain, xcf, xres[,istor])</synopsis>
 </opcode>
 <opcode><desc>Moog voltage-controlled lowpass filter emulation.</desc>
-<synopsis>asig1, asig2, asig3, asig4 =<opcodename>mvclpf4</opcodename>(ain, xcf, xres[, istor])</synopsis>
+<synopsis>asig1, asig2, asig3, asig4 =<opcodename>mvclpf4</opcodename>(ain, xcf, xres[,istor])</synopsis>
 </opcode>
 <opcode><desc>Resonant 4pole non-linear lowpass filter.</desc>
-<synopsis>sig4:a, sig2:a  =<opcodename>otafilter</opcodename>(in:a, cf:{a,k}, res:{a,k}, drive:k[, stor:i])</synopsis>
+<synopsis>sig4:a, sig2:a  =<opcodename>otafilter</opcodename>(in:a, cf:{a,k}, res:{a,k}, drive:k[,stor:i])</synopsis>
 </opcode>
 <opcode><desc>A second-order resonant filter.</desc>
 <synopsis>ares =<opcodename>reson</opcodename>(asig, xcf, xbw [,iscl, iskip])</synopsis>
@@ -1993,10 +1993,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>rezzy</opcodename>(asig, xfco, xres [,imode, iskip])</synopsis>
 </opcode>
 <opcode><desc>Sallen-Key filter.</desc>
-<synopsis>asig =<opcodename>skf</opcodename>(asig, xcf, xK[, ihp, istor])</synopsis>
+<synopsis>asig =<opcodename>skf</opcodename>(asig, xcf, xK[,ihp, istor])</synopsis>
 </opcode>
 <opcode><desc>Steiner-Parker filter.</desc>
-<synopsis>asig =<opcodename>spf</opcodename>(alp,ahp,abp, xcf, xR[, istor])</synopsis>
+<synopsis>asig =<opcodename>spf</opcodename>(alp,ahp,abp, xcf, xR[,istor])</synopsis>
 </opcode>
 <opcode><desc>Statevar is a new digital implementation of the analogue state-variable filter.</desc>
 <synopsis>ahp, alp, abp, abr =<opcodename>statevar</opcodename>(ain, xcf, xq [,iosamps, istor])</synopsis>
@@ -2005,13 +2005,13 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>alow, ahigh, aband =<opcodename>svfilter</opcodename>(asig, kcf, kq [,iscl, iskip])</synopsis>
 </opcode>
 <opcode><desc>Non-linear state variable filter.</desc>
-<synopsis>ahp,alp,abp,abr =<opcodename>svn</opcodename>(asig, xcf, xQ, kdrive[, ifn,inm,imx, istor])</synopsis>
+<synopsis>ahp,alp,abp,abr =<opcodename>svn</opcodename>(asig, xcf, xQ, kdrive[,ifn, inm, imx, istor])</synopsis>
 </opcode>
 <opcode><desc>Models some of the filter characteristics of a Roland TB303 voltage-controlled filter.</desc>
 <synopsis>ares =<opcodename>tbvcf</opcodename>(asig, xfco, xres, kdist, kasym [,iskip])</synopsis>
 </opcode>
 <opcode><desc>Resonant 4pole linear lowpass filter.</desc>
-<synopsis>asig =<opcodename>vclpf</opcodename>(ain, xcf, xres[, istor])</synopsis>
+<synopsis>asig =<opcodename>vclpf</opcodename>(ain, xcf, xres[,istor])</synopsis>
 </opcode>
 <opcode><desc>A bank of filters in which the cutoff frequency can be separated under user control.</desc>
 <synopsis>ares =<opcodename>vlowres</opcodename>(asig, kfco, kres, iord, ksep)</synopsis>
@@ -2045,7 +2045,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>resonk</opcodename>(ksig, kcf, kbw [,iscl, iskip])</synopsis>
 </opcode>
 <opcode><desc>Control signal resonant filter stack.</desc>
-<synopsis>kres =<opcodename>resonxk</opcodename>(ksig, kcf, kbw[, inumlayer, iscl, istor])</synopsis>
+<synopsis>kres =<opcodename>resonxk</opcodename>(ksig, kcf, kbw[,inumlayer, iscl, istor])</synopsis>
 </opcode>
 <opcode deprecated="true" aliases="sc_lag"><desc>Exponential lag with 60dB lag time.</desc>
 <synopsis>aout =<opcodename>sclag</opcodename>(ain, klagtime [,initialvalue])</synopsis>
@@ -2078,7 +2078,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>dcblock2</opcodename>(ain [,iorder, iskip])</synopsis>
 </opcode>
 <opcode><desc>Equalizer filter.</desc>
-<synopsis>asig =<opcodename>eqfil</opcodename>(ain, kcf, kbw, kgain[, istor])</synopsis>
+<synopsis>asig =<opcodename>eqfil</opcodename>(ain, kcf, kbw, kgain[,istor])</synopsis>
 </opcode>
 <opcode><desc>A non-linear filter system to excite the signal.</desc>
 <synopsis>ares =<opcodename>exciter</opcodename>(asig, kfreq, kceil, kharmonics, kblend)</synopsis>
@@ -2091,10 +2091,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>am, af =<opcodename>fmanal</opcodename>(are, aim)</synopsis>
 </opcode>
 <opcode><desc>Formant filter.</desc>
-<synopsis>asig =<opcodename>fofilter</opcodename>(ain, xcf, xris, xdec[, istor])</synopsis>
+<synopsis>asig =<opcodename>fofilter</opcodename>(ain, xcf, xris, xdec[,istor])</synopsis>
 </opcode>
 <opcode><desc>Apply a gammatone filter of various orders to an audio signal.</desc>
-<synopsis>aout =<opcodename>gtf</opcodename>(ain, kfreq, idecay[, iorder, iphase])</synopsis>
+<synopsis>aout =<opcodename>gtf</opcodename>(ain, kfreq, idecay[,iorder, iphase])</synopsis>
 </opcode>
 <opcode><desc>A Hilbert transformer.</desc>
 <synopsis>c:a, s:a =<opcodename>hilbert</opcodename>(sig:a)</synopsis>
@@ -2120,7 +2120,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ares =<opcodename>pareq</opcodename>(asig, kc, kv, kq [,imode, iskip])</synopsis>
 </opcode>
 <opcode><desc>Parametric equalizer and filter opcode with 7 filter types, based on algorithm by Robert Bristow-Johnson.</desc>
-<synopsis>ar =<opcodename>rbjeq</opcodename>(asig, kfco, klvl, kQ, kS[, imode])</synopsis>
+<synopsis>ar =<opcodename>rbjeq</opcodename>(asig, kfco, klvl, kQ, kS[,imode])</synopsis>
 </opcode>
 <opcode><desc>Savitzky-Golay smoothing and differentiation filter.</desc>
 <synopsis>ares =<opcodename>savgol</opcodename>(asig, iwinsize, iorder [,ideriv, idelta])</synopsis>
@@ -2143,21 +2143,21 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Signal Modifiers:Waveshaping">
 <opcode><desc>Efficiently evaluates the sum of Chebyshev polynomials of arbitrary order.</desc>
-<synopsis>aout =<opcodename>chebyshevpoly</opcodename>(ain, k0 [,k1 [,k2 […]]])</synopsis>
+<synopsis>aout =<opcodename>chebyshevpoly</opcodename>(ain, k0 [,k1, k2, …])</synopsis>
 </opcode>
 <opcode><desc>Evaluates a weighted sum of Chebyshev polynomials directly for each audio sample.</desc>
-<synopsis>aout =<opcodename>chebyshevpoly2</opcodename>(ain, k0 [,k1 [,k2 […]]])</synopsis>
+<synopsis>aout =<opcodename>chebyshevpoly2</opcodename>(ain, k0 [,k1, k2, …])</synopsis>
 <synopsis>aout =<opcodename>chebyshevpoly2</opcodename>(ain, kcoefficients)</synopsis>
 <synopsis>aout =<opcodename>chebyshevpoly2</opcodename>(ain, icoefficients)</synopsis>
 </opcode>
 <opcode><desc>Performs linear clipping on an audio signal or a phasor.</desc>
-<synopsis>aout =<opcodename>pdclip</opcodename>(ain, kWidth, kCenter [,ibipolar [,ifullscale]])</synopsis>
+<synopsis>aout =<opcodename>pdclip</opcodename>(ain, kWidth, kCenter [,ibipolar, ifullscale])</synopsis>
 </opcode>
 <opcode><desc>Distorts a phasor for reading the two halves of a table at different rates.</desc>
-<synopsis>aout =<opcodename>pdhalf</opcodename>(ain, kShapeAmount [,ibipolar [,ifullscale]])</synopsis>
+<synopsis>aout =<opcodename>pdhalf</opcodename>(ain, kShapeAmount [,ibipolar, ifullscale])</synopsis>
 </opcode>
 <opcode><desc>Distorts a phasor for reading two unequal portions of a table in equal periods.</desc>
-<synopsis>aout =<opcodename>pdhalfy</opcodename>(ain, kShapeAmount [,ibipolar [,ifullscale]])</synopsis>
+<synopsis>aout =<opcodename>pdhalfy</opcodename>(ain, kShapeAmount [,ibipolar, ifullscale])</synopsis>
 </opcode>
 <opcode><desc>Waveshapes a signal by raising it to a variable exponent.</desc>
 <synopsis>aout =<opcodename>powershape</opcodename>(ain, kShapeAmount [,ifullscale])</synopsis>
@@ -2177,16 +2177,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kOut[] =<opcodename>cmp</opcodename>(k1, S_operator1, kIn[], S_operator2, k2)</synopsis>
 </opcode>
 <opcode><desc>Produces a signal that is the maximum of any number of input signals.</desc>
-<synopsis>amax =<opcodename>max</opcodename>(ain1, ain2 [,ain3, ain4] […])</synopsis>
-<synopsis>kmax =<opcodename>max</opcodename>(kin1, kin2 [,kin3, kin4] […])</synopsis>
-<synopsis>imax =<opcodename>max</opcodename>(iin1, iin2 [,iin3, iin4] […])</synopsis>
+<synopsis>amax =<opcodename>max</opcodename>(ain1, ain2 [,ain3, ain4, …])</synopsis>
+<synopsis>kmax =<opcodename>max</opcodename>(kin1, kin2 [,kin3, kin4, …])</synopsis>
+<synopsis>imax =<opcodename>max</opcodename>(iin1, iin2 [,iin3, iin4, …])</synopsis>
 </opcode>
 <opcode aliases="max_k"><desc>Local maximum (or minimum) value of an incoming asig signal, checked in the time interval between ktrig has become true twice.</desc>
 <synopsis>knumkout =<opcodename>maxk</opcodename>(asig, ktrig, itype)</synopsis>
 </opcode>
 <opcode><desc>Produces a signal that is the maximum of the absolute values of any number of input signals.</desc>
-<synopsis>amax =<opcodename>maxabs</opcodename>(ain1, ain2 [,ain3, ain4] […])</synopsis>
-<synopsis>kmax =<opcodename>maxabs</opcodename>(kin1, kin2 [,kin3, kin4] […])</synopsis>
+<synopsis>amax =<opcodename>maxabs</opcodename>(ain1, ain2 [,ain3, ain4, …])</synopsis>
+<synopsis>kmax =<opcodename>maxabs</opcodename>(kin1, kin2 [,kin3, kin4, …])</synopsis>
 </opcode>
 <opcode><desc>Accumulates the maximum of the absolute values of audio signals.</desc>
 <synopsis><opcodename>maxabsaccum</opcodename>(aAccumulator, aInput)</synopsis>
@@ -2195,13 +2195,13 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>maxaccum</opcodename>(aAccumulator, aInput)</synopsis>
 </opcode>
 <opcode><desc>Produces a signal that is the minimum of any number of input signals.</desc>
-<synopsis>amin =<opcodename>min</opcodename>(ain1, ain2 [,ain3, ain4] […])</synopsis>
-<synopsis>kmin =<opcodename>min</opcodename>(kin1, kin2 [,kin3, kin4] […])</synopsis>
-<synopsis>imin =<opcodename>min</opcodename>(iin1, iin2 [,iin3, iin4] […])</synopsis>
+<synopsis>amin =<opcodename>min</opcodename>(ain1, ain2 [,ain3, ain4, …])</synopsis>
+<synopsis>kmin =<opcodename>min</opcodename>(kin1, kin2 [,kin3, kin4, …])</synopsis>
+<synopsis>imin =<opcodename>min</opcodename>(iin1, iin2 [,iin3, iin4, …])</synopsis>
 </opcode>
 <opcode><desc>Produces a signal that is the minimum of the absolute values of any number of input signals.</desc>
-<synopsis>amin =<opcodename>minabs</opcodename>(ain1, ain2 [,ain3, ain4] […])</synopsis>
-<synopsis>kmin =<opcodename>minabs</opcodename>(kin1, kin2 [,kin3, kin4] […])</synopsis>
+<synopsis>amin =<opcodename>minabs</opcodename>(ain1, ain2 [,ain3, ain4, …])</synopsis>
+<synopsis>kmin =<opcodename>minabs</opcodename>(kin1, kin2 [,kin3, kin4, …])</synopsis>
 </opcode>
 <opcode><desc>Accumulates the minimum of the absolute values of audio signals.</desc>
 <synopsis><opcodename>minabsaccum</opcodename>(aAccumulator, aInput)</synopsis>
@@ -2297,11 +2297,11 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>mute</opcodename>("insname" [,iswitch])</synopsis>
 </opcode>
 <opcode><desc>Schedules a new instrument instance, storing the instance handle in a variable.</desc>
-<synopsis>iHandle =<opcodename>nstance</opcodename>(insnum, iwhen, idur [,ip4, ip5] […])</synopsis>
-<synopsis>iHandle =<opcodename>nstance</opcodename>("insname", iwhen, idur [,ip4, ip5] […])</synopsis>
+<synopsis>iHandle =<opcodename>nstance</opcodename>(insnum, iwhen, idur [,ip4, ip5, …])</synopsis>
+<synopsis>iHandle =<opcodename>nstance</opcodename>("insname", iwhen, idur [,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Starts an instrument immediately and returns its instance.</desc>
-<synopsis>voice:Instr =<opcodename>play</opcodename>(definition[, ip4, ip5, …])</synopsis>
+<synopsis>voice:Instr =<opcodename>play</opcodename>(definition[,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Read, preprocess and schedule a score from an input string.</desc>
 <synopsis><opcodename>readscore</opcodename>(Sin)</synopsis>
@@ -2311,27 +2311,27 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>remove</opcodename>(definition)</synopsis>
 </opcode>
 <opcode><desc>Adds a new score event generated by a k-rate trigger.</desc>
-<synopsis><opcodename>schedkwhen</opcodename>(ktrigger, kmintim, kmaxnum, kinsnum, kwhen, kdur [,ip4, ip5] […])</synopsis>
-<synopsis><opcodename>schedkwhen</opcodename>(ktrigger, kmintim, kmaxnum, "insname", kwhen, kdur [,ip4, ip5] […])</synopsis>
+<synopsis><opcodename>schedkwhen</opcodename>(ktrigger, kmintim, kmaxnum, kinsnum, kwhen, kdur [,ip4, ip5, …])</synopsis>
+<synopsis><opcodename>schedkwhen</opcodename>(ktrigger, kmintim, kmaxnum, "insname", kwhen, kdur [,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Similar to schedkwhen but uses a named instrument at init-time.</desc>
-<synopsis><opcodename>schedkwhennamed</opcodename>(ktrigger, kmintim, kmaxnum, "name", kwhen, kdur [,ip4, ip5] […])</synopsis>
+<synopsis><opcodename>schedkwhennamed</opcodename>(ktrigger, kmintim, kmaxnum, "name", kwhen, kdur [,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Adds a new score event.</desc>
-<synopsis><opcodename>schedule</opcodename>(insnum, iwhen, idur [,ip4, ip5] […])</synopsis>
-<synopsis><opcodename>schedule</opcodename>("insname", iwhen, idur [,ip4, ip5] […])</synopsis>
+<synopsis><opcodename>schedule</opcodename>(insnum, iwhen, idur [,ip4, ip5, …])</synopsis>
+<synopsis><opcodename>schedule</opcodename>("insname", iwhen, idur [,ip4, ip5, …])</synopsis>
 <synopsis><opcodename>schedule</opcodename>(iPar[])</synopsis>
 <synopsis><opcodename>schedule</opcodename>(definition, iwhen, idur [,ip4, ip5, …])</synopsis>
 <synopsis>voice:Instr =<opcodename>schedule</opcodename>(definition, iwhen, idur [,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Adds a new score event.</desc>
-<synopsis><opcodename>schedulek</opcodename>(knsnum, kwhen, kdur [,kp4, kp5] […])</synopsis>
-<synopsis><opcodename>schedulek</opcodename>("insname", kwhen, kdur [,kp4, kp5] […])</synopsis>
+<synopsis><opcodename>schedulek</opcodename>(knsnum, kwhen, kdur [,kp4, kp5, …])</synopsis>
+<synopsis><opcodename>schedulek</opcodename>("insname", kwhen, kdur [,kp4, kp5, …])</synopsis>
 <synopsis><opcodename>schedulek</opcodename>(kPar[])</synopsis>
 </opcode>
 <opcode><desc>Adds a new score event.</desc>
-<synopsis><opcodename>schedwhen</opcodename>(ktrigger, kinsnum, kwhen, kdur [,ip4, ip5] […])</synopsis>
-<synopsis><opcodename>schedwhen</opcodename>(ktrigger, "insname", kwhen, kdur [,ip4, ip5] […])</synopsis>
+<synopsis><opcodename>schedwhen</opcodename>(ktrigger, kinsnum, kwhen, kdur [,ip4, ip5, …])</synopsis>
+<synopsis><opcodename>schedwhen</opcodename>(ktrigger, "insname", kwhen, kdur [,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Issues one or more score line events from an instrument.</desc>
 <synopsis><opcodename>scoreline</opcodename>(Sin, ktrig)</synopsis>
@@ -2340,10 +2340,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>scorelinei</opcodename>(Sin)</synopsis>
 </opcode>
 <opcode><desc>Removes the first matching queued note event.</desc>
-<synopsis><opcodename>unschedule</opcodename>(instrument, iStart, iDuration[, ip4, ip5, …])</synopsis>
+<synopsis><opcodename>unschedule</opcodename>(instrument, iStart, iDuration[,ip4, ip5, …])</synopsis>
 </opcode>
 <opcode><desc>Removes all matching queued note events.</desc>
-<synopsis><opcodename>unscheduleall</opcodename>(instrument, iStart, iDuration[, ip4, ip5, …])</synopsis>
+<synopsis><opcodename>unscheduleall</opcodename>(instrument, iStart, iDuration[,ip4, ip5, …])</synopsis>
 </opcode>
 </category>
 <category name="Instrument Control:Program Flow Control">
@@ -2427,9 +2427,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Instrument Control:Realtime Performance Control">
 <opcode><desc>Returns the number of active instances of an instrument with options to ignore releasing instances.</desc>
-<synopsis>ir =<opcodename>active</opcodename>(insnum [,iopt [,inorel]])</synopsis>
-<synopsis>ir =<opcodename>active</opcodename>(Sinsname [,iopt [,inorel]])</synopsis>
-<synopsis>kres =<opcodename>active</opcodename>(kinsnum [,iopt [,inorel]])</synopsis>
+<synopsis>ir =<opcodename>active</opcodename>(insnum [,iopt, inorel])</synopsis>
+<synopsis>ir =<opcodename>active</opcodename>(Sinsname [,iopt, inorel])</synopsis>
+<synopsis>kres =<opcodename>active</opcodename>(kinsnum [,iopt, inorel])</synopsis>
 </opcode>
 <opcode><desc>Reports system-wide CPU usage, overall or per logical CPU.</desc>
 <synopsis>ktot [,kcpu1, kcpu2, …] =<opcodename>cpumeter</opcodename>(ifreq)</synopsis>
@@ -2465,8 +2465,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>pause</opcodename>(voice, kPause)</synopsis>
 </opcode>
 <opcode><desc>Execute a performance pass on an instrument or opcode.</desc>
-<synopsis>err:k =<opcodename>perf</opcodename>(ins:Instr[, p4:k, …])</synopsis>
-<synopsis>[var:*,… =]<opcodename>perf</opcodename>(opc:Opcode[,arg1:*,…])</synopsis>
+<synopsis>err:k =<opcodename>perf</opcodename>(ins:Instr[,p4:k, …])</synopsis>
+<synopsis>[var:*,… =]<opcodename>perf</opcodename>(opc:Opcode[,arg1:*, …])</synopsis>
 </opcode>
 <opcode><desc>Creates space for instruments but does not run them.</desc>
 <synopsis><opcodename>prealloc</opcodename>(insnum, icount)</synopsis>
@@ -2514,17 +2514,17 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode><desc>Initializes variables, arrays, user-defined structs and object instances.</desc>
 <synopsis>var:{a,k,i,S,OpcodeDef}[,…] =<opcodename>init</opcodename>(arg:{i,S}[,…])</synopsis>
-<synopsis>array:T[] =<opcodename>init</opcodename>(size1:i[,size2:i,…])</synopsis>
+<synopsis>array:T[] =<opcodename>init</opcodename>(size1:i[,size2:i, …])</synopsis>
 <synopsis>array:T[] =<opcodename>init</opcodename>(source:T[])</synopsis>
 <synopsis>value:Type =<opcodename>init</opcodename>()</synopsis>
-<synopsis>value:Type =<opcodename>init</opcodename>(member1[,member2,…])</synopsis>
+<synopsis>value:Type =<opcodename>init</opcodename>(member1[,member2, …])</synopsis>
 <synopsis>value:Type =<opcodename>init</opcodename>(source:Type)</synopsis>
-<synopsis>err:i =<opcodename>init</opcodename>(inst:Instr[,p4:i,…])</synopsis>
-<synopsis>[var:*,… =]<opcodename>init</opcodename>(op:Opcode[,arg1:*,…])</synopsis>
+<synopsis>err:i =<opcodename>init</opcodename>(inst:Instr[,p4:i, …])</synopsis>
+<synopsis>[var:*,… =]<opcodename>init</opcodename>(op:Opcode[,arg1:*, …])</synopsis>
 </opcode>
 <opcode><desc>Returns an instrument number from a name or definition.</desc>
 <synopsis>iNumber =<opcodename>instrnum</opcodename>(Sname)</synopsis>
-<synopsis>iNumber =<opcodename>instrnum</opcodename>(definition[, iOffset])</synopsis>
+<synopsis>iNumber =<opcodename>instrnum</opcodename>(definition[,iOffset])</synopsis>
 </opcode>
 <opcode><desc>Returns an instrument name from its number.</desc>
 <synopsis>Sname =<opcodename>instrstr</opcodename>(iNumber)</synopsis>
@@ -2532,7 +2532,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 </opcode>
 <opcode><desc>Returns an instrument number from a name or definition.</desc>
 <synopsis>insno =<opcodename>nstrnum</opcodename>("name")</synopsis>
-<synopsis>insno =<opcodename>nstrnum</opcodename>(definition[, iOffset])</synopsis>
+<synopsis>insno =<opcodename>nstrnum</opcodename>(definition[,iOffset])</synopsis>
 </opcode>
 <opcode><desc>Returns an instrument name from its number, or an empty string if no name matches.</desc>
 <synopsis>Sname =<opcodename>nstrstr</opcodename>(insno)</synopsis>
@@ -2549,9 +2549,9 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>p</opcodename>(x)</synopsis>
 </opcode>
 <opcode><desc>Assigns a range of p-fields to ivariables, or i- or k-array.</desc>
-<synopsis>ivar1, … =<opcodename>passign</opcodename>([istart][, iend])</synopsis>
-<synopsis>iarray =<opcodename>passign</opcodename>([istart][, iend])</synopsis>
-<synopsis>karray =<opcodename>passign</opcodename>([istart][, iend])</synopsis>
+<synopsis>ivar1, … =<opcodename>passign</opcodename>([istart, iend])</synopsis>
+<synopsis>iarray =<opcodename>passign</opcodename>([istart, iend])</synopsis>
+<synopsis>karray =<opcodename>passign</opcodename>([istart, iend])</synopsis>
 </opcode>
 <opcode><desc>Performs add and assignment.</desc>
 <synopsis>ares<opcodename>+=</opcodename>xarg</synopsis>
@@ -2560,7 +2560,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>table [ kval]<opcodename>+=</opcodename>karg</synopsis>
 </opcode>
 <opcode><desc>Defines and initializes numeric arrays at orchestra load time.</desc>
-<synopsis><opcodename>pset</opcodename>(icon1 [,icon2] […])</synopsis>
+<synopsis><opcodename>pset</opcodename>(icon1 [,icon2, …])</synopsis>
 </opcode>
 <opcode><desc>Suspends a performance while a special initialization pass is executed.</desc>
 <synopsis><opcodename>reinit</opcodename>(label)</synopsis>
@@ -2592,10 +2592,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>button</opcodename>(knum)</synopsis>
 </opcode>
 <opcode><desc>k-rate signal change detector.</desc>
-<synopsis>ktrig =<opcodename>changed</opcodename>(kvar1 [,kvar2,…, kvarN])</synopsis>
+<synopsis>ktrig =<opcodename>changed</opcodename>(kvar1 [,kvar2, …, kvarN])</synopsis>
 </opcode>
 <opcode><desc>k-rate signal change detector.</desc>
-<synopsis>ktrig =<opcodename>changed2</opcodename>(kvar1 [,kvar2,…, kvarN])</synopsis>
+<synopsis>ktrig =<opcodename>changed2</opcodename>(kvar1 [,kvar2, …, kvarN])</synopsis>
 <synopsis>ktrig =<opcodename>changed2</opcodename>(karr[])</synopsis>
 <synopsis>ktrig =<opcodename>changed2</opcodename>(aarr[])</synopsis>
 </opcode>
@@ -2654,15 +2654,15 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ktrig  =<opcodename>metrobpm</opcodename>( kfreq [,initphase, kgate])</synopsis>
 </opcode>
 <opcode><desc>Returns a generic MIDI message from a MIDI file.</desc>
-<synopsis>status:i,chan:i,data1:i,data2:i,time:i =<opcodename>midifilein</opcodename>(index:i[, id:i])</synopsis>
-<synopsis>status:k, chan:k, data1:k, data2:k, time:k =<opcodename>midifilein</opcodename>(index:k[, id:i])</synopsis>
+<synopsis>status:i,chan:i,data1:i,data2:i,time:i =<opcodename>midifilein</opcodename>(index:i[,id:i])</synopsis>
+<synopsis>status:k, chan:k, data1:k, data2:k, time:k =<opcodename>midifilein</opcodename>(index:k[,id:i])</synopsis>
 </opcode>
 <opcode><desc>Returns the length of a MIDI file.</desc>
 <synopsis>len:i =<opcodename>midifilelen</opcodename>([id:i])</synopsis>
 </opcode>
 <opcode><desc>Sets the looping mode of a MIDI file playback.</desc>
-<synopsis><opcodename>midifileloop</opcodename>(loop:i[, id:i])</synopsis>
-<synopsis><opcodename>midifileloop</opcodename>(loop:k[, id:k])</synopsis>
+<synopsis><opcodename>midifileloop</opcodename>(loop:i[,id:i])</synopsis>
+<synopsis><opcodename>midifileloop</opcodename>(loop:k[,id:k])</synopsis>
 </opcode>
 <opcode><desc>Toggle-mutes playback of a MIDI file (without pausing playback).</desc>
 <synopsis><opcodename>midifilemute</opcodename>([id:i])</synopsis>
@@ -2754,7 +2754,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>setscorepos</opcodename>(ipos)</synopsis>
 </opcode>
 <opcode><desc>Split a trigger signal (i.e. a timed sequence of control-rate impulses) into several channels following a structure designed by the user.</desc>
-<synopsis><opcodename>splitrig</opcodename>(ktrig, kndx, imaxtics, ifn, kout1 [,kout2,…,koutN])</synopsis>
+<synopsis><opcodename>splitrig</opcodename>(ktrig, kndx, imaxtics, ifn, kout1 [,kout2, …, koutN])</synopsis>
 </opcode>
 <opcode><desc>Estimate the tempo of beat patterns in a control signal.</desc>
 <synopsis>ktemp =<opcodename>tempest</opcodename>(kin, iprd, imindur, imemdur, ihp, ithresh, ihtim, ixfdbak, istartempo, ifn [,idisprd, itweek])</synopsis>
@@ -2766,16 +2766,19 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>tempoval</opcodename>()</synopsis>
 </opcode>
 <opcode><desc>Time Variant Sequencer.</desc>
-<synopsis>ktrig =<opcodename>timedseq</opcodename>(ktimpnt, ifn, kp1 [,kp2, kp3, …,kpN])</synopsis>
+<synopsis>ktrig =<opcodename>timedseq</opcodename>(ktimpnt, ifn, kp1 [,kp2, kp3, …, kpN])</synopsis>
 </opcode>
 <opcode><desc>Informs when a krate signal crosses a threshold.</desc>
 <synopsis>kout =<opcodename>trigger</opcodename>(ksig, kthreshold, kmode)</synopsis>
 </opcode>
 <opcode><desc>Accepts a trigger signal as input and outputs a group of values.</desc>
-<synopsis><opcodename>trigseq</opcodename>(ktrig_in, kstart, kloop, kinitndx, kfn_values, kout1 [,kout2] […])</synopsis>
+<synopsis><opcodename>trigseq</opcodename>(ktrig_in, kstart, kloop, kinitndx, kfn_values, kout1 [,kout2, …])</synopsis>
 </opcode>
 <opcode><desc>Envelope follower unit generator emmulating a Perkin Elmer Vactrole VTL5C3/2.</desc>
 <synopsis>ares =<opcodename>vactrol</opcodename>(asig [iup, idown])</synopsis>
+</opcode>
+<opcode><desc>Lagged amplitude follower in decibels Equivalent to lagud(dbamp(rms(signal)+1e-12), kup, kdown), useful to show the amplitude of a signal in decibels as in a volume unit meter.</desc>
+<synopsis>db:k =<opcodename>vudb</opcodename>(sig:a, lagup:k=0.05, lagdown:k=0.5, highpass:i=10)</synopsis>
 </opcode>
 <opcode><desc>Writes one of four scalar values into the scratchpad of the instance of an instrument.</desc>
 <synopsis><opcodename>writescratch</opcodename>(ival [index])</synopsis>
@@ -2870,12 +2873,12 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Instrument Control:Subinstrument Control">
 <opcode><desc>Creates and runs a numbered instrument instance as if it were an opcode.</desc>
-<synopsis>a1, […] [,a8] =<opcodename>subinstr</opcodename>(instrnum [,p4, p5] […])</synopsis>
-<synopsis>a1, […] [,a8] =<opcodename>subinstr</opcodename>("insname" [,p4, p5] […])</synopsis>
+<synopsis>a1, […] [,a8] =<opcodename>subinstr</opcodename>(instrnum [,p4, p5, …])</synopsis>
+<synopsis>a1, […] [,a8] =<opcodename>subinstr</opcodename>("insname" [,p4, p5, …])</synopsis>
 </opcode>
 <opcode><desc>Runs the initialization code of a numbered or named instrument.</desc>
-<synopsis><opcodename>subinstrinit</opcodename>(instrnum [,p4, p5] […])</synopsis>
-<synopsis><opcodename>subinstrinit</opcodename>("insname" [,p4, p5] […])</synopsis>
+<synopsis><opcodename>subinstrinit</opcodename>(instrnum [,p4, p5, …])</synopsis>
+<synopsis><opcodename>subinstrinit</opcodename>("insname" [,p4, p5, …])</synopsis>
 </opcode>
 </category>
 <category name="Instrument Control:Time Reading">
@@ -2884,7 +2887,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kr[, knano] =<opcodename>date</opcodename>()</synopsis>
 </opcode>
 <opcode><desc>Returns as a string the date and time specified.</desc>
-<synopsis>Sir =<opcodename>dates</opcodename>([ itime])</synopsis>
+<synopsis>Sir =<opcodename>dates</opcodename>([itime])</synopsis>
 </opcode>
 <opcode><desc>Read absolute time, in k-rate cycles, since the start of the performance.</desc>
 <synopsis>ires =<opcodename>elapsedcycles</opcodename>()</synopsis>
@@ -2969,7 +2972,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>ftfree</opcodename>(ifno, iwhen)</synopsis>
 </opcode>
 <opcode><desc>Generate a score function table from within the orchestra.</desc>
-<synopsis>gir =<opcodename>ftgen</opcodename>(ifn, itime, isize, igen, iarga [,iargb ] […])</synopsis>
+<synopsis>gir =<opcodename>ftgen</opcodename>(ifn, itime, isize, igen, iarga [,iargb, …])</synopsis>
 <synopsis>gir =<opcodename>ftgen</opcodename>(ifn, itime, isize, igen, iarray)</synopsis>
 </opcode>
 <opcode><desc>Generate a score function table from within the orchestra, which is deleted at the end of the note.</desc>
@@ -2985,7 +2988,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>Sdst =<opcodename>getftargs</opcodename>(iftno, ktrig)</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Loads a sound file into memory for use by loscilx.</desc>
-<synopsis><opcodename>sndload</opcodename>(Sfname[, ifmt[, ichns[, isr[, ibas[, iamp[, istrt [,ilpmod[, ilps [,ilpe]]]]]]]]])</synopsis>
+<synopsis><opcodename>sndload</opcodename>(Sfname[,ifmt, ichns, isr, ibas, iamp, istrt, ilpmod, ilps, ilpe])</synopsis>
 </opcode>
 </category>
 <category name="Table Control:Table Queries">
@@ -3012,8 +3015,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>karray[] =<opcodename>genarrayi</opcodename>(istart, iend [,inc])</synopsis>
 </opcode>
 <opcode><desc>Evaluates the size or number of dimensions of an array.</desc>
-<synopsis>ir =<opcodename>lenarray</opcodename>(karray[, iwhich])</synopsis>
-<synopsis>kr =<opcodename>lenarray</opcodename>(karray[, iwhich])</synopsis>
+<synopsis>ir =<opcodename>lenarray</opcodename>(karray[,iwhich])</synopsis>
+<synopsis>kr =<opcodename>lenarray</opcodename>(karray[,iwhich])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Returns a dimension's length or the number of dimensions in a k-rate array.</desc>
 <synopsis>ilength =<opcodename>lentab</opcodename>(kArray[] [,iwhich])</synopsis>
@@ -3046,7 +3049,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>tableng</opcodename>(kfn)</synopsis>
 </opcode>
 <opcode><desc>Sums the values in an f-table in a consecutive range.</desc>
-<synopsis>kr =<opcodename>tabsum</opcodename>(ifn[[,kmin, kmax]])</synopsis>
+<synopsis>kr =<opcodename>tabsum</opcodename>(ifn[,kmin, kmax])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Table Read Access inside expressions.</desc>
 <synopsis><opcodename>tb0_init</opcodename>(ifn)</synopsis>
@@ -3180,38 +3183,38 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Table Control:Read/Write Operations">
 <opcode><desc>Write a previously-allocated table to an audio file in a variety of formats.</desc>
-<synopsis>ians =<opcodename>ftaudio</opcodename>(ifn, "filename", iformat[, ibeg, iend])</synopsis>
+<synopsis>ians =<opcodename>ftaudio</opcodename>(ifn, "filename", iformat[,ibeg, iend])</synopsis>
 <synopsis>kans =<opcodename>ftaudio</opcodename>(ktrig, kfn, "filename", kformat [,isync, kbeg, kend])</synopsis>
 </opcode>
 <opcode><desc>Load a set of previously-allocated tables from a file.</desc>
-<synopsis><opcodename>ftload</opcodename>(Sfilename, iflag, ifn1 [,ifn2] […])</synopsis>
+<synopsis><opcodename>ftload</opcodename>(Sfilename, iflag, ifn1 [,ifn2, …])</synopsis>
 </opcode>
 <opcode><desc>Load a set of previously-allocated tables from a file.</desc>
-<synopsis><opcodename>ftloadk</opcodename>(Sfilename, ktrig, iflag, ifn1 [,ifn2] […])</synopsis>
+<synopsis><opcodename>ftloadk</opcodename>(Sfilename, ktrig, iflag, ifn1 [,ifn2, …])</synopsis>
 </opcode>
 <opcode><desc>Print the contents of a table (for debugging).</desc>
-<synopsis><opcodename>ftprint</opcodename>(ifn [,ktrig, kstart, kend, kstep, inumcols ])</synopsis>
+<synopsis><opcodename>ftprint</opcodename>(ifn [,ktrig, kstart, kend, kstep, inumcols])</synopsis>
 </opcode>
 <opcode><desc>Reads a directory for sound files and loads them to a series of GEN01 function tables.</desc>
 <synopsis>iNumberOfFile =<opcodename>ftsamplebank</opcodename>(SDirectory, iFirstTableNumber, iSkipTime, iFormat, iChannel,)</synopsis>
 <synopsis>kNumberOfFile =<opcodename>ftsamplebank</opcodename>(SDirectory, kFirstTableNumber, kTrigger, kSkipTime, kFormat, kChannel,)</synopsis>
 </opcode>
 <opcode><desc>Save a set of previously-allocated tables to a file.</desc>
-<synopsis><opcodename>ftsave</opcodename>("filename", iflag, ifn1 [,ifn2] […])</synopsis>
+<synopsis><opcodename>ftsave</opcodename>("filename", iflag, ifn1 [,ifn2, …])</synopsis>
 </opcode>
 <opcode><desc>Save a set of previously-allocated tables to a file.</desc>
-<synopsis><opcodename>ftsavek</opcodename>("filename", ktrig, iflag, ifn1 [,ifn2] […])</synopsis>
+<synopsis><opcodename>ftsavek</opcodename>("filename", ktrig, iflag, ifn1 [,ifn2, …])</synopsis>
 </opcode>
 <opcode><desc>Sets multiple elements of a table to a given value.</desc>
-<synopsis><opcodename>ftset</opcodename>(ktablenum, kvalue [,kstart=0, kend=0, kstep=1 ])</synopsis>
-<synopsis><opcodename>ftset</opcodename>(itablenum, ivalue [,istart=0, iend=0, istep=1 ])</synopsis>
+<synopsis><opcodename>ftset</opcodename>(ktablenum, kvalue [,kstart=0, kend=0, kstep=1])</synopsis>
+<synopsis><opcodename>ftset</opcodename>(itablenum, ivalue [,istart=0, iend=0, istep=1])</synopsis>
 </opcode>
 <opcode><desc>Copy a slice from an f-table to another f-table at performance.</desc>
-<synopsis><opcodename>ftslice</opcodename>(ifnsource, ifndest [,kstart, kend, kstep ])</synopsis>
-<synopsis><opcodename>ftslice</opcodename>(kfnsource, kfndest [,kstart, kend, kstep ])</synopsis>
+<synopsis><opcodename>ftslice</opcodename>(ifnsource, ifndest [,kstart, kend, kstep])</synopsis>
+<synopsis><opcodename>ftslice</opcodename>(kfnsource, kfndest [,kstart, kend, kstep])</synopsis>
 </opcode>
 <opcode><desc>Copy a slice from an f-table to another f-table at init.</desc>
-<synopsis><opcodename>ftslicei</opcodename>(ifnsource, ifndest [,istart, iend, istep ])</synopsis>
+<synopsis><opcodename>ftslicei</opcodename>(ifnsource, ifndest [,istart, iend, istep])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Writes a value to a function table at initialization.</desc>
 <synopsis><opcodename>ptableiw</opcodename>(isig, indx, ifn [,ixmode, ixoff, iwgmode])</synopsis>
@@ -3257,14 +3260,14 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>tablew</opcodename>(ksig, kndx, ifn [,ixmode, ixoff, iwgmode])</synopsis>
 </opcode>
 <opcode><desc>Writes an audio block to successive locations in a function table.</desc>
-<synopsis>kstart =<opcodename>tablewa</opcodename>(kfn, asig, koff[, iskip])</synopsis>
+<synopsis>kstart =<opcodename>tablewa</opcodename>(kfn, asig, koff[,iskip])</synopsis>
 </opcode>
 <opcode><desc>Change the contents of existing function tables.</desc>
 <synopsis><opcodename>tablewkt</opcodename>(asig, andx, kfn [,ixmode, ixoff, iwgmode])</synopsis>
 <synopsis><opcodename>tablewkt</opcodename>(ksig, kndx, kfn [,ixmode, ixoff, iwgmode])</synopsis>
 </opcode>
 <opcode><desc>Allows morphing between a set of tables of the same size, by means of a weighted average between two currently selected tables.</desc>
-<synopsis>kout =<opcodename>tabmorph</opcodename>(kindex, kweightpoint, ktabnum1, ktabnum2, ifn1, ifn2 [,ifn3, ifn4, …,ifnN])</synopsis>
+<synopsis>kout =<opcodename>tabmorph</opcodename>(kindex, kweightpoint, ktabnum1, ktabnum2, ifn1, ifn2 [,ifn3, ifn4, …, ifnN])</synopsis>
 </opcode>
 <opcode><desc>Allows morphing between a set of tables of the same size, by means of a weighted average between two currently selected tables.</desc>
 <synopsis>aout =<opcodename>tabmorpha</opcodename>(aindex, aweightpoint, atabnum1, atabnum2, ifn1, ifn2 [,ifn3, ifn4, … ifnN])</synopsis>
@@ -3276,15 +3279,15 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kout =<opcodename>tabmorphi</opcodename>(kindex, kweightpoint, ktabnum1, ktabnum2, ifn1, ifn2 [,ifn3, ifn4, …, ifnN])</synopsis>
 </opcode>
 <opcode><desc>Plays-back control-rate signals on trigger-temporization basis.</desc>
-<synopsis><opcodename>tabplay</opcodename>(ktrig, knumtics, kfn, kout1 [,kout2,…, koutN])</synopsis>
+<synopsis><opcodename>tabplay</opcodename>(ktrig, knumtics, kfn, kout1 [,kout2, …, koutN])</synopsis>
 </opcode>
 <opcode><desc>Records control-rate signals on trigger-temporization basis.</desc>
-<synopsis><opcodename>tabrec</opcodename>(ktrig_start, ktrig_stop, knumtics, kfn, kin1 [,kin2,…,kinN])</synopsis>
+<synopsis><opcodename>tabrec</opcodename>(ktrig_start, ktrig_stop, knumtics, kfn, kin1 [,kin2, …, kinN])</synopsis>
 </opcode>
 </category>
 <category name="FLTK:Other">
 <opcode><desc>Allows one-dimensional HVS (Hyper-Vectorial Synthesis).</desc>
-<synopsis><opcodename>vphaseseg</opcodename>(kphase, ioutab, ielems, itab1,idist1,itab2 [,idist2,itab3, … ,idistN-1,itabN])</synopsis>
+<synopsis><opcodename>vphaseseg</opcodename>(kphase, ioutab, ielems, itab1,idist1,itab2 [,idist2, itab3, …, idistN-1, itabN])</synopsis>
 </opcode>
 </category>
 <category name="Mathematical Operations:Arithmetic and Logic Operations">
@@ -3370,7 +3373,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Mathematical Operations:Comparators and Accumulators">
 <opcode><desc>Zeroes a list of audio signals.</desc>
-<synopsis><opcodename>clear</opcodename>(avar1 [,avar2, avar3] […])</synopsis>
+<synopsis><opcodename>clear</opcodename>(avar1 [,avar2, avar3, …])</synopsis>
 <synopsis><opcodename>clear</opcodename>(avar[])</synopsis>
 </opcode>
 <opcode><desc>Increments one audio variable with another signal, i.e. it accumulates output.</desc>
@@ -3541,28 +3544,28 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>…<opcodename>divz</opcodename>(ka, kb, ksubst)… (no rate restriction)</synopsis>
 </opcode>
 <opcode><desc>Multiplies and accumulates a- and k-rate signals.</desc>
-<synopsis>ares =<opcodename>mac</opcodename>(ksig1, asig1 [,ksig2, asig2, ksig3, asig3] […])</synopsis>
+<synopsis>ares =<opcodename>mac</opcodename>(ksig1, asig1 [,ksig2, asig2, ksig3, asig3, …])</synopsis>
 </opcode>
 <opcode><desc>Multiply and accumulate a-rate signals only.</desc>
-<synopsis>ares =<opcodename>maca</opcodename>(asig1 , asig2 [,asig3, asig4, asig5] […])</synopsis>
+<synopsis>ares =<opcodename>maca</opcodename>(asig1 , asig2 [,asig3, asig4, asig5, …])</synopsis>
 </opcode>
 <opcode><desc>Efficiently evaluates a polynomial of arbitrary order.</desc>
-<synopsis>aout =<opcodename>polynomial</opcodename>(ain, k0 [,k1 [,k2 […]]])</synopsis>
+<synopsis>aout =<opcodename>polynomial</opcodename>(ain, k0 [,k1, k2, …])</synopsis>
 </opcode>
 <opcode><desc>Computes one argument to the power of another argument and scales the result.</desc>
-<synopsis>ares =<opcodename>pow</opcodename>(aarg, kpow[, inorm])</synopsis>
-<synopsis>ires =<opcodename>pow</opcodename>(iarg, ipow[, inorm])</synopsis>
-<synopsis>kres =<opcodename>pow</opcodename>(karg, kpow[, inorm])</synopsis>
+<synopsis>ares =<opcodename>pow</opcodename>(aarg, kpow[,inorm])</synopsis>
+<synopsis>ires =<opcodename>pow</opcodename>(iarg, ipow[,inorm])</synopsis>
+<synopsis>kres =<opcodename>pow</opcodename>(karg, kpow[,inorm])</synopsis>
 <synopsis>ires[] =<opcodename>pow</opcodename>(iarg[], ipow[])</synopsis>
 <synopsis>kres[] =<opcodename>pow</opcodename>(karg[], kpow[])</synopsis>
 <synopsis>ires[] =<opcodename>pow</opcodename>(iarg[], ipow)</synopsis>
 <synopsis>kres[] =<opcodename>pow</opcodename>(karg[], kpow)</synopsis>
 </opcode>
 <opcode><desc>Multiplies any number of a-rate signals.</desc>
-<synopsis>ares =<opcodename>product</opcodename>(asig1, asig2 [,asig3] […])</synopsis>
+<synopsis>ares =<opcodename>product</opcodename>(asig1, asig2 [,asig3, …])</synopsis>
 </opcode>
 <opcode><desc>Sums any number of a-rate signals, or array elements.</desc>
-<synopsis>ares =<opcodename>sum</opcodename>(asig1 [,asig2, asig3] […])</synopsis>
+<synopsis>ares =<opcodename>sum</opcodename>(asig1 [,asig2, asig3, …])</synopsis>
 <synopsis>kres =<opcodename>sum</opcodename>(karr)</synopsis>
 <synopsis>ires =<opcodename>sum</opcodename>(iarr)</synopsis>
 </opcode>
@@ -3652,14 +3655,14 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Real-time MIDI:Input">
 <opcode><desc>Get the current after-touch value for this channel.</desc>
-<synopsis>kaft =<opcodename>aftouch</opcodename>([imin] [,imax])</synopsis>
+<synopsis>kaft =<opcodename>aftouch</opcodename>([imin, imax])</synopsis>
 </opcode>
 <opcode><desc>Get the current value of a MIDI channel controller and optionally map it onto specified range.</desc>
 <synopsis>ival =<opcodename>chanctrl</opcodename>(ichnl, ictlno [,ilow, ihigh])</synopsis>
 <synopsis>kval =<opcodename>chanctrl</opcodename>(ichnl, ictlno [,ilow, ihigh])</synopsis>
 </opcode>
 <opcode><desc>Reads MIDI controller messages and returns their value, controller number and channel.</desc>
-<synopsis>kvalue, knumber, kchannel =<opcodename>ctlchn</opcodename>([ichannel] [,icontroller])</synopsis>
+<synopsis>kvalue, knumber, kchannel =<opcodename>ctlchn</opcodename>([ichannel, icontroller])</synopsis>
 </opcode>
 <opcode><desc>Allows a floating-point 14-bit MIDI signal scaled with a minimum and a maximum range.</desc>
 <synopsis>idest =<opcodename>ctrl14</opcodename>(ichan, ictlno1, ictlno2, imin, imax [,ifn])</synopsis>
@@ -3678,16 +3681,16 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>ctrlinit</opcodename>(ichnl, ictlno1, ival1 [,ictlno2, ival2, ictlno3, ival3, …ival32])</synopsis>
 </opcode>
 <opcode><desc>Defines a preset for MIDI controllers.</desc>
-<synopsis>kpreset =<opcodename>ctrlpreset</opcodename>(ktag, kchnl, kctlno1, [kctlno2] [,kctlno3] …)</synopsis>
+<synopsis>kpreset =<opcodename>ctrlpreset</opcodename>(ktag, kchnl, kctlno1, [kctlno2, kctlno3 …])</synopsis>
 </opcode>
 <opcode><desc>Print the saved values of MIDI controllers from an array to the console or a file.</desc>
-<synopsis><opcodename>ctrlprint</opcodename>(kcont[][, Sfile])</synopsis>
+<synopsis><opcodename>ctrlprint</opcodename>(kcont[][,Sfile])</synopsis>
 </opcode>
 <opcode><desc>Prints the current collection of presets for MIDI controllers in a format that can be used in an orchestra, to the console or a file.</desc>
 <synopsis><opcodename>ctrlprintpresets</opcodename>([Sfilenam])</synopsis>
 </opcode>
 <opcode><desc>Recovers the current values of MIDI controllers to a k-array.</desc>
-<synopsis>kconnt[] =<opcodename>ctrlsave</opcodename>(ichnl, ictlno1, [ictlno2] [,ictlno3] …)</synopsis>
+<synopsis>kconnt[] =<opcodename>ctrlsave</opcodename>(ichnl, ictlno1, [ictlno2, ictlno3 …])</synopsis>
 </opcode>
 <opcode><desc>Loads a preset of values for MIDI controllers from a previous ctrlpreset call.</desc>
 <synopsis><opcodename>ctrlselect</opcodename>(kpre)</synopsis>
@@ -3702,8 +3705,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>initc7</opcodename>(ichan, ictlno, ivalue)</synopsis>
 </opcode>
 <opcode><desc>Assigns a MIDI channel number to a Csound instrument.</desc>
-<synopsis><opcodename>massign</opcodename>(ichnl, insnum[, ireset])</synopsis>
-<synopsis><opcodename>massign</opcodename>(ichnl, "insname"[, ireset])</synopsis>
+<synopsis><opcodename>massign</opcodename>(ichnl, insnum[,ireset])</synopsis>
+<synopsis><opcodename>massign</opcodename>(ichnl, "insname"[,ireset])</synopsis>
 </opcode>
 <opcode><desc>Allows a floating-point 14-bit MIDI signal scaled with a minimum and a maximum range.</desc>
 <synopsis>idest =<opcodename>midic14</opcodename>(ictlno1, ictlno2, imin, imax [,ifn])</synopsis>
@@ -3728,12 +3731,12 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ival =<opcodename>notnum</opcodename>()</synopsis>
 </opcode>
 <opcode><desc>Get the current pitch-bend value for this channel.</desc>
-<synopsis>ibend =<opcodename>pchbend</opcodename>([imin] [,imax])</synopsis>
-<synopsis>kbend =<opcodename>pchbend</opcodename>([imin] [,imax])</synopsis>
+<synopsis>ibend =<opcodename>pchbend</opcodename>([imin, imax])</synopsis>
+<synopsis>kbend =<opcodename>pchbend</opcodename>([imin, imax])</synopsis>
 </opcode>
 <opcode><desc>Assigns an instrument number to a specified MIDI program.</desc>
-<synopsis><opcodename>pgmassign</opcodename>(ipgm, inst[, ichn])</synopsis>
-<synopsis><opcodename>pgmassign</opcodename>(ipgm, "insname"[, ichn])</synopsis>
+<synopsis><opcodename>pgmassign</opcodename>(ipgm, inst[,ichn])</synopsis>
+<synopsis><opcodename>pgmassign</opcodename>(ipgm, "insname"[,ichn])</synopsis>
 </opcode>
 <opcode><desc>Reads MIDI Program Change messages and returns the program number and channel.</desc>
 <synopsis>kprogram, kchannel =<opcodename>pgmchn</opcodename>([ichannel])</synopsis>
@@ -3743,7 +3746,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kres =<opcodename>polyaft</opcodename>(inote [,ilow, ihigh])</synopsis>
 </opcode>
 <opcode><desc>Get the velocity from a MIDI event.</desc>
-<synopsis>ival =<opcodename>veloc</opcodename>([ilow] [,ihigh])</synopsis>
+<synopsis>ival =<opcodename>veloc</opcodename>([ilow, ihigh])</synopsis>
 </opcode>
 </category>
 <category name="Real-time MIDI:Output">
@@ -3854,13 +3857,13 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Real-time MIDI:Note Output">
 <opcode><desc>Generates arpeggios based on currently held MIDI notes.</desc>
-<synopsis>kMidiNoteNum, kTrigger =<opcodename>midiarp</opcodename>(kRate[, kMode])</synopsis>
+<synopsis>kMidiNoteNum, kTrigger =<opcodename>midiarp</opcodename>(kRate[,kMode])</synopsis>
 </opcode>
 <opcode><desc>Generates MIDI note messages at k-rate.</desc>
 <synopsis><opcodename>midion</opcodename>(kchn, knum, kvel [,iport])</synopsis>
 </opcode>
 <opcode><desc>Sends noteon and noteoff messages to the MIDI OUT port when triggered by a value different than zero.</desc>
-<synopsis><opcodename>midion2</opcodename>(kchn, knum, kvel, ktrig[, iport])</synopsis>
+<synopsis><opcodename>midion2</opcodename>(kchn, knum, kvel, ktrig[,iport])</synopsis>
 </opcode>
 <opcode><desc>Sends a stream of the MIDI notes.</desc>
 <synopsis><opcodename>moscil</opcodename>(kchn, knum, kvel, kdur, kpause [,iport])</synopsis>
@@ -4055,7 +4058,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Spectral Processing:STFT">
 <opcode deprecated="true"><desc>Deprecated.</desc>
-<synopsis><opcodename>ktableseg</opcodename>ifn1, idur1, ifn2 [,idur2, ifn3] […]</synopsis>
+<synopsis><opcodename>ktableseg</opcodename>ifn1, idur1, ifn2 [,idur2, ifn3, …]</synopsis>
 </opcode>
 <opcode><desc>Reads from a pvoc file and uses the data to perform additive synthesis.</desc>
 <synopsis>ares =<opcodename>pvadd</opcodename>(ktimpnt, kfmod, ifilcod, ifn, ibins [,ibinoffset, ibinincr, iextractmode, ifreqlim, igatefn, ifiletime])</synopsis>
@@ -4076,10 +4079,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kfreq, kamp =<opcodename>pvread</opcodename>(ktimpnt, ifile, ibin [,ifiletime])</synopsis>
 </opcode>
 <opcode><desc>Creates a new function table by making linear segments between values in stored function tables.</desc>
-<synopsis><opcodename>tableseg</opcodename>(ifn1, idur1, ifn2 [,idur2, ifn3] […])</synopsis>
+<synopsis><opcodename>tableseg</opcodename>(ifn1, idur1, ifn2 [,idur2, ifn3, …])</synopsis>
 </opcode>
 <opcode><desc>Creates a new function table by making exponential segments between values in stored function tables.</desc>
-<synopsis><opcodename>tablexseg</opcodename>(ifn1, idur1, ifn2 [,idur2, ifn3] […])</synopsis>
+<synopsis><opcodename>tablexseg</opcodename>(ifn1, idur1, ifn2 [,idur2, ifn3, …])</synopsis>
 </opcode>
 <opcode><desc>Implements signal reconstruction using an fft-based phase vocoder and an extra envelope.</desc>
 <synopsis>ares =<opcodename>vpvoc</opcodename>(ktimpnt, kfmod, ifile [,ispecwp, ifn])</synopsis>
@@ -4189,7 +4192,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>acent =<opcodename>pvscent</opcodename>(fsig)</synopsis>
 </opcode>
 <opcode><desc>Calculate the cepstrum of a pvs input, optionally liftering coefficients.</desc>
-<synopsis>keps[] =<opcodename>pvsceps</opcodename>(fsig[, icoefs])</synopsis>
+<synopsis>keps[] =<opcodename>pvsceps</opcodename>(fsig[,icoefs])</synopsis>
 </opcode>
 <opcode><desc>Performs cross-synthesis between two source fsigs.</desc>
 <synopsis>fsig =<opcodename>pvscross</opcodename>(fsrc, fdest, kamp1, kamp2)</synopsis>
@@ -4204,7 +4207,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>pvsdisp</opcodename>(fsig [,ibins, iwtflg])</synopsis>
 </opcode>
 <opcode><desc>Writes a smoothed spectral amplitude envelope to a function table.</desc>
-<synopsis>kupdate =<opcodename>pvsenvftw</opcodename>(fsrc, ktable [,kmethod [,kgain [,kcoefs]]])</synopsis>
+<synopsis>kupdate =<opcodename>pvsenvftw</opcodename>(fsrc, ktable [,kmethod, kgain, kcoefs])</synopsis>
 </opcode>
 <opcode><desc>Multiply amplitudes of a pvoc stream by those of a second pvoc stream, with dynamic scaling.</desc>
 <synopsis>fsig =<opcodename>pvsfilter</opcodename>(fsigin, fsigfil, kdepth [,igain])</synopsis>
@@ -4299,10 +4302,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>aout =<opcodename>swtaddsyn</opcodename>(wswt, kratio, kstretch, kshift, kthresh, kslew)</synopsis>
 </opcode>
 <opcode><desc>Applies subband gain and optional waveshaping saturation to a stationary wavelet transform (SWT) stream.</desc>
-<synopsis>wout:swt =<opcodename>swtamp</opcodename>(wIn, kgain[, ksatmode, kdrive, kfn])</synopsis>
+<synopsis>wout:swt =<opcodename>swtamp</opcodename>(wIn, kgain[,ksatmode, kdrive, kfn])</synopsis>
 </opcode>
 <opcode><desc>Generates a stationary wavelet transform (SWT) stream from a mono audio signal.</desc>
-<synopsis>w:swt =<opcodename>swtanal</opcodename>(asig, iN, iH, ifamily, iorder [,ilevels [,iboundary [,iwindow [,iola]]]])</synopsis>
+<synopsis>w:swt =<opcodename>swtanal</opcodename>(asig, iN, iH, ifamily, iorder [,ilevels, iboundary, iwindow, iola])</synopsis>
 </opcode>
 <opcode><desc>Creates a filtered copy of a streaming wavelet transform (SWT) with per-band gain control.</desc>
 <synopsis>wout:swt =<opcodename>swtfilter</opcodename>(wswt, xmode, xband, xslope)</synopsis>
@@ -4401,7 +4404,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>asig [,asig2] =<opcodename>filescal</opcodename>(ktimescal, kamp, kpitch, Sfile, klock [,ifftsize, idecim, konset, koffset, kthresh, ibeta, kkeepform, kcoefs])</synopsis>
 </opcode>
 <opcode><desc>Phase-locked vocoder processing.</desc>
-<synopsis>asig =<opcodename>mincer</opcodename>(atimpt, kamp, kpitch, ktab, klock [ ,ifftsize, idecim, ibeta, kkeepform, kcoefs])</synopsis>
+<synopsis>asig =<opcodename>mincer</opcodename>(atimpt, kamp, kpitch, ktab, klock [,ifftsize, idecim, ibeta, kkeepform, kcoefs])</synopsis>
 </opcode>
 <opcode><desc>Phase-locked vocoder processing with onset detection/processing, 'tempo-scaling'.</desc>
 <synopsis>asig, asig2, ktime =<opcodename>mp3scal</opcodename>(Sfile, ktimescal, kpitch, kamp [,iskip, ifftsize, idecim, klock, kinterp])</synopsis>
@@ -4435,10 +4438,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis><opcodename>puts</opcodename>(Sstr, ktrig [,inonl])</synopsis>
 </opcode>
 <opcode><desc>printf-style formatted output to a string variable.</desc>
-<synopsis>Sdst =<opcodename>sprintf</opcodename>(Sfmt, xarg1[, xarg2[, … ]])</synopsis>
+<synopsis>Sdst =<opcodename>sprintf</opcodename>(Sfmt, xarg1[,xarg2, …])</synopsis>
 </opcode>
 <opcode><desc>printf-style formatted output to a string variable at k-rate.</desc>
-<synopsis>Sdst =<opcodename>sprintfk</opcodename>(Sfmt, xarg1[, xarg2[, … ]])</synopsis>
+<synopsis>Sdst =<opcodename>sprintfk</opcodename>(Sfmt, xarg1[,xarg2, …])</synopsis>
 </opcode>
 <opcode><desc>Concatenate two strings and store the result in a variable.</desc>
 <synopsis>Sdst =<opcodename>strcat</opcodename>(Ssrc1, Ssrc2)</synopsis>
@@ -4480,7 +4483,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>Sout =<opcodename>strstrip</opcodename>(Sin [,Smode])</synopsis>
 </opcode>
 <opcode><desc>Extract a substring of the source string.</desc>
-<synopsis>Sdst =<opcodename>strsub</opcodename>(Ssrc [,istart[, iend]])</synopsis>
+<synopsis>Sdst =<opcodename>strsub</opcodename>(Ssrc [,istart, iend])</synopsis>
 </opcode>
 <opcode><desc>Extract a substring of the source string.</desc>
 <synopsis>Sdst =<opcodename>strsubk</opcodename>(Ssrc, kstart, kend)</synopsis>
@@ -4488,12 +4491,12 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Strings:Conversion">
 <opcode><desc>Converts a user-defined type or a one-dimensional typed array to JSON text.</desc>
-<synopsis>Sjson =<opcodename>jsonmarshal</opcodename>(value:Type [,ipretty [,imaxdepth]])</synopsis>
-<synopsis>Sjson =<opcodename>jsonmarshal</opcodename>(values:T[] [,ipretty [,imaxdepth]])</synopsis>
+<synopsis>Sjson =<opcodename>jsonmarshal</opcodename>(value:Type [,ipretty, imaxdepth])</synopsis>
+<synopsis>Sjson =<opcodename>jsonmarshal</opcodename>(values:T[] [,ipretty, imaxdepth])</synopsis>
 </opcode>
 <opcode><desc>Reads JSON text into a declared user-defined type or a one-dimensional typed array.</desc>
-<synopsis>value:Type =<opcodename>jsonunmarshal</opcodename>(Sjson [,iflags [,imaxdepth]])</synopsis>
-<synopsis>values:T[] =<opcodename>jsonunmarshal</opcodename>(Sjson [,iflags [,imaxdepth]])</synopsis>
+<synopsis>value:Type =<opcodename>jsonunmarshal</opcodename>(Sjson [,iflags, imaxdepth])</synopsis>
+<synopsis>values:T[] =<opcodename>jsonunmarshal</opcodename>(Sjson [,iflags, imaxdepth])</synopsis>
 </opcode>
 <opcode><desc>Return the ASCII code of the character in Sstr at ipos (defaults to zero which means the first character), or zero if ipos is out of range.</desc>
 <synopsis>ichr =<opcodename>strchar</opcodename>(Sstr [,ipos])</synopsis>
@@ -4536,43 +4539,43 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Vectorial:Tables">
 <opcode><desc>Read vectors (from tables -or arrays of vectors) at a-rate.</desc>
-<synopsis><opcodename>vtaba</opcodename>(andx, ifn, aout1 [,aout2, aout3, …. , aoutN ])</synopsis>
+<synopsis><opcodename>vtaba</opcodename>(andx, ifn, aout1 [,aout2, aout3, …., aoutN])</synopsis>
 </opcode>
 <opcode><desc>Read vectors (from tables -or arrays of vectors) at init time.</desc>
-<synopsis><opcodename>vtabi</opcodename>(indx, ifn, iout1 [,iout2, iout3, …. , ioutN ])</synopsis>
+<synopsis><opcodename>vtabi</opcodename>(indx, ifn, iout1 [,iout2, iout3, …., ioutN])</synopsis>
 </opcode>
 <opcode><desc>Read vectors (from tables -or arrays of vectors) at k-rate.</desc>
-<synopsis><opcodename>vtabk</opcodename>(kndx, ifn, kout1 [,kout2, kout3, …. , koutN ])</synopsis>
+<synopsis><opcodename>vtabk</opcodename>(kndx, ifn, kout1 [,kout2, kout3, …., koutN])</synopsis>
 </opcode>
 <opcode><desc>Read a vector (several scalars simultaneously) from a table at k-rate.</desc>
-<synopsis><opcodename>vtable1k</opcodename>(kfn, kout1 [,kout2, kout3, …. , koutN ])</synopsis>
+<synopsis><opcodename>vtable1k</opcodename>(kfn, kout1 [,kout2, kout3, …., koutN])</synopsis>
 </opcode>
 <opcode><desc>Read vectors (from tables -or arrays of vectors) at a-rate.</desc>
-<synopsis><opcodename>vtablea</opcodename>(andx, kfn, kinterp, ixmode, aout1 [,aout2, aout3, …. , aoutN ])</synopsis>
+<synopsis><opcodename>vtablea</opcodename>(andx, kfn, kinterp, ixmode, aout1 [,aout2, aout3, …., aoutN])</synopsis>
 </opcode>
 <opcode><desc>Read vectors (from tables -or arrays of vectors).</desc>
-<synopsis><opcodename>vtablei</opcodename>(indx, ifn, interp, ixmode, iout1 [,iout2, iout3, …. , ioutN ])</synopsis>
+<synopsis><opcodename>vtablei</opcodename>(indx, ifn, interp, ixmode, iout1 [,iout2, iout3, …., ioutN])</synopsis>
 </opcode>
 <opcode><desc>Read vectors (from tables -or arrays of vectors) at k-rate.</desc>
-<synopsis><opcodename>vtablek</opcodename>(kndx, kfn, kinterp, ixmode, kout1 [,kout2, kout3, …. , koutN ])</synopsis>
+<synopsis><opcodename>vtablek</opcodename>(kndx, kfn, kinterp, ixmode, kout1 [,kout2, kout3, …., koutN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at a-rate.</desc>
-<synopsis><opcodename>vtablewa</opcodename>(andx, kfn, ixmode, ainarg1 [,ainarg2, ainarg3 , …. , ainargN ])</synopsis>
+<synopsis><opcodename>vtablewa</opcodename>(andx, kfn, ixmode, ainarg1 [,ainarg2, ainarg3, …., ainargN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at init time.</desc>
-<synopsis><opcodename>vtablewi</opcodename>(indx, ifn, ixmode, inarg1 [,inarg2, inarg3 , …. , inargN ])</synopsis>
+<synopsis><opcodename>vtablewi</opcodename>(indx, ifn, ixmode, inarg1 [,inarg2, inarg3, …., inargN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at k-rate.</desc>
-<synopsis><opcodename>vtablewk</opcodename>(kndx, kfn, ixmode, kinarg1 [,kinarg2, kinarg3 , …. , kinargN ])</synopsis>
+<synopsis><opcodename>vtablewk</opcodename>(kndx, kfn, ixmode, kinarg1 [,kinarg2, kinarg3, …., kinargN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at a-rate.</desc>
-<synopsis><opcodename>vtabwa</opcodename>(andx, ifn, ainarg1 [,ainarg2, ainarg3 , …. , ainargN ])</synopsis>
+<synopsis><opcodename>vtabwa</opcodename>(andx, ifn, ainarg1 [,ainarg2, ainarg3, …., ainargN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at init time.</desc>
-<synopsis><opcodename>vtabwi</opcodename>(indx, ifn, inarg1 [,inarg2, inarg3 , …. , inargN ])</synopsis>
+<synopsis><opcodename>vtabwi</opcodename>(indx, ifn, inarg1 [,inarg2, inarg3, …., inargN])</synopsis>
 </opcode>
 <opcode><desc>Write vectors (to tables -or arrays of vectors) at k-rate.</desc>
-<synopsis><opcodename>vtabwk</opcodename>(kndx, ifn, kinarg1 [,kinarg2, kinarg3 , …. , kinargN ])</synopsis>
+<synopsis><opcodename>vtabwk</opcodename>(kndx, ifn, kinarg1 [,kinarg2, kinarg3, …., kinargN])</synopsis>
 </opcode>
 </category>
 <category name="Vectorial:Scalar operations">
@@ -4650,10 +4653,10 @@ This file is distributed under the GNU Free Documentation Licence-->
 </category>
 <category name="Vectorial:Envelopes">
 <opcode><desc>Vectorial envelope generator.</desc>
-<synopsis><opcodename>vexpseg</opcodename>(ifnout, ielements, ifn1, idur1, ifn2 [,idur2, ifn3 […]])</synopsis>
+<synopsis><opcodename>vexpseg</opcodename>(ifnout, ielements, ifn1, idur1, ifn2 [,idur2, ifn3, …])</synopsis>
 </opcode>
 <opcode><desc>Vectorial envelope generator.</desc>
-<synopsis><opcodename>vlinseg</opcodename>(ifnout, ielements, ifn1, idur1, ifn2 [,idur2, ifn3 […]])</synopsis>
+<synopsis><opcodename>vlinseg</opcodename>(ifnout, ielements, ifn1, idur1, ifn2 [,idur2, ifn3, …])</synopsis>
 </opcode>
 </category>
 <category name="Vectorial:Limiting and Wrapping">
@@ -4763,7 +4766,7 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>Smess[], klen =<opcodename>oscraw</opcodename>(iport)</synopsis>
 </opcode>
 <opcode aliases="OSCsend"><desc>Sends data to other listening processes using the OSC protocol.</desc>
-<synopsis><opcodename>oscsend</opcodename>(kwhen, ihost, iport, idestination [,itype , xdata1, xdata2, …])</synopsis>
+<synopsis><opcodename>oscsend</opcodename>(kwhen, ihost, iport, idestination [,itype, xdata1, xdata2, …])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Sends OSC messages using the older name for oscsendlo.</desc>
 <synopsis><opcodename>OSCsend_lo</opcodename>(kwhen, Shost, kport, Spath [,Stypes, xdata1, xdata2, …])</synopsis>
@@ -4886,17 +4889,17 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>kmin [,kindex] =<opcodename>mintab</opcodename>(kArray[])</synopsis>
 </opcode>
 <opcode><desc>Print the contents of an array.</desc>
-<synopsis><opcodename>printarray</opcodename>(ixs[] [,Smft, Slabel ])</synopsis>
-<synopsis><opcodename>printarray</opcodename>(kxs[] [,ktrig, Sfmt, Slabel ])</synopsis>
+<synopsis><opcodename>printarray</opcodename>(ixs[] [,Smft, Slabel])</synopsis>
+<synopsis><opcodename>printarray</opcodename>(kxs[] [,ktrig, Sfmt, Slabel])</synopsis>
 </opcode>
 <opcode><desc>Calculates the product of an array.</desc>
 <synopsis>kres/ires =<opcodename>product</opcodename>(karr[]/iarr[])  (k- or i-arrays )</synopsis>
 </opcode>
 <opcode><desc>Reshape an array, maintaining its capacity.</desc>
-<synopsis><opcodename>reshapearray</opcodename>(array[], isize0 [,isize1 ])</synopsis>
+<synopsis><opcodename>reshapearray</opcodename>(array[], isize0 [,isize1])</synopsis>
 </opcode>
 <opcode><desc>The scalearray opcode scales a subregion of a vector to a given minimum/maximum.</desc>
-<synopsis><opcodename>scalearray</opcodename>(karray, kmin, kmax[, kleft, kright])</synopsis>
+<synopsis><opcodename>scalearray</opcodename>(karray, kmin, kmax[,kleft, kright])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Rescales part of a k-rate array in place.</desc>
 <synopsis><opcodename>scalet</opcodename>(kArray[], kmin, kmax [,kleft, kright])</synopsis>
@@ -4926,8 +4929,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>ksum =<opcodename>sumtab</opcodename>(kArray[])</synopsis>
 </opcode>
 <opcode><desc>Copy a slice from an f-table to an array.</desc>
-<synopsis>kout[] =<opcodename>tab2array</opcodename>(ifn [,kstart, kend, kstep ])</synopsis>
-<synopsis>iout[] =<opcodename>tab2array</opcodename>(ifn [,istart, iend, istep ])</synopsis>
+<synopsis>kout[] =<opcodename>tab2array</opcodename>(ifn [,kstart, kend, kstep])</synopsis>
+<synopsis>iout[] =<opcodename>tab2array</opcodename>(ifn [,istart, iend, istep])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Creates a k-rate array containing an arithmetic sequence at initialization.</desc>
 <synopsis>kArray[] =<opcodename>tabgen</opcodename>(istart, iend [,istep])</synopsis>
@@ -5150,8 +5153,8 @@ This file is distributed under the GNU Free Documentation Licence-->
 <synopsis>fsig =<opcodename>pop_f</opcodename>()</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Pushes a value into the global stack.</desc>
-<synopsis><opcodename>push</opcodename>(xval1, [xval2, … , xval31])</synopsis>
-<synopsis><opcodename>push</opcodename>(ival1, [ival2, … , ival31])</synopsis>
+<synopsis><opcodename>push</opcodename>(xval1, [xval2, …, xval31])</synopsis>
+<synopsis><opcodename>push</opcodename>(ival1, [ival2, …, ival31])</synopsis>
 </opcode>
 <opcode deprecated="true"><desc>Pushes an f-sig frame into the global stack.</desc>
 <synopsis><opcodename>push_f</opcodename>(fsig)</synopsis>

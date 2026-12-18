@@ -100,54 +100,31 @@ static QList<CsoundLineToken> tokenizeCsoundLine(const QString &line,
     return tokens;
 }
 
-ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
-                                     bool requireInsideString)
+// Opcodes whose string argument names a channel. The getters take the
+// channel first; the setters take the value first and the channel after
+// the comma. The i/a/S array forms and the k-rate string forms follow the
+// same argument order.
+static const QSet<QString> declaredChannelOpcodes = {
+    u"chnget"_s, u"chngetk"_s, u"chngetks"_s,
+    u"chngeti"_s, u"chngeta"_s, u"chngets"_s,
+    u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+    u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
+    u"invalue"_s, u"outvalue"_s, u"outvaluek"_s,
+    u"chnmix"_s
+};
+static const QSet<QString> declaredChannelSetterOpcodes = {
+    u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
+    u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
+    u"chnmix"_s
+};
+
+// The token index of a single closed string channel argument for the opcode
+// at opcodeIndex, or -1 when the argument is missing, dynamic or expression.
+static int channelArgumentTokenIndex(
+        const QList<CsoundLineToken> &tokens, int opcodeIndex)
 {
-    int commentStart = -1;
-    const QList<CsoundLineToken> tokens = tokenizeCsoundLine(line, &commentStart);
-
-    // Opcodes whose string argument names a channel. The getters take the
-    // channel first; the setters take the value first and the channel after
-    // the comma. The i/a/S array forms and the k-rate string forms follow the
-    // same argument order.
-    static const QSet<QString> channelOpcodes = {
-        u"chnget"_s, u"chngetk"_s, u"chngetks"_s,
-        u"chngeti"_s, u"chngeta"_s, u"chngets"_s,
-        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
-        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s,
-        u"invalue"_s, u"outvalue"_s, u"outvaluek"_s
-    };
-    static const QSet<QString> channelSetterOpcodes = {
-        u"chnset"_s, u"chnsetk"_s, u"chnsetks"_s,
-        u"chnseti"_s, u"chnseta"_s, u"chnsets"_s
-    };
-
-    int opcodeIndex = -1;
-    int bestDistance = INT_MAX;
-    bool hasChannelReference = false;
-    for (int i = 0; i < tokens.size(); ++i) {
-        const CsoundLineToken &token = tokens.at(i);
-        if (token.kind != CsoundLineToken::Identifier
-                || !channelOpcodes.contains(token.text))
-            continue;
-        hasChannelReference = true;
-        int distance = 0;
-        if (cursorPos < token.start)
-            distance = token.start - cursorPos;
-        else if (cursorPos > token.end)
-            distance = cursorPos - token.end;
-        if (distance < bestDistance) {
-            bestDistance = distance;
-            opcodeIndex = i;
-        }
-    }
-    if (commentStart >= 0 && cursorPos >= commentStart)
-        return ChannelTextResult(hasChannelReference);
-    if (opcodeIndex < 0)
-        return ChannelTextResult();
-
     const QString &opcode = tokens.at(opcodeIndex).text;
-    const int channelIndex = channelSetterOpcodes.contains(opcode) ? 1 : 0;
+    const int channelIndex = declaredChannelSetterOpcodes.contains(opcode) ? 1 : 0;
     int i = opcodeIndex + 1;
     // Optional Csound 7 type annotation, e.g. chnget:k "channel".
     if (i + 1 < tokens.size()
@@ -204,7 +181,7 @@ ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
             current.clear();
         } else if (legacyDepth == 0
                    && token.kind == CsoundLineToken::Identifier
-                   && channelOpcodes.contains(token.text)) {
+                   && declaredChannelOpcodes.contains(token.text)) {
             // Stop at a second opcode on the same line, so two calls such as
             // `chnget "a" + chnget "b"` do not merge their argument lists.
             break;
@@ -223,13 +200,56 @@ ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
         arguments.append(current);
 
     if (channelIndex >= arguments.size())
-        return ChannelTextResult(true);
+        return -1;
     const QList<CsoundLineToken> &channelArg = arguments.at(channelIndex);
     if (channelArg.size() != 1)
-        return ChannelTextResult(true);
+        return -1;
     const CsoundLineToken &channel = channelArg.first();
     if (channel.kind != CsoundLineToken::String || !channel.closed)
+        return -1;
+    for (int tokenIndex = 0; tokenIndex < tokens.size(); ++tokenIndex) {
+        if (tokens.at(tokenIndex).start == channel.start
+                && tokens.at(tokenIndex).end == channel.end) {
+            return tokenIndex;
+        }
+    }
+    return -1;
+}
+
+ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
+                                     bool requireInsideString)
+{
+    int commentStart = -1;
+    const QList<CsoundLineToken> tokens = tokenizeCsoundLine(line, &commentStart);
+
+    int opcodeIndex = -1;
+    int bestDistance = INT_MAX;
+    bool hasChannelReference = false;
+    for (int i = 0; i < tokens.size(); ++i) {
+        const CsoundLineToken &token = tokens.at(i);
+        if (token.kind != CsoundLineToken::Identifier
+                || !declaredChannelOpcodes.contains(token.text))
+            continue;
+        hasChannelReference = true;
+        int distance = 0;
+        if (cursorPos < token.start)
+            distance = token.start - cursorPos;
+        else if (cursorPos > token.end)
+            distance = cursorPos - token.end;
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            opcodeIndex = i;
+        }
+    }
+    if (commentStart >= 0 && cursorPos >= commentStart)
+        return ChannelTextResult(hasChannelReference);
+    if (opcodeIndex < 0)
+        return ChannelTextResult();
+
+    const int channelIndex = channelArgumentTokenIndex(tokens, opcodeIndex);
+    if (channelIndex < 0)
         return ChannelTextResult(true);
+    const CsoundLineToken &channel = tokens.at(channelIndex);
     if (requireInsideString
             && (cursorPos <= channel.start || cursorPos >= channel.end))
         return ChannelTextResult(true);
@@ -238,4 +258,25 @@ ChannelTextResult findChannelLiteral(const QString &line, int cursorPos,
     result.start = channel.start;
     result.end = channel.end;
     return result;
+}
+
+
+QStringList findChannelLiterals(const QString &line)
+{
+    const QList<CsoundLineToken> tokens = tokenizeCsoundLine(line);
+    QStringList channels;
+    for (int i = 0; i < tokens.size(); ++i) {
+        const CsoundLineToken &token = tokens.at(i);
+        if (token.kind != CsoundLineToken::Identifier
+                || !declaredChannelOpcodes.contains(token.text)) {
+            continue;
+        }
+        const int channelIndex = channelArgumentTokenIndex(tokens, i);
+        if (channelIndex < 0)
+            continue;
+        const QString &channel = tokens.at(channelIndex).text;
+        if (!channel.isEmpty() && !channels.contains(channel))
+            channels.append(channel);
+    }
+    return channels;
 }

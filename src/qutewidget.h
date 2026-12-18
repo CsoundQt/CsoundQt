@@ -329,6 +329,9 @@ protected:
 
 	virtual void createPropertiesDialog();
 	virtual void applyProperties();
+	// Set up channel autocompletion on the primary channel field: channel
+	// names used in the document code plus any widget-specific reserved names.
+	void setChannelCompleter(const QStringList &extraNames = QStringList());
 	// Widgets can add their own entries to the context menu built by
 	// popUpMenu(). The panel-level actions (alignment, styles, etc.) are added
 	// around this hook by QuteWidget::popUpMenu().

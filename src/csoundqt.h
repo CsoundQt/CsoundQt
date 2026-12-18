@@ -208,6 +208,8 @@ public slots:
 	// Switch between the editor and a Widget-Only window.
 	// Does nothing in full kiosk mode, which cannot be left.
 	void toggleWidgetOnlyMode();
+	// Move the current widgets between a separate window and the docked panel.
+	void toggleWidgetsDockMode();
 	bool saveFile(const QString &fileName, bool saveWidgets = true);
 	void play(bool realtime = true, int index = -1);
 	// Start every detached widget-only document (used by --play --widgetonly).
@@ -401,6 +403,12 @@ private slots:
 	void applyWidgetStyle();
 	void applyPaletteToChrome(); // re-assert the app palette on tool/menu bars (see setColors)
 	void setCurrentOptionsForPage(DocumentPage *p);
+	// Session-only font magnification for the editor/console/codepad. The
+	// settings dialog stores the base point sizes; these helpers combine them
+	// with the transient zoom deltas without ever writing the settings back.
+	double editorDisplayFontPointSize() const;
+	double codePadDisplayFontPointSize() const;
+	double consoleDisplayFontPointSize() const;
 	// Checks the realtime audio settings before a performance and returns a
 	// user-facing description, or an empty string when they are usable.
 	QString validateRealtimeAudioSettings();
@@ -505,11 +513,18 @@ private:
 	                               bool autoPlay = false);
 	WidgetWindow *openWidgetWindowFromText(const QString &fileName, const QString &text,
 	                                       bool readOnly = false, bool autoPlay = false,
-	                                       bool canReturnToNormalMode = false);
+	                                       bool canReturnToNormalMode = false,
+	                                       bool editorReadOnly = false);
 	// Convert a user-created Widget-Only window back into an editor tab.
 	// Only allowed when the window records that the user switched to Widget-Only
 	// mode from the editor.
 	void switchWidgetWindowToEditor(WidgetWindow *window);
+	// Keep the shared Widget Edit Mode action in sync with the panel of the
+	// active window (main editor or Widget-Only window) and its edit state.
+	void syncWidgetEditAction();
+	// Restore and activate the main editor window after a helper top-level
+	// widget window (Widget-Only or detached panel) has been dismissed.
+	void bringMainWindowToFront();
 	void removeWidgetWindow(WidgetWindow *window);
 	bool playDetached(DocumentPage *page);
 	void stopDetached(DocumentPage *page);
@@ -728,6 +743,7 @@ private:
 	QAction *convertToCsdAct = nullptr;
 	QAction *closeTabAct;
 	QAction *toggleWidgetOnlyAct;
+	QAction *toggleWidgetsDockAct = nullptr;
 	QAction *exportPdfAct;
 	QAction *infoAct;
 	QAction *embeddedFilesAct = nullptr;
@@ -749,6 +765,8 @@ private:
 	QAction *toggleWidgetNameOverlayAct = nullptr;
 	QAction *resetWidgetZoomAct = nullptr;
 	QAction *toggleWidgetToolbarAct = nullptr;
+	QAction *widgetPropertiesAct = nullptr;
+	QAction *presetManagerAct = nullptr;
 	QAction *newWidgetAct = nullptr;
 	QAction *evaluateAct;
 	QAction *selectInstrOpcodeAct;
@@ -906,6 +924,14 @@ private:
     bool m_hasSavedDockState = false;   // a saved dock layout was restored
     bool m_applyDefaultDockLayout = false; // arrange docks on first show (no saved layout)
     bool m_appliedWidgetsIndependent = false; // widget mode currently in use
+    // Transient Ctrl++/Ctrl+- font magnification (session only). The base
+    // point sizes live in Options and are only changed from the settings dialog.
+    double m_editorFontZoomDelta = 0.0;
+    double m_codePadFontZoomDelta = 0.0;
+    double m_consoleFontZoomDelta = 0.0;
+    double m_editorBaseFontPointSize = -1.0;
+    double m_codePadBaseFontPointSize = -1.0;
+    double m_consoleBaseFontPointSize = -1.0;
     bool m_panelTabsOrdered = false;    // Widgets/Help tab order already enforced
     qreal m_rightDockRatio = -1.0;      // right dock width / window width (<0 = unset)
     int m_lastWindowWidth = 0;          // last window width seen in resizeEvent

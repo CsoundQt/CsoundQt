@@ -162,6 +162,9 @@ struct Result
     QStringList globalVariables;
     QStringList globalStringVariables;
     QStringList instrumentNames;
+    // Literal channel names used by channel opcodes in the scanned code
+    // (chnget, chnset, invalue, outvalue, ...), for widget property completion.
+    QStringList channelNames;
 
     int orchestraLine = -1;  // first line inside the orchestra section
     int scoreLine = -1;      // line of <CsScore>, in .csd documents

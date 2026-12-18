@@ -1615,6 +1615,7 @@ void CsoundQt::changePage(int index)
         }
     }
     updateReadOnlyIndicator();
+    syncWidgetEditAction();
     updatePluginDependencyBanner();
 }
 
@@ -2184,6 +2185,15 @@ void CsoundQt::evaluateString(QString evalCode)
 
 void CsoundQt::setWidgetEditMode(bool active)
 {
+    // A Widget-Only window is a performance surface with editing interactions
+    // intentionally removed. Ignore Ctrl+E there instead of applying it to the
+    // main window's docked panel behind the widget window.
+    if (activeWidgetWindow() != nullptr) {
+        if (editAct != nullptr)
+            editAct->setChecked(false);
+        syncWidgetEditAction();
+        return;
+    }
     if (active && currentPageIsReadOnly()) {
         if (editAct != nullptr)
             editAct->setChecked(false);
@@ -2213,6 +2223,7 @@ void CsoundQt::setWidgetEditMode(bool active)
                     tr("To add a widget: press N or double-click on the widget panel"),
                     8000);
     }
+    syncWidgetEditAction();
     onFocusChanged(nullptr, QApplication::focusWidget());
 }
 
@@ -2220,47 +2231,52 @@ void CsoundQt::onFocusChanged(QWidget *old, QWidget *now)
 {
     Q_UNUSED(old);
     // Alt+Left nudges the widget selection while the widget panel has focus, so
-    // the editor's "Go Back" shortcut is only active elsewhere.
-    if (goBackAct)
-        goBackAct->setEnabled(!(now && widgetPanel && widgetPanel->isAncestorOf(now)));
-    if (newWidgetAct != nullptr && qobject_cast<QMenu *>(now) == nullptr) {
-        bool focusInWidgetPanel = false;
-        bool editModeActive = false;
-        if (now != nullptr) {
-            focusInWidgetPanel = widgetPanel != nullptr
-                    && (now == widgetPanel || widgetPanel->isAncestorOf(now));
-            if (curPage >= 0 && curPage < documentPages.size()) {
-                DocumentPage *page = documentPages.at(curPage);
-                WidgetLayout *layout = page != nullptr ? page->getWidgetLayout() : nullptr;
-                editModeActive = layout != nullptr && layout->isEditMode();
-                if (!focusInWidgetPanel && layout != nullptr) {
-                    focusInWidgetPanel = now == layout || layout->isAncestorOf(now);
-                    if (!focusInWidgetPanel) {
-                        auto *scrollArea = qobject_cast<QScrollArea *>(now);
-                        focusInWidgetPanel = scrollArea != nullptr
-                                && scrollArea->widget() == layout;
+    // the editor's "Go Back" shortcut is only active elsewhere. This applies to
+    // both the docked panel and a Widget-Only window's panel.
+    WidgetLayout *activeLayout = activeWidgetLayout();
+    bool focusInWidgetPanel = false;
+    if (now != nullptr) {
+        if (widgetPanel != nullptr
+                && (now == widgetPanel || widgetPanel->isAncestorOf(now))) {
+            focusInWidgetPanel = true;
+        }
+        if (!focusInWidgetPanel && activeLayout != nullptr) {
+            focusInWidgetPanel = now == activeLayout || activeLayout->isAncestorOf(now);
+            if (!focusInWidgetPanel) {
+                for (QWidget *ancestor = activeLayout->parentWidget();
+                     ancestor != nullptr; ancestor = ancestor->parentWidget()) {
+                    if (auto *scrollArea = qobject_cast<QScrollArea *>(ancestor)) {
+                        focusInWidgetPanel = now == scrollArea
+                                || scrollArea->isAncestorOf(now);
+                        break;
                     }
                 }
             }
         }
+    }
+    if (goBackAct)
+        goBackAct->setEnabled(!focusInWidgetPanel);
+    if (newWidgetAct != nullptr && qobject_cast<QMenu *>(now) == nullptr) {
+        const bool editModeActive = activeLayout != nullptr
+                && activeLayout->isEditMode();
         newWidgetAct->setEnabled(focusInWidgetPanel && editModeActive);
     }
+    // The Edit Mode action is shared by the editor window and Widget-Only
+    // windows; reflect the panel that actually owns the focus.
+    if (now != nullptr || activeLayout != nullptr)
+        syncWidgetEditAction();
 }
 
 void CsoundQt::duplicate()
 {
     qDebug() << "CsoundQt::duplicate()";
-    documentPages[curPage]->duplicateWidgets();
+    if (WidgetLayout *layout = activeWidgetLayout())
+        layout->duplicate();
 }
 
 void CsoundQt::toggleLockedWidgets()
 {
-    if (curPage < 0 || curPage >= documentPages.size())
-        return;
-    DocumentPage *doc = documentPages[curPage];
-    if (doc == nullptr)
-        return;
-    if (WidgetLayout *layout = doc->getWidgetLayout())
+    if (WidgetLayout *layout = activeWidgetLayout())
         layout->toggleSelectedWidgetsLocked();
 }
 
@@ -2302,19 +2318,22 @@ WidgetWindow *CsoundQt::openWidgetWindow(const QString &fileName, bool readOnly,
     QString text = decoder(file.readAll());
     text.replace("\r\n", "\n");
     text.replace('\r'_L1, '\n'_L1);
-    return openWidgetWindowFromText(fileName, text, readOnly, autoPlay);
+    return openWidgetWindowFromText(fileName, text, readOnly, autoPlay,
+                                    false, readOnly);
 }
 
 WidgetWindow *CsoundQt::openWidgetWindowFromText(const QString &fileName,
                                                  const QString &text,
                                                  bool readOnly, bool autoPlay,
-                                                 bool canReturnToNormalMode)
+                                                 bool canReturnToNormalMode,
+                                                 bool editorReadOnly)
 {
     auto *window = new WidgetWindow(this, fileName, text, readOnly,
-                                    canReturnToNormalMode);
+                                    canReturnToNormalMode, editorReadOnly);
     m_widgetWindows.append(window);
     connect(window, &WidgetWindow::closed, this, &CsoundQt::removeWidgetWindow);
     window->showWidgets();
+    syncWidgetEditAction();
     if (autoPlay)
         playDetached(window->page());
     return window;
@@ -2332,7 +2351,8 @@ void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
 
     const QString fileName = window->fileName();
     const QString text = page->getFullText();
-    const bool readOnly = page->readOnly;
+    const bool readOnly = page->isEditorReadOnly();
+    const bool saveReadOnly = page->readOnly;
     const bool modified = page->isModified();
 
     if (page->isRunning())
@@ -2347,12 +2367,88 @@ void CsoundQt::switchWidgetWindowToEditor(WidgetWindow *window)
         window->show();
         return;
     }
+    // Preserve the save-protection flag (e.g. an example file) without making
+    // the restored editor read-only.
+    documentPages[index]->readOnly = saveReadOnly;
     if (modified)
         documentPages[index]->setModified(true);
 
     window->hide();
     m_widgetWindows.removeAll(window);
     window->deleteLater();
+
+    // The widget-only window owned the active/focused state. Bring the editor
+    // window back to the foreground and explicitly focus the restored editor
+    // view: activating the window alone leaves focus on a toolbar button (or
+    // no widget at all), so there is no text cursor and key events do not
+    // reach the editor.
+    bringMainWindowToFront();
+    if (index >= 0 && index < documentPages.size()) {
+        DocumentPage *editorPage = documentPages.at(index);
+        editorPage->setEditorFocus();
+        // Window activation can be asynchronous on Wayland: re-assert the
+        // editor focus once the old window is gone so the text caret and key
+        // input are back in the editor.
+        QPointer<DocumentPage> pageGuard(editorPage);
+        QTimer::singleShot(0, this, [pageGuard]() {
+            if (pageGuard == nullptr || pageGuard->getView() == nullptr)
+                return;
+            if (pageGuard->getView()->window() == QApplication::activeWindow())
+                pageGuard->setEditorFocus();
+        });
+    }
+    syncWidgetEditAction();
+}
+
+void CsoundQt::bringMainWindowToFront()
+{
+    if (isMinimized())
+        showNormal();
+    show();
+    raise();
+    activateWindow();
+}
+
+void CsoundQt::syncWidgetEditAction()
+{
+    if (editAct == nullptr)
+        return;
+    if (activeWidgetWindow() != nullptr) {
+        editAct->setEnabled(false);
+        editAct->setChecked(false);
+        for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+            if (action != nullptr)
+                action->setEnabled(false);
+        }
+        return;
+    }
+    DocumentPage *page = getCurrentDocumentPage();
+    WidgetLayout *layout = page != nullptr ? page->getWidgetLayout() : nullptr;
+    const bool canEdit = page != nullptr && !page->isEditorReadOnly();
+    editAct->setEnabled(canEdit);
+    if (!canEdit) {
+        editAct->setChecked(false);
+    } else if (layout != nullptr) {
+        editAct->setChecked(layout->isEditMode());
+    }
+    const bool editActive = layout != nullptr && layout->isEditMode() && canEdit;
+    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+        if (action != nullptr)
+            action->setEnabled(editActive);
+    }
+}
+
+void CsoundQt::toggleWidgetsDockMode()
+{
+    if (m_fullKiosk || activeWidgetWindow() != nullptr)
+        return;
+    DocumentPage *page = getCurrentDocumentPage();
+    if (page == nullptr)
+        return;
+    if (m_detachedWidgetPages.contains(page))
+        attachWidgetsForPage(page);
+    else
+        detachWidgetsForPage(page);
 }
 
 void CsoundQt::toggleWidgetOnlyMode()
@@ -2410,12 +2506,13 @@ void CsoundQt::openCurrentInWidgetOnlyMode()
     // close the editor after the new window was created successfully.
     const QString fullText = page->getFullText();
     const bool readOnly = page->readOnly;
+    const bool editorReadOnly = page->isEditorReadOnly();
     if (page->isRunning())
         page->stop();
     removePlaybackTempFile(page);
 
     WidgetWindow *window = openWidgetWindowFromText(fileName, fullText, readOnly,
-                                                    false, true);
+                                                    false, true, editorReadOnly);
     if (window == nullptr)
         return;
 
@@ -2434,10 +2531,15 @@ void CsoundQt::openCurrentInWidgetOnlyMode()
 WidgetWindow *CsoundQt::activeWidgetWindow() const
 {
     QWidget *active = QApplication::activeWindow();
+    const bool usingFocusFallback = active == nullptr;
+    if (active == nullptr)
+        active = QApplication::focusWidget();
     if (active == nullptr)
         return nullptr;
     for (WidgetWindow *window : m_widgetWindows) {
         if (window == nullptr || window->page() == nullptr)
+            continue;
+        if (usingFocusFallback && !window->isVisible())
             continue;
         WidgetLayout *layout = window->page()->getWidgetLayout();
         if (window == active
@@ -6502,6 +6604,28 @@ void CsoundQt::decreaseFontSize()
     changeFontSize(-1);
 }
 
+double CsoundQt::editorDisplayFontPointSize() const
+{
+    const double base = double(m_options->fontPointSize);
+    return qBound(MIN_EDITOR_FONT_POINT_SIZE,
+                  base + m_editorFontZoomDelta,
+                  MAX_EDITOR_FONT_POINT_SIZE);
+}
+
+double CsoundQt::codePadDisplayFontPointSize() const
+{
+    const double base = double(m_options->codePadFontPointSize);
+    return qBound(MIN_EDITOR_FONT_POINT_SIZE,
+                  base + m_codePadFontZoomDelta,
+                  MAX_EDITOR_FONT_POINT_SIZE);
+}
+
+double CsoundQt::consoleDisplayFontPointSize() const
+{
+    const double base = double(m_options->consoleFontPointSize);
+    return qMax(1.0, base + m_consoleFontZoomDelta);
+}
+
 void CsoundQt::setWrapLines(bool enabled)
 {
     m_options->wrapLines = enabled;
@@ -6533,25 +6657,39 @@ void CsoundQt::changeFontSize(int change)
         QDEBUG << "change helpPanel size" << change;
         helpPanel->changeFontSize(change);
     } else if (m_console->widgetHasFocus()) {
-        m_options->consoleFontPointSize += change;
+        // Session-only magnification: the configured base console font size is
+        // left untouched so it is never persisted by Ctrl++/Ctrl+-.
+        const double next = qMax(1.0, consoleDisplayFontPointSize() + change);
+        m_consoleFontZoomDelta = next - double(m_options->consoleFontPointSize);
         QFont consoleFont(m_options->consoleFont);
-        consoleFont.setPointSizeF(m_options->consoleFontPointSize);
-        documentPages[curPage]->setConsoleFont(consoleFont);
+        consoleFont.setPointSizeF(next);
+        for (DocumentPage *page : documentPages) {
+            if (page != nullptr)
+                page->setConsoleFont(consoleFont);
+        }
+        for (WidgetWindow *window : std::as_const(m_widgetWindows)) {
+            if (window != nullptr && window->page() != nullptr)
+                window->page()->setConsoleFont(consoleFont);
+        }
     } else if (m_scratchPad->widget() != nullptr
                && m_scratchPad->isAncestorOf(QApplication::focusWidget())) {
-        m_options->codePadFontPointSize = qBound(
+        const double next = qBound(
                     MIN_EDITOR_FONT_POINT_SIZE,
-                    double(m_options->codePadFontPointSize) + change,
+                    codePadDisplayFontPointSize() + change,
                     MAX_EDITOR_FONT_POINT_SIZE);
+        m_codePadFontZoomDelta = next - double(m_options->codePadFontPointSize);
         applyCodePadAppearance();
     } else {
-        m_options->fontPointSize = qBound(MIN_EDITOR_FONT_POINT_SIZE,
-                                          double(m_options->fontPointSize) + change,
-                                          MAX_EDITOR_FONT_POINT_SIZE);
+        const double next = qBound(
+                    MIN_EDITOR_FONT_POINT_SIZE,
+                    editorDisplayFontPointSize() + change,
+                    MAX_EDITOR_FONT_POINT_SIZE);
+        m_editorFontZoomDelta = next - double(m_options->fontPointSize);
         QFont editorFont(m_options->font);
-        editorFont.setPointSizeF(m_options->fontPointSize);
-        for (int i = 0; i < documentPages.size(); i++) {
-            documentPages[i]->setTextFont(editorFont);
+        editorFont.setPointSizeF(next);
+        for (DocumentPage *page : documentPages) {
+            if (page != nullptr)
+                page->setTextFont(editorFont);
         }
     }
     // console live changing not supported now, possible only through Configuration Dialog
@@ -7035,6 +7173,22 @@ void CsoundQt::applySettings()
     DockPanelUtils::TitleBarController::setHideDockedPanelTitles(
                 m_options->hideDockedPanelTitles);
     m_realtimeAudioValidated = false;
+    // A new base font size from the settings dialog replaces the transient
+    // magnification; an unchanged base keeps the current session zoom.
+    auto syncFontBase = [](double currentBase, double &lastBase, double &zoomDelta) {
+        if (lastBase < 0.0) {
+            lastBase = currentBase;
+        } else if (!qFuzzyCompare(lastBase, currentBase)) {
+            lastBase = currentBase;
+            zoomDelta = 0.0;
+        }
+    };
+    syncFontBase(double(m_options->fontPointSize),
+                 m_editorBaseFontPointSize, m_editorFontZoomDelta);
+    syncFontBase(double(m_options->codePadFontPointSize),
+                 m_codePadBaseFontPointSize, m_codePadFontZoomDelta);
+    syncFontBase(double(m_options->consoleFontPointSize),
+                 m_consoleBaseFontPointSize, m_consoleFontZoomDelta);
     // Flat scrollbars are a Fusion-only extra: remember the setting before the
     // style is applied, so the widgets' StyleChange handlers already see the
     // new value.
@@ -7304,6 +7458,8 @@ void CsoundQt::applyWidgetModeChange()
             widgetPanel->addWidgetLayout(layout);
         }
         widgetPanel->setVisible(showWidgetsAct->isChecked());
+        bringMainWindowToFront();
+        syncWidgetEditAction();
     }
 }
 
@@ -7411,13 +7567,14 @@ void CsoundQt::attachWidgetsForPage(DocumentPage *page)
     if (index != curPage) {
         documentTabs->setCurrentIndex(index);
         changePage(index);
-        return;
+    } else {
+        widgetPanel->addWidgetLayout(layout);
+        setWidgetPanelGeometry();
+        widgetPanel->showAndRaise(true);
     }
-
-    widgetPanel->addWidgetLayout(layout);
-    setWidgetPanelGeometry();
-    widgetPanel->showAndRaise(true);
     showWidgetsAct->setChecked(true);
+    bringMainWindowToFront();
+    syncWidgetEditAction();
 }
 
 void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
@@ -7462,10 +7619,10 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setOpenProperties(m_options->openProperties);
     p->setGraphUpdateRate(m_options->graphUpdateRate);
     QFont editorFont(m_options->font);
-    editorFont.setPointSizeF(m_options->fontPointSize);
+    editorFont.setPointSizeF(editorDisplayFontPointSize());
     p->setTextFont(editorFont);
     QFont consoleFont(m_options->consoleFont);
-    consoleFont.setPointSizeF(m_options->consoleFontPointSize);
+    consoleFont.setPointSizeF(consoleDisplayFontPointSize());
     p->setConsoleFont(consoleFont);
 
     p->setConsoleBufferSize(m_options->consoleBufferSize);
@@ -7494,7 +7651,7 @@ void CsoundQt::applyCodePadAppearance()
         return;
     DocumentView *pad = editor->getDocumentView();
     QFont padFont(m_options->font);
-    padFont.setPointSizeF(m_options->codePadFontPointSize);
+    padFont.setPointSizeF(codePadDisplayFontPointSize());
     pad->setFont(padFont);
     pad->setTheme(m_options->highlightingTheme);
     pad->setAutoCloseBlocks(m_options->autoCloseBlocks);
@@ -7933,6 +8090,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     saveAsAct->setShortcut(tr("Shift+Ctrl+S"));
     closeTabAct->setShortcut(tr("Ctrl+W"));
     toggleWidgetOnlyAct->setShortcut(tr("Ctrl+T, K"));
+    toggleWidgetsDockAct->setShortcut(tr("Ctrl+T, D"));
 
     exportPdfAct->setShortcut(tr("Ctrl+P"));
     exitAct->setShortcut(tr("Ctrl+Q"));
@@ -8246,6 +8404,15 @@ void CsoundQt::createActions()
     connect(toggleWidgetOnlyAct, &QAction::triggered,
             this, &CsoundQt::toggleWidgetOnlyMode);
 
+    toggleWidgetsDockAct = new QAction(tr("Dock / Undock"), this);
+    toggleWidgetsDockAct->setProperty("shortcutKey", u"Dock/Undock Widgets"_s);
+    toggleWidgetsDockAct->setProperty("shortcutName", tr("Dock / Undock"));
+    toggleWidgetsDockAct->setStatusTip(
+                tr("Detach the widget panel as a window or dock it back into the main window"));
+    toggleWidgetsDockAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(toggleWidgetsDockAct, &QAction::triggered,
+            this, &CsoundQt::toggleWidgetsDockMode);
+
     exportPdfAct = new QAction(tr("Export to PDF..."), this);
     exportPdfAct->setStatusTip(tr("Export the current document as a PDF file"));
     exportPdfAct->setShortcutContext(Qt::ApplicationShortcut);
@@ -8392,7 +8559,8 @@ void CsoundQt::createActions()
     configureAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(configureAct, SIGNAL(triggered()), this, SLOT(configure()));
 
-    editAct = new QAction(/*QIcon(prefix + "gtk-media-play-ltr.png"),*/ tr("Widget Edit Mode"), this);
+    editAct = new QAction(/*QIcon(prefix + "gtk-media-play-ltr.png"),*/ tr("Edit Mode"), this);
+    editAct->setProperty("shortcutKey", u"Widget Edit Mode"_s);
     editAct->setStatusTip(tr("Activate Edit Mode for Widget Panel"));
     //   editAct->setIconText("Play");
     editAct->setCheckable(true);
@@ -8835,32 +9003,79 @@ void CsoundQt::createActions()
                                      u"Align Bottom"_s,
                                      &WidgetLayout::alignBottom);
 
-    resetWidgetZoomAct = new QAction(tr("Reset Widget Magnification"), this);
+    resetWidgetZoomAct = new QAction(tr("Reset Zoom"), this);
     resetWidgetZoomAct->setObjectName(u"resetWidgetZoomAct"_s);
-    resetWidgetZoomAct->setProperty("shortcutKey", u"Reset Widget Magnification"_s);
+    resetWidgetZoomAct->setProperty("shortcutKey", u"Reset Zoom"_s);
     resetWidgetZoomAct->setStatusTip(
-                tr("Reset the magnification of the widget panel to 100 %"));
-    // The shortcut is handled by the focused panel's key filter, like the move
-    // in/out zoom keys.
-    resetWidgetZoomAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    resetWidgetZoomAct->setProperty("shortcutScope", "widgetPanel");
-    // Single-chord assignments are handled by the focused panel's key filter;
-    // this also covers multi-chord sequences when Qt triggers the action.
+                tr("Reset the zoom of the editor or focused panel"));
+    // Universal action: it resets the editor/console/codepad magnification or
+    // the widget panel zoom depending on where the keyboard focus is.
+    resetWidgetZoomAct->setShortcutContext(Qt::ApplicationShortcut);
+    addAction(resetWidgetZoomAct);
+    // Single-chord assignments on a focused widget panel are claimed by the
+    // panel's key filter; multi-chord sequences and the editor reach this slot.
     connect(resetWidgetZoomAct, &QAction::triggered, this, [this]() {
-        WidgetLayout *layout = nullptr;
-        if (WidgetWindow *window = activeWidgetWindow()) {
-            if (DocumentPage *page = window->page())
-                layout = page->getWidgetLayout();
+        if (helpPanel != nullptr && helpPanel->hasFocus()) {
+            helpPanel->resetFontSize();
+            return;
         }
-        if (layout == nullptr) {
-            if (DocumentPage *page = getCurrentDocumentPage())
-                layout = page->getWidgetLayout();
+        if (m_console != nullptr && m_console->widgetHasFocus()) {
+            m_consoleFontZoomDelta = 0.0;
+            QFont consoleFont(m_options->consoleFont);
+            consoleFont.setPointSizeF(consoleDisplayFontPointSize());
+            for (DocumentPage *page : documentPages) {
+                if (page != nullptr)
+                    page->setConsoleFont(consoleFont);
+            }
+            for (WidgetWindow *window : std::as_const(m_widgetWindows)) {
+                if (window != nullptr && window->page() != nullptr)
+                    window->page()->setConsoleFont(consoleFont);
+            }
+            return;
         }
-        if (layout != nullptr)
-            layout->setPanelZoom(1.0);
+        if (m_scratchPad != nullptr && m_scratchPad->widget() != nullptr
+                && m_scratchPad->isAncestorOf(QApplication::focusWidget())) {
+            m_codePadFontZoomDelta = 0.0;
+            applyCodePadAppearance();
+            return;
+        }
+
+        WidgetWindow *widgetWindow = activeWidgetWindow();
+        WidgetLayout *activeLayout = activeWidgetLayout();
+        QWidget *focus = QApplication::focusWidget();
+        bool panelFocused = widgetWindow != nullptr;
+        if (!panelFocused && activeLayout != nullptr && focus != nullptr) {
+            if (focus == activeLayout || activeLayout->isAncestorOf(focus)) {
+                panelFocused = true;
+            } else if (widgetPanel != nullptr
+                       && (focus == widgetPanel
+                           || widgetPanel->isAncestorOf(focus))) {
+                panelFocused = true;
+            } else {
+                QWidget *layoutWindow = activeLayout->window();
+                if (layoutWindow != nullptr && layoutWindow != this
+                        && (focus == layoutWindow
+                            || layoutWindow->isAncestorOf(focus))) {
+                    panelFocused = true;
+                }
+            }
+        }
+        if (panelFocused && activeLayout != nullptr) {
+            activeLayout->setPanelZoom(1.0);
+            return;
+        }
+
+        m_editorFontZoomDelta = 0.0;
+        QFont editorFont(m_options->font);
+        editorFont.setPointSizeF(editorDisplayFontPointSize());
+        for (DocumentPage *page : documentPages) {
+            if (page != nullptr)
+                page->setTextFont(editorFont);
+        }
     });
 
-    toggleWidgetToolbarAct = new QAction(tr("Widget Toolbar"), this);
+    toggleWidgetToolbarAct = new QAction(tr("Toolbar"), this);
+    toggleWidgetToolbarAct->setProperty("shortcutKey", u"Widget Toolbar"_s);
     toggleWidgetToolbarAct->setCheckable(true);
     toggleWidgetToolbarAct->setChecked(m_options->showWidgetToolbar);
     toggleWidgetToolbarAct->setStatusTip(
@@ -8874,10 +9089,14 @@ void CsoundQt::createActions()
             if (page != nullptr)
                 page->updateWidgetToolbar();
         }
+        for (WidgetWindow *window : std::as_const(m_widgetWindows)) {
+            if (window != nullptr && window->page() != nullptr)
+                window->page()->updateWidgetToolbar();
+        }
     });
     addAction(toggleWidgetToolbarAct);
 
-    toggleWidgetNameOverlayAct = new QAction(tr("Show Widget Name Overlay"), this);
+    toggleWidgetNameOverlayAct = new QAction(tr("Name Overlay"), this);
     toggleWidgetNameOverlayAct->setProperty("shortcutKey", u"Toggle Widget Name Overlay"_s);
     toggleWidgetNameOverlayAct->setCheckable(true);
     toggleWidgetNameOverlayAct->setStatusTip(
@@ -8890,6 +9109,26 @@ void CsoundQt::createActions()
             if (page != nullptr)
                 page->setWidgetNameOverlayVisible(checked);
         }
+        for (WidgetWindow *window : std::as_const(m_widgetWindows)) {
+            if (window != nullptr && window->page() != nullptr)
+                window->page()->setWidgetNameOverlayVisible(checked);
+        }
+    });
+
+    widgetPropertiesAct = new QAction(tr("Properties"), this);
+    widgetPropertiesAct->setStatusTip(tr("Show properties of the widget panel"));
+    widgetPropertiesAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(widgetPropertiesAct, &QAction::triggered, this, [this]() {
+        if (WidgetLayout *layout = activeWidgetLayout())
+            layout->propertiesDialog();
+    });
+
+    presetManagerAct = new QAction(tr("Preset Manager"), this);
+    presetManagerAct->setStatusTip(tr("Manage the widget panel presets"));
+    presetManagerAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(presetManagerAct, &QAction::triggered, this, [this]() {
+        if (WidgetLayout *layout = activeWidgetLayout())
+            layout->managePresets();
     });
 
     newWidgetAct = new QAction(icon("widgets.svg"), tr("Add Widget"), this);
@@ -8900,17 +9139,10 @@ void CsoundQt::createActions()
     newWidgetAct->setProperty("shortcutScope", "widgetPanel");
     newWidgetAct->setEnabled(false);
     connect(newWidgetAct, &QAction::triggered, this, [this]() {
-        if (curPage < 0 || curPage >= documentPages.size())
+        WidgetLayout *layout = activeWidgetLayout();
+        if (layout == nullptr || !layout->isEditMode())
             return;
-        DocumentPage *page = documentPages.at(curPage);
-        if (page == nullptr)
-            return;
-        WidgetLayout *layout = page->getWidgetLayout();
-        if (layout == nullptr)
-            return;
-        if (!layout->isEditMode())
-            return;
-        if (!m_options->widgetsIndependent && widgetPanel != nullptr) {
+        if (widgetPanel != nullptr && widgetPanel->isAncestorOf(layout)) {
             widgetPanel->show();
             widgetPanel->raise();
         }
@@ -8964,15 +9196,16 @@ void CsoundQt::createActions()
     //	showParametersAct = new QAction(tr("Show available parameters"),this);
     //	connect(showParametersAct,SIGNAL(triggered()), this, SLOT(showParametersInEditor()));
 
-    // font size ZoomIn, ZoomOut
-    increaseFontAction = new QAction(tr("Increase font"), this);
-    decreaseFontAction = new QAction(tr("Decrease font"), this);
+    // Editor zoom. The same Zoom In/Zoom Out shortcuts act on the focused
+    // editor or widget panel.
+    increaseFontAction = new QAction(tr("Zoom In"), this);
+    decreaseFontAction = new QAction(tr("Zoom Out"), this);
+    increaseFontAction->setStatusTip(tr("Zoom in the editor or the focused panel"));
+    decreaseFontAction->setStatusTip(tr("Zoom out the editor or the focused panel"));
     increaseFontAction->setShortcut(QKeySequence::ZoomIn);
     decreaseFontAction->setShortcut(QKeySequence::ZoomOut);
     increaseFontAction->setShortcutContext(Qt::ApplicationShortcut);
     decreaseFontAction->setShortcutContext(Qt::ApplicationShortcut);
-    increaseFontAction->setProperty("shortcutName", tr("Increase font size"));
-    decreaseFontAction->setProperty("shortcutName", tr("Decrease font size"));
     connect(increaseFontAction, &QAction::triggered, this, &CsoundQt::increaseFontSize );
     connect(decreaseFontAction, &QAction::triggered, this, &CsoundQt::decreaseFontSize);
     addAction(increaseFontAction);
@@ -9026,6 +9259,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(saveAsAct);
     m_keyActions.append(closeTabAct);
     m_keyActions.append(toggleWidgetOnlyAct);
+    m_keyActions.append(toggleWidgetsDockAct);
     m_keyActions.append(exportPdfAct);
     m_keyActions.append(exitAct);
     m_keyActions.append(undoAct);
@@ -9206,6 +9440,7 @@ void CsoundQt::connectActions()
         registerWidgetPanelAction(newWidgetAct);
         layout->setToggleLockedAction(toggleLockedWidgetAct);
         layout->setEditModeAction(editAct);
+        layout->setDockWidgetsAction(toggleWidgetsDockAct);
         layout->setWidgetNameOverlayAction(toggleWidgetNameOverlayAct);
         layout->setZoomResetAction(resetWidgetZoomAct);
         layout->updateCreateOverlayVisibility();
@@ -9435,12 +9670,13 @@ void CsoundQt::createMenus()
     // editMenu->addAction(killToEndAct);
     editMenu->addAction(parameterModeAct);
     editMenu->addSeparator();
+    editMenu->addAction(wrapLinesAct);
+    editMenu->addAction(lineNumbersAct);
+    editMenu->addSeparator();
     auto *transformMenu = editMenu->addMenu(tr("Transform"));
     transformMenu->addAction(inToGetAct);
     transformMenu->addAction(getToInAct);
     transformMenu->addAction(tabsToSpacesAct);
-    editMenu->addSeparator();
-    editMenu->addAction(newWidgetAct);
     editMenu->addSeparator();
     editMenu->addAction(configureAct);
 
@@ -9455,7 +9691,6 @@ void CsoundQt::createMenus()
     controlMenu->addSeparator();
     controlMenu->addAction(renderHistoryAct);
     controlMenu->addAction(checkSyntaxAct);
-    controlMenu->addAction(editAct);
 
 
     viewMenu = menuBar()->addMenu(tr("View"));
@@ -9473,21 +9708,29 @@ void CsoundQt::createMenus()
 #ifdef CSQT_DEBUGGER
     viewMenu->addAction(showDebugAct);
 #endif
-    viewMenu->addAction(midiLearnAct);
     viewMenu->addAction(showVirtualKeyboardAct);
     viewMenu->addAction(showTableEditorAct);
     viewMenu->addSeparator();
     viewMenu->addAction(viewFullScreenAct);
     viewMenu->addAction(maximizePanelAct);
     viewMenu->addSeparator();
-    viewMenu->addAction(increaseFontAction);
-    viewMenu->addAction(decreaseFontAction);
-    viewMenu->addAction(wrapLinesAct);
-    viewMenu->addAction(lineNumbersAct);
     viewMenu->addAction(toggleToolbarAct);
     viewMenu->addAction(toggleScrollBarAct);
-    viewMenu->addAction(toggleWidgetNameOverlayAct);
-    viewMenu->addAction(toggleWidgetToolbarAct);
+
+    QMenu *widgetsMenu = menuBar()->addMenu(tr("Widgets"));
+    widgetsMenu->addAction(toggleWidgetNameOverlayAct);
+    widgetsMenu->addAction(toggleWidgetToolbarAct);
+    widgetsMenu->addSeparator();
+    widgetsMenu->addAction(increaseFontAction);
+    widgetsMenu->addAction(decreaseFontAction);
+    widgetsMenu->addAction(resetWidgetZoomAct);
+    widgetsMenu->addSeparator();
+    widgetsMenu->addAction(widgetPropertiesAct);
+    widgetsMenu->addAction(presetManagerAct);
+    widgetsMenu->addAction(toggleWidgetsDockAct);
+    widgetsMenu->addAction(editAct);
+    widgetsMenu->addAction(newWidgetAct);
+    widgetsMenu->addAction(midiLearnAct);
 
 
     fillExampleMenu();
@@ -10003,6 +10246,26 @@ void CsoundQt::readSettings()
             && !actionList.contains(u"Toggle Widget-Only mode"_s)) {
         toggleWidgetOnlyAct->setShortcut(
                     actionList.value(u"Toggle Kiosk Mode"_s).toString());
+    }
+    // The editor zoom actions used to be named "Increase font"/"Decrease font".
+    if (increaseFontAction != nullptr
+            && actionList.contains(u"Increase font"_s)
+            && !actionList.contains(u"Zoom In"_s)) {
+        increaseFontAction->setShortcut(
+                    actionList.value(u"Increase font"_s).toString());
+    }
+    if (decreaseFontAction != nullptr
+            && actionList.contains(u"Decrease font"_s)
+            && !actionList.contains(u"Zoom Out"_s)) {
+        decreaseFontAction->setShortcut(
+                    actionList.value(u"Decrease font"_s).toString());
+    }
+    // The widget-panel magnification reset is now the universal Reset Zoom.
+    if (resetWidgetZoomAct != nullptr
+            && actionList.contains(u"Reset Widget Magnification"_s)
+            && !actionList.contains(u"Reset Zoom"_s)) {
+        resetWidgetZoomAct->setShortcut(
+                    actionList.value(u"Reset Widget Magnification"_s).toString());
     }
     // Check Syntax is intentionally not bound: it can crash Csound. Clear any
     // shortcut stored by an older settings file.
@@ -11306,6 +11569,8 @@ void CsoundQt::updateFileTypeActions()
         convertToCsdAct->setEnabled(orc);
     if (toggleWidgetOnlyAct != nullptr)
         toggleWidgetOnlyAct->setEnabled(!m_fullKiosk);
+    if (toggleWidgetsDockAct != nullptr)
+        toggleWidgetsDockAct->setEnabled(!m_fullKiosk);
     if (embeddedFilesAct != nullptr) {
         // <CsFileB> belongs to the CSD format; an unsaved page is a CSD.
         embeddedFilesAct->setEnabled(fileName.isEmpty()

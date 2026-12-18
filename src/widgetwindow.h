@@ -44,7 +44,7 @@ class WidgetWindow : public QMainWindow
 public:
     WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                  const QString &text, bool readOnly = false,
-                 bool canReturnToNormalMode = false);
+                 bool canReturnToNormalMode = false, bool editorReadOnly = false);
     ~WidgetWindow();
 
     DocumentPage *page() const { return m_page; }

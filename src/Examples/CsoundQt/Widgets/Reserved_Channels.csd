@@ -36,6 +36,8 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
 
 
 
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -47,6 +49,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  <uuid/>
  <bgcolor mode="background">#618867</bgcolor>
  <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>6</x>
@@ -245,7 +248,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>File A From Preset 1</label>
+  <label>0.000</label>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -272,7 +275,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>File B From Preset 1</label>
+  <label>0.000</label>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -761,7 +764,7 @@ Run offline
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label/>
+  <label>0.000</label>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -877,6 +880,7 @@ Run offline
   <color>#000000</color>
   <bgcolor mode="background">#ffffff</bgcolor>
   <value>1.00000000</value>
+  <step>1.00000000</step>
   <resolution>1.00000000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -885,7 +889,6 @@ Run offline
   <borderradius>5</borderradius>
   <borderwidth>1</borderwidth>
   <padding>4</padding>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -910,7 +913,6 @@ Run offline
   <minimum>0</minimum>
   <maximum>100</maximum>
   <showArrows>true</showArrows>
-  <randomizable group="0">false</randomizable>
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -985,7 +987,6 @@ Run offline
   <bordercolor>#adbdc2</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>_GetPresetName</objectName>
@@ -1048,7 +1049,7 @@ Run offline
   <x>427</x>
   <y>21</y>
   <width>481</width>
-  <height>87</height>
+  <height>144</height>
   <uuid>{a8cc453e-978d-47a4-9f9a-8bd4638607f9}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1059,10 +1060,12 @@ Run offline
   <label>| Channel | Syntax | Description |
 | --------|--------|-------------|
 | **_Locate** | `outvalue "_Locate", Sfile` | Locates the given filename in an external file browse |
+| **_PresetManager** | Button channel `_PresetManager` | Opens the Widget Preset Manager |
 </label>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>4</padding>
+  <locked>false</locked>
   <color>#f0f0f0</color>
   <bgcolor mode="nobackground">#eff0f1</bgcolor>
   <bordermode>noborder</bordermode>

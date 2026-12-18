@@ -62,89 +62,156 @@ void Console::appendMessage(QString msg)
     appendMessage(msg, (int) MessageRole::Auto);
 }
 
+QColor Console::lineColor(const QString &line, int role) const
+{
+    if (role == (int) MessageRole::Error)
+        return m_errorColor;
+    if (role == (int) MessageRole::Warning)
+        return m_warningColor;
+    if (role == (int) MessageRole::Debug)
+        return m_debugColor;
+    if (role == (int) MessageRole::Info)
+        return m_infoColor;
+    return m_textColor;
+}
+
+void Console::removePendingDisplay()
+{
+    if (m_pendingStartPos < 0)
+        return;
+    QTextCursor cursor(document());
+    const int endPos = document()->characterCount() - 1;
+    if (m_pendingStartPos <= endPos) {
+        cursor.setPosition(m_pendingStartPos);
+        cursor.setPosition(endPos, QTextCursor::KeepAnchor);
+        cursor.removeSelectedText();
+    }
+    m_pendingStartPos = -1;
+    m_pendingRendered.clear();
+}
+
+void Console::updatePendingDisplay(int role)
+{
+    if (messageLine.isEmpty()) {
+        removePendingDisplay();
+        return;
+    }
+    if (m_pendingStartPos >= 0 && m_pendingRendered == messageLine)
+        return;
+    const bool hadPending = m_pendingStartPos >= 0;
+    if (hadPending)
+        removePendingDisplay();
+    QTextCursor cursor(document());
+    cursor.movePosition(QTextCursor::End);
+    m_pendingStartPos = cursor.position();
+    QTextCharFormat format;
+    format.setForeground(lineColor(messageLine, role));
+    cursor.insertText(messageLine, format);
+    m_pendingRendered = messageLine;
+    moveCursor(QTextCursor::End);
+}
+
+void Console::appendCompletedLine(const QString &line, int role)
+{
+    QColor color = m_textColor;
+    if (role == (int) MessageRole::Error) {
+        color = m_errorColor;
+    }
+    else if (role == (int) MessageRole::Warning) {
+        color = m_warningColor;
+    }
+    else if (role == (int) MessageRole::Debug) {
+        color = m_debugColor;
+    }
+    else if (role == (int) MessageRole::Info) {
+        color = m_infoColor;
+    }
+    else if (rxerr.match(line).hasMatch()) {
+        color = m_errorColor;
+        errorTexts.append(line);
+        errorTexts.last().remove("\n");
+        QStringList parts = line.split("line "); // get the line number
+        QString lnr = parts.last().remove(">>>");
+        lnr = lnr.remove(":");
+        lnr = lnr.trimmed();
+        errorLines.append(lnr.toInt());
+        qDebug() << "error line appended --- " << lnr.toInt();
+    }
+    else if (line.contains("Line:", Qt::CaseSensitive)) {
+        // as in type erroris in csound6 like  'Line: 54 Loc: 1'
+        color = m_errorColor;
+        errorTexts.append("Error");
+        QStringList parts = line.split(" ");  // get the line number
+        QString lnr = parts[1];               // 2nd element in the array
+        errorLines.append(lnr.toInt());
+        qDebug() << "error line appended --- " << lnr.toInt();
+    }
+    else if (line.startsWith("B ")
+            || line.contains("rtevent", Qt::CaseInsensitive)
+            || line.contains("evaluated", Qt::CaseInsensitive)) {
+        color = QColor("#4040FF");
+    }
+    else if (line.contains("overall samples out of range")
+            || line.contains("disabled")
+            || line.contains("error", Qt::CaseInsensitive)
+            || line.contains("Found:")
+            || line.contains("Line:")) { // any error
+        color = m_errorColor;
+    }
+    else if (line.contains("warning", Qt::CaseInsensitive)) {
+        color = m_warningColor;
+    }
+    else if (line.contains("sread: unexpected char")) {
+        // score error
+        color = m_errorColor;
+    }
+
+    QTextCursor cursor(document());
+    cursor.movePosition(QTextCursor::End);
+    QTextCharFormat format;
+    format.setForeground(color);
+    cursor.insertText(line + u"\n"_s, format);
+    moveCursor(QTextCursor::End);
+}
+
 void Console::appendMessage(QString msg, int role)
 {
     QMutexLocker locker(&consoleLock);
-	logMessage(msg);
+    logMessage(msg);
     m_pendingRole = role;
 
-    /*
-    // Filter unnecessary messages
-    if (msg.startsWith("libsndfile-1")
-            || msg.startsWith("UnifiedCSD: ")
-            || msg.startsWith("orchname: ")
-            || msg.startsWith("scorename: ")) {
-        return;
-	}
-    */
+    // Preserve the historical special case where a message with "(token"
+    // continues on the same line.
+    if (msg.contains("(token"))
+        msg.remove("\n");
 
-	setTextColor(m_textColor);
-    // if "unexpected token error", remove this newline, otherwise line number stays
-    // in next messageLine
-    if ( msg.contains("(token") )
-		msg.remove("\n");
-	messageLine.append(msg);
-
-    // if (msg.contains("\n")) {
-    if(msg.lastIndexOf(QChar('\n')) >= 0) {
-        // line finished, analyze it now
-        // An explicit role takes precedence over the text-based heuristics below.
-        if (m_pendingRole == (int) MessageRole::Error) {
-            setTextColor(m_errorColor);
+    // Process the stream as a terminal-like line: '\r' returns to column 0 and
+    // subsequent characters overwrite the current line in place; '\n' commits
+    // the line. The incomplete line is rendered live so printsk("\r...")
+    // status updates are visible without waiting for a newline.
+    for (const QChar ch : msg) {
+        if (ch == '\r') {
+            m_messageCursor = 0;
+        } else if (ch == '\n') {
+            removePendingDisplay();
+            appendCompletedLine(messageLine, role);
+            messageLine.clear();
+            m_messageCursor = 0;
+        } else {
+            if (m_messageCursor < messageLine.size()) {
+                messageLine[m_messageCursor] = ch;
+            } else {
+                while (m_messageCursor > messageLine.size())
+                    messageLine.append(' ');
+                messageLine.append(ch);
+            }
+            ++m_messageCursor;
         }
-        else if (m_pendingRole == (int) MessageRole::Warning) {
-            setTextColor(m_warningColor);
-        }
-        else if (m_pendingRole == (int) MessageRole::Debug) {
-            setTextColor(m_debugColor);
-        }
-        else if (m_pendingRole == (int) MessageRole::Info) {
-            setTextColor(m_infoColor);
-        }
-        else if(rxerr.match(messageLine).hasMatch()) {
-            errorTexts.append(messageLine);
-			errorTexts.last().remove("\n");
-
-			QStringList parts = messageLine.split("line "); // get the line number
-            QString lnr = parts.last().remove(">>>");
-			lnr = lnr.remove(":");
-			lnr = lnr.trimmed();
-			errorLines.append(lnr.toInt());
-			qDebug() << "error line appended --- " << lnr.toInt();
-        }
-        else if (messageLine.contains("Line:", Qt::CaseSensitive))  {
-            // as in type erroris in csound6 like  'Line: 54 Loc: 1'
-            errorTexts.append("Error");
-            QStringList parts = messageLine.split(" ");  // get the line number
-            QString lnr = parts[1];                      // 2nd element in the array
-            errorLines.append(lnr.toInt());
-            qDebug() << "error line appended --- " << lnr.toInt();
-        }
-        else if (messageLine.startsWith("B ")
-                || messageLine.contains("rtevent", Qt::CaseInsensitive)
-                ||  messageLine.contains("evaluated", Qt::CaseInsensitive)) {
-            setTextColor(QColor("#4040FF"));
-		}
-        else if (messageLine.contains("overall samples out of range")
-                || messageLine.contains("disabled")
-                || messageLine.contains("error", Qt::CaseInsensitive)
-                || messageLine.contains("Found:")
-                || messageLine.contains("Line:")) { // any error
-            setTextColor(m_errorColor);
-		}
-        else if (messageLine.contains("warning", Qt::CaseInsensitive)) {
-            setTextColor(m_warningColor);
-		}
-        else if(messageLine.contains("sread: unexpected char")) {
-            // score error
-            setTextColor(m_errorColor);
-        }
-		insertPlainText(messageLine);
-		setTextColor(m_textColor);
-		moveCursor(QTextCursor::End);
-		messageLine.clear();
-		m_pendingRole = (int) MessageRole::Auto;
-	}
+    }
+    if (!messageLine.isEmpty())
+        updatePendingDisplay(role);
+    else
+        removePendingDisplay();
 }
 
 void Console::setDefaultFont(QFont font)
@@ -201,6 +268,11 @@ void Console::reset()
 	errorLines.clear();
 	errorTexts.clear();
 	error = false;
+	messageLine.clear();
+	m_messageCursor = 0;
+	m_pendingStartPos = -1;
+	m_pendingRendered.clear();
+	m_pendingRole = (int) MessageRole::Auto;
 }
 
 void Console::scrollToEnd()

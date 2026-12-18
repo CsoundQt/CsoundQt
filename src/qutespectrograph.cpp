@@ -2378,19 +2378,21 @@ void QuteSpectrograph::createPropertiesDialog()
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
 
-    label = new QLabel(tr("Point Radius"), dialog);
-    label->setToolTip(tr("Radius of each bin point, in points."));
-    layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    QLabel *pointRadiusLabel = new QLabel(tr("Point Radius"), dialog);
+    pointRadiusLabel->setToolTip(tr("Radius of each bin point, in points."));
+    layout->addWidget(pointRadiusLabel, row, 0,
+                      Qt::AlignRight | Qt::AlignVCenter);
     m_pointRadiusSpin = WidgetUi::createPointSpinBox(dialog, 0.5, 32.0, 0.5);
     m_pointRadiusSpin->setValue(m_pointRadiusPoints);
     m_pointRadiusSpin->setFixedWidth(spinWidth);
-    m_pointRadiusSpin->setToolTip(label->toolTip());
+    m_pointRadiusSpin->setToolTip(pointRadiusLabel->toolTip());
     layout->addWidget(m_pointRadiusSpin, row, 1,
                       Qt::AlignLeft | Qt::AlignVCenter);
 
-    label = new QLabel(tr("Point Opacity"), dialog);
-    label->setToolTip(tr("Opacity of the bin points."));
-    layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+    QLabel *pointOpacityLabel = new QLabel(tr("Point Opacity"), dialog);
+    pointOpacityLabel->setToolTip(tr("Opacity of the bin points."));
+    layout->addWidget(pointOpacityLabel, row, 2,
+                      Qt::AlignRight | Qt::AlignVCenter);
     m_pointOpacitySpin = new QDoubleSpinBox(dialog);
     m_pointOpacitySpin->unsetLocale();
     m_pointOpacitySpin->setDecimals(2);
@@ -2398,23 +2400,24 @@ void QuteSpectrograph::createPropertiesDialog()
     m_pointOpacitySpin->setSingleStep(0.05);
     m_pointOpacitySpin->setValue(m_pointOpacity);
     m_pointOpacitySpin->setFixedWidth(spinWidth);
-    m_pointOpacitySpin->setToolTip(label->toolTip());
+    m_pointOpacitySpin->setToolTip(pointOpacityLabel->toolTip());
     layout->addWidget(m_pointOpacitySpin, row, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
 
     const int maxFrequency = int(std::lround(sampleRate() * 0.5));
 
-    label = new QLabel(tr("Gaussian Width"), dialog);
-    label->setToolTip(tr("Width (sigma) of the Gaussian sum hull drawn in "
-                         "Gaussian Hull mode, in Hz."));
-    layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    QLabel *gaussWidthLabel = new QLabel(tr("Gaussian Width"), dialog);
+    gaussWidthLabel->setToolTip(tr("Width (sigma) of the Gaussian sum hull "
+                                   "drawn in Gaussian Hull mode, in Hz."));
+    layout->addWidget(gaussWidthLabel, row, 0,
+                      Qt::AlignRight | Qt::AlignVCenter);
     m_gaussWidthSpin = WidgetUi::createPointSpinBox(dialog, 0.5,
                                                     std::max(1.0, sampleRate() * 0.5),
                                                     1.0);
     m_gaussWidthSpin->setSuffix(tr(" Hz"));
     m_gaussWidthSpin->setValue(m_gaussWidth);
-    m_gaussWidthSpin->setToolTip(label->toolTip());
+    m_gaussWidthSpin->setToolTip(gaussWidthLabel->toolTip());
     layout->addWidget(m_gaussWidthSpin, row, 1, 1, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
@@ -2516,7 +2519,25 @@ void QuteSpectrograph::createPropertiesDialog()
     m_fgColorButton->setColor(m_fgColor);
     m_gridColorButton->setColor(m_gridColor);
 
-    auto updateSourceUi = [this]() {
+    auto updateRenderControls = [this, pointRadiusLabel, pointOpacityLabel,
+                                 gaussWidthLabel]() {
+        if (m_renderCombo == nullptr)
+            return;
+        const QString mode = m_renderCombo->currentData().toString();
+        const bool pointControlsEnabled =
+                mode == u"points"_s || mode == u"gaussianhull"_s;
+        for (QWidget *widget : {static_cast<QWidget *>(pointRadiusLabel),
+                                static_cast<QWidget *>(m_pointRadiusSpin),
+                                static_cast<QWidget *>(pointOpacityLabel),
+                                static_cast<QWidget *>(m_pointOpacitySpin),
+                                static_cast<QWidget *>(gaussWidthLabel),
+                                static_cast<QWidget *>(m_gaussWidthSpin)}) {
+            if (widget != nullptr)
+                widget->setEnabled(pointControlsEnabled);
+        }
+    };
+
+    auto updateSourceUi = [this, updateRenderControls]() {
         if (m_sourceCombo == nullptr || m_fftSizeCombo == nullptr
                 || m_windowCombo == nullptr)
             return;
@@ -2544,6 +2565,7 @@ void QuteSpectrograph::createPropertiesDialog()
                 m_renderCombo->addItem(renderModeDisplayName(mode), mode);
             const int index = m_renderCombo->findData(selected);
             m_renderCombo->setCurrentIndex(index >= 0 ? index : 0);
+            updateRenderControls();
         }
         m_fftSizeCombo->setEnabled(!pvs);
         m_windowCombo->setEnabled(!pvs);
@@ -2574,6 +2596,8 @@ void QuteSpectrograph::createPropertiesDialog()
             dialog, [updateSourceUi](int) { updateSourceUi(); });
     connect(m_useRealFreqCheck, &QCheckBox::toggled,
             dialog, [updateSourceUi](bool) { updateSourceUi(); });
+    connect(m_renderCombo, &QComboBox::currentIndexChanged,
+            dialog, [updateRenderControls](int) { updateRenderControls(); });
     updateSourceUi();
 }
 

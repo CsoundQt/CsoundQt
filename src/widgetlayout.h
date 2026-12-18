@@ -115,8 +115,12 @@ class PanelScrollArea : public QScrollArea
 	Q_OBJECT
 public:
 	explicit PanelScrollArea(QWidget *parent = nullptr);
-	void setViewOffset(const QPoint &offset);
-	QPoint viewOffset() const { return m_viewOffset; }
+	// Logical scroll target (positive moves the panel left/up). The range is
+	// extended when an anchored zoom moves the logical view outside the normal
+	// scrollbar range, so the hidden part stays reachable.
+	QPoint scrollTarget() const;
+	void setScrollTarget(const QPoint &desiredScroll);
+	void resetScrollTarget();
 
 protected:
 	bool event(QEvent *event) override;
@@ -126,8 +130,11 @@ protected:
 
 private:
 	void applyViewOffset();
+	void applyScrollTarget(const QPoint &desiredScroll, bool extendRange);
+	void refreshScrollRanges();
 
 	QPoint m_viewOffset;
+	QPoint m_scrollTarget;
 	bool m_applyingViewOffset = false;
 };
 
@@ -142,6 +149,11 @@ public:
 	//    void loadWidgets(QString widgets);
 	void loadXmlWidgets(QString xmlWidgets);
 	void loadXmlPresets(QString xmlPresets);
+	// True once the document has a <bsbPanel> (loaded from XML or created when
+	// the first widget is added). False for a generic .csd without widgets.
+	bool hasPanel() const { return m_hasPanel; }
+	// Forget any loaded panel; used when a document has no <bsbPanel> element.
+	void clearPanel();
 	QString getWidgetsText(); // With full tags
 	QString getPresetsText();
 	QString getSelectedWidgetsText();
@@ -159,6 +171,12 @@ public:
 	void setInstrumentIdentifiers(const QStringList &identifiers);
 	QStringList instrumentIdentifiers() const { return m_instrumentIdentifiers; }
 	bool hasInstrument(const QString &identifier) const;
+	// Literal channel names used in the document's code (from CodeScan),
+	// offered when editing a widget's channel.
+	void setEditorChannelNames(const QStringList &channels) {
+		m_editorChannelNames = channels;
+	}
+	QStringList editorChannelNames() const { return m_editorChannelNames; }
 	// Canonical form of a name/number: surrounding quotes removed, numeric
 	// instruments normalised (so "01" and "1" compare equal).
 	static QString normalizeInstrumentIdentifier(const QString &identifier);
@@ -251,6 +269,9 @@ public:
 	// The application's widget edit mode action. Used by the panel context menu
 	// to turn edit mode on before creating a widget.
 	void setEditModeAction(QAction *action);
+	// Action that toggles the panel between detached window and docked panel,
+	// used to show its configured shortcut in the panel context menu.
+	void setDockWidgetsAction(QAction *action);
 	// The application's name-overlay toggle action, shown at the bottom of the
 	// edit-mode widget toolbar.
 	void setWidgetNameOverlayAction(QAction *action);
@@ -613,6 +634,9 @@ public slots:
 	void alignCenterHorizontal();
 
 	void markHistory();
+	// Create the default panel before the first widget is added to a document
+	// that was loaded without a <bsbPanel>.
+	void ensurePanelInitialized();
 	// Like markHistory(), but records that the state was reached by changing
 	// widget geometry only (move/resize). Undo/redo can then restore the
 	// positions in place instead of destroying and rebuilding the whole panel.
@@ -769,6 +793,7 @@ private:
 	qreal m_layoutZoom = 1.0;
 	qreal m_panelZoom = 1.0;
 	bool m_panelXmlLoaded = false; // XML loaded, so the saved panel zoom is known
+	bool m_hasPanel = false; // A panel exists (loaded from XML or lazily created)
 	bool m_zoomAppliedFromXml = false;
 	bool m_panelPoints = false; // XML panel explicitly stores logical units
 	// Input compatibility for files written by versions that used a panel-wide
@@ -787,6 +812,7 @@ private:
 	QElapsedTimer m_lastLocateTimer;
 	BaseView *m_embeddedFilesView = nullptr; // Host document for <CsFileB> access
 	QStringList m_instrumentIdentifiers; // from the document scan
+	QStringList m_editorChannelNames; // channel literals used in the document code
 	QString m_label; // Original <label> from the file; the window title is derived from the file name
 	QString m_uuid;
 	bool m_visible;
@@ -797,6 +823,7 @@ private:
 	bool m_openProperties; // Open widget properties when creating widgets
 	bool m_enableEdit; // Enable editing and properties dialog
 	QAction *m_editModeAction = nullptr;
+	QPointer<QAction> m_dockWidgetsAction;
 	QPointer<QAction> m_widgetNameOverlayAction;
 	QPointer<QAction> m_zoomResetAction;
 	WidgetTooltipMode m_tooltips = WidgetTooltipMode::Description;

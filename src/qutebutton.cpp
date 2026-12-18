@@ -499,6 +499,11 @@ void QuteButton::createPropertiesDialog()
 	// The shared Widget/MIDI footer follows the three groups added below.
 	m_footerRow = 7;
 	QuteWidget::createPropertiesDialog();
+	setChannelCompleter({
+		u"_Browse"_s, u"_Browse1"_s, u"_Browse2"_s, u"_SaveBrowse"_s,
+		u"_Locate"_s, u"_Play"_s, u"_Pause"_s, u"_Stop"_s, u"_Render"_s,
+		u"_MBrowse"_s, u"_PresetManager"_s
+	});
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
 #endif
@@ -1204,6 +1209,8 @@ void QuteButton::performAction() {
             emit pause();
         else if (name == "_Render")
             emit render();
+        else if (name == "_PresetManager")
+            emit presetManager();
         else if (name.startsWith("_Browse")) {
             QString fileName = QFileDialog::getOpenFileName(this, tr("Select File"));
             if (fileName != "") {

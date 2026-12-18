@@ -156,6 +156,11 @@ void DockHelp::changeFontSize(int change)
     m_view->setZoomFactor(m_view->zoomFactor() + change * 0.1, true);
 }
 
+void DockHelp::resetFontSize()
+{
+    m_view->setZoomFactor(1.0, true);
+}
+
 void DockHelp::addSearchRoot(const QString &rootPath, const QString &label)
 {
     m_view->addSearchRoot(rootPath, label);

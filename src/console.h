@@ -58,10 +58,21 @@ protected:
 	virtual void keyPressEvent(QKeyEvent *event);
 	virtual void keyReleaseEvent(QKeyEvent *event);
 
+	QColor lineColor(const QString &line, int role) const;
+	void removePendingDisplay();
+	void updatePendingDisplay(int role);
+	void appendCompletedLine(const QString &line, int role);
+
 	bool error;
 	bool errorLine;
 	QString errorLineText;
+	// Current incomplete output line (without newline), with carriage-return
+	// semantics already applied. Completed lines are inserted immediately.
 	QString messageLine;
+	int m_messageCursor = 0;
+	// Document position of the live-rendered incomplete line, or -1.
+	int m_pendingStartPos = -1;
+	QString m_pendingRendered;
 	QColor m_textColor;
 	QColor m_bgColor;
     QColor m_warningColor;

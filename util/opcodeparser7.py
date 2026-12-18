@@ -16,9 +16,9 @@ The output format is fixed by that parser:
 
 The out-arguments are the text before the <opcodename> element, the
 in-arguments the text after it; the parser reads those text nodes. The
-in-arguments are stored as CsoundQt displays them: the manual's repeated
-optional argument groups, "[, iskip] [, insmps]", are joined into one group,
-"[,iskip, insmps]".
+in-arguments are stored as CsoundQt displays them: all optional arguments
+from the first optional one onward are flattened into a single optional group,
+so "[, kpitch[, iskiptim]]" becomes "[,kpitch, iskiptim]".
 
 The category order and the symbol names of the operator pages come from the
 manual itself (categories.py and diffopnames.py), so the manual stays the only
@@ -55,29 +55,158 @@ def name_pattern(name):
     return pattern
 
 
-# The manual gives every optional argument its own group, which repeats the
-# comma: "ilpt [, iskip] [, insmps]". Shown as one group it reads
-# "ilpt [,iskip, insmps]" and means the same: either none of these arguments or
-# all of them, in this order. Only adjacent groups are joined, so nested
-# optional arguments are left as they are.
-ADJACENT_OPTIONAL_GROUPS = re.compile(r'\[(\s*,[^\[\]]*)\]\s*\[\s*,([^\[\]]*)\]')
+def _skip_quoted(text, index):
+    quote = text[index]
+    index += 1
+    while index < len(text):
+        if text[index] == '\\':
+            index += 2
+            continue
+        if text[index] == quote:
+            return index + 1
+        index += 1
+    return len(text)
 
 
-def merge_optional_groups(in_args):
-    """Join the manual's repeated optional argument groups.
+def _matching_delimiter(text, index, opening, closing):
+    depth = 0
+    while index < len(text):
+        char = text[index]
+        if char in '"\'':
+            index = _skip_quoted(text, index)
+            continue
+        if char == opening:
+            depth += 1
+        elif char == closing:
+            depth -= 1
+            if depth == 0:
+                return index
+        index += 1
+    return -1
 
-    The transformation is done here rather than in the application so that the
-    opcodes.xml already holds the form CsoundQt shows.
+
+def _is_notation_group(content):
+    rest = content.replace(',', '').replace('…', '').replace('.', '')
+    return rest.strip() == '' and content.strip() != ''
+
+
+def _argument_region(text):
+    """The part of a signature that contains its argument list."""
+    if text.startswith('('):
+        close = _matching_delimiter(text, 0, '(', ')')
+        if close >= 0:
+            return 1, close
+    # Classic syntax has no parentheses; out arguments may end with "=".
+    depth = 0
+    index = 0
+    equality = -1
+    while index < len(text):
+        char = text[index]
+        if char in '"\'':
+            index = _skip_quoted(text, index)
+            continue
+        if char in '([':
+            depth += 1
+        elif char in ')]':
+            depth = max(0, depth - 1)
+        elif char == '=' and depth == 0 and text[index + 1:].strip() == '':
+            equality = index
+            break
+        index += 1
+    if equality >= 0:
+        end = equality
+        while end > 0 and text[end - 1].isspace():
+            end -= 1
+        return 0, end
+    return 0, len(text)
+
+
+def _bracket_groups(text):
+    """Yield (start, end, content, kind) for every [...] group."""
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char in '"\'':
+            index = _skip_quoted(text, index)
+            continue
+        if char == '[':
+            close = _matching_delimiter(text, index, '[', ']')
+            if close < 0:
+                index += 1
+                continue
+            content = text[index + 1:close]
+            if not content.strip():
+                kind = 'array'
+            elif _is_notation_group(content):
+                kind = 'notation'
+            else:
+                kind = 'optional'
+            yield index, close, content, kind
+            if kind in ('optional', 'notation'):
+                yield from _bracket_groups(content)
+            index = close + 1
+            continue
+        index += 1
+
+
+def flatten_optional_groups(in_args):
+    """Flatten all optional arguments into at most one optional group.
+
+    Everything from the first optional argument to the end of the argument
+    list is placed in one group: nested and repeated groups are collapsed, e.g.
+    "ifilcod[, kpitch[, iskiptim]]" becomes "ifilcod[,kpitch, iskiptim]".
+    Array types "[]" and repetition notation "[…]" are preserved.
     """
-    while True:
-        match = ADJACENT_OPTIONAL_GROUPS.search(in_args)
-        if match is None:
-            return in_args
-        first = match.group(1)
-        first_args = first[first.index(',') + 1:].strip()
-        in_args = (in_args[:match.start()]
-                   + '[,{}, {}]'.format(first_args, match.group(2).strip())
-                   + in_args[match.end():])
+    start, end = _argument_region(in_args)
+    body = in_args[start:end]
+    optional = [group for group in _bracket_groups(body)
+                if group[3] == 'optional']
+    if not optional:
+        return in_args
+    first_open = optional[0][0]
+    prefix = body[:first_open]
+    tail = body[first_open:]
+    out = []
+    index = 0
+    while index < len(tail):
+        char = tail[index]
+        if char in '"\'':
+            stop = _skip_quoted(tail, index)
+            out.append(tail[index:stop])
+            index = stop
+            continue
+        if char == '[':
+            close = _matching_delimiter(tail, index, '[', ']')
+            if close < 0:
+                out.append(tail[index:])
+                break
+            content = tail[index + 1:close]
+            if not content.strip():
+                out.append('[]')
+                index = close + 1
+                continue
+            if _is_notation_group(content):
+                current = ''.join(out).rstrip()
+                out.append(' …' if not current or current.endswith(',')
+                           else ', …')
+                index = close + 1
+                continue
+            # Optional group: drop its brackets and continue with its content.
+            index += 1
+            continue
+        if char == ']':
+            # Closing bracket of an optional group.
+            index += 1
+            continue
+        out.append(char)
+        index += 1
+    content = ''.join(out).strip()
+    content = re.sub(r'([^\s,]) +…', r'\1, …', content)
+    content = re.sub(r'…\s+(?=[^,\]=])', '…, ', content)
+    content = re.sub(r'\s*,\s*', ', ', content)
+    if content.startswith(','):
+        content = ',' + content[1:].lstrip()
+    return in_args[:start] + prefix + '[' + content + ']' + in_args[end:]
 
 
 def tidy_syntax(text):
@@ -229,7 +358,7 @@ def resolve(line, candidates):
     if call:
         name = call.group(1)
         return (name, tidy_syntax(line[:call.start(1)].strip()),
-                tidy_syntax(merge_optional_groups(
+                tidy_syntax(flatten_optional_groups(
                     line[call.end(1):].strip())))
 
     for candidate in candidates:
@@ -238,7 +367,7 @@ def resolve(line, candidates):
         match = re.search(name_pattern(candidate), line)
         if match:
             return (candidate, tidy_syntax(line[:match.start()].strip()),
-                    tidy_syntax(merge_optional_groups(
+                    tidy_syntax(flatten_optional_groups(
                         line[match.end():].strip())))
     return None
 

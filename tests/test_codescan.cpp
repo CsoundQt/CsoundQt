@@ -52,6 +52,8 @@ private slots:
     void testLastDefinitionWins();
     void testUdoOnFirstLine();
     void testGlobals();
+    void testChannelNames();
+    void testChannelNamesInIncludes();
     void testAnnotatedGlobals();
     void testUdoNameIsNotGlobal();
     void testInstrumentNames();
@@ -670,6 +672,35 @@ void TestCodeScan::testGlobals()
     QCOMPARE(result.globalVariables,
              QStringList() << "gaSig" << "gkLevel" << "gSName");
     QCOMPARE(result.globalStringVariables, QStringList() << "gSName");
+}
+
+void TestCodeScan::testChannelNames()
+{
+    const QString text =
+        "instr 1\n"
+        "  chnset(0.5, \"level\")\n"
+        "  k = chnget:k(\"level\")\n"
+        "  kfreq invalue \"freq\"\n"
+        "  outvalue \"display\", k\n"
+        "  chnset value, Chan(\"dynamic\", id)\n"
+        "  ; chnset 1, \"commented\"\n"
+        "endin\n";
+
+    const Result result = scan(text, Mode::Orc);
+    QCOMPARE(result.channelNames,
+             QStringList() << "display" << "freq" << "level");
+}
+
+void TestCodeScan::testChannelNamesInIncludes()
+{
+    FakeIncludes includes;
+    includes.files.insert(u"chans.inc"_s,
+                          "chnset 1, \"fromInclude\"\n");
+    const Result result = scan("#include \"chans.inc\"\n"
+                               "chnset 1, \"main\"\n",
+                               Mode::Orc, &includes);
+    QCOMPARE(result.channelNames,
+             QStringList() << "fromInclude" << "main");
 }
 
 void TestCodeScan::testAnnotatedGlobals()

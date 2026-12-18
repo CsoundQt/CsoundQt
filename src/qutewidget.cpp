@@ -1796,10 +1796,11 @@ void QuteWidget::createPropertiesDialog()
     nameLineEdit = new QLineEdit(widgetGroup);
 	nameLineEdit->setFocus(Qt::OtherFocusReason);
 	nameLineEdit->selectAll();
-	nameLineEdit->setMaximumWidth(120);
+	nameLineEdit->setMaximumWidth(180);
     identityLayout->addWidget(nameLineEdit, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
     setTip(channelLabel, nameLineEdit,
            tr("Channel used to address this widget from Csound."));
+    setChannelCompleter();
 
     identityLayout->setColumnMinimumWidth(2, 12);
 
@@ -1926,6 +1927,25 @@ void QuteWidget::createPropertiesDialog()
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
+}
+
+void QuteWidget::setChannelCompleter(const QStringList &extraNames)
+{
+	if (nameLineEdit == nullptr)
+		return;
+	QStringList names;
+	if (WidgetLayout *layout = qobject_cast<WidgetLayout *>(parentWidget()))
+		names = layout->editorChannelNames();
+	for (const QString &name : extraNames) {
+		if (!name.isEmpty() && !names.contains(name))
+			names.append(name);
+	}
+	if (names.isEmpty())
+		return;
+	auto *completer = new QCompleter(names, nameLineEdit);
+	completer->setCaseSensitivity(Qt::CaseInsensitive);
+	completer->setFilterMode(Qt::MatchContains);
+	nameLineEdit->setCompleter(completer);
 }
 
 void QuteWidget::applyProperties()

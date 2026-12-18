@@ -50,6 +50,7 @@ public:
 	QString docDir;
     void setIconTheme(QString theme);
     void changeFontSize(int change);
+    void resetFontSize();
     void addSearchRoot(const QString &rootPath, const QString &label);
     void removeSearchRoot(const QString &rootPath);
 

@@ -207,12 +207,11 @@ int BaseDocument::parseAndRemoveWidgetText(QString &text)
     }
 
     if (panelCount == 0) {
-        const QString defaultPanel =
-            QStringLiteral("<bsbPanel><visible>true</visible><x>100</x><y>100</y>"
-                           "<width>320</width><height>240</height></bsbPanel>");
-
-        m_widgetLayouts[0]->loadXmlWidgets(defaultPanel);
-        m_widgetLayouts[0]->markHistory();
+        // A generic .csd has no widget panel. Keep the layout empty and do not
+        // serialize a <bsbPanel> until the first widget is added.
+        WidgetLayout *layout = m_widgetLayouts[0];
+        layout->clearPanel();
+        layout->setModified(false);
         return 0;
     }
 
@@ -292,7 +291,9 @@ QString BaseDocument::getFullText()
     QStringList parts;
     parts << m_view->getFullText();
     if (fileName.endsWith(".csd",Qt::CaseInsensitive) || fileName == "") {
-        parts << getWidgetsText() ;
+        const QString widgetsText = getWidgetsText();
+        if (!widgetsText.isEmpty())
+            parts << widgetsText;
         const QString presetsText = getPresetsText();
         if (!presetsText.isEmpty())
             parts << presetsText << "\n";
@@ -334,6 +335,8 @@ QString BaseDocument::getWidgetsText()
 {
 	//FIXME allow multiple
 	QString text = m_widgetLayouts[0]->getWidgetsText();
+	if (text.isEmpty())
+		return QString();
 	QDomDocument d;
 	d.setContent(text);
 	//  QDomElement n = d.firstChildElement("bsbPanel");

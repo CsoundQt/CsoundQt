@@ -14,6 +14,7 @@
 #include "codescan.h"
 
 #include "highlighter.h" // CsoundLex
+#include "channeltext.h"
 
 #include <QFileInfo>
 #include <QPair>
@@ -760,6 +761,7 @@ struct Accumulator
     QSet<QString> instrumentNames;
     QSet<QString> udoNames;
     QSet<QString> userTypeNames;
+    QSet<QString> channelNames;
 };
 
 // The definition that starts this line, if any: the keyword, then a name.
@@ -1018,6 +1020,13 @@ void scanDocument(Result &result, Accumulator &accumulator, const QString &text,
             if (guardDepth > 0)
                 --guardDepth;
             continue;
+        }
+
+        // Channel names are used by widget channel fields for completion, so
+        // collect them from every code line, including instrument/opcode bodies.
+        for (const QString &channel : findChannelLiterals(line.toString())) {
+            if (!channel.isEmpty())
+                accumulator.channelNames.insert(channel);
         }
 
         // Inside an opcode only the classic xin/xout declarations are
@@ -1405,9 +1414,11 @@ Result scan(const QString &text, Mode mode, IncludeProvider *includes,
         result.globalStringVariables.append(name);
     }
     result.instrumentNames = accumulator.instrumentNames.values();
+    result.channelNames = accumulator.channelNames.values();
     sortCaseInsensitive(result.globalVariables);
     sortCaseInsensitive(result.globalStringVariables);
     sortCaseInsensitive(result.instrumentNames);
+    sortCaseInsensitive(result.channelNames);
 
     return result;
 }

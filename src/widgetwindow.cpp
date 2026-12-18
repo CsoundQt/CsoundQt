@@ -54,7 +54,7 @@
 
 WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                            const QString &text, bool readOnly,
-                           bool canReturnToNormalMode)
+                           bool canReturnToNormalMode, bool editorReadOnly)
     : QMainWindow(nullptr), m_mainWindow(mainWindow), m_fileName(fileName),
       m_canReturnToNormalMode(canReturnToNormalMode)
 {
@@ -64,7 +64,14 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                               &mainWindow->m_configlists,
                               mainWindow->m_midiLearn);
     m_page->setFileName(fileName);
-    m_page->setReadOnly(readOnly);
+    // `readOnly` is the document's save-protection flag (examples/manuals must
+    // not be overwritten directly), while `editorReadOnly` is the actual
+    // read-only state of the editor/layout. Keep the two separate: promoting
+    // the save-protection flag to a real read-only state disabled panel
+    // editing/context menus in Widget-Only mode and made the restored editor
+    // read-only after switching back.
+    m_page->setReadOnly(editorReadOnly);
+    m_page->readOnly = readOnly;
     // The editor is not used in a widget-only document, but its view is still a
     // child of this window; hide it so showing the window does not show it.
     m_page->getView()->hide();
@@ -166,8 +173,10 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
         m_scrollArea->viewport()->setAcceptDrops(true);
         layout->setContained(true);
         layout->setEditorAvailable(false);
-        // A Widget-Only window can still be edited; only full kiosk is one-way.
-        layout->setNewWidgetMenuAllowed(!m_mainWindow->isFullKiosk());
+        // A Widget-Only window is a performance surface: panel editing and
+        // edit mode are intentionally unavailable here. Only full kiosk is
+        // completely one-way.
+        layout->setNewWidgetMenuAllowed(false);
         layout->setPresetReadonlyEnforced(true);
         layout->adjustLayoutSize();
         connect(layout, &WidgetLayout::windowStatus,

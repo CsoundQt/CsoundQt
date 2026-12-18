@@ -27,6 +27,7 @@ INCLUDEPATH += $$PWD/../src
 
 HEADERS += \
     $$PWD/../src/codescan.h \
+    $$PWD/../src/channeltext.h \
     $$PWD/../src/editorthemes.h \
     $$PWD/../src/highlighter.h \
     $$PWD/../src/includecache.h \
@@ -34,6 +35,7 @@ HEADERS += \
 
 SOURCES += \
     $$PWD/../src/codescan.cpp \
+    $$PWD/../src/channeltext.cpp \
     $$PWD/../src/editorthemes.cpp \
     $$PWD/../src/highlighter.cpp \
     $$PWD/../src/includecache.cpp \

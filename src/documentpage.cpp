@@ -1099,6 +1099,10 @@ void DocumentPage::registerButton(QuteButton *b)
 	connect(b, SIGNAL(render()), this, SIGNAL(renderRequested()));
 	connect(b, SIGNAL(pause()), this, SIGNAL(pauseRequested()));
 	connect(b, SIGNAL(stop()), this, SIGNAL(stopRequested()));
+	connect(b, &QuteButton::presetManager, this, [this]() {
+		if (WidgetLayout *layout = getWidgetLayout())
+			layout->managePresets();
+	});
 }
 
 void DocumentPage::queueMidiIn(std::vector< unsigned char > *message)
@@ -1172,6 +1176,7 @@ WidgetLayout* DocumentPage::newWidgetLayout()
 	WidgetLayout* wl = BaseDocument::newWidgetLayout();
 	wl->setEmbeddedFilesView(m_view);
 	wl->setInstrumentIdentifiers(instrumentIdentifiersFromScan(m_scan));
+	wl->setEditorChannelNames(m_scan->channelNames);
 	connect(wl, SIGNAL(changed()), this, SLOT(setModified()));
     connect(wl, SIGNAL(widgetSelectedSignal(QuteWidget*)),
             this, SLOT(passSelectedWidget(QuteWidget*)));
@@ -1790,8 +1795,10 @@ void DocumentPage::applyScan(const CodeScan::ResultPtr &scan)
     setGlobalStringVariables(scan->globalStringVariables);
     setInstrumentNames(scan->instrumentNames);
     const QStringList instrumentIds = instrumentIdentifiersFromScan(scan);
-    for (WidgetLayout *layout : m_widgetLayouts)
+    for (WidgetLayout *layout : m_widgetLayouts) {
         layout->setInstrumentIdentifiers(instrumentIds);
+        layout->setEditorChannelNames(scan->channelNames);
+    }
     m_view->setUdoNames(QStringList(udos.begin(), udos.end()));
 }
 
