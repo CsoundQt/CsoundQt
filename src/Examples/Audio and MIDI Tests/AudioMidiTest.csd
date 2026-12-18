@@ -340,6 +340,7 @@ schedule(Setup, 0.02, -1)
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -354,10 +355,10 @@ schedule(Setup, 0.02, -1)
  <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>342.4188</x>
-  <y>58.3209</y>
-  <width>388.6136</width>
-  <height>341.8414</height>
+  <x>342.42</x>
+  <y>58.32</y>
+  <width>388.61</width>
+  <height>341.84</height>
   <uuid>{f046b35f-13ea-4c0f-9282-b4b6007fc90e}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -373,7 +374,7 @@ schedule(Setup, 0.02, -1)
   <padding>3</padding>
   <locked>true</locked>
   <color>#f0f0f0</color>
-  <bgcolor mode="background">#636363</bgcolor>
+  <bgcolor mode="background">#535353</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>3</borderradius>
@@ -381,8 +382,8 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>4.042</x>
-  <y>290.4497</y>
+  <x>4</x>
+  <y>290</y>
   <width>335.4896</width>
   <height>109.1352</height>
   <uuid>{d25e4c33-85be-48ad-a3f4-b071e3baa5fe}</uuid>
@@ -397,10 +398,10 @@ schedule(Setup, 0.02, -1)
   <valignment>top</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
-  <padding>5</padding>
+  <padding>3</padding>
   <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="background">#636363</bgcolor>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#535353</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>3</borderradius>
@@ -453,8 +454,8 @@ schedule(Setup, 0.02, -1)
   <fontsize>12</fontsize>
   <padding>3</padding>
   <locked>true</locked>
-  <color>#f3f3f3</color>
-  <bgcolor mode="background">#636363</bgcolor>
+  <color>#f0f0f0</color>
+  <bgcolor mode="background">#535353</bgcolor>
   <bordercolor>#000000</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>3</borderradius>
@@ -567,7 +568,6 @@ schedule(Setup, 0.02, -1)
   <bordercolor>#758284</bordercolor>
   <borderWidth>1</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1157,10 +1157,10 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName>leveldb</objectName>
-  <x>598.7998</x>
-  <y>93.5444</y>
-  <width>93.5444</width>
-  <height>93.5444</height>
+  <x>598.8</x>
+  <y>93.54</y>
+  <width>93.54</width>
+  <height>93.54</height>
   <uuid>{f8080f9c-7129-4dca-882f-9a3d2607106b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1172,18 +1172,17 @@ schedule(Setup, 0.02, -1)
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-25.88400000</value>
+  <value>-31.00800000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
-  <color>#f5c462</color>
-  <textcolor>#f5c462</textcolor>
-  <backgroundColor>#463929</backgroundColor>
+  <color>#ffd88b</color>
+  <textcolor>#ffd88b</textcolor>
+  <backgroundColor>#343627</backgroundColor>
   <usebackground>true</usebackground>
-  <border>1</border>
+  <border>0</border>
   <padding>5</padding>
-  <borderColor>#463929</borderColor>
+  <borderColor>#555555</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
   <format>auto</format>
@@ -1368,7 +1367,6 @@ schedule(Setup, 0.02, -1)
   <bordercolor>#758284</bordercolor>
   <borderWidth>1</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1416,6 +1414,7 @@ schedule(Setup, 0.02, -1)
   <color>#f57c00</color>
   <bgcolor mode="background">#272727</bgcolor>
   <value>1000.00000000</value>
+  <step>1.00000000</step>
   <resolution>1.00000000</resolution>
   <minimum>50.00000000</minimum>
   <maximum>4000.00000000</maximum>
@@ -1424,7 +1423,6 @@ schedule(Setup, 0.02, -1)
   <borderradius>0</borderradius>
   <borderwidth>1</borderwidth>
   <padding>4</padding>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -1493,7 +1491,6 @@ schedule(Setup, 0.02, -1)
   <bordercolor>#758284</bordercolor>
   <borderWidth>1</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>display</objectName>
@@ -2041,6 +2038,11 @@ frequency and note of the nearest peak</description>
   <minamp>-90</minamp>
   <maxamp>0</maxamp>
   <rendermode>line</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
   <peakchannel/>
   <bgcolor>#101010</bgcolor>
   <foreground>#aaff7f</foreground>
@@ -2092,7 +2094,6 @@ frequency and note of the nearest peak</description>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#303030</color>
   <borderColor>#adadad</borderColor>
@@ -2120,7 +2121,6 @@ frequency and note of the nearest peak</description>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#303030</color>
   <borderColor>#adadad</borderColor>

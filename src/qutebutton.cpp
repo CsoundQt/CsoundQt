@@ -1,6 +1,7 @@
 
 
 
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -549,11 +550,11 @@ void QuteButton::createPropertiesDialog()
 	propertyEdit = new QLineEdit(behaviourGroup);
 	propertyEdit->setMinimumWidth(200);
 	propertyEdit->setText(property("CSQT_property").toString());
-	propertyEdit->setPlaceholderText(tr("<name>/<property>"));
+	propertyEdit->setPlaceholderText(tr("<name>/<boolproperty>"));
 	propertyEdit->setToolTip(tr("Widget name and boolean property to set, e.g. "
 	                            "'docs/visible'. True while the button is pressed "
 	                            "(or while a latch is on), false otherwise. Works "
-	                            "even when Csound is not running."));
+	                            "also when csound is not running."));
 
 
 	// The type-dependent field sits directly right of the Type selector,
