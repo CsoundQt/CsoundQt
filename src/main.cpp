@@ -1805,6 +1805,7 @@ int main(int argc, char *argv[])
 
     QStringList fileNames;
     QApplication qapp(argc, argv);
+    QGuiApplication::setDesktopFileName(u"io.github.CsoundQt.CsoundQt"_s);
     StartupTiming::mark("main: QApplication constructed");
 
 #if defined(Q_OS_LINUX)
