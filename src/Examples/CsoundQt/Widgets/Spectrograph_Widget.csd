@@ -156,6 +156,8 @@ schedule(Main, 0, -1)
 
 </CsoundSynthesizer>
 
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -167,6 +169,7 @@ schedule(Main, 0, -1)
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>19</x>
@@ -252,7 +255,6 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <bordercolor>#adbdc2</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>colors</objectName>
@@ -293,7 +295,6 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <bordercolor>#adbdc2</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>shimmer</objectName>
@@ -312,11 +313,10 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.32413793</value>
+  <value>0.63448276</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#aebcd2</foreground>
@@ -332,6 +332,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>peakdisplay</objectName>
@@ -383,6 +384,11 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <minamp>-90</minamp>
   <maxamp>0</maxamp>
   <rendermode>fill</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
   <peakchannel>peak</peakchannel>
   <bgcolor>#08121c</bgcolor>
   <foreground>#66d9ff</foreground>
@@ -405,11 +411,10 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <maximum>800.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>343.17241379</value>
+  <value>335.72413793</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#aebcd2</foreground>
@@ -425,6 +430,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>freq</objectName>
@@ -439,7 +445,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>343</label>
+  <label>336</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -510,10 +516,10 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vol</objectName>
-  <x>81</x>
+  <x>86</x>
   <y>330</y>
-  <width>298</width>
-  <height>36</height>
+  <width>288</width>
+  <height>21</height>
   <uuid>{f7c12ea0-c076-41a7-80c5-ba9e244001d8}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -525,11 +531,10 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <maximum>0.00000000</maximum>
   <exponent>0.40000000</exponent>
   <step>0.00000000</step>
-  <value>-9.15465070</value>
+  <value>-16.35127159</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#aebcd2</foreground>
@@ -545,6 +550,7 @@ Any setting can be changed while playing, e.g. `outvalue "spec/rendermode", "ste
   <rulermode>compact</rulermode>
   <rulerscale>db</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

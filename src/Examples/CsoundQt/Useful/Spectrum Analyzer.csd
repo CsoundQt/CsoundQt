@@ -98,8 +98,7 @@ instr PostInit
 endin
 
 schedule(Spectrum, 0, -1)
-schedule(PostInit", 16384/sr + 0.01, -1)
-
+schedule(PostInit, 0, -1)
 </CsInstruments>
 </CsoundSynthesizer>
 
@@ -137,7 +136,8 @@ schedule(PostInit", 16384/sr + 0.01, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>625</x>
@@ -148,6 +148,7 @@ schedule(PostInit", 16384/sr + 0.01, -1)
  <uuid/>
  <bgcolor mode="background">#212121</bgcolor>
  <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>ch1</objectName>
   <x>11</x>
@@ -164,7 +165,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -192,7 +192,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -220,7 +219,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -248,7 +246,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -292,14 +289,13 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
   <bordercolor>#4e5658</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -371,7 +367,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -426,16 +421,17 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <minimum>-24.00000000</minimum>
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>1.80480000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#f57c00</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#000000</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -485,16 +481,17 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <minimum>-80.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>-4.29600000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#f57c00</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#512900</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -571,7 +568,6 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#2f2f2f</color>
   <borderColor>#4d4d4d</borderColor>
@@ -635,14 +631,13 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   </bsbDropdownItemList>
   <selectedIndex>4</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#3e3e3e</bgcolor>
   <foreground>#bed0d4</foreground>
   <bordercolor>#4e5658</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -746,7 +741,12 @@ schedule(PostInit", 16384/sr + 0.01, -1)
   <maxfreq>0</maxfreq>
   <minamp>-90</minamp>
   <maxamp>0</maxamp>
-  <rendermode>fill</rendermode>
+  <rendermode>line</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
   <peakchannel>peak</peakchannel>
   <bgcolor>#101010</bgcolor>
   <foreground>#7aff78</foreground>

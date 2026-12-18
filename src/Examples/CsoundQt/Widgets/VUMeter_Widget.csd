@@ -19,20 +19,27 @@ instr 1
 
   asig  = diskin2("../../SourceMaterials/ClassicalGuitar.wav", 1, 0, 200)
   kgain = chnget("gain")
-  kdb   = lagud(dbamp(rms(asig)) + kgain, 0.01, 0.5)
-  kdbcursor = lagud(kdb, 0, 100)
+  asig *= a(lag(db(kgain), 0.1))
+  kdb   = lagud(dbamp(rms(asig)+1e-6), 0.01, 0.5)
+  kdbcursor = lagud(kdb, 0, 20)
+  
+  if kdb > 0 then
+    chnset k(1), "clip"
+  endif
 
   if metro(30) == 1 then
     chnset kdb, "vudb2"
     chnset kdbcursor, "vudb2_cursor"
   endif
-  outall(asig)
+  outall(asig * a(lag(db(kgain), 0.1)))
 endin
 
 schedule 1, 0, -1
 
 </CsInstruments>
 </CsoundSynthesizer>
+
+
 
 
 
@@ -340,9 +347,9 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
  <bsbObject type="BSBVUMeter" version="2">
   <objectName>vudb2</objectName>
   <x>459</x>
-  <y>165</y>
-  <width>21</width>
-  <height>359</height>
+  <y>191</y>
+  <width>20</width>
+  <height>340</height>
   <uuid>{1a6e70d9-0028-41ec-9b37-032640ef5b50}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -380,11 +387,10 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.10000000</step>
-  <value>-11.40000000</value>
+  <value>-6.80000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#4a8fff</color>
   <textcolor>#2b3d54</textcolor>
   <backgroundColor>#565e74</backgroundColor>
@@ -449,6 +455,33 @@ It has a cursor which can also be set via a channel.  The ruler can be hidden or
   <bgcolormode>true</bgcolormode>
   <bordercolor>#d4d4d4</bordercolor>
   <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBCheckBox" version="2">
+  <objectName>clip</objectName>
+  <x>459</x>
+  <y>170</y>
+  <width>20</width>
+  <height>20</height>
+  <uuid>{81967fce-4ae5-4e97-bf58-b60f958361dc}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <selected>false</selected>
+  <label/>
+  <pressedValue>1</pressedValue>
+  <flatStyle>true</flatStyle>
+  <color>#141414</color>
+  <borderColor>#141414</borderColor>
+  <textColor>#ff5500</textColor>
+  <borderWidth>0.5</borderWidth>
+  <borderRadius>0</borderRadius>
+  <padding>0</padding>
+  <checkstyle>full</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
 </bsbPanel>
 <bsbPresets>

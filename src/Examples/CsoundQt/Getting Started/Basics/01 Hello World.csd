@@ -36,6 +36,7 @@ i 1 0 1
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -47,6 +48,7 @@ i 1 0 1
  <uuid/>
  <bgcolor mode="background">#eef2f5</bgcolor>
  <foreground>#20282e</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
   <x>10</x>
@@ -72,6 +74,7 @@ Lines beginning with `;` are comments, they are ignored by Csound.</label>
   <font>JetBrains Mono</font>
   <fontsize>11</fontsize>
   <padding>10</padding>
+  <locked>false</locked>
   <color>#20282e</color>
   <bgcolor mode="background">#ffffff</bgcolor>
   <bordercolor>#b8c6d1</bordercolor>
@@ -92,9 +95,9 @@ Lines beginning with `;` are comments, they are ignored by Csound.</label>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Csound messages appear here</description>
-  <font>JetBrains Mono</font>
-  <fontsize>10</fontsize>
+  <font>ProggyCleanTT</font>
+  <fontsize>16</fontsize>
   <color>#20282e</color>
-  <bgcolor mode="background">#ffffff</bgcolor>
+  <bgcolor mode="background">#f8ffd7</bgcolor>
  </bsbObject>
 </bsbPanel>
