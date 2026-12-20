@@ -1,4 +1,4 @@
-name: Test Build qt 6
+name: Tests
 on:
   push:
     branches-ignore:
