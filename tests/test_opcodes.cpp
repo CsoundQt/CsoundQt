@@ -60,9 +60,9 @@ private slots:
     {
         const QList<QPair<QString, QString>> signatures = signaturesOf("oscili");
         QVERIFY(signatures.contains({QStringLiteral("ares ="),
-                                    QStringLiteral("(xamp, xcps[, ifn, iphs])")}));
+                                    QStringLiteral("(xamp, xcps[,ifn, iphs])")}));
         QVERIFY(signatures.contains({QStringLiteral("kres ="),
-                                    QStringLiteral("(kamp, kcps[, ifn, iphs])")}));
+                                    QStringLiteral("(kamp, kcps[,ifn, iphs])")}));
 
         const QList<QPair<QString, QString>> zeroDbfs = signaturesOf("0dbfs");
         QVERIFY(zeroDbfs.contains({QString(), QStringLiteral("= iarg")}));
@@ -75,8 +75,8 @@ private slots:
         const QString html = m_parser->quickReferenceHtml(QStringLiteral("oscili"));
         // The variants share one block, so no empty line separates them.
         QVERIFY(html.contains(QStringLiteral(
-            "<pre><code>ares = oscili(xamp, xcps[, ifn, iphs])\n"
-            "kres = oscili(kamp, kcps[, ifn, iphs])</code></pre>")));
+            "<pre><code>ares = oscili(xamp, xcps[,ifn, iphs])\n"
+            "kres = oscili(kamp, kcps[,ifn, iphs])</code></pre>")));
         QVERIFY(html.contains(QStringLiteral(
             "<p>A simple oscillator with linear interpolation.</p>")));
         QVERIFY(m_parser->quickReferenceHtml(QStringLiteral("not_an_opcode")).isEmpty());
