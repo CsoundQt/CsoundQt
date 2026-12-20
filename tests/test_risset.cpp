@@ -19,9 +19,11 @@ class TestRisset : public QObject
 private slots:
     void initTestCase();
     void pluginPaths();
+    void managedRissetInstallation();
     void networkDiagnostics();
     void rissetEnvironment();
     void versionRequirement();
+    void documentationOptions();
     void missingRissetDoesNotInvokePython();
     void detectsRissetScript();
     void rejectsOldRisset();
@@ -119,6 +121,66 @@ void TestRisset::pluginPaths()
              QDir::cleanPath(expected));
 }
 
+void TestRisset::managedRissetInstallation()
+{
+    auto writeFile = [](const QString &path, const QByteArray &contents) {
+        if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+            return false;
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return false;
+        return file.write(contents) == contents.size();
+    };
+
+    // A user risset on PATH is not a managed installation.
+    const QString userRisset = QDir(m_home.path())
+            .filePath(u".local/bin/risset"_s + Risset::executableSuffix());
+    QVERIFY(writeFile(userRisset, "user risset"));
+    QVERIFY(!Risset::hasManagedRissetInstallation());
+    QVERIFY(!Risset::isManagedExecutable(userRisset));
+    QVERIFY(!Risset::isManagedExecutable(QString()));
+
+    const QString managedExecutable = Risset::localRissetExecutable();
+    QVERIFY(writeFile(managedExecutable, "managed risset"));
+    QVERIFY(Risset::isManagedExecutable(managedExecutable));
+    QVERIFY(!Risset::isManagedExecutable(userRisset));
+    const QDir toolDir(Risset::pluginToolDir().filePath(u"risset"_s));
+    QVERIFY(writeFile(toolDir.filePath(u"pyvenv.cfg"_s), "home = /tmp"));
+    const QDir pythonDir(Risset::pluginPythonDir().absolutePath());
+    QVERIFY(writeFile(pythonDir.filePath(u"cpython/bin/python"_s), "python"));
+    const QString uv = Risset::pluginBinDir()
+            .filePath(u"uv"_s + Risset::executableSuffix());
+    QVERIFY(writeFile(uv, "uv"));
+
+    // Files belonging to plugins and to a user risset must survive uninstall.
+    const QString pluginFile = Risset::pluginRootDir()
+            .filePath(u"plugins64/libkeep.so"_s);
+    QVERIFY(writeFile(pluginFile, "plugin"));
+    const QString userPlugin = QDir(m_home.path())
+            .filePath(u".local/lib/csound/7.0/plugins64/libuser.so"_s);
+    QVERIFY(writeFile(userPlugin, "user plugin"));
+
+    QVERIFY(Risset::hasManagedRissetInstallation());
+    QVERIFY(Risset::removeManagedRissetInstallation());
+    QVERIFY(!QFileInfo::exists(managedExecutable));
+    QVERIFY(!toolDir.exists());
+    QVERIFY(!pythonDir.exists());
+    QVERIFY(!QFileInfo::exists(uv));
+    QVERIFY(!Risset::hasManagedRissetInstallation());
+
+    QVERIFY(QFile::exists(pluginFile));
+    QVERIFY(QFile::exists(userPlugin));
+    QVERIFY(QFile::exists(userRisset));
+
+    // A second removal is a harmless no-op for a user-only installation.
+    QVERIFY(Risset::removeManagedRissetInstallation());
+    QVERIFY(QFile::exists(userRisset));
+
+    QFile::remove(pluginFile);
+    QFile::remove(userPlugin);
+    QFile::remove(userRisset);
+}
+
 void TestRisset::networkDiagnostics()
 {
     const QString text = Risset::networkDiagnostics();
@@ -154,6 +216,26 @@ void TestRisset::versionRequirement()
     QVERIFY(Risset::isSupportedVersion(u"4.2.0"_s));
     QVERIFY(Risset::isSupportedVersion(u"risset 4.1.3"_s));
     QVERIFY(Risset::isSupportedVersion(u"v4.2"_s));
+}
+
+void TestRisset::documentationOptions()
+{
+    QVERIFY(!Risset::supportsDocumentationOptions(QString()));
+    QVERIFY(!Risset::supportsDocumentationOptions(u"4.3.1"_s));
+    QVERIFY(!Risset::supportsDocumentationOptions(u"risset 4.3.1"_s));
+    QVERIFY(Risset::supportsDocumentationOptions(u"4.3.2"_s));
+    QVERIFY(Risset::supportsDocumentationOptions(u"v4.3.2"_s));
+    QVERIFY(Risset::supportsDocumentationOptions(u"4.3.2rc1"_s));
+    QVERIFY(Risset::supportsDocumentationOptions(u"4.4.0"_s));
+
+    QCOMPARE(Risset::documentationArguments(u"4.3.1"_s),
+             QStringList() << u"makedocs"_s);
+    QCOMPARE(Risset::documentationArguments(u"4.3.2"_s),
+             QStringList() << u"makedocs"_s << u"--split-index"_s
+                           << u"--sidebar"_s << u"hidden"_s);
+    QCOMPARE(Risset::documentationArguments(u"5.0"_s),
+             QStringList() << u"makedocs"_s << u"--split-index"_s
+                           << u"--sidebar"_s << u"hidden"_s);
 }
 
 void TestRisset::missingRissetDoesNotInvokePython()

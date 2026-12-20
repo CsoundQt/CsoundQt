@@ -26,10 +26,25 @@ public:
     static QDir pluginPythonDir();
     static QString localRissetExecutable();
     static QString executableSuffix();
+    // True if path refers to the executables installed by CsoundQt under
+    // pluginRootDir(), as opposed to an existing system/PATH installation.
+    static bool isManagedExecutable(const QString &path);
+    // True when CsoundQt has its own risset installation under pluginRootDir()
+    // (as opposed to a separate risset found on PATH).
+    static bool hasManagedRissetInstallation();
+    // Remove only the CsoundQt-managed risset installation: managed executable,
+    // tool environment, managed Python environment and uv installed by
+    // CsoundQt. Installed plugins and user-installed risset are left untouched.
+    static bool removeManagedRissetInstallation();
     // CsoundQt requires this risset version or newer. Older installations are
     // treated as broken and are replaced by the installer.
     static QString minimumVersionString();
     static bool isSupportedVersion(const QString &version);
+    // Starting with risset 4.3.2, makedocs accepts --split-index and
+    // --sidebar hidden.
+    static QString documentationOptionsVersionString();
+    static bool supportsDocumentationOptions(const QString &version);
+    static QStringList documentationArguments(const QString &version);
 
     // Qt's TLS configuration and the external download tools available for the
     // uv installer fallback. Used by the Plugins window and the self-test

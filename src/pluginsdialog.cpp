@@ -396,6 +396,13 @@ PluginsDialog::PluginsDialog(CsoundQt *mainWindow, QWidget *parent)
     m_statusLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     auto *statusRow = new QHBoxLayout;
     statusRow->addWidget(m_statusLabel);
+    m_rissetSourceLabel = new QLabel(this);
+    m_rissetSourceLabel->setObjectName(u"rissetSourceLabel"_s);
+    m_rissetSourceLabel->setSizePolicy(QSizePolicy::Preferred,
+                                       QSizePolicy::Fixed);
+    m_rissetSourceLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    m_rissetSourceLabel->hide();
+    statusRow->addWidget(m_rissetSourceLabel);
     m_upgradeRissetButton = new QPushButton(tr("Upgrade risset"), this);
     m_upgradeRissetButton->setObjectName(u"upgradeRissetButton"_s);
     m_upgradeRissetButton->setAutoDefault(false);
@@ -538,8 +545,11 @@ PluginsDialog::PluginsDialog(CsoundQt *mainWindow, QWidget *parent)
     m_updateDocsButton->setDefault(false);
     m_updateDocsButton->hide();
     connect(m_updateDocsButton, &QPushButton::clicked, this, [this]() {
+        const QString version = m_mainWindow != nullptr
+                ? m_mainWindow->rissetVersion() : QString();
         runRissetCommand(tr("Updating documentation..."),
-                         {u"makedocs"_s}, false, false);
+                         Risset::documentationArguments(version),
+                         false, false);
     });
 
     m_diagnosticsButton = new QPushButton(tr("Diagnostics"), this);
@@ -642,6 +652,7 @@ void PluginsDialog::refresh()
 
     m_installing = false;
     m_installButton->hide();
+    updateRissetSourceLabel();
     // The PyPI request is started only once, the first time this window sees a
     // working risset installation. It never blocks the dialog.
     checkLatestRissetVersion();
@@ -666,6 +677,7 @@ void PluginsDialog::showLoadingUi(const QString &message)
 {
     Q_UNUSED(message);
     m_statusLabel->hide();
+    m_rissetSourceLabel->hide();
     m_detailLabel->hide();
     m_table->hide();
     m_reloadButton->hide();
@@ -690,6 +702,7 @@ void PluginsDialog::showRissetInstallUi()
     m_spinner->stop();
     m_bottomSpacer->show();
     m_statusLabel->show();
+    m_rissetSourceLabel->hide();
     m_detailLabel->show();
 
     const QDir venvDir(Risset::pluginToolDir().filePath(u"risset"_s));
@@ -859,6 +872,7 @@ void PluginsDialog::handleInfoFailed(const QString &message)
     m_reloadButton->show();
     updateDialogButtons();
     m_statusLabel->show();
+    updateRissetSourceLabel();
     m_detailLabel->show();
     if (m_mainWindow != nullptr && m_mainWindow->rissetIsInstalled()) {
         m_statusLabel->setText(
@@ -887,6 +901,7 @@ void PluginsDialog::populatePluginTable(const QJsonObject &info)
     m_bottomSpacer->hide();
     m_progress->hide();
     m_statusLabel->show();
+    updateRissetSourceLabel();
     m_detailLabel->show();
     m_installedChecks.clear();
     m_upgradeChecks.clear();
@@ -1075,6 +1090,9 @@ void PluginsDialog::populatePluginTable(const QJsonObject &info)
     }
     m_detailLabel->show();
     updateApplyState();
+    // The PyPI version check may have completed while plugin info was still
+    // loading; refresh the upgrade offer now that the table is ready.
+    updateRissetUpgradeUi();
 }
 
 void PluginsDialog::runRissetCommand(const QString &label,
@@ -1457,6 +1475,18 @@ QString PluginsDialog::diagnosticsText() const
         << (QFileInfo::exists(rissetPath) ? rissetPath
                                            : u"(not installed)"_s)
         << "\n";
+    out << "managed risset installation: "
+        << (Risset::hasManagedRissetInstallation() ? "yes" : "no") << "\n";
+    if (m_mainWindow != nullptr && m_mainWindow->risset != nullptr) {
+        const QString detected = m_mainWindow->risset->executablePath();
+        if (!detected.isEmpty()) {
+            out << "detected risset executable: " << detected << "\n";
+            out << "risset source: "
+                << (Risset::isManagedExecutable(detected)
+                    ? "managed by CsoundQt" : "system installation")
+                << "\n";
+        }
+    }
 
     const QString venvHome = venvConfigValue(u"home"_s);
     const QString venvVersion = venvConfigValue(u"version_info"_s);
@@ -1554,6 +1584,68 @@ void PluginsDialog::showDiagnostics()
     layout->addWidget(text, 1);
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    if (!m_installing && !m_applying
+            && Risset::hasManagedRissetInstallation()) {
+        QPushButton *uninstall = buttons->addButton(
+                    tr("Uninstall risset"), QDialogButtonBox::DestructiveRole);
+        uninstall->setAutoDefault(false);
+        uninstall->setDefault(false);
+        uninstall->setToolTip(
+                    tr("Remove the risset installation managed by CsoundQt; "
+                       "installed plugins are left untouched"));
+        connect(uninstall, &QPushButton::clicked, &dialog,
+                [this, &dialog, text, uninstall]() {
+            const auto answer = QMessageBox::question(
+                        &dialog, tr("Uninstall risset"),
+                        tr("Remove the CsoundQt-managed risset installation "
+                           "from:\n\n%1\n\n"
+                           "Installed plugins and any separately installed "
+                           "user risset will be left untouched. Continue?")
+                        .arg(Risset::pluginRootDir().absolutePath()),
+                        QMessageBox::Yes | QMessageBox::Cancel,
+                        QMessageBox::Cancel);
+            if (answer != QMessageBox::Yes)
+                return;
+
+            if (!Risset::removeManagedRissetInstallation()) {
+                QMessageBox::warning(
+                            &dialog, tr("Uninstall risset"),
+                            tr("Some files of the CsoundQt-managed risset "
+                               "installation could not be removed:\n%1")
+                            .arg(Risset::pluginRootDir().absolutePath()));
+                text->setPlainText(diagnosticsText());
+                if (!Risset::hasManagedRissetInstallation())
+                    uninstall->hide();
+                return;
+            }
+
+            if (m_infoProcess != nullptr) {
+                m_infoProcess->disconnect(this);
+                m_infoProcess->kill();
+                m_infoProcess->waitForFinished(1000);
+                m_infoProcess->deleteLater();
+                m_infoProcess = nullptr;
+            }
+            if (!m_infoFilePath.isEmpty()) {
+                QFile::remove(m_infoFilePath);
+                m_infoFilePath.clear();
+            }
+            m_loadingInfo = false;
+            m_infoLoaded = false;
+            m_pluginInfo = QJsonObject();
+            m_infoExecutable.clear();
+            m_installedChecks.clear();
+            m_upgradeChecks.clear();
+            m_upgradesAvailable = false;
+            m_table->setRowCount(0);
+            m_table->hide();
+
+            if (m_mainWindow != nullptr)
+                m_mainWindow->recheckRisset();
+            refresh();
+            dialog.accept();
+        });
+    }
     QPushButton *copy = buttons->addButton(
                 tr("Copy to clipboard"), QDialogButtonBox::ActionRole);
     copy->setAutoDefault(false);
@@ -2076,18 +2168,59 @@ void PluginsDialog::checkLatestRissetVersion()
     });
 }
 
+void PluginsDialog::updateRissetSourceLabel()
+{
+    if (m_rissetSourceLabel == nullptr)
+        return;
+    if (m_mainWindow == nullptr || !m_mainWindow->rissetIsInstalled()
+            || m_mainWindow->risset == nullptr) {
+        m_rissetSourceLabel->hide();
+        return;
+    }
+    const QString executable = m_mainWindow->risset->executablePath();
+    if (executable.isEmpty()) {
+        m_rissetSourceLabel->hide();
+        return;
+    }
+    const bool managed = Risset::isManagedExecutable(executable);
+    m_rissetSourceLabel->setText(managed
+            ? tr("Managed by CsoundQt")
+            : tr("System installation"));
+    m_rissetSourceLabel->setToolTip(managed
+            ? tr("Using the risset installation managed by CsoundQt:\n%1")
+              .arg(executable)
+            : tr("Using an existing risset installation found on PATH:\n%1")
+              .arg(executable));
+    m_rissetSourceLabel->show();
+}
+
 void PluginsDialog::updateRissetUpgradeUi()
 {
     if (m_mainWindow == nullptr || !m_mainWindow->rissetIsInstalled()
             || !m_infoLoaded || m_applying || m_upgradingRisset)
         return;
     const QString installed = m_mainWindow->rissetVersion();
-    const bool available = hasVersionUpgrade(m_latestRissetVersion, installed);
+    const bool newerAvailable =
+            hasVersionUpgrade(m_latestRissetVersion, installed);
+    // risset older than 4.3.2 does not understand the documentation layout
+    // options, so always offer its upgrade even if the PyPI lookup is
+    // unavailable or reports the same version.
+    const bool documentationUpgrade =
+            !Risset::supportsDocumentationOptions(installed);
+    const bool available = newerAvailable || documentationUpgrade;
     m_upgradeRissetButton->setVisible(available);
     if (available) {
-        m_statusLabel->setText(
-                    tr("A new risset version is available: %1 → %2")
-                        .arg(installed, m_latestRissetVersion));
+        if (newerAvailable) {
+            m_statusLabel->setText(
+                        tr("A new risset version is available: %1 → %2")
+                            .arg(installed, m_latestRissetVersion));
+        } else {
+            m_statusLabel->setText(
+                        tr("Risset %1 is installed. An update to %2 or newer "
+                           "is required for the current documentation options.")
+                            .arg(installed,
+                                 Risset::documentationOptionsVersionString()));
+        }
     }
 }
 

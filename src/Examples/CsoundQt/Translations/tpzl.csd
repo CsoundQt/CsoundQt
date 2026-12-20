@@ -51,6 +51,7 @@ schedule(SeqTest, 0, -1)
 
 
 
+
 <bsbPanel units="pt">
  <label/>
  <objectName/>
@@ -84,7 +85,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f5d03d</color>
   <textcolor>#6d5d4e</textcolor>
   <backgroundColor>#937e69</backgroundColor>
@@ -118,7 +118,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f5d03d</color>
   <textcolor>#6d5d4e</textcolor>
   <backgroundColor>#937e69</backgroundColor>
@@ -206,7 +205,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f5d03d</color>
   <textcolor>#6d5d4e</textcolor>
   <backgroundColor>#937e69</backgroundColor>
@@ -267,7 +265,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#feec22</color>
   <textcolor>#3d3a35</textcolor>
   <backgroundColor>#706b61</backgroundColor>
@@ -301,7 +298,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#feec22</color>
   <textcolor>#3d3a35</textcolor>
   <backgroundColor>#706b61</backgroundColor>
@@ -389,7 +385,6 @@ schedule(SeqTest, 0, -1)
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57017</color>
   <textcolor>#232627</textcolor>
   <backgroundColor>#624e3a</backgroundColor>

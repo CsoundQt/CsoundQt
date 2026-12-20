@@ -90,6 +90,7 @@ private:
     void installationSucceeded();
     // Lazily fetch the latest risset version from PyPI when the window opens.
     void checkLatestRissetVersion();
+    void updateRissetSourceLabel();
     void updateRissetUpgradeUi();
     void showDiagnostics();
     void runProcess(const QString &program, const QStringList &arguments,
@@ -123,6 +124,7 @@ private:
 
     CsoundQt *m_mainWindow = nullptr;
     QLabel *m_statusLabel = nullptr;
+    QLabel *m_rissetSourceLabel = nullptr;
     QLabel *m_detailLabel = nullptr;
     BusySpinner *m_spinner = nullptr;
     QWidget *m_bottomSpacer = nullptr;

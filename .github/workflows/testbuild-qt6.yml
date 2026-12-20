@@ -702,3 +702,241 @@ jobs:
           path: tests-build/**/*.log
           if-no-files-found: ignore
 
+  # Build a local CsoundQt against the latest official Csound release on each
+  # platform. macOS and Windows install it with the official getcsound
+  # installers; Linux downloads the portable build from the latest Csound
+  # pre-release. The Linux portable archive has no development headers (and
+  # the release headers may not yet declare APIs used by this branch), so the
+  # local build uses headers from a Csound git clone and links against the
+  # released runtime library.
+  official-release-tests:
+    name: Official Csound release tests on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 1
+
+      - name: update submodules
+        run: |
+          git submodule update --init --recursive
+          git submodule status --recursive
+
+      - name: Checkout Csound (headers from git clone)
+        uses: actions/checkout@v4
+        with:
+          repository: csound/csound
+          path: csound
+          ref: develop
+          fetch-depth: 1
+
+      - name: Prepare Csound headers from clone
+        run: |
+          set -euo pipefail
+          mkdir -p csound-headers
+          cp -R csound/include/. csound-headers/
+          version_header="$PWD/csound-headers/version.h"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            version_header="$(cygpath -m "$version_header")"
+          fi
+          cmake -DCSOUND_VERSION_HEADER="$version_header" \
+            -P csound/cmake/CsoundVersion.cmake
+          sed -e 's/#cmakedefine USE_DOUBLE/#define USE_DOUBLE/' \
+              -e 's/#cmakedefine USE_FLOAT/\/\* #undef USE_FLOAT \*\//' \
+              csound/include/float-version.h.in > csound-headers/float-version.h
+          test -f csound-headers/csound.h
+          test -f csound-headers/version.h
+          test -f csound-headers/float-version.h
+
+      # ---- Install the latest official Csound release ------------------
+      - name: Install latest Csound release (macOS)
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://csound-plugins.github.io/getcsound.sh | \
+            bash -s -- --release --verbose --no-risset -y
+          /Applications/Csound/csound --version
+
+      - name: Install latest Csound release (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          & ([scriptblock]::Create((irm https://csound-plugins.github.io/getcsound.ps1))) --release --verbose --no-risset -y
+          $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+          & "$programFiles\Csound7\bin\csound.exe" --version
+
+      - name: Download latest Csound pre-release portable build (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p csound-portable
+          curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/csound/csound/releases?per_page=10" \
+            -o csound-portable/releases.json
+          python3 - <<'PY' > csound-portable/asset-url.txt
+          import json
+          with open("csound-portable/releases.json", encoding="utf-8") as handle:
+              releases = json.load(handle)
+          for release in releases:
+              if release.get("draft") or not release.get("prerelease"):
+                  continue
+              for asset in release.get("assets", []):
+                  name = asset.get("name", "")
+                  if name.startswith("csound-linux-portable-x86_64-") \
+                          and name.endswith(".zip"):
+                      print(asset["browser_download_url"])
+                      raise SystemExit(0)
+          raise SystemExit("No Linux portable .zip in the latest Csound pre-release")
+          PY
+          url="$(cat csound-portable/asset-url.txt)"
+          curl -fsSL "$url" -o csound-portable/linux-portable.zip
+          unzip -q csound-portable/linux-portable.zip -d csound-portable
+          dir="$(find csound-portable -maxdepth 1 -mindepth 1 -type d \
+            -name 'csound-linux-portable-*' -print -quit)"
+          test -n "$dir"
+          echo "CSOUND_PORTABLE_DIR=$PWD/$dir" >> "$GITHUB_ENV"
+          "$dir/csound" --version
+
+      # ---- Build dependencies and Qt -----------------------------------
+      - name: Linux build deps
+        if: runner.os == 'linux'
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y libasound2-dev libjack-dev libgl1-mesa-dev
+
+      - name: Install Qt in linux
+        if: runner.os == 'linux'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Install Qt in windows
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Set up MSVC command line environment (windows)
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # ---- Build the local CsoundQt against the released runtime --------
+      - name: Build local CsoundQt (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          headers="$PWD/csound-headers"
+          test -d "$CSOUND_PORTABLE_DIR"
+          qmake CONFIG+=release \
+            "CSOUND_API_INCLUDE_DIR=$headers" \
+            "CSOUND_INTERFACES_INCLUDE_DIR=$headers" \
+            "CSOUND_LIBRARY_DIR=$CSOUND_PORTABLE_DIR" \
+            qcs.pro
+          make -j"$(nproc)"
+          test -x "bin/${{ env.APPNAME }}"
+
+      - name: Build local CsoundQt (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          brew list qt >/dev/null 2>&1 || brew install qt
+          brew link qt --force
+          headers="$PWD/csound-headers"
+          framework="/Applications/Csound/CsoundLib64.framework/Versions/Current"
+          test -d "$framework"
+          qmake CONFIG+=release \
+            "CSOUND_API_INCLUDE_DIR=$headers" \
+            "CSOUND_INTERFACES_INCLUDE_DIR=$headers" \
+            "CSOUND_LIBRARY_DIR=$framework" \
+            qcs.pro
+          make -j"$(sysctl -n hw.logicalcpu)"
+          test -x "bin/${{ env.APPNAME }}.app/Contents/MacOS/${{ env.APPNAME }}"
+
+      - name: Build local CsoundQt (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          if [ -n "${PROGRAMFILES:-}" ]; then
+            csound_dir="$(cygpath -u "$PROGRAMFILES")/Csound7"
+          else
+            csound_dir="/c/Program Files/Csound7"
+          fi
+          test -f "$csound_dir/lib/csound7_64.lib"
+          test -f "$csound_dir/bin/csound7_64.dll"
+          headers="$(cygpath -m "$PWD/csound-headers")"
+          csound_lib="$(cygpath -m "$csound_dir/lib")"
+          mkdir -p bin
+          cp -f "$csound_dir/bin/csound7_64.dll" bin/
+          qt_bin="$(dirname "$(command -v windeployqt)")"
+          if [ ! -f "$qt_bin/windeployqt6.exe" ]; then
+            cp "$qt_bin/windeployqt.exe" "$qt_bin/windeployqt6.exe"
+          fi
+          qmake CONFIG+=release qcs.pro \
+            "CSOUND_API_INCLUDE_DIR=$headers" \
+            "CSOUND_INTERFACES_INCLUDE_DIR=$headers" \
+            "CSOUND_LIBRARY_DIR=$csound_lib"
+          set +e
+          nmake_path=""
+          while IFS= read -r p; do
+            case "$p" in
+              */usr/bin|/usr/bin|*/bin|/bin|*/mingw*/bin) ;;
+              *) nmake_path="${nmake_path}:${p}" ;;
+            esac
+          done < <(printf '%s' "$PATH" | tr ':' '\n')
+          nmake_path="${nmake_path#:}"
+          env PATH="$nmake_path" nmake
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "nmake exited with $rc; checking whether the executable was produced"
+          fi
+          test -f "bin/${{ env.APPNAME }}.exe"
+
+      # ---- Run unit tests with the cloned Csound headers ----------------
+      - name: Run unit tests with Csound headers from git clone
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            export CSOUND_API_INCLUDE_DIR="$(cygpath -m "$PWD/csound-headers")"
+          else
+            export CSOUND_API_INCLUDE_DIR="$PWD/csound-headers"
+          fi
+          bash tests/run-tests.sh --strict \
+            --build-dir "$GITHUB_WORKSPACE/tests-build-release"
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-test-logs-${{ matrix.os }}
+          path: tests-build-release/**/*.log
+          if-no-files-found: ignore
+

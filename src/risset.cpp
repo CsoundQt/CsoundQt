@@ -15,6 +15,7 @@
 #include <QJsonValue>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
 #include <QVersionNumber>
@@ -116,6 +117,69 @@ QString Risset::localRissetExecutable()
     return pluginBinDir().filePath(u"risset"_s + executableSuffix());
 }
 
+bool Risset::isManagedExecutable(const QString &path)
+{
+    if (path.isEmpty())
+        return false;
+    const QFileInfo detected(path);
+    const QFileInfo managed(localRissetExecutable());
+    if (detected.exists() && managed.exists()) {
+        const QString detectedCanonical = detected.canonicalFilePath();
+        const QString managedCanonical = managed.canonicalFilePath();
+        if (!detectedCanonical.isEmpty() && !managedCanonical.isEmpty())
+            return detectedCanonical == managedCanonical;
+    }
+    const QString detectedPath = QDir::cleanPath(detected.absoluteFilePath());
+    const QString managedPath = QDir::cleanPath(managed.absoluteFilePath());
+#ifdef Q_OS_WIN
+    return detectedPath.compare(managedPath, Qt::CaseInsensitive) == 0;
+#else
+    return detectedPath == managedPath;
+#endif
+}
+
+bool Risset::hasManagedRissetInstallation()
+{
+    const QFileInfo executable(localRissetExecutable());
+    if (executable.exists() || executable.isSymLink())
+        return true;
+    if (QDir(pluginToolDir().filePath(u"risset"_s)).exists())
+        return true;
+    const QDir pythonDir(pluginPythonDir().absolutePath());
+    if (pythonDir.exists()
+            && !pythonDir.entryList(QDir::AllEntries | QDir::NoDotAndDotDot
+                                    | QDir::Hidden)
+               .isEmpty())
+        return true;
+    const QString uv = pluginBinDir().filePath(u"uv"_s + executableSuffix());
+    const QFileInfo uvInfo(uv);
+    return uvInfo.exists() || uvInfo.isSymLink();
+}
+
+bool Risset::removeManagedRissetInstallation()
+{
+    bool ok = true;
+    const auto removeFile = [&ok](const QString &path) {
+        const QFileInfo info(path);
+        if (!info.exists() && !info.isSymLink())
+            return;
+        if (!QFile::remove(info.absoluteFilePath()))
+            ok = false;
+    };
+    const auto removeDir = [&ok](QDir dir) {
+        if (dir.exists() && !dir.removeRecursively())
+            ok = false;
+    };
+
+    removeFile(localRissetExecutable());
+    removeDir(QDir(pluginToolDir().filePath(u"risset"_s)));
+    removeDir(QDir(pluginPythonDir().absolutePath()));
+    const QStringList uvTools = {u"uv"_s, u"uvx"_s};
+    for (const QString &name : uvTools)
+        removeFile(pluginBinDir().filePath(name + executableSuffix()));
+    return ok;
+}
+
 QString Risset::minimumVersionString()
 {
     return u"4.1.3"_s;
@@ -137,6 +201,35 @@ bool Risset::isSupportedVersion(const QString &version)
             QVersionNumber::fromString(minimumVersionString());
     return !parsed.isNull()
             && QVersionNumber::compare(parsed, minimum) >= 0;
+}
+
+QString Risset::documentationOptionsVersionString()
+{
+    return u"4.3.2"_s;
+}
+
+bool Risset::supportsDocumentationOptions(const QString &version)
+{
+    static const QRegularExpression versionExpression(
+                u"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?"_s);
+    const QRegularExpressionMatch match =
+            versionExpression.match(version);
+    if (!match.hasMatch())
+        return false;
+    const QVersionNumber parsed =
+            QVersionNumber::fromString(match.captured(0));
+    const QVersionNumber minimum =
+            QVersionNumber::fromString(documentationOptionsVersionString());
+    return !parsed.isNull()
+            && QVersionNumber::compare(parsed, minimum) >= 0;
+}
+
+QStringList Risset::documentationArguments(const QString &version)
+{
+    QStringList args{u"makedocs"_s};
+    if (supportsDocumentationOptions(version))
+        args << u"--split-index"_s << u"--sidebar"_s << u"hidden"_s;
+    return args;
 }
 
 QProcessEnvironment Risset::processEnvironment()
@@ -638,7 +731,7 @@ RissetError Risset::generateDocumentation(std::function<void(int)> callback) {
         return RissetError::RissetNotInstalled;
     }
 
-    QStringList args = {"makedocs"};
+    const QStringList args = documentationArguments(rissetVersion);
     const QString executable = m_rissetPath;
 
     if(callback == nullptr) {
