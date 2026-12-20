@@ -1,0 +1,264 @@
+name: Build Linux Portable Csound
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  buildlinuxportablecsound:
+    name: Build portable Linux Csound
+    runs-on: ubuntu-24.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEPS_PREFIX: ${{ github.workspace }}/static-deps
+      LIBOGG_VERSION: "1.3.5"
+      LIBVORBIS_VERSION: "1.3.7"
+      LIBOPUS_VERSION: "1.4"
+      LIBFLAC_VERSION: "1.4.3"
+      LIBSNDFILE_VERSION: "1.2.2"
+      LIBLO_VERSION: "0.35"
+      PORTMIDI_VERSION: "2.0.8"
+      PORTAUDIO_VERSION: "19.7.0"
+    steps:
+      - name: Install build toolchain and audio backend headers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            curl \
+            flex \
+            bison \
+            git \
+            nasm \
+            patchelf \
+            php-cli \
+            pkg-config \
+            xz-utils \
+            zip \
+            libasound2-dev \
+            libjack-jackd2-dev \
+            libpipewire-0.3-dev
+
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - uses: lukka/get-cmake@v4.3.3
+
+      - name: Cache static dependencies
+        id: cache-static-deps
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.DEPS_PREFIX }}
+          key: |
+            static-deps-ubuntu24
+            -ogg${{ env.LIBOGG_VERSION }}
+            -vorbis${{ env.LIBVORBIS_VERSION }}
+            -opus${{ env.LIBOPUS_VERSION }}
+            -flac${{ env.LIBFLAC_VERSION }}
+            -sndfile${{ env.LIBSNDFILE_VERSION }}
+            -lo${{ env.LIBLO_VERSION }}
+            -portmidi${{ env.PORTMIDI_VERSION }}
+            -portaudio${{ env.PORTAUDIO_VERSION }}
+            -v4
+
+      - name: Build static dependencies
+        if: steps.cache-static-deps.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL "https://downloads.xiph.org/releases/ogg/libogg-${LIBOGG_VERSION}.tar.gz" | tar -xz -C /tmp
+          cmake -B /tmp/ogg-build -S "/tmp/libogg-${LIBOGG_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DINSTALL_DOCS=OFF
+          cmake --build /tmp/ogg-build -j"$(nproc)"
+          cmake --install /tmp/ogg-build
+
+          curl -fsSL "https://downloads.xiph.org/releases/vorbis/libvorbis-${LIBVORBIS_VERSION}.tar.gz" | tar -xz -C /tmp
+          cmake -B /tmp/vorbis-build -S "/tmp/libvorbis-${LIBVORBIS_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+          cmake --build /tmp/vorbis-build -j"$(nproc)"
+          cmake --install /tmp/vorbis-build
+
+          curl -fsSL "https://downloads.xiph.org/releases/opus/opus-${LIBOPUS_VERSION}.tar.gz" | tar -xz -C /tmp
+          cmake -B /tmp/opus-build -S "/tmp/opus-${LIBOPUS_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF
+          cmake --build /tmp/opus-build -j"$(nproc)"
+          cmake --install /tmp/opus-build
+
+          curl -fsSL "https://downloads.xiph.org/releases/flac/flac-${LIBFLAC_VERSION}.tar.xz" | tar -xJ -C /tmp
+          cmake -B /tmp/flac-build -S "/tmp/flac-${LIBFLAC_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DWITH_OGG=ON \
+            -DBUILD_DOCS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DINSTALL_MANPAGES=OFF
+          cmake --build /tmp/flac-build -j"$(nproc)"
+          cmake --install /tmp/flac-build
+
+          curl -fsSL "https://github.com/libsndfile/libsndfile/releases/download/${LIBSNDFILE_VERSION}/libsndfile-${LIBSNDFILE_VERSION}.tar.xz" | tar -xJ -C /tmp
+          cmake -B /tmp/sndfile-build -S "/tmp/libsndfile-${LIBSNDFILE_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_PROGRAMS=OFF \
+            -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=ON -DENABLE_MPEG=OFF
+          cmake --build /tmp/sndfile-build -j"$(nproc)"
+          cmake --install /tmp/sndfile-build
+
+          D="${DEPS_PREFIX}/lib"
+          printf 'CREATE %s/libsndfile_merged.a\nADDLIB %s/libsndfile.a\nADDLIB %s/libFLAC.a\nADDLIB %s/libvorbisenc.a\nADDLIB %s/libvorbis.a\nADDLIB %s/libogg.a\nADDLIB %s/libopus.a\nSAVE\nEND\n' \
+            "$D" "$D" "$D" "$D" "$D" "$D" "$D" > /tmp/merge.mri
+          ar -M < /tmp/merge.mri
+          mv "${DEPS_PREFIX}/lib/libsndfile_merged.a" "${DEPS_PREFIX}/lib/libsndfile.a"
+
+          curl -fsSL "https://github.com/PortMidi/portmidi/archive/refs/tags/v${PORTMIDI_VERSION}.tar.gz" | tar -xz -C /tmp
+          cmake -B /tmp/portmidi-build -S "/tmp/portmidi-${PORTMIDI_VERSION}" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DBUILD_SHARED_LIBS=OFF -DBUILD_PORTMIDI_TESTS=OFF
+          cmake --build /tmp/portmidi-build -j"$(nproc)"
+          cmake --install /tmp/portmidi-build
+
+          curl -fsSL "https://github.com/PortAudio/portaudio/archive/refs/tags/v${PORTAUDIO_VERSION}.tar.gz" | tar -xz -C /tmp
+          cmake -B /tmp/portaudio-build -S "/tmp/portaudio-${PORTAUDIO_VERSION}" \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="${DEPS_PREFIX}" \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DPA_BUILD_STATIC=ON -DPA_BUILD_SHARED=OFF \
+            -DPA_USE_ALSA=ON -DPA_ALSA_DYNAMIC=OFF -DPA_USE_JACK=ON
+          cmake --build /tmp/portaudio-build -j"$(nproc)"
+          cmake --install /tmp/portaudio-build
+          curl -fsSL "https://github.com/radarsat1/liblo/releases/download/${LIBLO_VERSION}/liblo-${LIBLO_VERSION}.tar.gz" | tar -xz -C /tmp
+          cd "/tmp/liblo-${LIBLO_VERSION}"
+          ./configure --prefix="${DEPS_PREFIX}" --enable-static --disable-shared \
+            --disable-examples --disable-tools --disable-doc CFLAGS="-fPIC -O2"
+          make -j"$(nproc)"
+          make install
+
+      - name: Configure and build Csound
+        env:
+          PKG_CONFIG_PATH: "${{ env.DEPS_PREFIX }}/lib/pkgconfig"
+        run: |
+          cmake -B csound-build -S csound \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
+            -DPortMidi_DIR="${DEPS_PREFIX}/lib/cmake/PortMidi" \
+            -DCMAKE_C_FLAGS="-march=x86-64-v3" \
+            -DCMAKE_CXX_FLAGS="-march=x86-64-v3" \
+            -DCMAKE_EXE_LINKER_FLAGS="-static-libgcc -static-libstdc++" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++" \
+            -DCMAKE_MODULE_LINKER_FLAGS="-static-libgcc -static-libstdc++" \
+            -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="${{ github.workspace }}/.github/cmake/linux-portable.cmake" \
+            -DBUILD_PLUGINS=ON \
+            -DUSE_AVX2=ON \
+            -DUSE_LIBLO=ON \
+            -DUSE_ALSA=ON \
+            -DUSE_JACK=ON \
+            -DUSE_PIPEWIRE=ON \
+            -DUSE_PORTMIDI=ON \
+            -DUSE_PORTAUDIO=ON \
+            -DUSE_PULSEAUDIO=OFF \
+            -DUSE_FLTK=OFF \
+            -DBUILD_VIRTUAL_KEYBOARD=OFF \
+            -DBUILD_JAVA_INTERFACE=OFF \
+            -DBUILD_PYTHON_INTERFACE=OFF \
+            -DINSTALL_PYTHON_INTERFACE=OFF \
+            -DBUILD_LUA_INTERFACE=OFF \
+            -DBUILD_CSBEATS=OFF \
+            -DBUILD_TESTS=OFF \
+            -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+            -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
+
+          cmake --build csound-build -j"$(nproc)"
+
+      - name: Check PortMidi is linked statically
+        run: |
+          ! ldd csound-build/libpmidi.so | grep -F 'libportmidi.so'
+
+      - name: Check PortAudio is linked statically
+        run: |
+          ! ldd csound-build/librtpa.so | grep -F 'libportaudio.so'
+          ldd csound-build/librtpa.so | grep -F 'libasound.so'
+          ldd csound-build/librtpa.so | grep -F 'libjack.so'
+
+      - name: Check PipeWire backend is built against the system library
+        run: |
+          test -f csound-build/librtpw.so || {
+            echo "error: PipeWire backend was not built; libpipewire-0.3-dev >= 0.3.50 is required" >&2
+            exit 1
+          }
+          ldd csound-build/librtpw.so | grep -F 'libpipewire-0.3.so'
+
+      - name: Check unrelated built-in plugins have no audio backend dependencies
+        run: |
+          ! ldd csound-build/libemugens.so | grep -E 'lib(pipewire|asound|jack)\.so'
+
+      - name: Stage portable Csound distribution
+        run: |
+          mkdir -p dist/plugins
+          cp csound-build/csound dist/
+          find csound-build -name 'libcsound*.so*' -exec cp -P {} dist/ \;
+          find csound-build -name '*.so' ! -name 'libcsound*' -exec cp {} dist/plugins/ \;
+          cp assets/README.txt dist/plugins/
+          cp assets/csound7-linux-install.sh dist
+          mv dist/csound7-linux-install.sh dist/install.sh
+          chmod a+rx dist/install.sh
+          chmod a+rx dist/csound dist/libcsound64.so.7*
+          patchelf --set-rpath '$ORIGIN' dist/csound
+          ln -sf libcsound64.so.7.0 dist/libcsound64.so
+          (
+            cd dist
+            zip -r -y ../csound7-linux-x86_64.zip .
+          )
+          sha256sum csound7-linux-x86_64.zip > csound7-linux-x86_64.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: csound7-linux-portable-csound
+          path: |
+            csound7-linux-x86_64.zip
+            csound7-linux-x86_64.zip.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish portable Csound as a Pre-Release
+    needs: buildlinuxportablecsound
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4.1.7
+        with:
+          name: csound7-linux-portable-csound
+          path: artifacts
+
+      - name: Update portable Csound release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api --method GET "repos/${GITHUB_REPOSITORY}/git/ref/tags/csound-portable-latest" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/csound-portable-latest" \
+              -f sha="${GITHUB_SHA}" \
+              -F force=true
+          fi
+
+      - name: Publish portable Csound release
+        uses: softprops/action-gh-release@v3
+        with:
+          token: ${{ github.token }}
+          tag_name: csound-portable-latest
+          target_commitish: ${{ github.sha }}
+          name: Csound Portable Development Build
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            artifacts/csound7-linux-x86_64.zip
+            artifacts/csound7-linux-x86_64.zip.sha256
