@@ -882,15 +882,50 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           set -euo pipefail
-          if [ -n "${PROGRAMFILES:-}" ]; then
+          if [ -n "${PROGRAMW6432:-}" ]; then
+            csound_dir="$(cygpath -u "$PROGRAMW6432")/Csound7"
+          elif [ -n "${PROGRAMFILES:-}" ]; then
             csound_dir="$(cygpath -u "$PROGRAMFILES")/Csound7"
           else
             csound_dir="/c/Program Files/Csound7"
           fi
-          test -f "$csound_dir/lib/csound7_64.lib"
+          test -d "$csound_dir"
           test -f "$csound_dir/bin/csound7_64.dll"
+          csound_lib_dir="$csound_dir/lib"
+          if [ -f "$csound_lib_dir/libcsound7_64.lib" ] \
+              && [ ! -f "$csound_lib_dir/csound7_64.lib" ]; then
+            csound_lib_dir="$PWD/csound-lib"
+            mkdir -p "$csound_lib_dir"
+            cp "$csound_dir/lib/libcsound7_64.lib" "$csound_lib_dir/csound7_64.lib"
+          fi
+          if [ ! -f "$csound_lib_dir/csound7_64.lib" ]; then
+            # The release installer may ship only the runtime DLL and no
+            # import library. Generate the import library expected by
+            # qcs.pro from the DLL's exported symbols.
+            echo "No import library in $csound_dir/lib; generating one from csound7_64.dll"
+            csound_lib_dir="$PWD/csound-lib"
+            mkdir -p "$csound_lib_dir"
+            dumpbin_exe="$(command -v dumpbin.exe || command -v dumpbin)"
+            lib_exe="$(command -v lib.exe || command -v lib)"
+            test -n "$dumpbin_exe"
+            test -n "$lib_exe"
+            dll="$(cygpath -m "$csound_dir/bin/csound7_64.dll")"
+            MSYS_NO_PATHCONV=1 "$dumpbin_exe" /nologo /exports "$dll" \
+              > "$csound_lib_dir/exports.txt"
+            {
+              echo "LIBRARY csound7_64.dll"
+              echo "EXPORTS"
+              awk '$1 ~ /^[0-9]+$/ && $4 ~ /^[A-Za-z_][A-Za-z0-9_]*$/ { print $4 }' \
+                "$csound_lib_dir/exports.txt" | sort -u
+            } > "$csound_lib_dir/csound7_64.def"
+            test "$(wc -l < "$csound_lib_dir/csound7_64.def")" -gt 2
+            MSYS_NO_PATHCONV=1 "$lib_exe" /nologo /machine:x64 \
+              "/def:$(cygpath -m "$csound_lib_dir/csound7_64.def")" \
+              "/out:$(cygpath -m "$csound_lib_dir/csound7_64.lib")"
+            test -f "$csound_lib_dir/csound7_64.lib"
+          fi
           headers="$(cygpath -m "$PWD/csound-headers")"
-          csound_lib="$(cygpath -m "$csound_dir/lib")"
+          csound_lib="$(cygpath -m "$csound_lib_dir")"
           mkdir -p bin
           cp -f "$csound_dir/bin/csound7_64.dll" bin/
           qt_bin="$(dirname "$(command -v windeployqt)")"
