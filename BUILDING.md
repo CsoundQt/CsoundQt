@@ -61,7 +61,7 @@ cd CsoundQt
 qmake qcs.pro CONFIG+=release `
     "CSOUND_API_INCLUDE_DIR=C:/Program Files/Csound7/include/csound" `
     "CSOUND_INTERFACES_INCLUDE_DIR=C:/Program Files/Csound7/include/csound" `
-    "CSOUND_LIBRARY_DIR=C:/Program Files/Csound7/lib"
+    "CSOUND_LIBRARY_DIR=C:/Program Files/Csound7/lib64"
 nmake
 
 Copy-Item "C:\Program Files\Csound7\bin\csound7_64.dll" bin\
@@ -83,7 +83,7 @@ To rebuild after editing code, run the build and run commands again from the
    ```
    CSOUND_API_INCLUDE_DIR = C:/Program Files/Csound7/include/csound
    CSOUND_INTERFACES_INCLUDE_DIR = C:/Program Files/Csound7/include/csound
-   CSOUND_LIBRARY_DIR = C:/Program Files/Csound7/lib
+   CSOUND_LIBRARY_DIR = C:/Program Files/Csound7/lib64
    ```
    Then **Build ▸ Run qmake**.
 5. Run (Ctrl+R).

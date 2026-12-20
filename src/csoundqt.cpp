@@ -4959,6 +4959,11 @@ void CsoundQt::renderWithoutDialog()
     renderDocument(false);
 }
 
+bool CsoundQt::isRendering() const
+{
+    return !m_renderStates.isEmpty();
+}
+
 void CsoundQt::renderDocument(bool showDialog)
 {
     if (curPage >= 0 && curPage < documentPages.size()

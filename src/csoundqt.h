@@ -233,6 +233,7 @@ public slots:
 	// Render without the Render dialog, using the last remembered choices.
 	// Used by --render on the command line.
 	void renderWithoutDialog();
+	bool isRendering() const;
 	// Development helper: render the widget panel of csdPath to a PNG.
 	// Used by --debug-render-widgets-as-png.
 	bool renderWidgetsToPng(const QString &csdPath, const QString &pngPath);

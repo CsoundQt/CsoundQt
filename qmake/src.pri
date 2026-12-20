@@ -93,6 +93,7 @@ HEADERS = "src/about.h" \
     "src/valuemapping.h" \
     "src/widgetruler.h" \
     "src/utilitiesdialog.h" \
+    "src/uiscriptrunner.h" \
     "src/widgetlayout.h" \
     "src/widgetpanel.h" \
     "src/widgetwindow.h" \
@@ -178,6 +179,7 @@ SOURCES = "src/about.cpp" \
     "src/texteditor.cpp" \
     "src/themedicons.cpp" \
     "src/utilitiesdialog.cpp" \
+    "src/uiscriptrunner.cpp" \
     "src/widgetlayout.cpp" \
     "src/widgetpanel.cpp" \
     "src/widgetwindow.cpp" \

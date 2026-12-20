@@ -703,12 +703,12 @@ jobs:
           if-no-files-found: ignore
 
   # Build a local CsoundQt against the latest official Csound release on each
-  # platform. macOS and Windows install it with the official getcsound
-  # installers; Linux downloads the portable build from the latest Csound
-  # pre-release. The Linux portable archive has no development headers (and
-  # the release headers may not yet declare APIs used by this branch), so the
-  # local build uses headers from a Csound git clone and links against the
-  # released runtime library.
+  # platform and run it with that release installed. macOS and Windows install
+  # it with the official getcsound installers; Linux downloads the portable
+  # build from the latest Csound pre-release. The Linux portable archive has no
+  # development headers (and the release headers may not yet declare APIs used
+  # by this branch), so the local build uses headers from a Csound git clone
+  # and links against the released runtime library.
   official-release-tests:
     name: Official Csound release tests on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -891,38 +891,20 @@ jobs:
           fi
           test -d "$csound_dir"
           test -f "$csound_dir/bin/csound7_64.dll"
-          csound_lib_dir="$csound_dir/lib"
-          if [ -f "$csound_lib_dir/libcsound7_64.lib" ] \
-              && [ ! -f "$csound_lib_dir/csound7_64.lib" ]; then
-            csound_lib_dir="$PWD/csound-lib"
-            mkdir -p "$csound_lib_dir"
-            cp "$csound_dir/lib/libcsound7_64.lib" "$csound_lib_dir/csound7_64.lib"
-          fi
-          if [ ! -f "$csound_lib_dir/csound7_64.lib" ]; then
-            # The release installer may ship only the runtime DLL and no
-            # import library. Generate the import library expected by
-            # qcs.pro from the DLL's exported symbols.
-            echo "No import library in $csound_dir/lib; generating one from csound7_64.dll"
-            csound_lib_dir="$PWD/csound-lib"
-            mkdir -p "$csound_lib_dir"
-            dumpbin_exe="$(command -v dumpbin.exe || command -v dumpbin)"
-            lib_exe="$(command -v lib.exe || command -v lib)"
-            test -n "$dumpbin_exe"
-            test -n "$lib_exe"
-            dll="$(cygpath -m "$csound_dir/bin/csound7_64.dll")"
-            MSYS_NO_PATHCONV=1 "$dumpbin_exe" /nologo /exports "$dll" \
-              > "$csound_lib_dir/exports.txt"
-            {
-              echo "LIBRARY csound7_64.dll"
-              echo "EXPORTS"
-              awk '$1 ~ /^[0-9]+$/ && $4 ~ /^[A-Za-z_][A-Za-z0-9_]*$/ { print $4 }' \
-                "$csound_lib_dir/exports.txt" | sort -u
-            } > "$csound_lib_dir/csound7_64.def"
-            test "$(wc -l < "$csound_lib_dir/csound7_64.def")" -gt 2
-            MSYS_NO_PATHCONV=1 "$lib_exe" /nologo /machine:x64 \
-              "/def:$(cygpath -m "$csound_lib_dir/csound7_64.def")" \
-              "/out:$(cygpath -m "$csound_lib_dir/csound7_64.lib")"
-            test -f "$csound_lib_dir/csound7_64.lib"
+          # Csound's Windows preset enables USE_LIB64, so its official
+          # installer puts the import libraries in lib64. Keep lib as a
+          # fallback for installations configured without USE_LIB64.
+          csound_lib_dir=""
+          for candidate in lib64 lib; do
+            if [ -f "$csound_dir/$candidate/csound7_64.lib" ]; then
+              csound_lib_dir="$csound_dir/$candidate"
+              break
+            fi
+          done
+          if [ -z "$csound_lib_dir" ]; then
+            echo "Csound 7 import library not found under $csound_dir"
+            find "$csound_dir" -maxdepth 2 -type f | sort | head -80
+            exit 1
           fi
           headers="$(cygpath -m "$PWD/csound-headers")"
           csound_lib="$(cygpath -m "$csound_lib_dir")"
@@ -952,6 +934,83 @@ jobs:
             echo "nmake exited with $rc; checking whether the executable was produced"
           fi
           test -f "bin/${{ env.APPNAME }}.exe"
+
+      - name: Run local CsoundQt against installed Csound release
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          csd="$root/smoke.csd"
+          wav="$root/smoke.wav"
+          script="$root/smoke-script.json"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            export LOCALAPPDATA="$(cygpath -w "$root/localappdata")"
+            export APPDATA="$(cygpath -w "$root/appdata")"
+            mkdir -p "$root/localappdata" "$root/appdata"
+            app="bin/${{ env.APPNAME }}.exe"
+            script_arg="$(cygpath -w "$script")"
+            csd_json="$(cygpath -m "$csd")"
+          else
+            export HOME="$root/home"
+            mkdir -p "$HOME"
+            export XDG_DATA_HOME="$HOME/.local/share"
+            export XDG_CONFIG_HOME="$HOME/.config"
+            export XDG_CACHE_HOME="$HOME/.cache"
+            if [ "$RUNNER_OS" = "macOS" ]; then
+              app="bin/${{ env.APPNAME }}.app/Contents/MacOS/${{ env.APPNAME }}"
+            else
+              app="bin/${{ env.APPNAME }}"
+              export LD_LIBRARY_PATH="$CSOUND_PORTABLE_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+              export OPCODE7DIR64="$CSOUND_PORTABLE_DIR/plugins"
+              export PATH="$CSOUND_PORTABLE_DIR:$PATH"
+            fi
+            script_arg="$script"
+            csd_json="$csd"
+          fi
+          test -x "$app"
+          cat > "$csd" <<'CSD'
+          <CsoundSynthesizer>
+          <CsOptions>
+          </CsOptions>
+          <CsInstruments>
+          sr = 44100
+          ksmps = 64
+          nchnls = 2
+          0dbfs = 1
+          instr 1
+            a1 oscili 0.1, 440
+            outs a1, a1
+          endin
+          </CsInstruments>
+          <CsScore>
+          i1 0 0.1
+          e
+          </CsScore>
+          </CsoundSynthesizer>
+          CSD
+          cat > "$script" <<JSON
+          {
+            "steps": [
+              {"action": "openFile", "file": "$csd_json"},
+              {"action": "wait", "ms": 300},
+              {"action": "render"},
+              {"action": "waitForRender"},
+              {"action": "quit"}
+            ]
+          }
+          JSON
+          "$app" --force-new --norecent \
+            --debug-ui-script "$script_arg" \
+            --debug-ui-script-timeout 30000 \
+            > "$root/app.log" 2>&1
+          if [ ! -s "$wav" ] || [ "$(wc -c < "$wav")" -le 1000 ]; then
+            echo "CsoundQt failed to render with the installed Csound release"
+            cat "$root/app.log" 2>/dev/null || true
+            find "$root" -maxdepth 2 -type f -ls || true
+            exit 1
+          fi
+          echo "CsoundQt rendered smoke.wav using the installed Csound release"
 
       # ---- Run unit tests with the cloned Csound headers ----------------
       - name: Run unit tests with Csound headers from git clone

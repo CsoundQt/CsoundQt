@@ -14,8 +14,10 @@ CONFIG -= debug_and_release debug_and_release_target \
 # Set default paths
 DEFAULT_CSOUND_API_INCLUDE_DIRS = "$$(PROGRAMFILES)\\Csound7\\include\\csound"
 DEFAULT_CSOUND_INTERFACES_INCLUDE_DIRS = $${DEFAULT_CSOUND_API_INCLUDE_DIRS}
-# Csound 7 keeps the import libraries in lib and the runtime DLLs in bin.
-DEFAULT_CSOUND_LIBRARY_DIRS = "$$(PROGRAMFILES)\\Csound7\\lib" \
+# Csound 7 enables USE_LIB64 on Windows, so the official installer puts the
+# import libraries in lib64. Keep lib as a fallback for custom builds.
+DEFAULT_CSOUND_LIBRARY_DIRS = "$$(PROGRAMFILES)\\Csound7\\lib64" \
+    "$$(PROGRAMFILES)\\Csound7\\lib" \
     "$$(PROGRAMFILES)\\Csound7\\bin"
 
 win32-g++:build32: DEFAULT_CSOUND_LIBS = csound7.dll
