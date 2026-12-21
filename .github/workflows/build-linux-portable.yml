@@ -143,6 +143,14 @@ jobs:
           make -j"$(nproc)"
           make install
 
+      - name: Checkout Csound
+        uses: actions/checkout@v4
+        with:
+          repository: csound/csound
+          path: csound
+          ref: develop
+          fetch-depth: 1
+
       - name: Configure and build Csound
         env:
           PKG_CONFIG_PATH: "${{ env.DEPS_PREFIX }}/lib/pkgconfig"
@@ -203,13 +211,13 @@ jobs:
 
       - name: Stage portable Csound distribution
         run: |
+          ASSETS="$GITHUB_WORKSPACE/installers/CsoundPortable"
           mkdir -p dist/plugins
           cp csound-build/csound dist/
           find csound-build -name 'libcsound*.so*' -exec cp -P {} dist/ \;
           find csound-build -name '*.so' ! -name 'libcsound*' -exec cp {} dist/plugins/ \;
-          cp assets/README.txt dist/plugins/
-          cp assets/csound7-linux-install.sh dist
-          mv dist/csound7-linux-install.sh dist/install.sh
+          cp "$ASSETS/README.txt" dist
+          cp "$ASSETS/install.sh" dist
           chmod a+rx dist/install.sh
           chmod a+rx dist/csound dist/libcsound64.so.7*
           patchelf --set-rpath '$ORIGIN' dist/csound
