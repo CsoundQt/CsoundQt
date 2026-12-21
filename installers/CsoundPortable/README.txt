@@ -2,18 +2,7 @@ Csound 7 Portable Linux Distribution
 ====================================
 
 This archive contains a portable build of Csound 7 for Linux x86-64, built
-from the current csound/csound development branch by CsoundQt's GitHub
-Actions workflow.
-
-The package is intended for users who want a `csound` command-line program
-matching the Csound library bundled with the CsoundQt AppImage. The AppImage
-already includes its own Csound; this distribution is for running the same
-Csound version from the command line. It is not required to use the
-CsoundQt AppImage.
-
-The archive is published as a pre-release under the `csound-portable-latest`
-tag on the CsoundQt GitHub releases page. Because it is built from the
-development branch, its version may change between builds.
+from the current csound/csound development branch
 
 Contents
 --------
