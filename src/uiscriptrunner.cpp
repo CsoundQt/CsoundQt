@@ -3,8 +3,10 @@
 #include "csoundengine.h"
 #include "csoundqt.h"
 #include "documentpage.h"
+#include "documentview.h"
 #include "framewidget.h"
 #include "qutewidget.h"
+#include "texteditor.h"
 #include "widgetlayout.h"
 #include "widgetwindow.h"
 
@@ -24,6 +26,7 @@
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
+#include <QPainter>
 #include <QPixmap>
 #include <QRegularExpression>
 #include <QScreen>
@@ -242,6 +245,31 @@ void UiScriptRunner::screenshotStep(const QJsonObject &step, int attempts)
         QScreen *screen = QGuiApplication::primaryScreen();
         if (screen != nullptr)
             savePixmap(screen->grabWindow(0), file);
+    } else if (target == u"windowFrame"_s || target == u"mainWindowFrame"_s
+               || target == u"windowPopups"_s) {
+        // QWidget::grab() of the main window does not include popups: the
+        // completion list is a separate top-level Qt::Popup window. Compose
+        // the visible popups over the main window so scripted screenshots
+        // show what the user sees without depending on desktop capture.
+        QWidget *window = m_application->window();
+        if (window != nullptr) {
+            QPixmap shot = window->grab();
+            QPainter painter(&shot);
+            const QPoint origin = window->mapToGlobal(QPoint(0, 0));
+            for (QWidget *top : QApplication::topLevelWidgets()) {
+                if (top == window || !top->isVisible())
+                    continue;
+                const Qt::WindowFlags flags = top->windowFlags();
+                if ((flags & Qt::Popup) == 0 && (flags & Qt::ToolTip) == 0)
+                    continue;
+                const QPoint pos = top->mapToGlobal(QPoint(0, 0)) - origin;
+                painter.drawPixmap(pos, top->grab());
+            }
+            painter.end();
+            savePixmap(shot, file);
+        } else {
+            qWarning().noquote() << "UI script: windowFrame target not found";
+        }
     } else {
         QWidget *widget = resolveTarget(step);
         if (widget == nullptr && attempts > 0) {
@@ -351,6 +379,8 @@ void UiScriptRunner::runNext()
             method = u"render"_s;
         else if (name == u"renderHistory"_s)
             method = u"showRenderHistory"_s;
+        else if (name == u"opcodeSignatures"_s)
+            method = u"showOpcodeSignatures"_s;
         if (method.isEmpty()) {
             qWarning() << "UI script: unknown dialog:" << name;
             runNext();
@@ -428,6 +458,35 @@ void UiScriptRunner::runNext()
                        << step.value(u"objectName"_s).toString() << name;
         }
         runNext();
+        return;
+    }
+    if (action == u"raiseWidgets"_s) {
+        if (auto *dock = m_application->findChild<QDockWidget *>(
+                    u"widgetPanel"_s)) {
+            dock->show();
+            dock->raise();
+        }
+        QTimer::singleShot(50, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"closePopups"_s) {
+        const QList<QWidget *> tops = QApplication::topLevelWidgets();
+        for (QWidget *top : tops) {
+            if (top->isVisible() && top->windowType() == Qt::Popup)
+                top->hide();
+        }
+        QTimer::singleShot(100, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"clearModified"_s) {
+        if (DocumentPage *page = m_application->currentDocumentPage())
+            page->setModified(false);
+        QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"closeTab"_s) {
+        m_application->closeTab(false, step.value(u"index"_s).toInt(0));
+        QTimer::singleShot(0, this, &UiScriptRunner::runNext);
         return;
     }
     if (action == u"openFile"_s) {
@@ -514,6 +573,8 @@ void UiScriptRunner::runNext()
             // key event posted directly to a widget).
             if (step.value(u"viaWindow"_s).toBool())
                 target = QGuiApplication::focusWindow();
+            if (target == nullptr && step.contains(u"objectName"_s))
+                target = qobject_cast<QWidget *>(findNamedObject(step));
             if (target == nullptr && step.contains(u"target"_s))
                 target = resolveTarget(step);
             if (target == nullptr)
@@ -682,6 +743,99 @@ void UiScriptRunner::runNext()
         }
         qInfo().noquote() << "UI script: popup active"
                           << (QApplication::activePopupWidget() != nullptr);
+        QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"resizeWindow"_s) {
+        QWidget *window = m_application->window();
+        if (window != nullptr) {
+            if (window->isMaximized() || window->isFullScreen())
+                window->showNormal();
+            if (step.contains(u"x"_s) || step.contains(u"y"_s)) {
+                window->move(step.value(u"x"_s).toInt(window->x()),
+                             step.value(u"y"_s).toInt(window->y()));
+            }
+            if (step.contains(u"width"_s) || step.contains(u"height"_s)) {
+                window->resize(step.value(u"width"_s).toInt(window->width()),
+                               step.value(u"height"_s).toInt(window->height()));
+            }
+        }
+        QTimer::singleShot(50, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"editorCursor"_s) {
+        DocumentView *view = m_application->currentDocumentPage() != nullptr
+                ? m_application->currentDocumentPage()->getView() : nullptr;
+        TextEditor *editor = view != nullptr
+                ? view->findChild<TextEditor *>() : nullptr;
+        if (editor != nullptr) {
+            const int line = qMax(1, step.value(u"line"_s).toInt(1));
+            const QTextBlock block =
+                    editor->document()->findBlockByNumber(line - 1);
+            if (block.isValid()) {
+                const int column = qBound(0, step.value(u"column"_s).toInt(0),
+                                          block.text().length());
+                QTextCursor cursor(editor->document());
+                cursor.setPosition(block.position() + column);
+                if (step.contains(u"selectLength"_s)) {
+                    const int length =
+                            step.value(u"selectLength"_s).toInt(0);
+                    cursor.setPosition(qMin(
+                        editor->document()->characterCount() - 1,
+                        cursor.position() + qMax(0, length)),
+                        QTextCursor::KeepAnchor);
+                } else if (step.value(u"selectWord"_s).toBool()) {
+                    cursor.select(QTextCursor::WordUnderCursor);
+                }
+                editor->setTextCursor(cursor);
+                editor->ensureCursorVisible();
+            }
+            editor->setFocus(Qt::ActiveWindowFocusReason);
+        } else {
+            qWarning().noquote() << "UI script: editor not found";
+        }
+        QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"editorInsertText"_s || action == u"editorSetText"_s) {
+        DocumentView *view = m_application->currentDocumentPage() != nullptr
+                ? m_application->currentDocumentPage()->getView() : nullptr;
+        TextEditor *editor = view != nullptr
+                ? view->findChild<TextEditor *>() : nullptr;
+        if (editor != nullptr) {
+            const QString text = step.value(u"text"_s).toString();
+            if (action == u"editorSetText"_s) {
+                editor->selectAll();
+            }
+            editor->insertPlainText(text);
+            editor->setFocus(Qt::ActiveWindowFocusReason);
+        } else {
+            qWarning().noquote() << "UI script: editor not found";
+        }
+        QTimer::singleShot(0, this, &UiScriptRunner::runNext);
+        return;
+    }
+    if (action == u"inputText"_s) {
+        QLineEdit *edit = nullptr;
+        const QString objectName = step.value(u"objectName"_s).toString();
+        if (!objectName.isEmpty()) {
+            QObject *root = findNamedObject(step);
+            if (auto *lineEdit = qobject_cast<QLineEdit *>(root))
+                edit = lineEdit;
+            else if (root != nullptr)
+                edit = root->findChild<QLineEdit *>();
+        }
+        if (edit == nullptr)
+            edit = qobject_cast<QLineEdit *>(QApplication::focusWidget());
+        if (edit == nullptr && QApplication::activePopupWidget() != nullptr)
+            edit = QApplication::activePopupWidget()->findChild<QLineEdit *>();
+        if (edit != nullptr) {
+            edit->setFocus(Qt::ActiveWindowFocusReason);
+            edit->setText(step.value(u"text"_s).toString());
+        } else {
+            qWarning().noquote() << "UI script: inputText target not found:"
+                                 << objectName;
+        }
         QTimer::singleShot(0, this, &UiScriptRunner::runNext);
         return;
     }

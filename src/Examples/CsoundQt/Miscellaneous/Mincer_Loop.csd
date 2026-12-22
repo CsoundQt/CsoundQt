@@ -582,7 +582,7 @@ schedule(Main, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
   <padding>3</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
@@ -616,7 +616,7 @@ schedule(Main, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
   <padding>3</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
@@ -650,7 +650,7 @@ schedule(Main, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
   <padding>3</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
@@ -684,7 +684,7 @@ schedule(Main, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
   <padding>3</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
@@ -718,7 +718,7 @@ schedule(Main, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
   <padding>3</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>

@@ -1,4 +1,5 @@
 
+
 /*
 	Copyright (C) 2008, 2009 Andres Cabrera
 	mantaraya36@gmail.com
@@ -1178,20 +1179,20 @@ QString QuteSlider::getWidgetType()
 QHash<QString, QString> QuteSlider::propertyDescriptions() const
 {
 	return {
-		{u"flatStyle"_s, u"Draw the slider with a flat, platform-independent style"_s},
+		{u"flatStyle"_s, u"Draw the slider in a flat, platform-independent style"_s},
 		{u"bgcolor"_s, u"Background colour of the slider body"_s},
 		{u"foreground"_s, u"Thumb colour"_s},
 		{u"fillcolor"_s, u"Fill colour up to the thumb (defaults to the foreground)"_s},
 		{u"bordercolor"_s, u"Border colour"_s},
-		{u"borderWidth"_s, u"Border width in points (0 = no border)"_s},
-		{u"borderRadius"_s, u"Corner radius in points (0 = square)"_s},
+		{u"borderWidth"_s, u"Border width in points (0=no border)"_s},
+		{u"borderRadius"_s, u"Corner radius in points (0=square)"_s},
 		{u"thumbWidth"_s, u"Thumb length along the track in points"_s},
 		{u"thumbPadding"_s, u"Gap in points between the thumb and the slider edges"_s},
 		{u"thumbRadius"_s, u"Thumb corner radius in points"_s},
 		{u"fillMode"_s, u"Slider mode: \"thumb\" or \"fill\""_s},
 		{u"backgroundMode"_s, u"Background click mode: \"nudge\" or \"jump\""_s},
 		{u"exponent"_s, u"Skew of the value curve (1 = linear)"_s},
-		{u"step"_s, u"Round the displayed and transmitted value to this step, anchored at the minimum (0 = no snapping)"_s},
+		{u"step"_s, u"Round the value to this step (0=no snapping)"_s},
 		{u"rulermode"_s, u"Value ruler: hide, full or compact"_s},
 		{u"rulerscale"_s, u"Ruler scale: linear or db (VU-meter style)"_s},
 		{u"rulercolor"_s, u"Ruler tick and label colour"_s}

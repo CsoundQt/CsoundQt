@@ -8,7 +8,7 @@ on:
 
 env:
   PACKAGENAME: CsoundQt
-  APPNAME: CsoundQt-d-cs7
+  APPNAME: csoundqt
   CSOUND_VERSION: 7
 
 jobs:

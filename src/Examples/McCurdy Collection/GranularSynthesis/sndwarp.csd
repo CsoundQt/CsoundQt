@@ -231,7 +231,7 @@ endin
 
 instr 2  ; Init
   ; Sfilename invalue "_Browse"
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
   ; outvalue "_Browse", Sfilename
 endin
 </CsInstruments>

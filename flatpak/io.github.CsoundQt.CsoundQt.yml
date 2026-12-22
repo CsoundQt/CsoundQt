@@ -2,7 +2,7 @@ app-id: io.github.CsoundQt.CsoundQt
 runtime: org.kde.Platform
 runtime-version: '6.11'
 sdk: org.kde.Sdk
-command: CsoundQt-d-cs7
+command: csoundqt
 
 finish-args:
   - --share=ipc

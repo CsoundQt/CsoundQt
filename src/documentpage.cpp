@@ -51,6 +51,23 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+QStringList legacyPresetChannelsInText(const QString &text)
+{
+    static const QStringList legacyNames = {
+        u"_SetPresetIndex"_s, u"_GetPresetIndex"_s, u"_GetPresetName"_s,
+        u"_SetPreset"_s, u"_GetPresetNumber"_s
+    };
+    QStringList found;
+    for (const QString &name : legacyNames) {
+        const QRegularExpression rx(
+                    u"(?<![A-Za-z0-9_])%1(?![A-Za-z0-9_])"_s
+                    .arg(QRegularExpression::escape(name)));
+        if (rx.match(text).hasMatch())
+            found << name;
+    }
+    return found;
+}
+
 QStringList parseTomlPluginArray(const QString &toml)
 {
     static const QRegularExpression pluginsAssignment(
@@ -332,9 +349,21 @@ void DocumentPage::toggleParameterMode()
 int DocumentPage::setTextString(QString &text)
 {
 	int ret = 0;
+	const bool isCsdDocument = fileName.isEmpty()
+	        || fileName.endsWith(".csd", Qt::CaseInsensitive);
+	if (isCsdDocument) {
+		const QStringList legacyChannels = legacyPresetChannelsInText(text);
+		if (!legacyChannels.isEmpty()) {
+			Notification::showTransient(
+			            static_cast<QWidget *>(parent()),
+			            tr("This document still uses the old preset channels: %1.\n"
+			               "Use _PresetIndex and _PresetName instead.")
+			                .arg(legacyChannels.join(u", "_s)),
+			            tr("Old preset channels"), 10000);
+		}
+	}
 	const QStringList requiredPlugins =
-	        (fileName.isEmpty() || fileName.endsWith(".csd", Qt::CaseInsensitive))
-	        ? pluginDependenciesFromCsd(text) : QStringList();
+	        isCsdDocument ? pluginDependenciesFromCsd(text) : QStringList();
 	if (m_requiredPlugins != requiredPlugins) {
 		m_requiredPlugins = requiredPlugins;
 		emit pluginDependenciesChanged();

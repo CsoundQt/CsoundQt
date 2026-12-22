@@ -63,12 +63,21 @@ public:
     void setPeakFrequency(double frequency, bool visible);
     void setRenderMode(const QString &mode);
     QString renderMode() const { return m_renderMode; }
+    // Adaptive curve decimation for dense spectra (at most one drawn point
+    // per pixel column). Enabled by default; disabling draws every sampled
+    // point.
+    void setDecimate(bool enabled);
+    bool decimate() const { return m_decimate; }
     void setPointRadius(int pixels);
     int pointRadius() const { return m_pointRadius; }
     void setPointOpacity(double opacity);
     double pointOpacity() const { return m_pointOpacity; }
     void setGaussianWidth(double hz);
     double gaussianWidth() const { return m_gaussWidthHz; }
+    // Hull summation domain: false sums magnitudes (20*log10), true sums
+    // powers (magnitude squared, 10*log10).
+    void setGaussianPower(bool enabled);
+    bool gaussianPower() const { return m_gaussPower; }
     static QStringList renderModeNames();
     static QString canonicalRenderMode(const QString &name);
     void clear();
@@ -144,9 +153,11 @@ private:
     double m_maxDb = 0.0;
     double m_a4 = 440.0;
     QString m_renderMode = QStringLiteral("fill");
+    bool m_decimate = true;
     int m_pointRadius = 3;
     double m_pointOpacity = 0.95;
     double m_gaussWidthHz = 25.0;
+    bool m_gaussPower = false;
 
     QColor m_bgColor = QColor("#101010");
     QColor m_fgColor = QColor("#40ff40");
@@ -242,9 +253,11 @@ private:
     QString m_renderMode = QStringLiteral("fill");
     QString m_source = QStringLiteral("audio");
     bool m_useRealFreqs = true;
+    bool m_decimate = true;
     double m_pointRadiusPoints = 3.0;
     double m_pointOpacity = 0.95;
     double m_gaussWidth = 25.0;
+    bool m_gaussPower = false;
     QColor m_bgColor = QColor("#101010");
     QColor m_fgColor = QColor("#40ff40");
     QColor m_gridColor = QColor("#ffff7f");

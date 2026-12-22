@@ -1,4 +1,5 @@
 
+
 /*
 	Copyright (C) 2026 Eduardo Moguillansky and CsoundQt contributors
 
@@ -585,11 +586,11 @@ QStringList QuteTextBrowser::transitoryProperties() const
 QHash<QString, QString> QuteTextBrowser::propertyDescriptions() const
 {
 	return {
-		{ u"textformat"_s, tr("How the text is interpreted: markdown or html.") },
-		{ u"css"_s, tr("Qt rich-text stylesheet applied to the document.") },
-		{ u"links"_s, tr("What a clicked link does: ignore (default) or external.") },
-		{ u"setmarkdown"_s, tr("Method: replace the Markdown source, written with outvalue.") },
-		{ u"sethtml"_s, tr("Method: replace the HTML source, written with outvalue.") },
+		{ u"textformat"_s, tr("Text format: markdown or html.") },
+		{ u"css"_s, tr("Qt rich-text stylesheet.") },
+		{ u"links"_s, tr("What a clicked link does: ignore or external.") },
+		{ u"setmarkdown"_s, tr("Method: set the Markdown text.") },
+		{ u"sethtml"_s, tr("Method: set the HTML text.") },
 	};
 }
 

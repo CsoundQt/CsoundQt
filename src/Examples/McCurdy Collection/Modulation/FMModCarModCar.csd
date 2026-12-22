@@ -142,7 +142,7 @@ instr 1            ; Fm instrument
 endin
 
 instr 2  ; Init
-  chnset(0, "_SetPresetIndex")
+  chnset(0, "_PresetIndex")
 endin
 </CsInstruments>
 <CsScore>
@@ -443,7 +443,7 @@ i 2 0.1 0    ; Init
   <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPresetIndex</objectName>
+  <objectName>_PresetIndex</objectName>
   <x>189</x>
   <y>441</y>
   <width>44</width>
@@ -468,7 +468,7 @@ i 2 0.1 0    ; Init
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>_GetPresetName</objectName>
+  <objectName>_PresetName</objectName>
   <x>241</x>
   <y>440</y>
   <width>180</width>

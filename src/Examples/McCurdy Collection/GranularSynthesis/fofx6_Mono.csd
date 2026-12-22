@@ -338,7 +338,7 @@ instr 300  ; Clear global varibles
 endin
 
 instr 400  ; Init
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
 endin
 </CsInstruments>
 <CsScore>

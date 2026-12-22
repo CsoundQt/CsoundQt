@@ -71,6 +71,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <utility>
 
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
@@ -1036,8 +1037,93 @@ QJsonObject RissetDependencySelfTest::buildReport(
 
 } // namespace
 
+namespace {
+
+// --explain-build reports compile-time build features without starting the GUI
+// (and without needing a display), then exits.
+bool printBuildInfoIfRequested(int argc, char *argv[])
+{
+    bool requested = false;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--explain-build") == 0) {
+            requested = true;
+            break;
+        }
+    }
+    if (!requested)
+        return false;
+
+    const auto yesNo = [](bool value) { return value ? "yes" : "no"; };
+    QTextStream out(stdout);
+    out << "CsoundQt " << CSQT_VERSION << " build" << Qt::endl;
+#ifdef CSQT_QTHTML
+    const bool htmlSupport = true;
+#else
+    const bool htmlSupport = false;
+#endif
+    out << "  HTML support: " << yesNo(htmlSupport) << Qt::endl;
+#if defined(CS_PACKAGE_VERSION)
+    out << "  Csound version (build): " << CS_PACKAGE_VERSION << Qt::endl;
+#elif defined(CS_VERSION) && defined(CS_SUBVER) && defined(CS_PATCHLEVEL)
+    out << "  Csound version (build): " << CS_VERSION << "."
+        << CS_SUBVER << "." << CS_PATCHLEVEL << Qt::endl;
+#else
+    out << "  Csound version (build): unknown" << Qt::endl;
+#endif
+    out << "  Csound float precision: "
+        << (sizeof(cs_float) == 8 ? "double (64-bit)" : "float (32-bit)")
+        << Qt::endl;
+#ifdef CSQT_RTMIDI
+    const bool rtMidiSupport = true;
+#else
+    const bool rtMidiSupport = false;
+#endif
+    out << "  RtMidi support: " << yesNo(rtMidiSupport) << Qt::endl;
+#ifdef PERFTHREAD_RECORD
+    const bool recordSupport = true;
+#else
+    const bool recordSupport = false;
+#endif
+    out << "  Record support: " << yesNo(recordSupport) << Qt::endl;
+#ifdef CSQT_DEBUGGER
+    const bool debuggerSupport = true;
+#else
+    const bool debuggerSupport = false;
+#endif
+    out << "  Debugger support: " << yesNo(debuggerSupport) << Qt::endl;
+#ifdef CSQT_NO_SPLASH
+    const bool splashScreen = false;
+#else
+    const bool splashScreen = true;
+#endif
+    out << "  Splash screen: " << yesNo(splashScreen) << Qt::endl;
+#ifdef QT_NO_DEBUG
+    const char *buildType = "release";
+#else
+    const char *buildType = "debug";
+#endif
+    out << "  Build type: " << buildType << Qt::endl;
+    out << "  Qt version (build): " << QT_VERSION_STR << Qt::endl;
+#if defined(Q_OS_LINUX)
+    out << "  Platform: Linux" << Qt::endl;
+#elif defined(Q_OS_MACOS)
+    out << "  Platform: macOS" << Qt::endl;
+#elif defined(Q_OS_WIN)
+    out << "  Platform: Windows" << Qt::endl;
+#elif defined(Q_OS_HAIKU)
+    out << "  Platform: Haiku" << Qt::endl;
+#else
+    out << "  Platform: other" << Qt::endl;
+#endif
+    return true;
+}
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
+    if (printBuildInfoIfRequested(argc, argv))
+        return 0;
     StartupTiming::start();
     int result = 0;
 
@@ -1170,6 +1256,7 @@ int main(int argc, char *argv[])
             out << "   --kiosk       Run one .csd as a widget-only application window (implies\n"
                    "                 --widgetonly and --norecent; cannot open other files)" << Qt::endl;
             out << "   --force-new   Start a new instance even if one is already running" << Qt::endl;
+            out << "   --explain-build  Print enabled build features and exit" << Qt::endl;
             out << "   --debug-render-widgets-as-png FILE  Render FILE's widget panel to\n"
                    "                 FILE-without-extension.png and exit (implies --force-new)" << Qt::endl;
             out << "   --debug-ui-script FILE  Run the JSON UI script FILE and exit\n"

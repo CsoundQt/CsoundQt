@@ -149,7 +149,7 @@ UPDATE:
 endin
 
 instr 2  ; Presets
-  outvalue "_SetPresetIndex", p4
+  outvalue "_PresetIndex", p4
 endin
 </CsInstruments>
 <CsScore>

@@ -346,35 +346,41 @@ public:
 	// Notifiations
 	void engineStopped(); // To let the widgets know engine has stopped (to free unused curve buffers)
 
-	// Preset methods
-	bool setPresetName(int num, QString name);
-	bool setPresetDescription(int num, const QString &description);
-	// Change the index of an existing preset. The index must be free and
-	// non-negative. In restricted mode "Original" cannot be renumbered.
-	bool setPresetNumber(int num, int newNumber);
-	bool isOriginalPreset(int num) const;
+	// Preset methods. Presets are addressed by a stable internal id; the
+	// user-visible index is their 0-based position in the explicit preset order.
+	bool setPresetName(int id, QString name);
+	bool setPresetDescription(int id, const QString &description);
+	bool setPresetShortcut(int id, const QString &shortcut);
+	bool isOriginalPreset(int id) const;
 	bool hasOriginalPreset() const;
-	bool isPresetReadonly(int num) const;
+	bool isPresetReadonly(int id) const;
 	// When enforced (Kiosk/widget-only windows), readonly presets cannot be
-	// updated, renamed, renumbered or removed.
+	// updated, renamed, reordered or removed.
 	void setPresetReadonlyEnforced(bool enforced);
 	bool presetReadonlyEnforced() const { return m_enforceReadonlyPresets; }
 	// Changing the readonly flag is a normal-mode-only operation.
-	bool setPresetReadonly(int num, bool readonly);
-	bool togglePresetReadonly(int num);
-	// Presets shown to the user. In restricted (Kiosk/widget-only) mode the
-	// internal "Original" preset is omitted; in normal editor mode it is shown
-	// and can be edited like any other preset.
+	bool setPresetReadonly(int id, bool readonly);
+	bool togglePresetReadonly(int id);
+	// Presets shown to the user, in their current drag-and-drop order. In
+	// restricted (Kiosk/widget-only) mode the internal "Original" preset is
+	// omitted; in normal editor mode it is shown and can be edited like any
+	// other preset.
 	QVector<WidgetPreset> explicitPresets() const;
+	// Move explicit preset(s) to a new 0-based position in the visible order.
+	// Multiple presets keep the order given in ids.
+	bool movePreset(int id, int newIndex);
+	bool movePresets(const QList<int> &ids, int newIndex);
+	// Insert copies at a 0-based position in the visible preset order. Returns
+	// the ids of the inserted presets.
+	QList<int> insertPresets(int position, const QVector<WidgetPreset> &source);
 	// Replace the shown presets with a snapshot, keeping "Original" when it is
-	// protected in restricted mode.
-	// Used by the preset manager's Revert button.
+	// protected in restricted mode. Used by the preset manager's Revert button.
 	void restorePresetsSnapshot(const QVector<WidgetPreset> &snapshot,
-	                            int startupNumber);
-	// The preset number marked as startup, or -1.
-	int startupPresetNumber() const;
+	                            int startupId);
+	// The preset id marked as startup, or -1.
+	int startupPresetId() const;
 	// Mark one explicit preset as the startup preset. At most one can be set.
-	bool setStartupPreset(int num);
+	bool setStartupPreset(int id);
 	void clearStartupPreset();
 	// Apply the startup preset, if one is defined. Called while opening a file.
 	void applyStartupPreset();
@@ -385,23 +391,25 @@ public:
 	void createOriginalPreset();
 	// Restore the widget values of the saved "Original" preset.
 	void resetToOriginalState();
-	QList<int> getPresetNums() const;
-	QString getPresetName(int num) const;
-	QString getPresetDescription(int num) const;
-	bool presetExists(int num) const;
+	QString getPresetName(int id) const;
+	QString getPresetDescription(int id) const;
+	QString getPresetShortcut(int id) const;
+	int presetIdForShortcut(const QString &shortcut) const;
+	bool presetExists(int id) const;
 	QVector<WidgetPreset> getPresets() const;
-	bool presetNameExists(const QString &name, int excludeNumber = -1) const;
-	int currentPresetNumber() const;
-	// Create a preset from the current widget values. The index is assigned
-	// automatically. Returns the new index, or -1 if the name is empty/taken.
+	bool presetNameExists(const QString &name, int excludeId = -1) const;
+	int currentPresetId() const;
+	// Create a preset from the current widget values. The id and sort order are
+	// assigned automatically. Returns the new id, or -1 if the name is
+	// empty/taken.
 	int addPreset(const QString &name, const QString &description);
 	// Store the current widget values under an existing preset, keeping its
-	// name, description and timestamps.
-	bool updatePreset(int number);
+	// id, sort order, name, description and timestamps.
+	bool updatePreset(int id);
 	// Remove the preset and return its position in the preset vector, or -1.
-	int removePreset(int number);
+	int removePreset(int id);
 	// Reinsert a removed preset (used by the presets dialog's undo). Returns the
-	// restored index; a conflicting name/index gets a fresh one.
+	// restored id; a conflicting name/id gets a fresh one.
 	int restorePreset(int position, const WidgetPreset &preset);
 
 	// Curves from API
@@ -500,6 +508,7 @@ public:
     void addCreateWidgetActionsToMenu(QMenu &menu);
     QList<QAction *> createWidgetActionList() const;
     void updateCreateActionIcons();
+    void refreshThemeIcons();
     void showNewWidgetPopup(const QPoint &globalPos);
     // Create a widget from the edit-mode overlay, centred in the visible panel.
     void createWidgetFromOverlay(QAction *action);
@@ -598,11 +607,11 @@ public slots:
 	void setMouseOffset(int x, int y);
 
 	// Preset slots
-	void loadPreset(int num);
+	void loadPreset(int id);
 	void loadPresetFromIndex(int index);
 	void clearCurrentPreset();
 	// Ask for a name/description and store the current state. Returns the new
-	// preset number, or -1 when the dialog was cancelled or the name was taken.
+	// preset id, or -1 when the dialog was cancelled or the name was taken.
 	int newPreset();
 	void managePresets();  // Open the presets dialog
 	// Close and delete the dialog immediately. Used when the owning window is
@@ -875,11 +884,10 @@ private:
     // False only in full kiosk mode, which is one-way and cannot be edited.
     bool m_newWidgetMenuAllowed = true;
 
-	QVector<WidgetPreset> presets;
-	int m_currentPreset; // If -1 no current preset
-	int m_startupPreset = -1; // Preset number loaded at startup, or -1
+	QVector<WidgetPreset> presets; // kept sorted by internal sort order
+	int m_currentPreset; // Index in presets; -1 if no current preset
+	int m_startupPresetId = -1; // Preset id loaded at startup, or -1
 	bool m_enforceReadonlyPresets = false;
-	int m_nextPresetIndex = 0; // Session counter; new presets get increasing indexes
 
 	QList<RegisteredController> registeredControllers;
 
@@ -997,11 +1005,21 @@ private:
 	void clearHistory();
 
 	// Preset Methods
-	int getPresetIndex(int number) const;
-	int nextPresetIndex() const;
+	int presetVectorIndexForId(int id) const;
+	int nextPresetId() const;
+	int nextPresetSortOrder() const;
+	int currentVisiblePresetIndex() const;
+	void sortPresetsByOrder();
 	static bool isOriginalPresetName(const QString &name);
 	bool isInternalPreset(const WidgetPreset &preset) const;
 	void fillPresetFromWidgets(WidgetPreset &preset);
+	void configurePresetIndexWidget(QuteWidget *widget, bool updateItems);
+	void syncPresetIndexWidgets(bool updateItems);
+	void syncPresetIndexValues();
+	void syncPresetNameValues();
+	void requestPresetIndex(double value);
+	void requestPresetName(const QString &value);
+	QString currentPresetChannelName() const;
 
 	//XML helper functions
 	QColor getColorFromElement(QDomElement elem);  // Converts an XML color element to a QColor structure

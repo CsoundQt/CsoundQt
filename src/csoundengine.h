@@ -61,12 +61,6 @@ class QuteWidget;
 
 #define CSQT_DESTROY_CSOUND
 
-typedef enum {
-	CSQT_NO_FLAGS = 0,
-	CSQT_NO_COPY_BUFFER = 1,
-	CSQT_NO_CONSOLE_MESSAGES = 4,
-	CSQT_NO_RT_EVENTS = 8
-} PerfFlags;
 
 // A named Csound audio channel (declared/set from the orchestra, e.g. with
 // "chnset asignal, \"name\"") that is monitored by one or more widgets. The
@@ -97,8 +91,6 @@ struct CsoundUserData {
 	double peak = 0.0;
 
 	/* current configuration */
-	// These should not be changed while Csound is running,
-	PerfFlags flags;
 	// Store some values to avoid function calls
 	cs_float zerodBFS; //0dBFS value
 	int numChnls;
@@ -245,7 +237,6 @@ public slots:
 	void registerGraph(QuteGraph *scope);
     void requestCsoundUserData(QuteWidget *widget);
 	void logWidgetMessage(QString message, int role); // From widget layout, with an explicit console role
-	void setFlags(PerfFlags flags) {ud->flags = flags;}
 
 	void evaluate(QString code);
 

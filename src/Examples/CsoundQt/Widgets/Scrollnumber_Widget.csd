@@ -292,7 +292,7 @@ schedule(1, 0, -1)
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
   <padding>4</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>0</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>

@@ -131,7 +131,7 @@ instr 1            ; Fm instrument
 endin
 
 instr 2  ; Init
-  chnset(0, "_SetPresetIndex")
+  chnset(0, "_PresetIndex")
 endin
 </CsInstruments>
 <CsScore>

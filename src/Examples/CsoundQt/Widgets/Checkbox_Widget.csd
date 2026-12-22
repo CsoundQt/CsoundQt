@@ -1,6 +1,6 @@
 <CsoundSynthesizer>
 <CsInstruments>
-0dbfs = 32768
+0dbfs = 1
 
 instr 1
   khipass   = chnget("hipass")
@@ -13,11 +13,9 @@ instr 1
     asig = atone(asig, 3000)
   endif
   if (klowpass == 1) then
-    asig = tone(asig, 8000)
-    asig = tone(asig, 8000)
-    asig = tone(asig, 8000)
+    asig = tonex(asig, 8000, 8)
   endif
-  dispfft asig*20, 1/18, 1024
+  chnset asig, "spec"
   asig *= 0.1
   out(asig, asig)
 endin
@@ -54,6 +52,7 @@ schedule(2, 0, 1000)
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -64,6 +63,8 @@ schedule(2, 0, 1000)
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#d4dfe6</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>80</x>
@@ -172,36 +173,6 @@ schedule(2, 0, 1000)
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
-  <x>15</x>
-  <y>167</y>
-  <width>500</width>
-  <height>300</height>
-  <uuid>{d4ba5f84-006d-44f5-8ad1-4959acf47abb}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>false</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>false</showTableInfo>
-  <showScrollbars>false</showScrollbars>
-  <enableTables>false</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
- </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
@@ -245,7 +216,6 @@ schedule(2, 0, 1000)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -254,6 +224,8 @@ schedule(2, 0, 1000)
   <borderRadius>3</borderRadius>
   <padding>0</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -298,7 +270,6 @@ schedule(2, 0, 1000)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -307,6 +278,8 @@ schedule(2, 0, 1000)
   <borderRadius>3</borderRadius>
   <padding>0</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -351,7 +324,6 @@ schedule(2, 0, 1000)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -360,6 +332,8 @@ schedule(2, 0, 1000)
   <borderRadius>3</borderRadius>
   <padding>0</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>lowpass</objectName>
@@ -374,10 +348,9 @@ schedule(2, 0, 1000)
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <selected>false</selected>
+  <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>false</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -386,6 +359,8 @@ schedule(2, 0, 1000)
   <borderRadius>3</borderRadius>
   <padding>0</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -430,7 +405,6 @@ schedule(2, 0, 1000)
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#191919</color>
   <borderColor>#525252</borderColor>
@@ -439,6 +413,8 @@ schedule(2, 0, 1000)
   <borderRadius>0</borderRadius>
   <padding>2</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -483,7 +459,6 @@ schedule(2, 0, 1000)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -492,6 +467,8 @@ schedule(2, 0, 1000)
   <borderRadius>3</borderRadius>
   <padding>2</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -536,7 +513,6 @@ schedule(2, 0, 1000)
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#732600</color>
   <borderColor>#643119</borderColor>
@@ -545,6 +521,8 @@ schedule(2, 0, 1000)
   <borderRadius>9</borderRadius>
   <padding>3</padding>
   <checkstyle>full</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -589,7 +567,6 @@ schedule(2, 0, 1000)
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#0c0c0c</color>
   <borderColor>#525252</borderColor>
@@ -598,6 +575,8 @@ schedule(2, 0, 1000)
   <borderRadius>0</borderRadius>
   <padding>4</padding>
   <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -625,5 +604,37 @@ schedule(2, 0, 1000)
   <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>spec</objectName>
+  <x>16</x>
+  <y>170</y>
+  <width>494</width>
+  <height>298</height>
+  <uuid>{f75b4af2-5e8f-4e5c-ab24-8564b892237f}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <fftsize>2048</fftsize>
+  <updatefreq>20</updatefreq>
+  <windowtype>kaiser</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>0</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#9d9d4e</gridcolor>
  </bsbObject>
 </bsbPanel>

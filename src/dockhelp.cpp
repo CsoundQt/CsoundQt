@@ -60,8 +60,8 @@ DockHelp::DockHelp(QWidget *parent)
 	m_view = new LiteHtmlView(this);
 	ui->verticalLayout->addWidget(m_view);
 
-    ui->backButton->setIcon(ThemedIcons::icon(":/themes/breeze/br_prev.svg"));
-    ui->forwardButton->setIcon(ThemedIcons::icon(":/themes/breeze/br_next.svg"));
+    ui->backButton->setIcon(ThemedIcons::icon(":/themes/breeze/browse-prev.svg"));
+    ui->forwardButton->setIcon(ThemedIcons::icon(":/themes/breeze/browse-next.svg"));
     ui->externalBrowserButton->setIcon(externalBrowserIcon(this));
 
     connect(ui->externalBrowserButton, &QToolButton::clicked,

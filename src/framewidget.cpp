@@ -531,10 +531,9 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 		starty = localPos.y();
 		oldx = localPos.x();
 		oldy = localPos.y();
-		// Ctrl-drag works like a normal drag outside the resize corners, and
-		// constrains a resize to one axis on them. Selection is resolved later
-		// (see mouseMoveEvent/mouseReleaseEvent) so that a Ctrl-drag does not
-		// unselect.
+		// Ctrl-drag constrains both moving and resizing to one axis. Selection
+		// is resolved later (see mouseMoveEvent/mouseReleaseEvent) so that a
+		// Ctrl-drag does not unselect.
 		m_pressModifiers = event->modifiers();
 		m_wasSelectedAtPress = isSelected();
 		m_clickPending = true;
@@ -553,8 +552,8 @@ void FrameWidget::mousePressEvent ( QMouseEvent * event )
 		}
 		m_moving = !m_resize;
 		m_lastGlobal = event->globalPosition().toPoint();
-		m_resizeStartGlobal = m_lastGlobal;
-		m_resizeAxis = ResizeAxis::None;
+		m_dragStartGlobal = m_lastGlobal;
+		m_dragAxis = DragAxis::None;
 		// A locked widget cannot be moved. A press away from the resize corners
 		// starts a rubber-band selection so a drag inside it still selects the
 		// surrounding widgets. The locked widget itself is selected only on
@@ -635,32 +634,34 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
             this->select();
         }
     }
+    const QPoint global = event->globalPosition().toPoint();
+    // Fix the constrained axis as soon as the drag has a direction. Once
+    // chosen it stays fixed for the rest of the gesture, so the move or resize
+    // cannot flip between axes while the mouse jitters.
+    if (m_dragAxis == DragAxis::None) {
+        const QPoint total = global - m_dragStartGlobal;
+        if (total.x() != 0 || total.y() != 0) {
+            if (total.x() != 0 && total.y() != 0) {
+                m_dragAxis = qAbs(total.x()) >= qAbs(total.y())
+                        ? DragAxis::Horizontal : DragAxis::Vertical;
+            } else if (total.x() != 0) {
+                m_dragAxis = DragAxis::Horizontal;
+            } else {
+                m_dragAxis = DragAxis::Vertical;
+            }
+        }
+    }
+    QPoint d = global - m_lastGlobal;
+    if (event->modifiers() & Qt::ControlModifier) {
+        if (m_dragAxis == DragAxis::Horizontal)
+            d.setY(0);
+        else if (m_dragAxis == DragAxis::Vertical)
+            d.setX(0);
+    }
+    m_lastGlobal = global;
     if (m_resize) {
         // Use global coordinates: when resizing from the top-left the frame
         // itself moves, so frame-local deltas would cancel out.
-        const QPoint global = event->globalPosition().toPoint();
-        const QPoint total = global - m_resizeStartGlobal;
-        // Fix the constrained axis as soon as the drag has a direction. Once
-        // chosen it stays fixed for the rest of the gesture, so the resize
-        // cannot flip between axes while the mouse jitters.
-        if (m_resizeAxis == ResizeAxis::None && (total.x() != 0 || total.y() != 0)) {
-            if (total.x() != 0 && total.y() != 0) {
-                m_resizeAxis = qAbs(total.x()) >= qAbs(total.y())
-                        ? ResizeAxis::Horizontal : ResizeAxis::Vertical;
-            } else if (total.x() != 0) {
-                m_resizeAxis = ResizeAxis::Horizontal;
-            } else {
-                m_resizeAxis = ResizeAxis::Vertical;
-            }
-        }
-        QPoint d = global - m_lastGlobal;
-        if (event->modifiers() & Qt::ControlModifier) {
-            if (m_resizeAxis == ResizeAxis::Horizontal)
-                d.setY(0);
-            else if (m_resizeAxis == ResizeAxis::Vertical)
-                d.setX(0);
-        }
-        m_lastGlobal = global;
         const QPair<int, int> pair(d.x(), d.y());
         if (m_resizeTopLeft)
             emit resizedTopLeft(pair);
@@ -672,8 +673,7 @@ void FrameWidget::mouseMoveEvent (QMouseEvent* event)
 		if (m_widget->property("CSQT_locked").toBool()) {
 			return;
 		}
-		const QPoint localPos = event->position().toPoint();
-		QPair<int, int> pair(localPos.x() - startx, localPos.y() - starty);
+		const QPair<int, int> pair(d.x(), d.y());
 		emit moved(pair);
 	}
 	oldx = event->position().x();

@@ -65,7 +65,7 @@ QString renderModeDisplayName(const QString &mode)
     if (mode == u"points"_s)
         return QObject::tr("Points");
     if (mode == u"gaussianhull"_s)
-        return QObject::tr("Gaussian Hull");
+        return QObject::tr("Gaussian");
     return mode;
 }
 
@@ -243,6 +243,14 @@ void SpectrographView::setRenderMode(const QString &mode)
     update(plotRect());
 }
 
+void SpectrographView::setDecimate(bool enabled)
+{
+    if (enabled == m_decimate)
+        return;
+    m_decimate = enabled;
+    update(plotRect());
+}
+
 void SpectrographView::setPointRadius(int pixels)
 {
     const int radius = std::clamp(pixels, 1, 64);
@@ -266,6 +274,14 @@ void SpectrographView::setGaussianWidth(double hz)
     if (!std::isfinite(hz) || hz <= 0.0 || qFuzzyCompare(hz, m_gaussWidthHz))
         return;
     m_gaussWidthHz = hz;
+    update(plotRect());
+}
+
+void SpectrographView::setGaussianPower(bool enabled)
+{
+    if (enabled == m_gaussPower)
+        return;
+    m_gaussPower = enabled;
     update(plotRect());
 }
 
@@ -751,12 +767,14 @@ void SpectrographView::paintPoints(QPainter &painter, const QRect &plot,
                 if (bin.frequency < m_minFreq - reach
                         || bin.frequency > m_maxFreq + reach)
                     continue;
+                const double weight = m_gaussPower
+                        ? bin.magnitude * bin.magnitude : bin.magnitude;
                 const int center = int(std::lround(
                         (bin.frequency - m_minFreq) * samplesPerHz));
                 const int first = std::max(0, center - kernelRadius);
                 const int last = std::min(samples - 1, center + kernelRadius);
                 for (int s = first; s <= last; ++s)
-                    sum[s] += bin.magnitude * kernel[std::abs(s - center)];
+                    sum[s] += weight * kernel[std::abs(s - center)];
             }
         }
 
@@ -781,7 +799,8 @@ void SpectrographView::paintPoints(QPainter &painter, const QRect &plot,
             const double x = double(plot.left()) + xSpan * double(s);
             const double value = sum.at(s);
             const double db = value > 1e-12
-                    ? 20.0 * std::log10(value) : -120.0;
+                    ? (m_gaussPower ? 10.0 : 20.0) * std::log10(value)
+                    : -120.0;
             const double y = hullY(db);
             fillPolygon.append(QPointF(x, y));
             if (db >= m_minDb)
@@ -917,6 +936,7 @@ void SpectrographView::paintExplicitSpectrum(QPainter &painter,
         fillColor.setAlpha(45);
         painter.setPen(Qt::NoPen);
         painter.setBrush(fillColor);
+        painter.setRenderHint(QPainter::Antialiasing, false);
         painter.drawPolygon(area);
     }
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1010,54 +1030,70 @@ void SpectrographView::paintEvent(QPaintEvent *event)
                     fillColor.setAlpha(45);
                     painter.setPen(Qt::NoPen);
                     painter.setBrush(fillColor);
-                    // One bar per pixel column. A single antialiased polygon
-                    // is much slower for the spiky shape of a noise spectrum
-                    // (see release notes), and bars are indistinguishable at
-                    // one pixel per column. The height of each column follows
-                    // the polyline (or the stepped outline) so the fill also
-                    // stays correct when the points are further apart than
-                    // one pixel, e.g. when zoomed in on the frequency axis.
-                    QVector<QRect> bars;
-                    bars.reserve(plot.width() + 2);
-                    const int bottom = plot.bottom();
-                    const int firstX = int(points.first().x());
-                    const int lastX = int(points.last().x());
-                    qsizetype segment = 0;
-                    int runTop = -1;
-                    int runStart = firstX;
-                    for (int x = firstX; x <= lastX; ++x) {
-                        while (segment + 1 < points.size()
-                               && points.at(segment + 1).x() < x) {
-                            ++segment;
-                        }
-                        const QPointF &a = points.at(segment);
-                        double y = a.y();
-                        if (!stepped && segment + 1 < points.size()) {
-                            const QPointF &b = points.at(segment + 1);
-                            const double dx = b.x() - a.x();
-                            if (dx > 0.0) {
-                                y = a.y() + (b.y() - a.y())
-                                        * (double(x) - a.x()) / dx;
+                    // One non-antialiased polygon under the curve (or under
+                    // the stepped outline). Drawing the fill as one scanline
+                    // polygon is far cheaper than hundreds of translucent
+                    // one-pixel-wide rectangles, which each cost a separate
+                    // alpha-blended raster pass (about 11 ms per frame for a
+                    // noisy 450-column spectrum). Antialiasing stays off for
+                    // the fill: the outline below covers the edge and a
+                    // spiky antialiased polygon is an order of magnitude
+                    // slower.
+                    //
+                    // Only the fill polygon is decimated. When the visible
+                    // points are denser than one per pixel column, keep the
+                    // highest point of each group in the fill so peaks are
+                    // preserved. The outline above still uses every point.
+                    // The stride drops to 1 when magnified (panel zoom
+                    // enlarges plot.width(), frequency zoom reduces the
+                    // visible point count) or when decimation is disabled.
+                    QPolygonF decimated;
+                    const QPolygonF *fillCurve = &points;
+                    if (m_decimate) {
+                        const int columns = std::max(1, plot.width());
+                        const qsizetype stride = std::max(
+                                    qsizetype(1),
+                                    qsizetype(std::ceil(
+                                        double(points.size())
+                                        / double(columns))));
+                        if (stride > 1) {
+                            decimated.reserve(points.size() / stride + 2);
+                            for (qsizetype i = 0; i < points.size();
+                                 i += stride) {
+                                qsizetype best = i;
+                                const qsizetype end =
+                                        std::min(i + stride, points.size());
+                                for (qsizetype j = i + 1; j < end; ++j) {
+                                    if (points.at(j).y()
+                                            < points.at(best).y()) {
+                                        best = j;
+                                    }
+                                }
+                                decimated.append(points.at(best));
                             }
+                            if (decimated.last().x()
+                                    != points.last().x()) {
+                                decimated.append(points.last());
+                            }
+                            fillCurve = &decimated;
                         }
-                        const int top = std::clamp(int(std::lround(y)),
-                                                   plot.top(), bottom);
-                        if (top == runTop)
-                            continue;
-                        if (runTop >= 0) {
-                            bars.append(QRect(runStart, runTop,
-                                              x - runStart,
-                                              bottom - runTop));
+                    }
+
+                    QPolygonF area;
+                    area.reserve(fillCurve->size() + 4);
+                    area.append(QPointF(fillCurve->first().x(),
+                                        plot.bottom()));
+                    for (qsizetype i = 0; i < fillCurve->size(); ++i) {
+                        area.append(fillCurve->at(i));
+                        if (stepped && i + 1 < fillCurve->size()) {
+                            area.append(QPointF(fillCurve->at(i + 1).x(),
+                                                fillCurve->at(i).y()));
                         }
-                        runTop = top;
-                        runStart = x;
                     }
-                    if (runTop >= 0) {
-                        bars.append(QRect(runStart, runTop,
-                                          lastX + 1 - runStart,
-                                          bottom - runTop));
-                    }
-                    painter.drawRects(bars.constData(), bars.size());
+                    area.append(QPointF(fillCurve->last().x(),
+                                        plot.bottom()));
+                    painter.setRenderHint(QPainter::Antialiasing, false);
+                    painter.drawPolygon(area);
                 }
 
                 painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1403,9 +1439,11 @@ QuteSpectrograph::QuteSpectrograph(QWidget *parent) : QuteWidget(parent)
     setProperty("CSQT_rendermode", u"fill"_s);
     setProperty("CSQT_source", u"audio"_s);
     setProperty("CSQT_userealfreqs", true);
+    setProperty("CSQT_decimate", true);
     setProperty("CSQT_pointsize", 3.0);
     setProperty("CSQT_pointopacity", 0.95);
     setProperty("CSQT_gausswidth", 25.0);
+    setProperty("CSQT_gausspower", false);
     setProperty("CSQT_peakchannel", QString());
     setProperty("CSQT_bgcolor", QColor("#101010"));
     setProperty("CSQT_foreground", QColor("#40ff40"));
@@ -1463,12 +1501,16 @@ QString QuteSpectrograph::getWidgetXmlText()
     writer.writeTextElement(u"source"_s, m_source);
     writer.writeTextElement(u"userealfreqs"_s,
                             m_useRealFreqs ? u"true"_s : u"false"_s);
+    writer.writeTextElement(u"decimate"_s,
+                            m_decimate ? u"true"_s : u"false"_s);
     writer.writeTextElement(u"pointsize"_s,
                             WidgetUi::formatPoints(m_pointRadiusPoints, 2));
     writer.writeTextElement(u"pointopacity"_s,
                             QString::number(m_pointOpacity, 'g', 12));
     writer.writeTextElement(u"gausswidth"_s,
                             QString::number(m_gaussWidth, 'g', 12));
+    writer.writeTextElement(u"gausspower"_s,
+                            m_gaussPower ? u"true"_s : u"false"_s);
     writer.writeTextElement(u"peakchannel"_s, m_peakChannel);
     writeColorElement(writer, u"bgcolor"_s, m_bgColor);
     writeColorElement(writer, u"foreground"_s, m_fgColor);
@@ -1735,6 +1777,10 @@ void QuteSpectrograph::applyInternalProperties()
     m_useRealFreqs = useRealFrequencies;
     setProperty("CSQT_userealfreqs", m_useRealFreqs);
 
+    const QVariant decimateValue = property("CSQT_decimate");
+    m_decimate = decimateValue.isValid() ? decimateValue.toBool() : true;
+    setProperty("CSQT_decimate", m_decimate);
+
     if (sourceChanged || useRealChanged) {
         if (sourceChanged)
             m_activePvsName.clear();
@@ -1762,6 +1808,10 @@ void QuteSpectrograph::applyInternalProperties()
     gaussWidth = std::clamp(gaussWidth, 0.5, nyquistValue);
     m_gaussWidth = gaussWidth;
     setProperty("CSQT_gausswidth", m_gaussWidth);
+
+    const QVariant gaussPowerValue = property("CSQT_gausspower");
+    m_gaussPower = gaussPowerValue.isValid() ? gaussPowerValue.toBool() : false;
+    setProperty("CSQT_gausspower", m_gaussPower);
 
     const int fftSize =
             clampFftSize(property("CSQT_fftsize").toInt());
@@ -1884,9 +1934,11 @@ bool QuteSpectrograph::applyProperty(const QString &name)
             || name == u"CSQT_rendermode"_s
             || name == u"CSQT_source"_s
             || name == u"CSQT_userealfreqs"_s
+            || name == u"CSQT_decimate"_s
             || name == u"CSQT_pointsize"_s
             || name == u"CSQT_pointopacity"_s
             || name == u"CSQT_gausswidth"_s
+            || name == u"CSQT_gausspower"_s
             || name == u"CSQT_bgcolor"_s
             || name == u"CSQT_foreground"_s
             || name == u"CSQT_gridcolor"_s
@@ -1959,9 +2011,11 @@ void QuteSpectrograph::syncViewSettings()
     m_view->setGridColor(m_gridColor);
     m_view->setAmplitudeRange(m_minAmp, m_maxAmp);
     m_view->setRenderMode(m_renderMode);
+    m_view->setDecimate(m_decimate);
     m_view->setPointRadius(propertyPixels("CSQT_pointsize"));
     m_view->setPointOpacity(m_pointOpacity);
     m_view->setGaussianWidth(m_gaussWidth);
+    m_view->setGaussianPower(m_gaussPower);
     m_view->setTuning(tuningA4());
 
     double fullMin = std::clamp(m_minFreq, 0.0, nyq);
@@ -2372,7 +2426,7 @@ void QuteSpectrograph::createPropertiesDialog()
     layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
     m_renderCombo = new QComboBox(dialog);
     m_renderCombo->setToolTip(label->toolTip());
-    m_renderCombo->setFixedWidth(132);
+    m_renderCombo->setFixedWidth(comboWidth);
     layout->addWidget(m_renderCombo, row, 1, 1, 3,
                       Qt::AlignLeft | Qt::AlignVCenter);
     ++row;
@@ -2644,6 +2698,11 @@ QHash<QString, QString> QuteSpectrograph::propertyDescriptions() const
                            "actual frequencies. Disable to ignore the "
                            "frequency column and use uniform FFT bin "
                            "centers."));
+    descriptions.insert(u"decimate"_s,
+                        tr("Decimate the filled polygon (Fill and Step Filled "
+                           "modes) to at most one (highest) point per pixel "
+                           "column when dense. Line and Step outlines always "
+                           "use every sampled point."));
     descriptions.insert(u"fftsize"_s,
                         tr("FFT size: 512, 1024, 2048, 4096 or 8192. "
                            "Ignored in PVS mode, where the size comes from "
@@ -2675,6 +2734,9 @@ QHash<QString, QString> QuteSpectrograph::propertyDescriptions() const
     descriptions.insert(u"gausswidth"_s,
                         tr("Width (sigma) of the Gaussian sum hull drawn in "
                            "Gaussian Hull mode, in Hz."));
+    descriptions.insert(u"gausspower"_s,
+                        tr("Sum Gaussian Hull bins as power (squared "
+                           "magnitude) instead of amplitude."));
     descriptions.insert(u"peakchannel"_s,
                         tr("Control channel receiving the nearest peak "
                            "frequency while the mouse is pressed, 0 when "

@@ -493,9 +493,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
     tabCloseButtonCheckBox->setChecked(m_options->tabShowCloseButton);
     tooltipDelaySpinBox->setValue(m_options->tooltipWakeUpDelay);
 
-	noMessagesCheckBox->setChecked(m_options->noMessages);
-	noBufferCheckBox->setChecked(m_options->noBuffer);
-	noEventsCheckBox->setChecked(m_options->noEvents);
 
 	//  threadCheckBox->setChecked(m_options->thread);
 	keyRepeatCheckBox->setChecked(m_options->keyRepeat);
@@ -506,7 +503,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	}
 	consoleBufferComboBox->setCurrentIndex(bufferIndex);
 
-    checkSyntaxBeforeRunCheckBox->setChecked(m_options->checkSyntaxBeforeRun);
 
 	BufferSizeLineEdit->setText(QString::number(m_options->bufferSize));
 	BufferSizeCheckBox->setChecked(m_options->bufferSizeActive);
@@ -521,6 +517,10 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	AdditionalFlagsCheckBox->setChecked(m_options->additionalFlagsActive);
 	AdditionalFlagsLineEdit->setText(m_options->additionalFlags);
 	AdditionalFlagsLineEdit->setEnabled(m_options->additionalFlagsActive);
+	messageVersionCheckBox->setChecked(m_options->messageVersion);
+	messageInfoCheckBox->setChecked(m_options->messageInfo);
+	messageEventsCheckBox->setChecked(m_options->messageEvents);
+	messageBenchmarksCheckBox->setChecked(m_options->messageBenchmarks);
 	FileOverrideCheckBox->setChecked(m_options->fileOverrideOptions);
 	const int fileTypeIndex = qBound(0, m_options->fileFileType,
 	                                 FileTypeComboBox->count() - 1);
@@ -1198,9 +1198,6 @@ void ConfigDialog::apply()
 		m_options->rtMidiInputDevice = midiInterfaceComboBox->currentData().toString();
 		m_options->rtMidiOutputDevice = midiOutInterfaceComboBox->currentData().toString();
 	}
-	m_options->noMessages = noMessagesCheckBox->isChecked();
-	m_options->noBuffer = noBufferCheckBox->isChecked();
-	m_options->noEvents = noEventsCheckBox->isChecked();
 	if (m_options->consoleBufferSize < 0)
 		m_options->consoleBufferSize = 0;
 	m_options->bufferSize = BufferSizeLineEdit->text().toInt();
@@ -1216,6 +1213,10 @@ void ConfigDialog::apply()
 	m_options->numThreads = numThreadsSpinBox->value();
 	m_options->additionalFlags = AdditionalFlagsLineEdit->text();
 	m_options->additionalFlagsActive = AdditionalFlagsCheckBox->isChecked();
+	m_options->messageVersion = messageVersionCheckBox->isChecked();
+	m_options->messageInfo = messageInfoCheckBox->isChecked();
+	m_options->messageEvents = messageEventsCheckBox->isChecked();
+	m_options->messageBenchmarks = messageBenchmarksCheckBox->isChecked();
 	// The render tab options always override matching CsOptions entries; the
 	// remaining CsOptions still apply. The old "Override" checkbox is gone.
 	m_options->fileUseOptions = true;
@@ -1285,7 +1286,6 @@ void ConfigDialog::apply()
 	m_options->language = languageComboBox->currentIndex();
 
 	m_options->csdTemplate = m_csdTemplate;
-    m_options->checkSyntaxBeforeRun = checkSyntaxBeforeRunCheckBox->isChecked();
 
 
 	//  emit(changeFont());

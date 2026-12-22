@@ -33,6 +33,7 @@
 #include <QSignalBlocker>
 #include <QSpacerItem>
 #include <QTimer>
+#include <cmath>
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -503,7 +504,7 @@ void QuteButton::createPropertiesDialog()
 	setChannelCompleter({
 		u"_Browse"_s, u"_Browse1"_s, u"_Browse2"_s, u"_SaveBrowse"_s,
 		u"_Locate"_s, u"_Play"_s, u"_Pause"_s, u"_Stop"_s, u"_Render"_s,
-		u"_MBrowse"_s, u"_PresetManager"_s
+		u"_MBrowse"_s, u"_PresetManager"_s, u"_PresetIndex"_s
 	});
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();
@@ -611,6 +612,23 @@ void QuteButton::createPropertiesDialog()
 	};
 	connect(typeComboBox, &QComboBox::currentIndexChanged, this, updateTypeControls);
 	updateTypeControls();
+	auto updatePresetIndexValueBox = [this]() {
+		const bool presetIndex = nameLineEdit != nullptr
+				&& nameLineEdit->text().trimmed() == u"_PresetIndex"_s
+				&& typeComboBox->currentData().toString() == u"value"_s;
+		valueBox->setDecimals(presetIndex ? 0 : 4);
+		valueBox->setSingleStep(1.0);
+		valueBox->setMinimum(presetIndex ? 0.0 : -9999999.0);
+	};
+	connect(nameLineEdit, &QLineEdit::textChanged, this,
+	        [updatePresetIndexValueBox](const QString &) {
+		updatePresetIndexValueBox();
+	});
+	connect(typeComboBox, &QComboBox::currentIndexChanged, this,
+	        [updatePresetIndexValueBox](int) {
+		updatePresetIndexValueBox();
+	});
+	updatePresetIndexValueBox();
 
 	// ------------------------------------------------------------------
 	// Text: caption and the self-painted button's text style.
@@ -1235,6 +1253,15 @@ void QuteButton::performAction() {
                 emit newValue(QPair<QString, QString>(name, joinedNames));
             }
         }
+        else if (name == u"_PresetIndex"_s) {
+            if (type == u"value"_s) {
+                const double value = m_value;
+                if (std::isfinite(value) && value >= 0.0
+                        && std::floor(value) == value) {
+                    emit newValue(QPair<QString, double>(name, value));
+                }
+            }
+        }
         else {
             qDebug() << "Warning: Channel names starting with _ are reserved. This will "
                         "be an error in a next release";
@@ -1375,7 +1402,10 @@ void QuteButton::buttonReleased()
 		}
 	}
 	// A Property button addresses another widget; its own channel carries no
-	// value, so do not feed a value back to Csound.
-	if (type != "property")
+	// value, so do not feed a value back to Csound. A Value button addressing
+	// _PresetIndex has already loaded the preset on press; do not follow it
+	// with an implicit 0 on release.
+	if (type != "property"
+	        && !(type == u"value"_s && m_channel == u"_PresetIndex"_s))
 		emit newValue(QPair<QString, double>(m_channel, m_currentValue));
 }

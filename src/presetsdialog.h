@@ -18,6 +18,7 @@
 #define PRESETSDIALOG_H
 
 #include <QDialog>
+#include <QList>
 #include <QSet>
 #include <QStringList>
 #include <QVector>
@@ -73,15 +74,21 @@ private:
     };
 
     void rebuildTable();
-    int selectedPresetNumber() const;
-    void selectPresetNumber(int number);
+    int selectedPresetId() const;
+    void selectPresetId(int id);
+    void selectPresetIds(const QList<int> &ids);
+    QList<int> selectedRowList() const;
+    void movePresetRows(const QList<int> &fromRows, int insertionRow);
+    void cutSelectedPresets();
+    void copySelectedPresets();
+    void pastePresets();
     void updateButtons();
     void updateHelpText();
     void setHelpMessage(const QString &message);
     void editCell(int row, int column);
     void addPreset();
     void updateSelectedPreset();
-    void recallPreset(int number);
+    void recallPreset(int id);
     void deleteSelectedPreset();
     void undoDelete();
     void revertPresets();
@@ -103,7 +110,9 @@ private:
     QTimer *m_editTimer = nullptr;
     QVector<DeletedPreset> m_deleted;
     QVector<WidgetPreset> m_snapshot;
-    int m_snapshotStartupPreset = -1;
+    int m_snapshotStartupId = -1;
+    QVector<WidgetPreset> m_clipboardPresets;
+    bool m_clipboardCut = false;
     bool m_rebuilding = false;
     bool m_ignorePresetsChanged = false;
     bool m_showUndoHint = false;
@@ -111,8 +120,6 @@ private:
     bool m_suppressNextClick = false;
     bool m_dirty = false;
     bool m_restoringSnapshot = false;
-    int m_sortColumn = 1; // 0 = name, 1 = index (default)
-    Qt::SortOrder m_sortOrder = Qt::AscendingOrder;
     int m_pressRow = -1;
     int m_pendingEditRow = -1;
     int m_pendingEditColumn = -1;

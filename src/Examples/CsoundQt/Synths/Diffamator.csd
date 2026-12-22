@@ -4118,7 +4118,7 @@ i 12 0 3600  ; Keyboard input
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
-  <objectName>_SetPresetIndex</objectName>
+  <objectName>_PresetIndex</objectName>
   <x>700</x>
   <y>178</y>
   <width>119</width>

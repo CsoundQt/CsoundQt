@@ -1030,6 +1030,8 @@ QString QuteText::getWidgetXmlText()
 void QuteText::createPropertiesDialog()
 {
 	QuteWidget::createPropertiesDialog();
+	if (m_typeid == QuteWidgetType::DISPLAY || m_typeid == QuteWidgetType::LINEEDIT)
+		setChannelCompleter({u"_PresetName"_s});
 	// The base dialog keeps its last column stretchable so the controls stay
 	// left-aligned. Here whole-row items (the text editor and the property
 	// group boxes) span that column, and QGridLayout then reports a much
@@ -1888,7 +1890,7 @@ QuteScrollNumber(QWidget* parent) : QuteText(parent)
 	setProperty("CSQT_bordercolor", QColor("#aebdc2"));
 	setProperty("CSQT_padding", 4);
 	// Optional triangle prefix at the left edge, as a Max/MSP number box has.
-	setProperty("CSQT_showTriangle", false);
+	setProperty("CSQT_showPrefix", false);
 	setProperty("CSQT_prefixBaseline", 0);
 	setProperty("CSQT_prefixVSize", 80);
 	setProperty("CSQT_prefixHSize", 68);
@@ -1947,7 +1949,7 @@ void ScrollNumberWidget::paintEvent(QPaintEvent *event)
 void QuteScrollNumber::applyTriangleStyle()
 {
 	auto *w = static_cast<ScrollNumberWidget*>(m_widget);
-	const bool visible = property("CSQT_showTriangle").toBool();
+	const bool visible = property("CSQT_showPrefix").toBool();
 	const int fontSize = qMax(1, propertyPixels("CSQT_fontsize"));
 	const int borderWidth = propertyPixels("CSQT_borderwidth");
 	const int padding = propertyPixels("CSQT_padding");
@@ -2064,9 +2066,9 @@ QString QuteScrollNumber::getWidgetXmlText()
 	s.writeTextElement("borderradius", WidgetUi::formatPoints(property("CSQT_borderradius").toDouble()));
 	s.writeTextElement("borderwidth", WidgetUi::formatPoints(property("CSQT_borderwidth").toDouble()));
 	s.writeTextElement("padding", WidgetUi::formatPoints(property("CSQT_padding").toDouble()));
-	if (property("CSQT_showTriangle").toBool()) {
+	if (property("CSQT_showPrefix").toBool()) {
 		// Off by default, so only write the prefix settings when enabled.
-		s.writeTextElement("showTriangle", "true");
+		s.writeTextElement("showPrefix", "true");
 		s.writeTextElement("prefixBaseline", WidgetUi::formatPoints(property("CSQT_prefixBaseline").toDouble()));
 		s.writeTextElement("prefixVSize", QString::number(property("CSQT_prefixVSize").toInt()));
 		s.writeTextElement("prefixHSize", QString::number(property("CSQT_prefixHSize").toInt()));
@@ -2127,6 +2129,7 @@ void QuteScrollNumber::createPropertiesDialog()
 	// before the base dialog can create a fresh one.
 	paddingSpinBox = nullptr;
 	QuteText::createPropertiesDialog();
+	setChannelCompleter({u"_PresetIndex"_s});
 
 	text->setText(QString::number(m_value, 'f', 8));
 	dialog->setWindowTitle(tr("Scroll Number"));
@@ -2309,7 +2312,7 @@ void QuteScrollNumber::createPropertiesDialog()
 	triangleCheckBox->setToolTip(
 				tr("Draw a small triangle to the left of the value, like a "
 				   "Max/MSP number box."));
-	triangleCheckBox->setChecked(property("CSQT_showTriangle").toBool());
+	triangleCheckBox->setChecked(property("CSQT_showPrefix").toBool());
 	prefixLayout->addWidget(triangleCheckBox, 0, 0, 1, 2,
 	                        Qt::AlignLeft|Qt::AlignVCenter);
 
@@ -2393,7 +2396,7 @@ void QuteScrollNumber::applyProperties()
 	setProperty("CSQT_minimum",minSpinBox->value());
 	setProperty("CSQT_maximum",maxSpinBox->value());
 	if (triangleCheckBox != nullptr) {
-		setProperty("CSQT_showTriangle", triangleCheckBox->isChecked());
+		setProperty("CSQT_showPrefix", triangleCheckBox->isChecked());
 	}
 	if (prefixBaselineSpinBox != nullptr) {
 		setProperty("CSQT_prefixBaseline", prefixBaselineSpinBox->value());
@@ -2440,7 +2443,7 @@ bool QuteScrollNumber::applyProperty(const QString &name)
 		setTextColor(property("CSQT_color").value<QColor>());
 		return true;
 	}
-	if (name == "CSQT_showTriangle" || name == "CSQT_prefixBaseline"
+	if (name == "CSQT_showPrefix" || name == "CSQT_prefixBaseline"
 	        || name == "CSQT_prefixVSize" || name == "CSQT_prefixHSize") {
 		// The prefix geometry is part of the generated style sheet (it reserves
 		// the left padding), so rebuild the whole style.

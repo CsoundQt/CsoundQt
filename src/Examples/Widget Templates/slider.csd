@@ -12,6 +12,7 @@
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -23,6 +24,35 @@
  <uuid/>
  <bgcolor mode="background">#e9e9e9</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>578</x>
+  <y>159</y>
+  <width>606</width>
+  <height>619</height>
+  <uuid>{eb48a61f-97c5-4214-bc0f-967186fe720d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label/>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>10</fontsize>
+  <padding>5</padding>
+  <locked>true</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#525353</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v0</objectName>
   <x>10</x>
@@ -33,6 +63,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 1</description>
@@ -44,7 +75,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -60,6 +90,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v1</objectName>
@@ -71,6 +102,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 2</description>
@@ -82,7 +114,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#434343</bgcolor>
   <foreground>#daeff3</foreground>
@@ -98,6 +129,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v2</objectName>
@@ -109,6 +141,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 3</description>
@@ -120,7 +153,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dbeafe</bgcolor>
   <foreground>#1e3a8a</foreground>
@@ -136,6 +168,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v3</objectName>
@@ -147,6 +180,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 4</description>
@@ -158,7 +192,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#1e293b</bgcolor>
   <foreground>#e2e8f0</foreground>
@@ -174,6 +207,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v4</objectName>
@@ -185,6 +219,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -196,7 +231,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ccfbf1</bgcolor>
   <foreground>#115e59</foreground>
@@ -212,6 +246,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v5</objectName>
@@ -223,6 +258,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -234,7 +270,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ccfbf1</bgcolor>
   <foreground>#115e59</foreground>
@@ -250,6 +285,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v6</objectName>
@@ -261,6 +297,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 7</description>
@@ -272,7 +309,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dcfce7</bgcolor>
   <foreground>#14532d</foreground>
@@ -288,6 +324,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v7</objectName>
@@ -299,6 +336,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 8</description>
@@ -310,7 +348,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#d9f99d</bgcolor>
   <foreground>#365314</foreground>
@@ -326,6 +363,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v8</objectName>
@@ -337,6 +375,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 9</description>
@@ -348,7 +387,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fef9c3</bgcolor>
   <foreground>#713f12</foreground>
@@ -364,6 +402,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v9</objectName>
@@ -375,6 +414,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 10</description>
@@ -386,7 +426,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ffedd5</bgcolor>
   <foreground>#7c2d12</foreground>
@@ -402,6 +441,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v10</objectName>
@@ -413,6 +453,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -424,7 +465,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ccfbf1</bgcolor>
   <foreground>#115e59</foreground>
@@ -440,6 +480,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v11</objectName>
@@ -451,6 +492,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 12</description>
@@ -462,7 +504,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fee2e2</bgcolor>
   <foreground>#7f1d1d</foreground>
@@ -478,6 +519,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#dc2626</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v12</objectName>
@@ -489,6 +531,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 13</description>
@@ -500,7 +543,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fce7f3</bgcolor>
   <foreground>#831843</foreground>
@@ -516,6 +558,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#db2777</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v13</objectName>
@@ -527,6 +570,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 14</description>
@@ -538,7 +582,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ede9fe</bgcolor>
   <foreground>#c75321</foreground>
@@ -554,6 +597,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v14</objectName>
@@ -565,6 +609,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 15</description>
@@ -576,7 +621,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#e0e7ff</bgcolor>
   <foreground>#312e81</foreground>
@@ -592,6 +636,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#4f46e5</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v15</objectName>
@@ -603,6 +648,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 4</description>
@@ -610,11 +656,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.54166667</value>
+  <value>0.71666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#3b5073</bgcolor>
   <foreground>#242424</foreground>
@@ -630,6 +675,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v16</objectName>
@@ -641,6 +687,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -652,7 +699,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -668,6 +714,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v17</objectName>
@@ -679,6 +726,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 18</description>
@@ -690,7 +738,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#434343</bgcolor>
   <foreground>#daeff3</foreground>
@@ -706,6 +753,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v18</objectName>
@@ -717,6 +765,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 19</description>
@@ -728,7 +777,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dbeafe</bgcolor>
   <foreground>#1e3a8a</foreground>
@@ -744,6 +792,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v19</objectName>
@@ -755,6 +804,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 20</description>
@@ -766,7 +816,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#1e293b</bgcolor>
   <foreground>#e2e8f0</foreground>
@@ -782,6 +831,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v20</objectName>
@@ -793,6 +843,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 21</description>
@@ -804,7 +855,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ccfbf1</bgcolor>
   <foreground>#115e59</foreground>
@@ -820,6 +870,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v21</objectName>
@@ -831,6 +882,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 22</description>
@@ -842,7 +894,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#083344</bgcolor>
   <foreground>#cffafe</foreground>
@@ -858,6 +909,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#67e8f9</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v22</objectName>
@@ -869,6 +921,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 23</description>
@@ -880,7 +933,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dcfce7</bgcolor>
   <foreground>#14532d</foreground>
@@ -896,6 +948,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v23</objectName>
@@ -907,6 +960,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 24</description>
@@ -918,7 +972,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#d9f99d</bgcolor>
   <foreground>#365314</foreground>
@@ -934,6 +987,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v24</objectName>
@@ -945,6 +999,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 25</description>
@@ -956,7 +1011,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fef9c3</bgcolor>
   <foreground>#713f12</foreground>
@@ -972,6 +1026,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v25</objectName>
@@ -983,6 +1038,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 26</description>
@@ -994,7 +1050,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ffedd5</bgcolor>
   <foreground>#7c2d12</foreground>
@@ -1010,6 +1065,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v26</objectName>
@@ -1021,6 +1077,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 27</description>
@@ -1032,7 +1089,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#3b1f0b</bgcolor>
   <foreground>#ffedd5</foreground>
@@ -1048,6 +1104,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#fdba74</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v27</objectName>
@@ -1059,6 +1116,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 28</description>
@@ -1070,7 +1128,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fee2e2</bgcolor>
   <foreground>#7f1d1d</foreground>
@@ -1086,6 +1143,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#dc2626</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v28</objectName>
@@ -1097,6 +1155,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 29</description>
@@ -1108,7 +1167,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fce7f3</bgcolor>
   <foreground>#831843</foreground>
@@ -1124,6 +1182,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#db2777</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v29</objectName>
@@ -1135,6 +1194,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 30</description>
@@ -1146,7 +1206,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ede9fe</bgcolor>
   <foreground>#4c1d95</foreground>
@@ -1162,6 +1221,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v30</objectName>
@@ -1173,6 +1233,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 31</description>
@@ -1184,7 +1245,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#e0e7ff</bgcolor>
   <foreground>#312e81</foreground>
@@ -1200,6 +1260,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#4f46e5</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v31</objectName>
@@ -1211,6 +1272,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 32</description>
@@ -1222,7 +1284,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f5f5f4</bgcolor>
   <foreground>#292524</foreground>
@@ -1238,6 +1299,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#57534e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v32</objectName>
@@ -1249,6 +1311,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 33</description>
@@ -1260,7 +1323,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -1276,6 +1338,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v33</objectName>
@@ -1287,6 +1350,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 34</description>
@@ -1298,7 +1362,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#434343</bgcolor>
   <foreground>#daeff3</foreground>
@@ -1314,6 +1377,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v34</objectName>
@@ -1325,6 +1389,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 35</description>
@@ -1336,7 +1401,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dbeafe</bgcolor>
   <foreground>#1e3a8a</foreground>
@@ -1352,6 +1416,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v35</objectName>
@@ -1363,6 +1428,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 36</description>
@@ -1374,7 +1440,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#1e293b</bgcolor>
   <foreground>#e2e8f0</foreground>
@@ -1390,6 +1455,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v36</objectName>
@@ -1401,6 +1467,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 37</description>
@@ -1412,7 +1479,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#92b4ad</bgcolor>
   <foreground>#115e59</foreground>
@@ -1428,6 +1494,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v37</objectName>
@@ -1439,6 +1506,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 37</description>
@@ -1450,7 +1518,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#79b5b5</bgcolor>
   <foreground>#ffffff</foreground>
@@ -1466,6 +1533,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v38</objectName>
@@ -1477,6 +1545,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 39</description>
@@ -1488,7 +1557,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dcfce7</bgcolor>
   <foreground>#14532d</foreground>
@@ -1504,6 +1572,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v39</objectName>
@@ -1515,6 +1584,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 40</description>
@@ -1526,7 +1596,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#d9f99d</bgcolor>
   <foreground>#365314</foreground>
@@ -1542,6 +1611,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v40</objectName>
@@ -1553,6 +1623,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 41</description>
@@ -1564,7 +1635,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fef9c3</bgcolor>
   <foreground>#713f12</foreground>
@@ -1580,6 +1650,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v41</objectName>
@@ -1591,6 +1662,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 42</description>
@@ -1602,7 +1674,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ffedd5</bgcolor>
   <foreground>#7c2d12</foreground>
@@ -1618,6 +1689,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v42</objectName>
@@ -1629,6 +1701,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 37</description>
@@ -1636,11 +1709,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.00000000</value>
+  <value>0.54166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f7ffc2</bgcolor>
   <foreground>#8494b8</foreground>
@@ -1656,6 +1728,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v43</objectName>
@@ -1667,6 +1740,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 37</description>
@@ -1678,7 +1752,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f7ffc2</bgcolor>
   <foreground>#8494b8</foreground>
@@ -1694,6 +1767,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v44</objectName>
@@ -1705,6 +1779,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 37</description>
@@ -1716,7 +1791,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#b7ceff</bgcolor>
   <foreground>#8494b8</foreground>
@@ -1732,6 +1806,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v45</objectName>
@@ -1743,6 +1818,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 46</description>
@@ -1750,11 +1826,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.64166667</value>
+  <value>0.70000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ede9fe</bgcolor>
   <foreground>#4c1d95</foreground>
@@ -1770,6 +1845,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v46</objectName>
@@ -1781,6 +1857,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 46</description>
@@ -1792,7 +1869,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ede9fe</bgcolor>
   <foreground>#4c1d95</foreground>
@@ -1808,6 +1884,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v47</objectName>
@@ -1819,6 +1896,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 32</description>
@@ -1830,7 +1908,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f5f5f4</bgcolor>
   <foreground>#292524</foreground>
@@ -1846,17 +1923,19 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#57534e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v48</objectName>
   <x>10</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
   <uuid>{5d38a4de-c1f9-5073-86a5-70621d87c3f0}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 49</description>
@@ -1868,7 +1947,6 @@
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -1884,17 +1962,19 @@
   <rulermode>compact</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v49</objectName>
   <x>82</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
   <uuid>{db569cf8-ec30-504f-aa4b-a7b320ca58ea}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 50</description>
@@ -1902,11 +1982,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.53333333</value>
+  <value>0.47222222</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dbeafe</bgcolor>
   <foreground>#132659</foreground>
@@ -1922,17 +2001,19 @@
   <rulermode>compact</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v50</objectName>
   <x>154</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
   <uuid>{e2f7a6f4-638e-5748-9017-fa938ce60eb5}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 51</description>
@@ -1940,11 +2021,10 @@
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-21.00000000</value>
+  <value>-45.55555556</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ccfbf1</bgcolor>
   <foreground>#115e59</foreground>
@@ -1960,17 +2040,19 @@
   <rulermode>compact</rulermode>
   <rulerscale>db</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v51</objectName>
   <x>226</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
   <uuid>{49c2bd2b-0c9e-54e5-8ea3-e3714020810a}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 52</description>
@@ -1978,11 +2060,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.61666667</value>
+  <value>0.58333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#dcfce7</bgcolor>
   <foreground>#14532d</foreground>
@@ -1998,17 +2079,19 @@
   <rulermode>full</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v52</objectName>
   <x>298</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
   <uuid>{c83cdfa0-37c9-5f97-a42b-271e8c21583b}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 53</description>
@@ -2016,11 +2099,10 @@
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-46.50000000</value>
+  <value>-12.77777778</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fef9c3</bgcolor>
   <foreground>#713f12</foreground>
@@ -2036,17 +2118,19 @@
   <rulermode>full</rulermode>
   <rulerscale>db</rulerscale>
   <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v53</objectName>
   <x>370</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
   <uuid>{e0d56529-dbd1-5bb5-a5b2-19f61a644a91}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 54</description>
@@ -2054,11 +2138,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.65000000</value>
+  <value>0.79629630</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#ffedd5</bgcolor>
   <foreground>#7c2d12</foreground>
@@ -2074,17 +2157,19 @@
   <rulermode>full</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v54</objectName>
   <x>442</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
   <uuid>{7b234b73-7ae2-5a68-a69d-f4f0811df3cd}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 55</description>
@@ -2092,11 +2177,10 @@
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-30.00000000</value>
+  <value>-40.83333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#fee2e2</bgcolor>
   <foreground>#7f1d1d</foreground>
@@ -2112,17 +2196,19 @@
   <rulermode>compact</rulermode>
   <rulerscale>db</rulerscale>
   <rulercolor>#dc2626</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v55</objectName>
   <x>514</x>
-  <y>565</y>
-  <width>36</width>
-  <height>120</height>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
   <uuid>{edde8b88-181f-5cd9-837d-c8a78c8d6c32}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 56</description>
@@ -2130,11 +2216,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.35000000</value>
+  <value>0.43518519</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#434343</bgcolor>
   <foreground>#828282</foreground>
@@ -2150,6 +2235,7 @@
   <rulermode>full</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>v45</objectName>
@@ -2161,6 +2247,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 46</description>
@@ -2168,11 +2255,10 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.64166667</value>
+  <value>0.70000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#9a97a5</bgcolor>
   <foreground>#4c1d95</foreground>
@@ -2188,6 +2274,7 @@
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>v45</objectName>
@@ -2199,10 +2286,11 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.642</label>
+  <label>0.700</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -2227,6 +2315,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2254,6 +2343,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2286,6 +2376,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -2293,11 +2384,10 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.36950147</value>
+  <value>0.68328446</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#989898</foreground>
@@ -2313,5 +2403,2336 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v0</objectName>
+  <x>592</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{4c8e2e16-bff1-49f3-956e-35d48c5fa8eb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 1</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.55833333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v1</objectName>
+  <x>628</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{db28670d-d1fc-4f81-b0cb-02a533a95507}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 2</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.43333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#daeff3</foreground>
+  <fillcolor>#828282</fillcolor>
+  <bordercolor>#a1a1a1</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v2</objectName>
+  <x>664</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{e322b3ef-28ed-4930-93b9-4d506bede4b3}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 3</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.44166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dbeafe</bgcolor>
+  <foreground>#1e3a8a</foreground>
+  <fillcolor>#60a5fa</fillcolor>
+  <bordercolor>#1e3a8a</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v3</objectName>
+  <x>700</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{1e6ff01d-c606-46fb-bd78-6681ed174aae}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 4</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.54166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#1e293b</bgcolor>
+  <foreground>#e2e8f0</foreground>
+  <fillcolor>#3b82f6</fillcolor>
+  <bordercolor>#1e293b</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v4</objectName>
+  <x>736</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{f810bcc6-2ed8-43c1-bfa0-54d59c4741f0}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 5</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ccfbf1</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#0f766e</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v5</objectName>
+  <x>772</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{633dc3c2-4270-40f4-b5bd-95aa9628ed2b}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 5</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.55000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ccfbf1</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#115e59</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>2</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v6</objectName>
+  <x>808</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{c223b182-2411-40a9-9b61-18b77d7f9821}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 7</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dcfce7</bgcolor>
+  <foreground>#14532d</foreground>
+  <fillcolor>#4ade80</fillcolor>
+  <bordercolor>#16a34a</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v7</objectName>
+  <x>844</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{3ede8c6d-3929-4d3b-949c-18a8f75ecd4f}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 8</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.60000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#d9f99d</bgcolor>
+  <foreground>#365314</foreground>
+  <fillcolor>#a3e635</fillcolor>
+  <bordercolor>#65a30d</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v8</objectName>
+  <x>880</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{8b523ab1-2515-4e10-a70a-06dc9de758da}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 9</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.30000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fef9c3</bgcolor>
+  <foreground>#713f12</foreground>
+  <fillcolor>#facc15</fillcolor>
+  <bordercolor>#ca8a04</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v9</objectName>
+  <x>916</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{cc526d26-d3ea-49fb-8921-ebe647d2bab9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 10</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ffedd5</bgcolor>
+  <foreground>#7c2d12</foreground>
+  <fillcolor>#fb923c</fillcolor>
+  <bordercolor>#ea580c</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v10</objectName>
+  <x>952</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{b7711bd2-e21c-4724-9113-9c250ffefb63}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 5</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.73333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ccfbf1</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#115e59</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v11</objectName>
+  <x>988</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{a0e696a6-911d-4ba9-b1ab-7bc27e4da19d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 12</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fee2e2</bgcolor>
+  <foreground>#7f1d1d</foreground>
+  <fillcolor>#f87171</fillcolor>
+  <bordercolor>#dc2626</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#dc2626</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v12</objectName>
+  <x>1024</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{9bdff82e-9f83-4ee0-a411-458526b7606f}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 13</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.58333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fce7f3</bgcolor>
+  <foreground>#831843</foreground>
+  <fillcolor>#f4cbea</fillcolor>
+  <bordercolor>#db2777</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>3</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#db2777</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v13</objectName>
+  <x>1060</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{302316da-971c-448a-9237-ba9b795df0df}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 14</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.68333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ede9fe</bgcolor>
+  <foreground>#c75321</foreground>
+  <fillcolor>#ffbbaa</fillcolor>
+  <bordercolor>#eb6227</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v14</objectName>
+  <x>1096</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{5aa53258-fe52-4b33-ba8c-c4515ca3377c}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 15</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.55833333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#e0e7ff</bgcolor>
+  <foreground>#312e81</foreground>
+  <fillcolor>#b6bccf</fillcolor>
+  <bordercolor>#4f46e5</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#4f46e5</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v15</objectName>
+  <x>1132</x>
+  <y>173</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{cb71a5fc-da6f-468e-85e1-55467ef9deb7}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 4</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.71666667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#3b5073</bgcolor>
+  <foreground>#242424</foreground>
+  <fillcolor>#ffff7f</fillcolor>
+  <bordercolor>#8297be</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v16</objectName>
+  <x>592</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{72179071-36f0-4be4-b5f7-75264da3aed2}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 17</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.35833333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v17</objectName>
+  <x>628</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{15c15fe9-c7f1-45fe-a177-0d74998756b7}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 18</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#daeff3</foreground>
+  <fillcolor>#828282</fillcolor>
+  <bordercolor>#a1a1a1</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v18</objectName>
+  <x>664</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{7c68937e-c595-4628-a90e-7114a9cd275b}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 19</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dbeafe</bgcolor>
+  <foreground>#1e3a8a</foreground>
+  <fillcolor>#60a5fa</fillcolor>
+  <bordercolor>#2563eb</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v19</objectName>
+  <x>700</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{497e5f39-726d-4ea3-b37e-2c71fde5f6b9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 20</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#1e293b</bgcolor>
+  <foreground>#e2e8f0</foreground>
+  <fillcolor>#3b82f6</fillcolor>
+  <bordercolor>#60a5fa</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v20</objectName>
+  <x>736</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{f4e0054c-7f87-4c1d-b32b-683d4cf4caae}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 21</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ccfbf1</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#0f766e</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v21</objectName>
+  <x>772</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{8a0b7aaa-f68c-4159-95a7-c2e738ddefc5}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 22</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.55000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#083344</bgcolor>
+  <foreground>#cffafe</foreground>
+  <fillcolor>#22d3ee</fillcolor>
+  <bordercolor>#67e8f9</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>12</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>7</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#67e8f9</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v22</objectName>
+  <x>808</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{8abef8c6-8ecc-4ad5-bc1a-1cea28c099f2}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 23</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50833333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dcfce7</bgcolor>
+  <foreground>#14532d</foreground>
+  <fillcolor>#4ade80</fillcolor>
+  <bordercolor>#16a34a</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>12</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>6</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v23</objectName>
+  <x>844</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{4a9ddc27-d9af-408c-a00a-7c8e8d428f36}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 24</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#d9f99d</bgcolor>
+  <foreground>#365314</foreground>
+  <fillcolor>#a3e635</fillcolor>
+  <bordercolor>#65a30d</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v24</objectName>
+  <x>880</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{b9649985-6245-449e-b037-270aed76cf98}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 25</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fef9c3</bgcolor>
+  <foreground>#713f12</foreground>
+  <fillcolor>#facc15</fillcolor>
+  <bordercolor>#ca8a04</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v25</objectName>
+  <x>916</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{6c8fb34f-8710-4b1d-bacf-4ea220836352}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 26</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.00000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ffedd5</bgcolor>
+  <foreground>#7c2d12</foreground>
+  <fillcolor>#fb923c</fillcolor>
+  <bordercolor>#ea580c</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#ea580c</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v26</objectName>
+  <x>952</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{1798665c-6673-45ed-b520-dbbb7f93195c}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 27</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#3b1f0b</bgcolor>
+  <foreground>#ffedd5</foreground>
+  <fillcolor>#fb923c</fillcolor>
+  <bordercolor>#fdba74</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#fdba74</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v27</objectName>
+  <x>988</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{ce645c37-aa52-4b51-8a75-c47300127aa8}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 28</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fee2e2</bgcolor>
+  <foreground>#7f1d1d</foreground>
+  <fillcolor>#f87171</fillcolor>
+  <bordercolor>#dc2626</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#dc2626</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v28</objectName>
+  <x>1024</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{3206b2c1-2c4e-4685-9ebe-5be6c430180d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 29</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fce7f3</bgcolor>
+  <foreground>#831843</foreground>
+  <fillcolor>#f472b6</fillcolor>
+  <bordercolor>#db2777</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#db2777</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v29</objectName>
+  <x>1060</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{c7f1052e-a5e6-49a2-8feb-36011295de29}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 30</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ede9fe</bgcolor>
+  <foreground>#4c1d95</foreground>
+  <fillcolor>#a78bfa</fillcolor>
+  <bordercolor>#7c3aed</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v30</objectName>
+  <x>1096</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{a4111117-c52b-48b9-8bf6-69db591e3182}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 31</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#e0e7ff</bgcolor>
+  <foreground>#312e81</foreground>
+  <fillcolor>#818cf8</fillcolor>
+  <bordercolor>#4f46e5</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#4f46e5</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v31</objectName>
+  <x>1132</x>
+  <y>303</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{1424ba71-7953-4c94-a5dd-802887325769}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 32</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f5f5f4</bgcolor>
+  <foreground>#292524</foreground>
+  <fillcolor>#78716c</fillcolor>
+  <bordercolor>#57534e</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>6</borderRadius>
+  <thumbWidth>8</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>4</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#57534e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v32</objectName>
+  <x>592</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{a38aca3d-9e2e-4363-9d46-16b5f4ff6f95}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 33</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.34166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v33</objectName>
+  <x>628</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{3280e150-e25e-43a6-86eb-39e8b32f67f6}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 34</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#daeff3</foreground>
+  <fillcolor>#828282</fillcolor>
+  <bordercolor>#a1a1a1</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v34</objectName>
+  <x>664</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{70846fe8-40c2-4a9f-92a4-d047ec523592}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 35</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.62500000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dbeafe</bgcolor>
+  <foreground>#1e3a8a</foreground>
+  <fillcolor>#60a5fa</fillcolor>
+  <bordercolor>#2563eb</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#2563eb</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v35</objectName>
+  <x>700</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{1e05c6d9-3fb4-4ec0-ae1e-e4aeac2844cc}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 36</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.34166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#1e293b</bgcolor>
+  <foreground>#e2e8f0</foreground>
+  <fillcolor>#3b82f6</fillcolor>
+  <bordercolor>#26549e</bordercolor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#60a5fa</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v36</objectName>
+  <x>736</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{a8264b41-6164-4753-aa88-94bae374cdf0}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 37</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.63333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#92b4ad</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#0f766e</bordercolor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>5</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v37</objectName>
+  <x>772</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{28b6e2b4-d48e-4b89-8312-132bbaf8fecb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 37</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.32500000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#79b5b5</bgcolor>
+  <foreground>#ffffff</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#0f766e</bordercolor>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>5</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v38</objectName>
+  <x>808</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{6019845e-aa33-45d6-959a-4311a2bf5e00}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 39</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dcfce7</bgcolor>
+  <foreground>#14532d</foreground>
+  <fillcolor>#4ade80</fillcolor>
+  <bordercolor>#16a34a</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#16a34a</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v39</objectName>
+  <x>844</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{76e00239-353f-41aa-a599-d9e87a8c19e7}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 40</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#d9f99d</bgcolor>
+  <foreground>#365314</foreground>
+  <fillcolor>#a3e635</fillcolor>
+  <bordercolor>#65a30d</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#65a30d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v40</objectName>
+  <x>880</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{caa69697-a8af-4cf0-bd8f-d1cb4957d30c}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 41</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.50000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fef9c3</bgcolor>
+  <foreground>#713f12</foreground>
+  <fillcolor>#facc15</fillcolor>
+  <bordercolor>#ca8a04</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>10</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#ca8a04</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v42</objectName>
+  <x>952</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{7cef0a87-5008-4b56-9b3e-45fec96db49a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 37</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.54166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f7ffc2</bgcolor>
+  <foreground>#8494b8</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#8d9fc5</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>5</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v43</objectName>
+  <x>988</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{5bedd37b-a177-4bca-816a-cf3ecd6de1eb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 37</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.17500000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f7ffc2</bgcolor>
+  <foreground>#8494b8</foreground>
+  <fillcolor>#b7ceff</fillcolor>
+  <bordercolor>#8d9fc5</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>5</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v44</objectName>
+  <x>1024</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{77d11d64-0375-4b16-a9f5-734260bff9b6}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 37</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.48333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#b7ceff</bgcolor>
+  <foreground>#8494b8</foreground>
+  <fillcolor>#f7ffc2</fillcolor>
+  <bordercolor>#8d9fc5</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>5</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v45</objectName>
+  <x>1060</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{40a70745-b259-4f8d-af76-2a906df4b454}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 46</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.70000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ede9fe</bgcolor>
+  <foreground>#4c1d95</foreground>
+  <fillcolor>#a78bfa</fillcolor>
+  <bordercolor>#7c3aed</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v46</objectName>
+  <x>1096</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{a4635296-c3c5-41a7-ae30-e016d4a496ea}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 46</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.49166667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ede9fe</bgcolor>
+  <foreground>#4c1d95</foreground>
+  <fillcolor>#a78bfa</fillcolor>
+  <bordercolor>#7c3aed</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>6</thumbWidth>
+  <thumbPadding>5</thumbPadding>
+  <thumbRadius>3</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v47</objectName>
+  <x>1132</x>
+  <y>433</y>
+  <width>20</width>
+  <height>120</height>
+  <uuid>{4399f687-b4b2-4bd8-b488-7c3682ad19e5}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 32</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.60833333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f5f5f4</bgcolor>
+  <foreground>#292524</foreground>
+  <fillcolor>#78716c</fillcolor>
+  <bordercolor>#57534e</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>2</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>1</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>nudge</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#57534e</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v48</objectName>
+  <x>590</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{855e685a-f432-47b0-9d07-8f173e818f41}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 49</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.61666667</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>6</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v49</objectName>
+  <x>657</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{f372dea9-d35b-4e18-8e40-8cb59536bf89}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 50</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.47222222</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dbeafe</bgcolor>
+  <foreground>#a0c7ee</foreground>
+  <fillcolor>#60a5fa</fillcolor>
+  <bordercolor>#a0c7ee</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a0c7ee</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v50</objectName>
+  <x>725</x>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
+  <uuid>{dfd87087-6278-4f7c-afcb-b7d0544079a7}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 51</description>
+  <minimum>-60.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-45.55555556</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ccfbf1</bgcolor>
+  <foreground>#115e59</foreground>
+  <fillcolor>#2dd4bf</fillcolor>
+  <bordercolor>#97c8ba</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#97c8ba</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v51</objectName>
+  <x>793</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{e64db1a3-c490-4647-998a-5dc0c66103c6}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 52</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.58333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#dcfce7</bgcolor>
+  <foreground>#14532d</foreground>
+  <fillcolor>#4ade80</fillcolor>
+  <bordercolor>#67ca8f</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>3</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>full</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#67ca8f</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v52</objectName>
+  <x>861</x>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
+  <uuid>{c151a173-d59a-4ae1-a692-555d4aa741c0}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 53</description>
+  <minimum>-60.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-12.77777778</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fef9c3</bgcolor>
+  <foreground>#713f12</foreground>
+  <fillcolor>#facc15</fillcolor>
+  <bordercolor>#ea9e05</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>4</borderRadius>
+  <thumbWidth>6</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>full</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#ea9e05</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v53</objectName>
+  <x>929</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{dc36beb1-9a0b-4b4b-af80-16af80c496bc}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 54</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.79629630</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#ffedd5</bgcolor>
+  <foreground>#7c2d12</foreground>
+  <fillcolor>#efb95c</fillcolor>
+  <bordercolor>#efb95c</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>4</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>full</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#efb95c</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v54</objectName>
+  <x>997</x>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
+  <uuid>{aa7576fb-cc39-4b40-8f4c-2a28c2427db9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 55</description>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-40.83333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fee2e2</bgcolor>
+  <foreground>#990e0e</foreground>
+  <fillcolor>#f87171</fillcolor>
+  <bordercolor>#e67169</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>4</borderRadius>
+  <thumbWidth>6</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#e67169</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v55</objectName>
+  <x>1133</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{2cc70bb4-56ce-475f-98ae-ca6454bef1bd}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 56</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.43518519</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#828282</foreground>
+  <fillcolor>#a6a6a6</fillcolor>
+  <bordercolor>#c1c1c1</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>full</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#c1c1c1</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>v45</objectName>
+  <x>593</x>
+  <y>698</y>
+  <width>120</width>
+  <height>20</height>
+  <uuid>{39ad7666-b69e-4e10-b0d2-f002e2752929}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 46</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.70000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#9a97a5</bgcolor>
+  <foreground>#4c1d95</foreground>
+  <fillcolor>#a78bfa</fillcolor>
+  <bordercolor>#7c3aed</bordercolor>
+  <borderWidth>3</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>10</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#7c3aed</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBDisplay" version="2">
+  <objectName>v45</objectName>
+  <x>639</x>
+  <y>697</y>
+  <width>33</width>
+  <height>21</height>
+  <uuid>{940e21b1-94ba-41c1-96ac-923aac46991d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>0.700</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>9</fontsize>
+  <precision>3</precision>
+  <format/>
+  <padding>4</padding>
+  <color>#ffffff</color>
+  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>4</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>Fund_Freq</objectName>
+  <x>593</x>
+  <y>725</y>
+  <width>341</width>
+  <height>20</height>
+  <uuid>{c742db1e-7f18-4860-bccd-b3f057df5788}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.68328446</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#00aaff</fillcolor>
+  <bordercolor>#00aaff</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v54</objectName>
+  <x>1065</x>
+  <y>571</y>
+  <width>20</width>
+  <height>108</height>
+  <uuid>{25e8ae7c-937c-4475-89d2-d939fd46eea3}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 55</description>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-40.83333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#fee2e2</bgcolor>
+  <foreground>#990e0e</foreground>
+  <fillcolor>#f87171</fillcolor>
+  <bordercolor>#e67169</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>2</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#e67169</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>v54</objectName>
+  <x>910</x>
+  <y>440</y>
+  <width>20</width>
+  <height>108</height>
+  <uuid>{5030f507-d8bc-4e44-9d9b-f6f0fffd9cc2}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 55</description>
+  <minimum>-90.00000000</minimum>
+  <maximum>0.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>-40.83333333</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#606161</bgcolor>
+  <foreground>#efd5d4</foreground>
+  <fillcolor>#f87171</fillcolor>
+  <bordercolor>#e67169</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>4</borderRadius>
+  <thumbWidth>6</thumbWidth>
+  <thumbPadding>1</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>thumb</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>db</rulerscale>
+  <rulercolor>#e67169</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
 </bsbPanel>

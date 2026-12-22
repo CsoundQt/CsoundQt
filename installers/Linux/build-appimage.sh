@@ -405,7 +405,7 @@ assemble_appimage() {
 [Desktop Entry]
 Name=CsoundQt
 Comment=A frontend for Csound
-Exec=CsoundQt-d-cs7
+Exec=csoundqt
 Icon=csoundqt
 Type=Application
 Categories=AudioVideo;Audio;
@@ -503,7 +503,7 @@ EOF
     }
 
     linuxdeploy-x86_64.AppImage --appdir "$APPDIR" \
-        --executable "$APPDIR/usr/bin/CsoundQt-d-cs7" \
+        --executable "$APPDIR/usr/bin/csoundqt" \
         --executable "$APPDIR/usr/bin/csound" \
         "${extra_exec[@]}" \
         --desktop-file "$APPDIR/io.github.CsoundQt.CsoundQt.desktop" \

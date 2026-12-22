@@ -38,6 +38,12 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
 
 
 
+
+
+
+
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -60,6 +66,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -84,12 +91,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <objectName/>
   <x>5</x>
   <y>345</y>
-  <width>418</width>
+  <width>420</width>
   <height>234</height>
   <uuid>{399dce6a-681a-4961-8ae8-7b8fb6d03fdf}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -117,6 +125,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -153,12 +162,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <label>**_Browse1** channel </label>
   <alignment>right</alignment>
-  <valignment>top</valignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
@@ -181,6 +191,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -217,12 +228,13 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <label>**_Browse2** channel </label>
   <alignment>right</alignment>
-  <valignment>top</valignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
@@ -245,10 +257,11 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.000</label>
+  <label/>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -272,10 +285,11 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.000</label>
+  <label/>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -299,6 +313,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -326,6 +341,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -353,6 +369,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -362,7 +379,7 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>6</padding>
-  <locked>false</locked>
+  <locked>true</locked>
   <color>#4d4d4d</color>
   <bgcolor mode="background">#74a37b</bgcolor>
   <bordercolor>#212121</bordercolor>
@@ -372,14 +389,15 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Play</objectName>
-  <x>329</x>
-  <y>158</y>
+  <x>335</x>
+  <y>160</y>
   <width>78</width>
   <height>26</height>
   <uuid>{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -408,14 +426,15 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Stop</objectName>
-  <x>327</x>
-  <y>223</y>
+  <x>335</x>
+  <y>225</y>
   <width>80</width>
   <height>26</height>
   <uuid>{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -445,13 +464,14 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>224</x>
-  <y>159</y>
+  <y>160</y>
   <width>102</width>
   <height>28</height>
   <uuid>{e8e89a83-2bb8-4a66-a4f9-2b21a9229b54}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -473,13 +493,14 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>224</x>
-  <y>223</y>
+  <y>224</y>
   <width>101</width>
   <height>28</height>
   <uuid>{c2b21ba5-15a9-4a20-a2eb-415285fdac1f}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -500,14 +521,15 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Render</objectName>
-  <x>327</x>
-  <y>268</y>
+  <x>335</x>
+  <y>270</y>
   <width>80</width>
   <height>25</height>
   <uuid>{24796cb7-0ffe-49bf-8f77-277e8ea029d2}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -537,13 +559,14 @@ i 1 0 3600  ;turn on instr 1 for 3600 seconds
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>200</x>
-  <y>255</y>
+  <y>259</y>
   <width>126</width>
   <height>77</height>
   <uuid>{8fe255b4-f448-4fa1-babb-902a789dcd1f}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -577,6 +600,7 @@ Run offline
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -605,6 +629,7 @@ Run offline
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -624,14 +649,15 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Pause</objectName>
-  <x>329</x>
-  <y>189</y>
+  <x>335</x>
+  <y>191</y>
   <width>78</width>
   <height>26</height>
   <uuid>{e4765922-06cc-4238-8ee7-c748f3ebfcec}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -661,13 +687,14 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>224</x>
-  <y>189</y>
+  <y>191</y>
   <width>101</width>
   <height>28</height>
   <uuid>{1396d5e8-585a-46c9-bd76-b12d218261bf}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -697,6 +724,7 @@ Run offline
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -725,20 +753,21 @@ Run offline
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>154</x>
-  <y>514</y>
+  <x>156</x>
+  <y>511</y>
   <width>123</width>
   <height>28</height>
   <uuid>{91b7ceb5-d03d-460b-ac07-dc07d712410b}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <label>**_MBrowse** channel </label>
   <alignment>right</alignment>
-  <valignment>top</valignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>5</padding>
@@ -761,10 +790,11 @@ Run offline
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.000</label>
+  <label/>
   <instant>true</instant>
   <alignment>left</alignment>
   <font>Noto Sans</font>
@@ -782,12 +812,13 @@ Run offline
   <objectName/>
   <x>5</x>
   <y>586</y>
-  <width>418</width>
-  <height>134</height>
+  <width>895</width>
+  <height>184</height>
   <uuid>{b2673d42-3f27-4ff2-87c6-2aad0e0cb943}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -797,7 +828,7 @@ Run offline
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>6</padding>
-  <locked>false</locked>
+  <locked>true</locked>
   <color>#4d4d4d</color>
   <bgcolor mode="background">#74a37b</bgcolor>
   <bordercolor>#212121</bordercolor>
@@ -808,23 +839,24 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
-  <y>675</y>
+  <y>665</y>
   <width>155</width>
   <height>28</height>
   <uuid>{7801bc93-343b-4de3-82cd-3ae912a1855d}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>**_GetPresetNumber**</label>
+  <label>_PresetIndex</label>
   <alignment>right</alignment>
-  <valignment>top</valignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
+  <bold>true</bold>
   <padding>5</padding>
-  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -836,23 +868,24 @@ Run offline
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
-  <y>645</y>
+  <y>620</y>
   <width>155</width>
   <height>28</height>
   <uuid>{04543569-031c-4aba-bff8-10a0fe3cebbd}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>**_GetPresetName**</label>
+  <label>_PresetName</label>
   <alignment>right</alignment>
-  <valignment>top</valignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
+  <bold>true</bold>
   <padding>5</padding>
-  <textformat>markdown</textformat>
   <locked>false</locked>
   <color>#ffffff</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
@@ -861,109 +894,53 @@ Run offline
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBScrollNumber" version="2">
-  <objectName>_GetPresetNumber</objectName>
-  <x>167</x>
-  <y>678</y>
-  <width>66</width>
-  <height>25</height>
+ <bsbObject type="BSBSpinBox" version="2">
+  <objectName>_PresetIndex</objectName>
+  <x>165</x>
+  <y>705</y>
+  <width>70</width>
+  <height>30</height>
   <uuid>{68a4de7a-92b1-4778-b644-a9f9e516abe4}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <alignment>center</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <color>#000000</color>
-  <bgcolor mode="background">#ffffff</bgcolor>
-  <value>1.00000000</value>
-  <step>1.00000000</step>
-  <resolution>1.00000000</resolution>
-  <minimum>-999999999999.00000000</minimum>
-  <maximum>999999999999.00000000</maximum>
-  <bordercolor>#aebdc2</bordercolor>
-  <bordermode>border</bordermode>
-  <borderradius>5</borderradius>
-  <borderwidth>1</borderwidth>
-  <padding>4</padding>
-  <mouseControl act=""/>
- </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPreset</objectName>
-  <x>325</x>
-  <y>615</y>
-  <width>65</width>
-  <height>25</height>
-  <uuid>{20d9fb5d-ca06-4568-a17f-9edf28ff2d2a}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <color>#1e1e1e</color>
-  <bgcolor mode="background">#e6e6e6</bgcolor>
+  <alignment>center</alignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <color>#000000</color>
+  <bgcolor mode="background">#ffffff</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>0</minimum>
-  <maximum>100</maximum>
+  <maximum>5</maximum>
   <showArrows>true</showArrows>
   <value>0</value>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>285</x>
-  <y>590</y>
-  <width>105</width>
-  <height>28</height>
-  <uuid>{2e7090d7-317c-4364-8f34-8671b3cd3fed}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>**_SetPreset**</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
-  <font>Noto Sans</font>
-  <fontsize>12</fontsize>
-  <padding>5</padding>
-  <textformat>markdown</textformat>
-  <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
-  <objectName>_SetPresetIndex</objectName>
-  <x>278</x>
-  <y>677</y>
-  <width>112</width>
-  <height>25</height>
+  <objectName>_PresetIndex</objectName>
+  <x>165</x>
+  <y>665</y>
+  <width>110</width>
+  <height>30</height>
   <uuid>{45dfd95c-441a-4feb-9f87-4bb41c90e896}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <bsbDropdownItemList>
    <bsbDropdownItem>
-    <name>Preset 1</name>
+    <name>Clear</name>
     <value>0</value>
     <stringvalue/>
    </bsbDropdownItem>
    <bsbDropdownItem>
-    <name>Clear</name>
+    <name>Preset 1</name>
     <value>1</value>
     <stringvalue/>
    </bsbDropdownItem>
@@ -973,8 +950,18 @@ Run offline
     <stringvalue/>
    </bsbDropdownItem>
    <bsbDropdownItem>
-    <name>Last Preset</name>
+    <name>Preset 3</name>
     <value>3</value>
+    <stringvalue/>
+   </bsbDropdownItem>
+   <bsbDropdownItem>
+    <name>foo</name>
+    <value>4</value>
+    <stringvalue/>
+   </bsbDropdownItem>
+   <bsbDropdownItem>
+    <name>bar</name>
+    <value>5</value>
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
@@ -989,71 +976,83 @@ Run offline
   <borderRadius>0</borderRadius>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>_GetPresetName</objectName>
-  <x>170</x>
-  <y>645</y>
-  <width>60</width>
-  <height>25</height>
+  <objectName>_PresetName</objectName>
+  <x>164</x>
+  <y>620</y>
+  <width>110</width>
+  <height>30</height>
   <uuid>{95339516-1766-4c98-b283-af952eb58970}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Preset 1</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
+  <label>Clear</label>
+  <alignment>center</alignment>
+  <valignment>center</valignment>
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <precision>3</precision>
   <format/>
-  <padding>4</padding>
-  <color>#34393a</color>
-  <bgcolor mode="background">#eff0f1</bgcolor>
-  <bordercolor>#aebdc2</bordercolor>
+  <bold>true</bold>
+  <padding>2</padding>
+  <color>#e9f0ff</color>
+  <bgcolor mode="background">#5f7aa2</bgcolor>
+  <bordercolor>#567093</bordercolor>
   <bordermode>true</bordermode>
-  <borderradius>4</borderradius>
+  <borderradius>0</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>270</x>
-  <y>650</y>
-  <width>120</width>
-  <height>28</height>
-  <uuid>{6bae4b49-32ca-471d-aaba-c46d668afbe4}</uuid>
+ <bsbObject type="BSBButton" version="2">
+  <objectName>_PresetManager</objectName>
+  <x>295</x>
+  <y>620</y>
+  <width>192</width>
+  <height>67</height>
+  <uuid>{e080e4e0-2c5c-439e-8388-4863ea167cc4}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description/>
-  <label>**_SetPresetIndex**</label>
-  <alignment>right</alignment>
-  <valignment>top</valignment>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Open Preset Manager</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>16</fontsize>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
-  <padding>5</padding>
-  <textformat>markdown</textformat>
-  <locked>false</locked>
-  <color>#ffffff</color>
-  <bgcolor mode="nobackground">#ffffff</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <flatStyle>true</flatStyle>
+  <color>#b4c32e</color>
+  <pressedColor>#79831f</pressedColor>
+  <borderColor>#929e25</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>7</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBTextBrowser" version="2">
   <objectName/>
-  <x>427</x>
-  <y>21</y>
-  <width>481</width>
-  <height>144</height>
+  <x>430</x>
+  <y>9</y>
+  <width>469</width>
+  <height>331</height>
   <uuid>{a8cc453e-978d-47a4-9f9a-8bd4638607f9}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1067,26 +1066,180 @@ Run offline
   <padding>4</padding>
   <locked>false</locked>
   <color>#f0f0f0</color>
-  <bgcolor mode="nobackground">#eff0f1</bgcolor>
+  <bgcolor mode="background">#50314433</bgcolor>
   <bordermode>noborder</bordermode>
   <borderradius>0</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>431</x>
+  <y>345</y>
+  <width>420</width>
+  <height>234</height>
+  <uuid>{90f22bf1-87da-4b6d-8054-534fa2491b16}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Widgets</label>
+  <alignment>left</alignment>
+  <valignment>top</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <padding>6</padding>
+  <locked>true</locked>
+  <color>#4d4d4d</color>
+  <bgcolor mode="background">#74a37b</bgcolor>
+  <bordercolor>#212121</bordercolor>
+  <bordermode>false</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBKnob" version="2">
+  <objectName>knob1</objectName>
+  <x>450</x>
+  <y>380</y>
+  <width>80</width>
+  <height>80</height>
+  <uuid>{3a600c0f-2808-493e-a1cc-9a15ae7b1303}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.60000002</value>
+  <mode>lin</mode>
+  <mouseControl act="">continuous</mouseControl>
+  <resolution>0.01000000</resolution>
+  <color>#b2e681</color>
+  <textcolor>#b2e681</textcolor>
+  <backgroundColor>#4a2600</backgroundColor>
+  <usebackground>false</usebackground>
+  <border>0</border>
+  <padding>0</padding>
+  <borderColor>#f57c00</borderColor>
+  <showvalue>true</showvalue>
+  <flatstyle>true</flatstyle>
+  <format>auto</format>
+  <integerMode>false</integerMode>
+ </bsbObject>
+ <bsbObject type="BSBCheckBox" version="2">
+  <objectName>checkbox34</objectName>
+  <x>548</x>
+  <y>410</y>
+  <width>20</width>
+  <height>20</height>
+  <uuid>{4427b388-fe78-4362-8eea-36d041e748fc}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <selected>false</selected>
+  <label/>
+  <pressedValue>1</pressedValue>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <borderColor>#adadad</borderColor>
+  <textColor>#303030</textColor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <padding>3</padding>
+  <checkstyle>x</checkstyle>
+  <circle>false</circle>
+  <keyboardShortcut/>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>slider1</objectName>
+  <x>577</x>
+  <y>370</y>
+  <width>20</width>
+  <height>100</height>
+  <uuid>{9a5e3cf7-84d4-414e-9f8b-5d9fe3310455}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.38000000</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#364627</bgcolor>
+  <foreground>#a4d144</foreground>
+  <fillcolor>#85ab60</fillcolor>
+  <bordercolor>#364627</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#a1a1a1</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName>button36</objectName>
+  <x>622</x>
+  <y>405</y>
+  <width>100</width>
+  <height>30</height>
+  <uuid>{b949a9db-9fdc-49a0-8c78-a53f4dcb3e80}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>Button1</text>
+  <eventLine/>
+  <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>13.33</fontsize>
+  <font>Noto Sans</font>
+  <flatStyle>true</flatStyle>
+  <color>#f3f3f3</color>
+  <pressedColor>#c3c3c3</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#202020</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
 </bsbPanel>
 <bsbPresets>
-<preset name="Preset 1" number="1" recalled="2026-11-27T21:33:09Z" >
-<value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
-<value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
-<value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" >File A From Preset 1</value>
-<value id="{04667b55-26f5-4e76-9849-7fdbf28a49dd}" mode="4" >File B From Preset 1</value>
-<value id="{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}" mode="4" >1</value>
-<value id="{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}" mode="4" >1</value>
-<value id="{24796cb7-0ffe-49bf-8f77-277e8ea029d2}" mode="4" >1</value>
-<value id="{e4765922-06cc-4238-8ee7-c748f3ebfcec}" mode="4" >1</value>
-<value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
-<value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" >Files From Preset 1</value>
-</preset>
-<preset name="Clear" number="0" recalled="2026-11-27T21:26:52Z" >
+<preset name="Clear" id="0" sortOrder="0" recalled="2026-12-22T17:17:33Z" >
 <value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
 <value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
 <value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" ></value>
@@ -1098,7 +1251,19 @@ Run offline
 <value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
 <value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" ></value>
 </preset>
-<preset name="Preset 2" number="2" recalled="2026-11-27T21:33:05Z" >
+<preset name="Preset 1" id="1" sortOrder="1" recalled="2026-12-22T17:17:33Z" >
+<value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
+<value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
+<value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" >File A From Preset 1</value>
+<value id="{04667b55-26f5-4e76-9849-7fdbf28a49dd}" mode="4" >File B From Preset 1</value>
+<value id="{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}" mode="4" >1</value>
+<value id="{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}" mode="4" >1</value>
+<value id="{24796cb7-0ffe-49bf-8f77-277e8ea029d2}" mode="4" >1</value>
+<value id="{e4765922-06cc-4238-8ee7-c748f3ebfcec}" mode="4" >1</value>
+<value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
+<value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" >Files From Preset 1</value>
+</preset>
+<preset name="Preset 2" id="2" sortOrder="2" recalled="2026-12-22T17:17:32Z" >
 <value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
 <value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
 <value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" >File A From Preset 2</value>
@@ -1110,7 +1275,7 @@ Run offline
 <value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
 <value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" >Files From Preset 2</value>
 </preset>
-<preset name="Last Preset" number="99" recalled="2026-11-27T21:33:07Z" >
+<preset name="Preset 3" id="99" sortOrder="3" recalled="2026-12-22T17:17:32Z" >
 <value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
 <value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
 <value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" >File A From Preset 99</value>
@@ -1121,5 +1286,45 @@ Run offline
 <value id="{e4765922-06cc-4238-8ee7-c748f3ebfcec}" mode="4" >1</value>
 <value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
 <value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" >Files From Preset 9</value>
+</preset>
+<preset name="foo" id="100" sortOrder="4" created="2026-12-22T17:07:14Z" recalled="2026-12-22T17:17:32Z" >
+<value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
+<value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
+<value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" ></value>
+<value id="{04667b55-26f5-4e76-9849-7fdbf28a49dd}" mode="4" ></value>
+<value id="{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}" mode="4" >0</value>
+<value id="{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}" mode="4" >0</value>
+<value id="{24796cb7-0ffe-49bf-8f77-277e8ea029d2}" mode="4" >0</value>
+<value id="{0c8d4057-e2b8-4655-ae97-4d8f55af0aec}" mode="1" >7.00000000</value>
+<value id="{0c8d4057-e2b8-4655-ae97-4d8f55af0aec}" mode="4" >7</value>
+<value id="{e4765922-06cc-4238-8ee7-c748f3ebfcec}" mode="4" >0</value>
+<value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
+<value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" ></value>
+<value id="{e080e4e0-2c5c-439e-8388-4863ea167cc4}" mode="4" >0</value>
+<value id="{3a600c0f-2808-493e-a1cc-9a15ae7b1303}" mode="1" >0.60000002</value>
+<value id="{4427b388-fe78-4362-8eea-36d041e748fc}" mode="1" >0.00000000</value>
+<value id="{9a5e3cf7-84d4-414e-9f8b-5d9fe3310455}" mode="1" >0.38000000</value>
+<value id="{b949a9db-9fdc-49a0-8c78-a53f4dcb3e80}" mode="1" >0.00000000</value>
+<value id="{b949a9db-9fdc-49a0-8c78-a53f4dcb3e80}" mode="4" >0</value>
+</preset>
+<preset name="bar" id="101" sortOrder="5" created="2026-12-22T17:08:13Z" recalled="2026-12-22T17:17:31Z" >
+<value id="{1b05c8d3-36bc-4176-8ff6-d61831b81cf7}" mode="4" ></value>
+<value id="{43808bcd-4a67-4a87-89e1-3001c45a33c3}" mode="4" ></value>
+<value id="{42da76ac-45e4-4f72-98be-6362be9ea398}" mode="4" >File A From Preset 99</value>
+<value id="{04667b55-26f5-4e76-9849-7fdbf28a49dd}" mode="4" >File B From Preset 99-Called &quot;Last Preset&quot;</value>
+<value id="{f29385c0-ccc3-42a0-a0a0-ec9f708e63a4}" mode="4" >0</value>
+<value id="{32f3dc8e-90b5-4f9e-8022-7bae21b5ea44}" mode="4" >0</value>
+<value id="{24796cb7-0ffe-49bf-8f77-277e8ea029d2}" mode="4" >0</value>
+<value id="{0c8d4057-e2b8-4655-ae97-4d8f55af0aec}" mode="1" >7.00000000</value>
+<value id="{0c8d4057-e2b8-4655-ae97-4d8f55af0aec}" mode="4" >7</value>
+<value id="{e4765922-06cc-4238-8ee7-c748f3ebfcec}" mode="4" >0</value>
+<value id="{77158a8c-3e82-49c6-93b4-0b6609df4451}" mode="4" ></value>
+<value id="{b8e0ccf4-85f9-4796-9daf-ed969397268f}" mode="4" >Files From Preset 9</value>
+<value id="{e080e4e0-2c5c-439e-8388-4863ea167cc4}" mode="4" >0</value>
+<value id="{3a600c0f-2808-493e-a1cc-9a15ae7b1303}" mode="1" >0.08750000</value>
+<value id="{4427b388-fe78-4362-8eea-36d041e748fc}" mode="1" >1.00000000</value>
+<value id="{9a5e3cf7-84d4-414e-9f8b-5d9fe3310455}" mode="1" >0.75999999</value>
+<value id="{b949a9db-9fdc-49a0-8c78-a53f4dcb3e80}" mode="1" >1.00000000</value>
+<value id="{b949a9db-9fdc-49a0-8c78-a53f4dcb3e80}" mode="4" >1</value>
 </preset>
 </bsbPresets>

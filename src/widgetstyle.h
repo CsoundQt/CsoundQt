@@ -27,13 +27,17 @@
 #include <QDebug>
 #include <QEvent>
 #include <QFontMetrics>
+#include <QIcon>
+#include <QPainter>
 #include <QProxyStyle>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStringList>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QStyleOption>
 #include <QStyleOptionDockWidget>
+#include <QTabBar>
 using namespace Qt::StringLiterals;
 
 // How much smaller dock-panel titles are drawn than the widget's normal font.
@@ -49,6 +53,13 @@ class DialogButtonStyle : public QProxyStyle
 {
 public:
     using QProxyStyle::QProxyStyle;
+
+    bool usesFusionStyle() const
+    {
+        return baseStyle() != nullptr
+                && baseStyle()->objectName().compare(
+                    u"Fusion"_s, Qt::CaseInsensitive) == 0;
+    }
 
     inline static int s_toolTipWakeUpDelay = 500;
 
@@ -85,6 +96,69 @@ public:
             return;
         }
         QProxyStyle::drawControl(element, option, painter, widget);
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option,
+                       QPainter *painter, const QWidget *widget = nullptr) const override
+    {
+        if (element == PE_IndicatorTabClose && option != nullptr
+                && painter != nullptr && usesFusionStyle()) {
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing, true);
+            const bool hovered = option->state & (State_MouseOver | State_Sunken);
+            if (hovered) {
+                QColor hover = option->palette.color(QPalette::Highlight);
+                hover.setAlpha(option->state & State_Sunken ? 120 : 70);
+                painter->setPen(Qt::NoPen);
+                painter->setBrush(hover);
+                const QRectF rect(option->rect);
+                painter->drawRoundedRect(rect.adjusted(2.0, 2.0, -2.0, -2.0),
+                                         3.0, 3.0);
+            }
+            const QColor color = hovered
+                    ? option->palette.color(QPalette::Normal, QPalette::Text)
+                    : option->palette.color(QPalette::Disabled, QPalette::Text);
+            const int extent = qMax(6, qMin(12, qMin(option->rect.width(),
+                                                      option->rect.height()) - 4));
+            QRectF iconRect(0, 0, extent, extent);
+            iconRect.moveCenter(QRectF(option->rect).center());
+            const qreal scale = extent / 16.0;
+            const qreal x1 = iconRect.left() + 4.0 * scale;
+            const qreal x2 = iconRect.left() + 12.0 * scale;
+            const qreal y1 = iconRect.top() + 4.0 * scale;
+            const qreal y2 = iconRect.top() + 12.0 * scale;
+            painter->setPen(QPen(color, 1.8 * scale, Qt::SolidLine,
+                                 Qt::RoundCap, Qt::RoundJoin));
+            painter->drawLine(QPointF(x1, y1), QPointF(x2, y2));
+            painter->drawLine(QPointF(x2, y1), QPointF(x1, y2));
+            painter->restore();
+            return;
+        }
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+    }
+
+    QSize sizeFromContents(ContentsType type, const QStyleOption *option,
+                           const QSize &size, const QWidget *widget = nullptr) const override
+    {
+        QSize result = QProxyStyle::sizeFromContents(type, option, size, widget);
+        if (type == CT_TabBarTab && option != nullptr && usesFusionStyle()) {
+            const auto *tabBar = qobject_cast<const QTabBar *>(widget);
+            if (tabBar != nullptr && tabBar->tabsClosable()
+                    && tabBar->shape() != QTabBar::RoundedWest
+                    && tabBar->shape() != QTabBar::RoundedEast) {
+                // QTabBar sizes each tab to the close button height when one
+                // is present. Keep the compact height of a tab without one.
+                const int vspace = pixelMetric(PM_TabBarTabVSpace, option, widget);
+                const int iconHeight = qMax(
+                            pixelMetric(PM_TabBarIconSize, option, widget),
+                            tabBar->iconSize().height());
+                const int contentHeight = qMax(option->fontMetrics.height(),
+                                               iconHeight);
+                result.setHeight(qMin(result.height(),
+                                      contentHeight + vspace));
+            }
+        }
+        return result;
     }
 
     QIcon standardIcon(StandardPixmap standardIcon,

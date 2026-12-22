@@ -233,7 +233,7 @@ instr 3          ; Ping pong delay
 endin
 
 instr 4  ; Init
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
 endin
 </CsInstruments>
 <CsScore>

@@ -5,7 +5,7 @@ config.user.pri
 
 bin/*.exe
 bin/*.dll
-bin/CsoundQt-d-*
+bin/csoundqt
 bin/old
 
 Makefile

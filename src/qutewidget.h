@@ -191,6 +191,13 @@ public:
 	// ignores value/property updates from Csound and user input, and is drawn
 	// greyed out. It is enabled by default.
 	bool isWidgetEnabled() const { return m_enabled; }
+	// The "presetinclude" flag (dynamic property CSQT_presetinclude). When
+	// false, the widget is omitted when saving a preset and left untouched when
+	// a preset is recalled, so its value stays independent of presets.
+	bool isPresetIncluded() const
+	{
+		return property("CSQT_presetinclude").toBool();
+	}
 	virtual void setWidgetEnabled(bool enabled);
 	// Desaturates a colour for the self-drawn widgets when disabled.
 	static QColor disabledColor(const QColor &color);

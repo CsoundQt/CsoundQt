@@ -164,15 +164,7 @@ MOC_DIR = build/moc
 UI_DIR = build/ui
 RCC_DIR = build/rc
 
-TARGET = CsoundQt
-
-build32:TARGET = $${TARGET}-f
-build64:TARGET = $${TARGET}-d
-html_support:TARGET = $${TARGET}-html
-
-TARGET = $${TARGET}-cs7
-
-CONFIG(debug, debug|release):TARGET = $${TARGET}-debug
+TARGET = csoundqt
 
 # install commands for linux (for make install)
 # use 'sudo make install' for system wide installation
@@ -190,10 +182,6 @@ unix:!macx {
 
 	target.path = $$INSTALL_DIR/bin
 	INSTALLS += target
-
-	postInstall.path = $$INSTALL_DIR/bin
-	postInstall.commands = cd  $(INSTALL_ROOT)/$$INSTALL_DIR/bin; ln -sf $$TARGET csoundqt
-	INSTALLS += postInstall
 
 	# see comments: https://github.com/CsoundQt/CsoundQt/issues/258
         desktop.path=$$SHARE_DIR/applications
@@ -240,8 +228,6 @@ macx {
 # -sign-for-notarization=\"Developer ID Application: Tarmo Johannes (DRQ77GKK9V)\" -dmg
     INSTALLS += first
 
-    # bundle command: install_name_tool -change /Applications/Csound/CsoundLib64.framework/CsoundLib64 @rpath/CsoundLib64.framework/Versions/7.0/CsoundLib64 /Users/tarmojohannes/Documents/src/build-qcs-Qt_6_5_3_for_macOS-Release/bin/CsoundQt-d-cs7.app/Contents/MacOS/CsoundQt-d-cs7
-    # sign with developer cert: codesign -s "Mac Developer: Tarmo Johannes (ND7C9HZ522)" --deep /Users/tarmojohannes/Documents/src/build-cs7-qcsQt_6_5_3_for_macOS-Release/bin/CsoundQt-d-cs7.app
     # install certificate name:
     # NB! Must use bundled Csound since signed CsoundQt cannot use not signed frameworks from nonstandard locations, as /Applications/Csound seems to be.
     bundle_csound {

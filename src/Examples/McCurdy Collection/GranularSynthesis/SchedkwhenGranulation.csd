@@ -348,7 +348,7 @@ instr 4  ; Global processing of granular output & reverb instrument
 endin
 
 instr 100  ; Init
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
 endin
 </CsInstruments>
 <CsScore>

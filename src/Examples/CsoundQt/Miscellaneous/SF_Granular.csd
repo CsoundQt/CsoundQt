@@ -2046,7 +2046,7 @@ e
   <borderwidth>1</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPresetIndex</objectName>
+  <objectName>_PresetIndex</objectName>
   <x>15</x>
   <y>233</y>
   <width>47</width>
@@ -2076,7 +2076,7 @@ e
   <value>0</value>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>_GetPresetName</objectName>
+  <objectName>_PresetName</objectName>
   <x>12</x>
   <y>259</y>
   <width>121</width>

@@ -45,6 +45,7 @@ create
 
 
 
+
 <bsbPanel units="pt">
  <label>Knobs</label>
  <objectName/>
@@ -67,6 +68,7 @@ create
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -108,18 +110,18 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>0</step>
-  <value>0.00000000</value>
+  <step>0.00000000</step>
+  <value>0.27500000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#202020</textcolor>
   <backgroundColor>#efe4d6</backgroundColor>
@@ -142,18 +144,18 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>40.00000000</minimum>
   <maximum>4000.00000000</maximum>
   <exponent>2.00000000</exponent>
-  <step>0</step>
-  <value>90.11875000</value>
+  <step>0.00000000</step>
+  <value>287.50000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57c00</color>
   <textcolor>#783c00</textcolor>
   <backgroundColor>#783c00</backgroundColor>
@@ -176,18 +178,18 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>100.00000000</minimum>
   <maximum>12000.00000000</maximum>
-  <exponent>4.00000000</exponent>
-  <step>100</step>
-  <value>124.26513428</value>
+  <exponent>2.00000000</exponent>
+  <step>100.00000000</step>
+  <value>300.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#00838f</color>
   <textcolor>#263238</textcolor>
   <backgroundColor>#263238</backgroundColor>
@@ -210,18 +212,18 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.10000000</minimum>
   <maximum>10.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>0</step>
-  <value>5.42125000</value>
+  <step>0.00000000</step>
+  <value>7.52500000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#1c5376</color>
   <textcolor>#01293f</textcolor>
   <backgroundColor>#3191d1</backgroundColor>
@@ -244,24 +246,24 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>1</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>127.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>1</step>
-  <value>30.16250000</value>
+  <step>1.00000000</step>
+  <value>54.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#a14bc3</color>
   <textcolor>#4a148c</textcolor>
   <backgroundColor>#4a148c</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
-  <padding>0</padding>
+  <padding>2</padding>
   <borderColor>#311b92</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -278,18 +280,18 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>-1.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>0</step>
-  <value>-0.20960000</value>
+  <step>0.00000000</step>
+  <value>-0.05000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#43a047</color>
   <textcolor>#43a047</textcolor>
   <backgroundColor>#1b5e20</backgroundColor>
@@ -312,6 +314,7 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -339,6 +342,7 @@ Knobs send values to Csound through channels. Drag a knob up or down to change i
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -367,6 +371,7 @@ exponent 2</label>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -395,6 +400,7 @@ exponent 4</label>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -423,6 +429,7 @@ thick border</label>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -451,6 +458,7 @@ MIDI CC 1</label>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>

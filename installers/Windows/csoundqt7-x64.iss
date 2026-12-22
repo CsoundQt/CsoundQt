@@ -6,7 +6,7 @@
 ;
 ; Required environment variables:
 ;   CSOUNDQT_VERSION        e.g. "7.0.2"
-;   CSOUNDQT_APPNAME        executable file name, e.g. "CsoundQt-d-cs7.exe"
+;   CSOUNDQT_APPNAME        executable file name, e.g. "csoundqt.exe"
 ;   CSOUNDQT_STAGING_DIR    directory whose content is installed to {app}
 
 [setup]

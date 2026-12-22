@@ -49,7 +49,6 @@ public:
 	int parseAndRemoveWidgetText(QString &text);
 	virtual WidgetLayout* newWidgetLayout();
 	void widgetsVisible(bool visible);
-	void setFlags(int flags);
 	virtual QString getFullText();
 	QString getBasicText();
 	QString getOrc();

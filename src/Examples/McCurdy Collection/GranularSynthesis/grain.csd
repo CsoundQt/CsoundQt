@@ -198,7 +198,7 @@ instr 2  ; Reverb
 endin
 
 instr 3  ; Init
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
 endin
 </CsInstruments>
 <CsScore>

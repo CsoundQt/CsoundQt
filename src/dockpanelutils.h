@@ -90,7 +90,8 @@ inline void setKeepFloating(QDockWidget *dock, bool keep)
 // Adds the actions shared by the panel context menus. The actions are
 // deferred so that the menu is closed before the dock is floated or docked.
 inline void addPanelActions(QDockWidget *dock, QMenu &menu, bool separatorBeforeClose = true,
-                            const std::function<void(QMenu &)> &afterFloat = {})
+                            const std::function<void(QMenu &)> &afterFloat = {},
+                            const QIcon &closeIcon = QIcon())
 {
     const QByteArray context = dock->metaObject()->className();
     const auto tr = [&context](const char *text) {
@@ -128,7 +129,7 @@ inline void addPanelActions(QDockWidget *dock, QMenu &menu, bool separatorBefore
 
     if (separatorBeforeClose)
         menu.addSeparator();
-    QAction *closeAction = menu.addAction(tr("Close"));
+    QAction *closeAction = menu.addAction(closeIcon, tr("Close"));
     QObject::connect(closeAction, &QAction::triggered, dock, [dock]() {
         // Close after the menu has gone, like the float/dock actions above.
         QTimer::singleShot(0, dock, [dock]() { dock->close(); });

@@ -122,7 +122,7 @@ instr 1            ; Fm instrument
 endin
 
 instr 2  ; Init
-  chnset(0, "_SetPresetIndex")
+  chnset(0, "_PresetIndex")
 endin
 </CsInstruments>
 <CsScore>
@@ -938,7 +938,7 @@ Frequency</label>
   <borderwidth>2</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>_GetPresetName</objectName>
+  <objectName>_PresetName</objectName>
   <x>221</x>
   <y>370</y>
   <width>180</width>
@@ -1007,7 +1007,7 @@ Peak deviation readouts for Mod. 1 and Car. and for Mod. 2 and Car are provided 
   <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPresetIndex</objectName>
+  <objectName>_PresetIndex</objectName>
   <x>174</x>
   <y>370</y>
   <width>48</width>

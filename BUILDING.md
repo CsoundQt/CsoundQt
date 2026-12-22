@@ -66,9 +66,9 @@ nmake
 
 Copy-Item "C:\Program Files\Csound7\bin\csound7_64.dll" bin\
 Copy-Item "C:\Program Files\Csound7\plugins64" bin\plugins64 -Recurse
-windeployqt --qmldir src\QML bin\CsoundQt-d-cs7.exe
+windeployqt --qmldir src\QML bin\csoundqt.exe
 
-.\bin\CsoundQt-d-cs7.exe
+.\bin\csoundqt.exe
 ```
 
 To rebuild after editing code, run the build and run commands again from the
@@ -125,7 +125,7 @@ cd CsoundQt
 qmake qcs.pro CONFIG+=release
 make -j$(sysctl -n hw.logicalcpu)
 
-open bin/CsoundQt-d-cs7.app
+open bin/csoundqt.app
 ```
 
 To rebuild after editing code, run the build and run commands again from the
@@ -176,7 +176,7 @@ git submodule update --init --recursive
 
 qmake6 qcs.pro CONFIG+=release
 make -j$(nproc)
-./bin/CsoundQt-d-cs7
+./bin/csoundqt
 
 sudo make install          # optional, installs under /usr/local
 ```

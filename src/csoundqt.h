@@ -328,6 +328,7 @@ private slots:
 	void setWidgetEditMode(bool);  // This is not necessary as the action is passed and connected in the widget layout
 	void onFocusChanged(QWidget *old, QWidget *now);
 	QuteWidget *widgetForKeyPress(QKeyEvent *event);
+	int presetIdForKeyPress(QKeyEvent *event);
 	void duplicate();
 	void toggleLockedWidgets();
 	void exportPdf();

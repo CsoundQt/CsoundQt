@@ -42,8 +42,10 @@ public:
 
 	QString getXmlText() const;
 	QString getName() const;
-	int getNumber() const;
+	int getId() const;
+	int getSortOrder() const;
 	QString getDescription() const;
+	QString getShortcut() const;
 	QDateTime getCreated() const;
 	QDateTime getLastRecalled() const;
 	QStringList getWidgetIds() const;
@@ -58,8 +60,10 @@ public:
 	QString getStringValue(int index) const;
 
 	void setName(QString name);
-	void setNumber(int number);
+	void setId(int id);
+	void setSortOrder(int sortOrder);
 	void setDescription(QString description);
+	void setShortcut(const QString &shortcut);
 	void setCreated(const QDateTime &created);
 	void setLastRecalled(const QDateTime &lastRecalled);
 	void setReadonly(bool readonly);
@@ -74,8 +78,10 @@ public:
 
 private:
 	QString m_name;
-	int m_number;
+	int m_id = 0;
+	int m_sortOrder = 0;
 	QString m_description;
+	QString m_shortcut;
 	QDateTime m_created;
 	QDateTime m_lastRecalled;
 	QVector<PresetData> m_data;

@@ -108,7 +108,7 @@ instr 1            ; Foscil/foscili instrument
 endin
 
 instr 2  ; Init
-  chnset(0, "_SetPresetIndex")
+  chnset(0, "_PresetIndex")
 endin
 </CsInstruments>
 <CsScore>

@@ -79,7 +79,7 @@ endin
 
 
 instr 3                         ; init
-  chnset(0, "_SetPresetIndex")  ; call preset 0
+  chnset(0, "_PresetIndex")  ; call preset 0
 endin
 </CsInstruments>
 <CsScore>

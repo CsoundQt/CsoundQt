@@ -47,6 +47,10 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	HwBufferSizeActive = false;
 	csdSetsDbfs32768 = false;
 	dither = false;
+	messageVersion = true;
+	messageInfo = true;
+	messageEvents = false;
+	messageBenchmarks = true;
 	newParser = false;
 	multicore = false;
 	numThreads = 1;
@@ -95,7 +99,6 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	useCsoundMidi = false;
 	simultaneousRun = true; // Allow running various instances (tabs) simultaneously.
     checkSyntaxOnly = false;
-    checkSyntaxBeforeRun = false;
 
 	csdocdir = "";
     opcode7dir64 = "";
@@ -132,6 +135,16 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
     // CSD itself.
     if (!documentDir.isEmpty())
         opts << "--env:CSQT_CSD_DIR=" + documentDir;
+    int messageLevel = 0;
+    if (messageBenchmarks)
+        messageLevel += 128;
+    if (messageEvents)
+        messageLevel += 7;
+    if (messageInfo)
+        messageLevel += 8;
+    opts << "-m" + QString::number(messageLevel);
+    if (!messageVersion)
+        opts << "--suppress-version";
 	if (additionalFlagsActive && !additionalFlags.trimmed().isEmpty()) {
         QStringList addFlags = additionalFlags.split(wihteSpaceRegex,Qt::SkipEmptyParts);
 		foreach (QString f, addFlags) {

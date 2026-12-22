@@ -249,10 +249,9 @@ QStringList QuteComboBox::transitoryProperties() const
 QHash<QString, QString> QuteComboBox::propertyDescriptions() const
 {
 	return {
-		{ u"menuitems"_s, tr("Comma-separated item list. Readable and writable via "
-		                     "invalue/outvalue.") },
-		{ u"getitem"_s, tr("Method: current item text, read with invalue.") },
-		{ u"setitem"_s, tr("Method: select an item by text, written with outvalue.") },
+		{ u"menuitems"_s, tr("Comma-separated item list") },
+		{ u"getitem"_s, tr("Method: current item text") },
+		{ u"setitem"_s, tr("Method: select an item by text") },
 		{ u"selectedIndex"_s, tr("Zero-based index of the current item") },
 	};
 }
@@ -460,6 +459,7 @@ void QuteComboBox::applyInternalProperties()
 void QuteComboBox::createPropertiesDialog()
 {
 	QuteWidget::createPropertiesDialog();
+	setChannelCompleter({u"_PresetIndex"_s});
 	dialog->setWindowTitle("Menu");
 	// Let the Items field use the extra horizontal space when the dialog is
 	// resized instead of leaving it in a trailing empty column.
@@ -476,6 +476,7 @@ void QuteComboBox::createPropertiesDialog()
 
 	text = new QLineEdit(dialog);
     text->setToolTip(tr("Items in the menu, separated by commas"));
+    text->setPlaceholderText(tr("Comma-separated items"));
     text->setMinimumWidth(300);
     text->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     layout->addWidget(text, row, 1, 1, 4);
@@ -487,11 +488,6 @@ void QuteComboBox::createPropertiesDialog()
 	widgetLock.unlock();
 #endif
 
-	++row;
-	auto *itemsHint = new QLabel(tr("Comma-separated items"), dialog);
-	itemsHint->setStyleSheet(u"color: palette(mid);"_s);
-	layout->addWidget(itemsHint, row, 1, 1, 4,
-	                  Qt::AlignLeft|Qt::AlignVCenter);
 	++row;
 
 	label = new QLabel(tr("Font"), dialog);
@@ -515,7 +511,7 @@ void QuteComboBox::createPropertiesDialog()
 	// Flat-menu appearance. The controls are only meaningful when the flat
 	// style is enabled, so they are grouped and disabled otherwise.
 	++row;
-	auto *flatGroup = new QGroupBox(tr("Flat"), dialog);
+	auto *flatGroup = new QGroupBox(tr("Appearance"), dialog);
 	auto *flatLayout = new QGridLayout(flatGroup);
 	flatLayout->setHorizontalSpacing(6);
 

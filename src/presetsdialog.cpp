@@ -17,17 +17,23 @@
 #include "presetsdialog.h"
 
 #include "widgetlayout.h"
+#include "qutewidget.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QCheckBox>
 #include <QDialogButtonBox>
+#include <QDragEnterEvent>
+#include <QDragLeaveEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QEvent>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -39,12 +45,14 @@
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QStackedWidget>
+#include <QStyledItemDelegate>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 
@@ -59,6 +67,186 @@ static QIcon plusIcon(const QWidget *widget)
     painter.drawLine(3, 8, 13, 8);
     return QIcon(pixmap);
 }
+
+class PresetTableWidget : public QTableWidget
+{
+public:
+    explicit PresetTableWidget(QWidget *parent = nullptr)
+        : QTableWidget(parent)
+    {
+    }
+
+    std::function<void(const QList<int> &, int)> rowDropped;
+
+    void setReorderEnabled(bool enabled)
+    {
+        m_reorderEnabled = enabled;
+        setDragEnabled(enabled);
+        if (!enabled) {
+            m_dragRows.clear();
+            m_dropInsertRow = -1;
+            viewport()->update();
+        }
+    }
+
+protected:
+    void startDrag(Qt::DropActions supportedActions) override
+    {
+        if (!m_reorderEnabled)
+            return;
+        QList<int> rows;
+        const QModelIndexList selected = selectionModel()->selectedRows();
+        for (const QModelIndex &index : selected)
+            rows.append(index.row());
+        if (rows.isEmpty() && currentRow() >= 0)
+            rows.append(currentRow());
+        if (rows.isEmpty())
+            return;
+        std::sort(rows.begin(), rows.end());
+        rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+        m_dragRows = rows;
+        QTableWidget::startDrag(supportedActions);
+        m_dragRows.clear();
+        m_dropInsertRow = -1;
+        viewport()->update();
+    }
+
+    void dragEnterEvent(QDragEnterEvent *event) override
+    {
+        if (m_reorderEnabled && !m_dragRows.isEmpty()) {
+            event->acceptProposedAction();
+            return;
+        }
+        QTableWidget::dragEnterEvent(event);
+    }
+
+    void dragMoveEvent(QDragMoveEvent *event) override
+    {
+        if (m_reorderEnabled && !m_dragRows.isEmpty()) {
+            m_dropInsertRow = insertionRowAt(event->position().toPoint());
+            viewport()->update();
+            event->acceptProposedAction();
+            return;
+        }
+        QTableWidget::dragMoveEvent(event);
+    }
+
+    void dragLeaveEvent(QDragLeaveEvent *event) override
+    {
+        m_dropInsertRow = -1;
+        viewport()->update();
+        QTableWidget::dragLeaveEvent(event);
+    }
+
+    void dropEvent(QDropEvent *event) override
+    {
+        if (m_reorderEnabled && !m_dragRows.isEmpty()) {
+            const QList<int> rows = m_dragRows;
+            const int insertion = insertionRowAt(event->position().toPoint());
+            m_dragRows.clear();
+            m_dropInsertRow = -1;
+            viewport()->update();
+            event->acceptProposedAction();
+            if (rowDropped)
+                rowDropped(rows, insertion);
+            return;
+        }
+        QTableWidget::dropEvent(event);
+    }
+
+    void paintEvent(QPaintEvent *event) override
+    {
+        QTableWidget::paintEvent(event);
+        if (m_dropInsertRow < 0 || rowCount() == 0)
+            return;
+        int y = 0;
+        if (m_dropInsertRow >= rowCount())
+            y = rowViewportPosition(rowCount() - 1) + rowHeight(rowCount() - 1);
+        else
+            y = rowViewportPosition(m_dropInsertRow);
+        QPainter painter(viewport());
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.setPen(QPen(palette().color(QPalette::Highlight), 2));
+        painter.drawLine(0, y, viewport()->width(), y);
+    }
+
+private:
+    int insertionRowAt(const QPoint &pos) const
+    {
+        const int row = rowAt(pos.y());
+        if (row < 0)
+            return pos.y() < 0 ? 0 : rowCount();
+        const QRect rect = visualItemRect(item(row, 0));
+        return pos.y() < rect.center().y() ? row : row + 1;
+    }
+
+    bool m_reorderEnabled = true;
+    QList<int> m_dragRows;
+    int m_dropInsertRow = -1;
+};
+
+class PresetShortcutEdit : public QLineEdit
+{
+public:
+    explicit PresetShortcutEdit(QWidget *parent = nullptr)
+        : QLineEdit(parent)
+    {
+        setPlaceholderText(tr("Press a key..."));
+    }
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        if (event->key() == Qt::Key_Escape || event->key() == Qt::Key_Backspace
+                || event->key() == Qt::Key_Delete) {
+            clear();
+            event->accept();
+            return;
+        }
+        const QString text = QuteWidget::normalizeWidgetShortcut(
+                    QKeySequence(event->keyCombination())
+                    .toString(QKeySequence::PortableText));
+        if (!text.isEmpty()) {
+            setText(text);
+            event->accept();
+            return;
+        }
+        QLineEdit::keyPressEvent(event);
+    }
+};
+
+class PresetShortcutDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &,
+                          const QModelIndex &) const override
+    {
+        return new PresetShortcutEdit(parent);
+    }
+
+    void setEditorData(QWidget *editor, const QModelIndex &index) const override
+    {
+        static_cast<QLineEdit *>(editor)->setText(
+                    index.data(Qt::EditRole).toString());
+    }
+
+    void setModelData(QWidget *editor, QAbstractItemModel *model,
+                      const QModelIndex &index) const override
+    {
+        model->setData(index, static_cast<QLineEdit *>(editor)->text(),
+                       Qt::EditRole);
+    }
+};
+
+enum PresetColumn {
+    IndexColumn = 0,
+    NameColumn = 1,
+    ShortcutColumn = 2,
+    DescriptionColumn = 3,
+    AttributesColumn = 4
+};
 
 static QString undoModifierText()
 {
@@ -162,34 +350,48 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
     m_filterEdit->setClearButtonEnabled(true);
     layoutV->addWidget(m_filterEdit);
 
-    m_table = new QTableWidget(this);
-    m_table->setColumnCount(4);
+    auto *presetTable = new PresetTableWidget(this);
+    m_table = presetTable;
+    m_table->setColumnCount(5);
     m_table->setHorizontalHeaderLabels(
-                {tr("Name"), tr("Index"), tr("Description"), tr("Attributes")});
+                {tr("Index"), tr("Name"), tr("Shortcut"),
+                 tr("Description"), tr("Attributes")});
     m_table->horizontalHeader()->setStretchLastSection(false);
-    m_table->horizontalHeader()->setSectionResizeMode(0,
-                                                     QHeaderView::Interactive);
-    m_table->horizontalHeader()->setSectionResizeMode(1,
-                                                     QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setSectionResizeMode(2,
-                                                     QHeaderView::Stretch);
-    m_table->horizontalHeader()->setSectionResizeMode(3,
-                                                     QHeaderView::ResizeToContents);
-    m_table->horizontalHeader()->setSectionsClickable(true);
-    m_table->horizontalHeader()->setSortIndicatorShown(true);
-    m_table->horizontalHeader()->setSortIndicator(m_sortColumn, m_sortOrder);
+    m_table->horizontalHeader()->setSectionsClickable(false);
+    m_table->horizontalHeader()->setSortIndicatorShown(false);
+    m_table->horizontalHeader()->setSectionResizeMode(
+                IndexColumn, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(
+                NameColumn, QHeaderView::Interactive);
+    m_table->horizontalHeader()->setSectionResizeMode(
+                ShortcutColumn, QHeaderView::ResizeToContents);
+    m_table->horizontalHeader()->setSectionResizeMode(
+                DescriptionColumn, QHeaderView::Stretch);
+    m_table->horizontalHeader()->setSectionResizeMode(
+                AttributesColumn, QHeaderView::ResizeToContents);
     // Let the Description column absorb the remaining width so the table
     // always reaches the right edge of the dialog.
-    m_table->setColumnWidth(0, 210);
+    m_table->setColumnWidth(NameColumn, 210);
     m_table->verticalHeader()->setVisible(false);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setAlternatingRowColors(true);
     m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    m_table->setDragDropMode(QAbstractItemView::DragDrop);
+    m_table->setDragEnabled(true);
+    m_table->setAcceptDrops(true);
+    m_table->setDefaultDropAction(Qt::MoveAction);
+    m_table->setDropIndicatorShown(false);
+    m_table->setItemDelegateForColumn(
+                ShortcutColumn, new PresetShortcutDelegate(m_table));
     m_table->setToolTip(tr("Double-click a preset to apply it.\n"
-                            "Click again on a selected name, index or description "
-                            "to edit it, or press F2."));
+                            "Click again on a selected name, shortcut or "
+                            "description to edit it, or press F2.\n"
+                            "Drag a row to change the preset order."));
+    presetTable->rowDropped = [this](const QList<int> &fromRows, int insertionRow) {
+        movePresetRows(fromRows, insertionRow);
+    };
     layoutV->addWidget(m_table, 1);
 
     auto *footer = new QHBoxLayout;
@@ -284,6 +486,18 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
     deleteShortcut->setContext(Qt::WidgetShortcut);
     connect(deleteShortcut, &QShortcut::activated,
             this, &PresetsDialog::deleteSelectedPreset);
+    auto *cutShortcut = new QShortcut(QKeySequence::Cut, m_table);
+    cutShortcut->setContext(Qt::WidgetShortcut);
+    connect(cutShortcut, &QShortcut::activated,
+            this, &PresetsDialog::cutSelectedPresets);
+    auto *copyShortcut = new QShortcut(QKeySequence::Copy, m_table);
+    copyShortcut->setContext(Qt::WidgetShortcut);
+    connect(copyShortcut, &QShortcut::activated,
+            this, &PresetsDialog::copySelectedPresets);
+    auto *pasteShortcut = new QShortcut(QKeySequence::Paste, m_table);
+    pasteShortcut->setContext(Qt::WidgetShortcut);
+    connect(pasteShortcut, &QShortcut::activated,
+            this, &PresetsDialog::pastePresets);
     auto *undoShortcut = new QShortcut(QKeySequence::Undo, m_table);
     undoShortcut->setContext(Qt::WidgetShortcut);
     connect(undoShortcut, &QShortcut::activated,
@@ -291,16 +505,16 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
     auto *returnShortcut = new QShortcut(QKeySequence(Qt::Key_Return), m_table);
     returnShortcut->setContext(Qt::WidgetShortcut);
     connect(returnShortcut, &QShortcut::activated, this, [this]() {
-        const int number = selectedPresetNumber();
-        if (number != -1)
-            recallPreset(number);
+        const int id = selectedPresetId();
+        if (id != -1)
+            recallPreset(id);
     });
     auto *enterShortcut = new QShortcut(QKeySequence(Qt::Key_Enter), m_table);
     enterShortcut->setContext(Qt::WidgetShortcut);
     connect(enterShortcut, &QShortcut::activated, this, [this]() {
-        const int number = selectedPresetNumber();
-        if (number != -1)
-            recallPreset(number);
+        const int id = selectedPresetId();
+        if (id != -1)
+            recallPreset(id);
     });
     auto *f2Shortcut = new QShortcut(QKeySequence(Qt::Key_F2), m_table);
     f2Shortcut->setContext(Qt::WidgetShortcut);
@@ -309,28 +523,14 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
         if (row < 0)
             return;
         int column = m_table->currentColumn();
-        if (column < 0 || column > 2)
-            column = 0;
+        if (column < 0 || column == IndexColumn || column > DescriptionColumn)
+            column = NameColumn;
         m_editTimer->stop();
         editCell(row, column);
     });
 
     connect(m_filterEdit, &QLineEdit::textChanged,
             this, &PresetsDialog::rebuildTable);
-    connect(m_table->horizontalHeader(), &QHeaderView::sectionClicked,
-            this, [this](int column) {
-        if (column != 0 && column != 1)
-            return; // only name and index are sortable
-        if (m_sortColumn == column) {
-            m_sortOrder = m_sortOrder == Qt::AscendingOrder
-                    ? Qt::DescendingOrder : Qt::AscendingOrder;
-        } else {
-            m_sortColumn = column;
-            m_sortOrder = Qt::AscendingOrder;
-        }
-        m_table->horizontalHeader()->setSortIndicator(m_sortColumn, m_sortOrder);
-        rebuildTable();
-    });
     connect(m_table, &QTableWidget::itemChanged,
             this, &PresetsDialog::itemEdited);
     connect(m_table, &QTableWidget::cellClicked, this,
@@ -344,7 +544,7 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
         }
         if (!m_pressOnSelectedRow || row != m_pressRow)
             return;
-        if (column < 0 || column > 2)
+        if (column < 0 || column == IndexColumn || column > DescriptionColumn)
             return;
         m_pendingEditRow = row;
         m_pendingEditColumn = column;
@@ -355,7 +555,7 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
         m_editTimer->stop();
         m_pendingEditRow = -1;
         m_pendingEditColumn = -1;
-        const QTableWidgetItem *item = m_table->item(row, 0);
+        const QTableWidgetItem *item = m_table->item(row, NameColumn);
         if (item != nullptr)
             recallPreset(item->data(Qt::UserRole).toInt());
     });
@@ -368,25 +568,49 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
         if (!index.isValid())
             return;
         const int row = index.row();
-        if (m_table->currentRow() != row)
-            m_table->setCurrentCell(row, index.column());
-        const int column = qBound(0, index.column(), 2);
-        const QTableWidgetItem *nameItem = m_table->item(row, 0);
-        const int presetNumber = nameItem != nullptr
+        if (m_table->currentRow() != row) {
+            if (m_table->selectionModel()->isRowSelected(row, QModelIndex()))
+                m_table->selectionModel()->setCurrentIndex(
+                            m_table->model()->index(row, index.column()),
+                            QItemSelectionModel::NoUpdate);
+            else
+                m_table->setCurrentCell(row, index.column());
+        }
+        int column = qBound(0, index.column(), int(DescriptionColumn));
+        if (column == IndexColumn)
+            column = NameColumn;
+        const QTableWidgetItem *nameItem = m_table->item(row, NameColumn);
+        const int presetId = nameItem != nullptr
                 ? nameItem->data(Qt::UserRole).toInt() : -1;
         QMenu menu(this);
+        QAction *cutAct = menu.addAction(tr("Cut"));
+        cutAct->setShortcut(QKeySequence::Cut);
+        cutAct->setEnabled(selectedPresetId() != -1);
+        connect(cutAct, &QAction::triggered,
+                this, &PresetsDialog::cutSelectedPresets);
+        QAction *copyAct = menu.addAction(tr("Copy"));
+        copyAct->setShortcut(QKeySequence::Copy);
+        copyAct->setEnabled(selectedPresetId() != -1);
+        connect(copyAct, &QAction::triggered,
+                this, &PresetsDialog::copySelectedPresets);
+        QAction *pasteAct = menu.addAction(tr("Paste"));
+        pasteAct->setShortcut(QKeySequence::Paste);
+        pasteAct->setEnabled(!m_clipboardPresets.isEmpty());
+        connect(pasteAct, &QAction::triggered,
+                this, &PresetsDialog::pastePresets);
+        menu.addSeparator();
         QAction *edit = menu.addAction(tr("Edit"));
         connect(edit, &QAction::triggered, this,
                 [this, row, column]() { editCell(row, column); });
-        if (presetNumber != -1) {
+        if (presetId != -1) {
             if (!m_layout->presetReadonlyEnforced()) {
                 QAction *toggleReadonly = menu.addAction(tr("Toggle readonly"));
                 connect(toggleReadonly, &QAction::triggered, this,
-                        [this, presetNumber]() {
-                    m_layout->togglePresetReadonly(presetNumber);
+                        [this, presetId]() {
+                    m_layout->togglePresetReadonly(presetId);
                 });
             }
-            if (m_layout->startupPresetNumber() == presetNumber) {
+            if (m_layout->startupPresetId() == presetId) {
                 QAction *clearStartup = menu.addAction(
                             tr("Clear Startup Preset"));
                 connect(clearStartup, &QAction::triggered, this, [this]() {
@@ -396,8 +620,8 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
                 QAction *setStartup = menu.addAction(
                             tr("Set as Startup Preset"));
                 connect(setStartup, &QAction::triggered, this,
-                        [this, presetNumber]() {
-                    m_layout->setStartupPreset(presetNumber);
+                        [this, presetId]() {
+                    m_layout->setStartupPreset(presetId);
                 });
             }
         }
@@ -422,7 +646,7 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
     connect(m_cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 
     m_snapshot = m_layout->explicitPresets();
-    m_snapshotStartupPreset = m_layout->startupPresetNumber();
+    m_snapshotStartupId = m_layout->startupPresetId();
 
     connect(m_layout, &WidgetLayout::presetsChanged, this, [this]() {
         if (m_restoringSnapshot)
@@ -442,9 +666,9 @@ PresetsDialog::PresetsDialog(WidgetLayout *layout, QWidget *parent)
     m_table->viewport()->installEventFilter(this);
 
     rebuildTable();
-    const int current = m_layout->currentPresetNumber();
+    const int current = m_layout->currentPresetId();
     if (current != -1)
-        selectPresetNumber(current);
+        selectPresetId(current);
 }
 
 bool PresetsDialog::eventFilter(QObject *watched, QEvent *event)
@@ -478,46 +702,39 @@ void PresetsDialog::rebuildTable()
     m_pendingEditRow = -1;
     m_pendingEditColumn = -1;
 
-    const int selected = selectedPresetNumber();
+    const int selected = selectedPresetId();
     m_rebuilding = true;
     QSignalBlocker blocker(m_table);
     m_table->setRowCount(0);
 
-    QVector<WidgetPreset> presets = m_layout->explicitPresets();
-    std::sort(presets.begin(), presets.end(),
-              [this](const WidgetPreset &a, const WidgetPreset &b) {
-        int cmp = 0;
-        if (m_sortColumn == 1) {
-            cmp = a.getNumber() < b.getNumber() ? -1
-                  : (a.getNumber() > b.getNumber() ? 1 : 0);
-        } else {
-            cmp = QString::compare(a.getName(), b.getName(),
-                                   Qt::CaseInsensitive);
-        }
-        if (cmp == 0) {
-            cmp = a.getNumber() < b.getNumber() ? -1
-                  : (a.getNumber() > b.getNumber() ? 1 : 0);
-        }
-        return m_sortOrder == Qt::AscendingOrder ? cmp < 0 : cmp > 0;
-    });
-
+    const QVector<WidgetPreset> presets = m_layout->explicitPresets();
     const QString filter = m_filterEdit->text().trimmed();
+    if (auto *presetTable = static_cast<PresetTableWidget *>(m_table))
+        presetTable->setReorderEnabled(filter.isEmpty());
+
     int row = 0;
+    int explicitIndex = 0;
     for (const WidgetPreset &preset : presets) {
+        const int presetIndex = explicitIndex++;
         if (!filter.isEmpty()
                 && !preset.getName().contains(filter, Qt::CaseInsensitive)) {
             continue;
         }
         m_table->insertRow(row);
 
-        const bool startup = preset.getNumber()
-                == m_layout->startupPresetNumber();
+        const bool startup = preset.getId()
+                == m_layout->startupPresetId();
         const bool readonlyLocked =
                 m_layout->presetReadonlyEnforced() && preset.isReadonly();
         const bool locked = readonlyLocked;
+        auto *indexItem = new QTableWidgetItem(QString::number(presetIndex));
+        indexItem->setToolTip(
+                    tr("0-based position in the preset order"));
         auto *nameItem = new QTableWidgetItem(preset.getName());
         nameItem->setData(Qt::UserRole + 2, preset.getName());
-        auto *indexItem = new QTableWidgetItem(QString::number(preset.getNumber()));
+        auto *shortcutItem = new QTableWidgetItem(preset.getShortcut());
+        shortcutItem->setToolTip(
+                    tr("Keyboard shortcut active while the document is playing"));
         auto *descriptionItem = new QTableWidgetItem(preset.getDescription());
         QStringList attributes;
         if (startup)
@@ -527,16 +744,19 @@ void PresetsDialog::rebuildTable()
         auto *attributesItem = new QTableWidgetItem(attributes.join(", "));
 
         const Qt::ItemFlags editable = Qt::ItemIsSelectable
-                | Qt::ItemIsEnabled | Qt::ItemIsEditable;
-        const Qt::ItemFlags readOnly = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
+                | Qt::ItemIsEnabled | Qt::ItemIsEditable
+                | Qt::ItemIsDragEnabled;
+        const Qt::ItemFlags readOnly = Qt::ItemIsSelectable | Qt::ItemIsEnabled
+                | Qt::ItemIsDragEnabled;
         const Qt::ItemFlags flags = locked ? readOnly : editable;
+        indexItem->setFlags(readOnly);
         nameItem->setFlags(flags);
-        indexItem->setFlags(flags);
+        shortcutItem->setFlags(flags);
         descriptionItem->setFlags(flags);
         attributesItem->setFlags(readOnly);
-        for (QTableWidgetItem *item : {nameItem, indexItem, descriptionItem,
-                                       attributesItem}) {
-            item->setData(Qt::UserRole, preset.getNumber());
+        for (QTableWidgetItem *item : {indexItem, nameItem, shortcutItem,
+                                       descriptionItem, attributesItem}) {
+            item->setData(Qt::UserRole, preset.getId());
             if (readonlyLocked) {
                 item->setToolTip(
                             tr("This preset is read-only in Widget-Only mode."));
@@ -545,55 +765,248 @@ void PresetsDialog::rebuildTable()
         QFont nameFont = nameItem->font();
         // The currently active preset (last recalled or loaded at startup) is
         // shown in bold.
-        if (preset.getNumber() == m_layout->currentPresetNumber())
+        if (preset.getId() == m_layout->currentPresetId())
             nameFont.setBold(true);
         nameItem->setFont(nameFont);
 
-        m_table->setItem(row, 0, nameItem);
-        m_table->setItem(row, 1, indexItem);
-        m_table->setItem(row, 2, descriptionItem);
-        m_table->setItem(row, 3, attributesItem);
+        m_table->setItem(row, IndexColumn, indexItem);
+        m_table->setItem(row, NameColumn, nameItem);
+        m_table->setItem(row, ShortcutColumn, shortcutItem);
+        m_table->setItem(row, DescriptionColumn, descriptionItem);
+        m_table->setItem(row, AttributesColumn, attributesItem);
         ++row;
     }
-    m_table->horizontalHeader()->setSortIndicator(m_sortColumn, m_sortOrder);
 
     m_rebuilding = false;
     blocker.unblock();
     if (selected != -1)
-        selectPresetNumber(selected);
+        selectPresetId(selected);
     updateButtons();
     updateHelpText();
 }
 
-int PresetsDialog::selectedPresetNumber() const
+int PresetsDialog::selectedPresetId() const
 {
-    const int row = m_table->currentRow();
+    int row = m_table->currentRow();
+    if (row < 0 || !m_table->selectionModel()->isRowSelected(row, QModelIndex())) {
+        const QList<int> rows = selectedRowList();
+        row = rows.isEmpty() ? -1 : rows.first();
+    }
     if (row < 0)
         return -1;
-    const QTableWidgetItem *item = m_table->item(row, 0);
+    const QTableWidgetItem *item = m_table->item(row, NameColumn);
     return item != nullptr ? item->data(Qt::UserRole).toInt() : -1;
 }
 
-void PresetsDialog::selectPresetNumber(int number)
+void PresetsDialog::selectPresetId(int id)
 {
+    selectPresetIds({id});
+}
+
+void PresetsDialog::selectPresetIds(const QList<int> &ids)
+{
+    QSet<int> wanted;
+    for (int id : ids)
+        wanted.insert(id);
+    m_table->selectionModel()->clearSelection();
+    int firstRow = -1;
     for (int row = 0; row < m_table->rowCount(); ++row) {
-        const QTableWidgetItem *item = m_table->item(row, 0);
-        if (item != nullptr
-                && item->data(Qt::UserRole).toInt() == number) {
-            m_table->setCurrentCell(row, 0);
-            m_table->scrollToItem(item);
+        const QTableWidgetItem *item = m_table->item(row, NameColumn);
+        if (item == nullptr || !wanted.contains(item->data(Qt::UserRole).toInt()))
+            continue;
+        if (firstRow < 0)
+            firstRow = row;
+        m_table->selectionModel()->select(
+                    m_table->model()->index(row, IndexColumn),
+                    QItemSelectionModel::Select | QItemSelectionModel::Rows);
+    }
+    if (firstRow >= 0) {
+        const QModelIndex current =
+                m_table->model()->index(firstRow, NameColumn);
+        m_table->selectionModel()->setCurrentIndex(
+                    current, QItemSelectionModel::NoUpdate);
+        m_table->scrollToItem(m_table->item(firstRow, NameColumn));
+    }
+}
+
+QList<int> PresetsDialog::selectedRowList() const
+{
+    if (m_table->selectionModel() == nullptr)
+        return {};
+    QList<int> rows;
+    const QModelIndexList selected =
+            m_table->selectionModel()->selectedRows();
+    for (const QModelIndex &index : selected)
+        rows.append(index.row());
+    if (rows.isEmpty() && m_table->currentRow() >= 0)
+        rows.append(m_table->currentRow());
+    std::sort(rows.begin(), rows.end());
+    rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+    return rows;
+}
+
+void PresetsDialog::movePresetRows(const QList<int> &fromRows,
+                                   int insertionRow)
+{
+    if (fromRows.isEmpty())
+        return;
+    QList<int> ids;
+    for (int row : fromRows) {
+        if (row < 0 || row >= m_table->rowCount())
+            return;
+        const QTableWidgetItem *item = m_table->item(row, NameColumn);
+        if (item == nullptr)
+            return;
+        const int id = item->data(Qt::UserRole).toInt();
+        if (id < 0)
+            return;
+        if (m_layout->presetReadonlyEnforced()
+                && m_layout->isPresetReadonly(id)) {
+            setHelpMessage(tr("Read-only presets cannot be reordered in Widget-Only mode."));
             return;
         }
+        ids.append(id);
     }
+    int targetIndex = insertionRow;
+    for (int row : fromRows) {
+        if (row < insertionRow)
+            --targetIndex;
+    }
+    if (ids.isEmpty())
+        return;
+
+    // Defer the layout change until the drop event has returned.
+    QTimer::singleShot(0, this, [this, ids, targetIndex]() {
+        m_ignorePresetsChanged = true;
+        const bool moved = m_layout->movePresets(ids, targetIndex);
+        m_ignorePresetsChanged = false;
+        if (!moved) {
+            updateButtons();
+            return;
+        }
+        rebuildTable();
+        selectPresetIds(ids);
+        m_table->setFocus(Qt::OtherFocusReason);
+        updateHelpText();
+    });
+}
+
+void PresetsDialog::cutSelectedPresets()
+{
+    const QList<int> rows = selectedRowList();
+    if (rows.isEmpty())
+        return;
+    const QVector<WidgetPreset> presets = m_layout->getPresets();
+    QList<int> ids;
+    QVector<WidgetPreset> clipboard;
+    for (int row : rows) {
+        const QTableWidgetItem *item = m_table->item(row, NameColumn);
+        if (item == nullptr)
+            continue;
+        const int id = item->data(Qt::UserRole).toInt();
+        if (id < 0)
+            continue;
+        if (m_layout->presetReadonlyEnforced()
+                && m_layout->isPresetReadonly(id)) {
+            setHelpMessage(tr("Read-only presets cannot be cut in Widget-Only mode."));
+            return;
+        }
+        for (const WidgetPreset &preset : presets) {
+            if (preset.getId() == id) {
+                clipboard.append(preset);
+                ids.append(id);
+                break;
+            }
+        }
+    }
+    if (clipboard.isEmpty())
+        return;
+
+    m_clipboardPresets = clipboard;
+    m_clipboardCut = true;
+    m_showUndoHint = false;
+    m_editTimer->stop();
+    m_pendingEditRow = -1;
+    m_pendingEditColumn = -1;
+    m_ignorePresetsChanged = true;
+    for (int id : ids)
+        m_layout->removePreset(id);
+    m_ignorePresetsChanged = false;
+    rebuildTable();
+    m_table->setFocus(Qt::OtherFocusReason);
+    updateHelpText();
+}
+
+void PresetsDialog::copySelectedPresets()
+{
+    const QList<int> rows = selectedRowList();
+    if (rows.isEmpty())
+        return;
+    const QVector<WidgetPreset> presets = m_layout->getPresets();
+    QVector<WidgetPreset> clipboard;
+    for (int row : rows) {
+        const QTableWidgetItem *item = m_table->item(row, NameColumn);
+        if (item == nullptr)
+            continue;
+        const int id = item->data(Qt::UserRole).toInt();
+        for (const WidgetPreset &preset : presets) {
+            if (preset.getId() == id) {
+                clipboard.append(preset);
+                break;
+            }
+        }
+    }
+    if (clipboard.isEmpty())
+        return;
+    m_clipboardPresets = clipboard;
+    m_clipboardCut = false;
+    m_showUndoHint = false;
+    updateHelpText();
+}
+
+void PresetsDialog::pastePresets()
+{
+    if (m_clipboardPresets.isEmpty())
+        return;
+
+    const QVector<WidgetPreset> visible = m_layout->explicitPresets();
+    int insertAt = visible.size();
+    const int currentId = selectedPresetId();
+    if (currentId != -1) {
+        for (int i = 0; i < visible.size(); ++i) {
+            if (visible.at(i).getId() == currentId) {
+                insertAt = i + 1;
+                break;
+            }
+        }
+    }
+
+    m_ignorePresetsChanged = true;
+    const QList<int> inserted = m_layout->insertPresets(insertAt, m_clipboardPresets);
+    m_ignorePresetsChanged = false;
+    if (inserted.isEmpty())
+        return;
+    if (m_clipboardCut) {
+        m_clipboardPresets.clear();
+        m_clipboardCut = false;
+    }
+    m_showUndoHint = false;
+    m_editTimer->stop();
+    m_pendingEditRow = -1;
+    m_pendingEditColumn = -1;
+    rebuildTable();
+    selectPresetIds(inserted);
+    m_table->setFocus(Qt::OtherFocusReason);
+    updateHelpText();
 }
 
 void PresetsDialog::updateButtons()
 {
-    const int number = selectedPresetNumber();
-    const bool readonlyLocked = number != -1
+    const int id = selectedPresetId();
+    const bool readonlyLocked = id != -1
             && m_layout->presetReadonlyEnforced()
-            && m_layout->isPresetReadonly(number);
-    m_updateButton->setEnabled(number != -1 && !readonlyLocked);
+            && m_layout->isPresetReadonly(id);
+    m_updateButton->setEnabled(id != -1 && !readonlyLocked);
     if (m_revertButton != nullptr)
         m_revertButton->setEnabled(m_dirty);
 }
@@ -604,7 +1017,7 @@ void PresetsDialog::updateHelpText()
         m_helpStack->setCurrentWidget(m_helpUndoWidget);
         return;
     }
-    if (selectedPresetNumber() != -1) {
+    if (selectedPresetId() != -1) {
         m_helpStack->setCurrentWidget(m_helpKeyWidget);
         return;
     }
@@ -621,8 +1034,8 @@ void PresetsDialog::editCell(int row, int column)
 {
     if (row < 0 || row >= m_table->rowCount())
         return;
-    if (column < 0 || column > 2)
-        column = 0;
+    if (column < 0 || column == IndexColumn || column > DescriptionColumn)
+        return;
     QTableWidgetItem *item = m_table->item(row, column);
     if (item == nullptr || !(item->flags() & Qt::ItemIsEditable))
         return;
@@ -642,54 +1055,54 @@ void PresetsDialog::addPreset()
     if (dialog.exec() != QDialog::Accepted)
         return;
 
-    const int number = m_layout->addPreset(dialog.presetName(),
-                                           dialog.description());
-    if (number < 0)
+    const int id = m_layout->addPreset(dialog.presetName(),
+                                       dialog.description());
+    if (id < 0)
         return;
     if (dialog.startup())
-        m_layout->setStartupPreset(number);
+        m_layout->setStartupPreset(id);
     m_showUndoHint = false;
     rebuildTable();
-    selectPresetNumber(number);
+    selectPresetId(id);
     m_table->setFocus(Qt::OtherFocusReason);
     updateHelpText();
 }
 
 void PresetsDialog::updateSelectedPreset()
 {
-    const int number = selectedPresetNumber();
-    if (number == -1)
+    const int id = selectedPresetId();
+    if (id == -1)
         return;
     m_showUndoHint = false;
-    if (m_layout->updatePreset(number)) {
+    if (m_layout->updatePreset(id)) {
         rebuildTable();
-        selectPresetNumber(number);
+        selectPresetId(id);
         m_table->setFocus(Qt::OtherFocusReason);
         updateHelpText();
     }
 }
 
-void PresetsDialog::recallPreset(int number)
+void PresetsDialog::recallPreset(int id)
 {
-    if (!m_layout->presetExists(number))
+    if (!m_layout->presetExists(id))
         return;
     m_editTimer->stop();
     m_pendingEditRow = -1;
     m_pendingEditColumn = -1;
     m_showUndoHint = false;
-    selectPresetNumber(number);
-    m_layout->loadPreset(number);
+    selectPresetId(id);
+    m_layout->loadPreset(id);
     m_table->setFocus(Qt::OtherFocusReason);
     updateHelpText();
 }
 
 void PresetsDialog::deleteSelectedPreset()
 {
-    const int number = selectedPresetNumber();
-    if (number == -1)
+    const int id = selectedPresetId();
+    if (id == -1)
         return;
     if (m_layout->presetReadonlyEnforced()
-            && m_layout->isPresetReadonly(number)) {
+            && m_layout->isPresetReadonly(id)) {
         setHelpMessage(tr("Read-only presets cannot be deleted in Widget-Only mode."));
         return;
     }
@@ -698,7 +1111,7 @@ void PresetsDialog::deleteSelectedPreset()
     int position = -1;
     WidgetPreset preset;
     for (int i = 0; i < presets.size(); ++i) {
-        if (presets[i].getNumber() == number) {
+        if (presets[i].getId() == id) {
             position = i;
             preset = presets[i];
             break;
@@ -707,8 +1120,8 @@ void PresetsDialog::deleteSelectedPreset()
     if (position < 0)
         return;
 
-    const bool wasStartup = m_layout->startupPresetNumber() == number;
-    const int removedPosition = m_layout->removePreset(number);
+    const bool wasStartup = m_layout->startupPresetId() == id;
+    const int removedPosition = m_layout->removePreset(id);
     if (removedPosition < 0)
         return;
 
@@ -730,15 +1143,15 @@ void PresetsDialog::undoDelete()
         return;
 
     const DeletedPreset deleted = m_deleted.takeLast();
-    const int number = m_layout->restorePreset(deleted.position, deleted.preset);
-    if (number < 0)
+    const int id = m_layout->restorePreset(deleted.position, deleted.preset);
+    if (id < 0)
         return;
     if (deleted.wasStartup)
-        m_layout->setStartupPreset(number);
+        m_layout->setStartupPreset(id);
 
     m_showUndoHint = false;
     rebuildTable();
-    selectPresetNumber(number);
+    selectPresetId(id);
     m_table->setFocus(Qt::OtherFocusReason);
     updateHelpText();
 }
@@ -749,7 +1162,7 @@ void PresetsDialog::revertPresets()
         return;
 
     m_restoringSnapshot = true;
-    m_layout->restorePresetsSnapshot(m_snapshot, m_snapshotStartupPreset);
+    m_layout->restorePresetsSnapshot(m_snapshot, m_snapshotStartupId);
     m_restoringSnapshot = false;
 
     m_dirty = false;
@@ -765,11 +1178,11 @@ void PresetsDialog::itemEdited(QTableWidgetItem *item)
     if (m_rebuilding || item == nullptr)
         return;
 
-    const int number = item->data(Qt::UserRole).toInt();
-    if (number < 0)
+    const int id = item->data(Qt::UserRole).toInt();
+    if (id < 0)
         return;
 
-    if (item->column() == 0) {
+    if (item->column() == NameColumn) {
         const QString oldName = item->data(Qt::UserRole + 2).toString();
         const QString newName = item->text().trimmed();
         if (newName == oldName) {
@@ -781,7 +1194,7 @@ void PresetsDialog::itemEdited(QTableWidgetItem *item)
         }
 
         m_ignorePresetsChanged = true;
-        const bool accepted = m_layout->setPresetName(number, newName);
+        const bool accepted = m_layout->setPresetName(id, newName);
         m_ignorePresetsChanged = false;
 
         {
@@ -789,8 +1202,7 @@ void PresetsDialog::itemEdited(QTableWidgetItem *item)
             item->setText(accepted ? newName : oldName);
         }
         if (accepted) {
-            // The table order depends on the name; re-sort after the editor has
-            // closed instead of rebuilding the rows from inside itemChanged().
+            // Refresh once the editor has closed so the filter stays in sync.
             QTimer::singleShot(0, this, &PresetsDialog::rebuildTable);
         } else {
             setHelpMessage(newName.isEmpty()
@@ -798,44 +1210,36 @@ void PresetsDialog::itemEdited(QTableWidgetItem *item)
                            : tr("A preset named \"%1\" already exists.")
                              .arg(newName));
         }
-    } else if (item->column() == 1) {
-        const QString oldText = QString::number(number);
-        bool ok = false;
-        const int newNumber = item->text().trimmed().toInt(&ok);
-        if (!ok || newNumber < 0) {
+    } else if (item->column() == ShortcutColumn) {
+        const QString oldShortcut = m_layout->getPresetShortcut(id);
+        const QString raw = item->text().trimmed();
+        const QString newShortcut = raw.isEmpty()
+                ? QString() : QuteWidget::normalizeWidgetShortcut(raw);
+        if (!raw.isEmpty() && newShortcut.isEmpty()) {
             QSignalBlocker blocker(m_table);
-            item->setText(oldText);
-            setHelpMessage(tr("The preset index must be a non-negative number."));
+            item->setText(oldShortcut);
+            setHelpMessage(tr("Shortcut must be a letter, number, function key "
+                              "or Shift+letter."));
             return;
         }
-        if (newNumber == number) {
-            QSignalBlocker blocker(m_table);
-            item->setText(oldText);
+        if (newShortcut == oldShortcut) {
+            if (item->text() != oldShortcut) {
+                QSignalBlocker blocker(m_table);
+                item->setText(oldShortcut);
+            }
             return;
         }
-
         m_ignorePresetsChanged = true;
-        const bool accepted = m_layout->setPresetNumber(number, newNumber);
+        const bool accepted = m_layout->setPresetShortcut(id, newShortcut);
         m_ignorePresetsChanged = false;
-
         {
             QSignalBlocker blocker(m_table);
-            if (accepted) {
-                item->setText(QString::number(newNumber));
-                item->setData(Qt::UserRole, newNumber);
-            } else {
-                item->setText(oldText);
-            }
+            item->setText(accepted ? newShortcut : oldShortcut);
         }
-        if (accepted) {
-            // The table order depends on the index; re-sort once editing ends.
-            QTimer::singleShot(0, this, &PresetsDialog::rebuildTable);
-        } else {
-            setHelpMessage(tr("A preset with index %1 already exists.")
-                           .arg(newNumber));
-        }
-    } else if (item->column() == 2) {
-        const QString oldDescription = m_layout->getPresetDescription(number);
+        if (!accepted)
+            setHelpMessage(tr("This preset cannot be edited."));
+    } else if (item->column() == DescriptionColumn) {
+        const QString oldDescription = m_layout->getPresetDescription(id);
         const QString newDescription = item->text().trimmed();
         if (newDescription == oldDescription) {
             if (item->text() != newDescription) {
@@ -846,7 +1250,7 @@ void PresetsDialog::itemEdited(QTableWidgetItem *item)
         }
 
         m_ignorePresetsChanged = true;
-        m_layout->setPresetDescription(number, newDescription);
+        m_layout->setPresetDescription(id, newDescription);
         m_ignorePresetsChanged = false;
 
         QSignalBlocker blocker(m_table);

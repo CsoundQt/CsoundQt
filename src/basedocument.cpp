@@ -281,11 +281,6 @@ void BaseDocument::widgetsVisible(bool visible)
 	}
 }
 
-void BaseDocument::setFlags(int flags)
-{
-	m_csEngine->setFlags((PerfFlags) flags);
-}
-
 QString BaseDocument::getFullText()
 {
     QStringList parts;

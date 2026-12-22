@@ -27,6 +27,7 @@
 #include "selectcolorbutton.h"
 #include "tooltiphelper.h"
 
+#include <QColorDialog>
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QKeySequence>
@@ -385,6 +386,7 @@ QuteWidget(QWidget *parent):
     setProperty("CSQT_widgetName", "");
 	setProperty("CSQT_visible", true);
 	setProperty("CSQT_enabled", true);
+	setProperty("CSQT_presetinclude", true);
 	setProperty("CSQT_midichan", 0);
 	setProperty("CSQT_midicc", -3);
     setProperty("CSQT_description", "");
@@ -817,6 +819,7 @@ void QuteWidget::createXmlWriter(QXmlStreamWriter &s)
 	s.writeTextElement("widgetName", property("CSQT_widgetName").toString());
 	s.writeTextElement("visible", property("CSQT_visible").toBool() ? "true":"false");
 	s.writeTextElement("enabled", property("CSQT_enabled").toBool() ? "true":"false");
+	s.writeTextElement("presetinclude", property("CSQT_presetinclude").toBool() ? "true":"false");
 	s.writeTextElement("midichan", QString::number(property("CSQT_midichan").toInt()));
 	s.writeTextElement("midicc", QString::number(property("CSQT_midicc").toInt()));
     s.writeTextElement("description", m_description);
@@ -1021,69 +1024,70 @@ QString QuteWidget::propertyDescription(const QString &name) const
         return specific.value(name);
 
     static const QHash<QString, QString> common = {
-        {u"x"_s, u"Horizontal position in points"_s},
-        {u"y"_s, u"Vertical position in points"_s},
-        {u"width"_s, u"Width in points"_s},
-        {u"height"_s, u"Height in points"_s},
-        {u"visible"_s, u"Whether the widget is shown"_s},
-        {u"enabled"_s, u"Does the widget accept input/value updates?"_s},
-        {u"locked"_s, u"Prevent moving/resizing"_s},
-        {u"bold"_s, u"Draw the text in bold (displays and plain-text labels)"_s},
-        {u"color"_s, u"Main colour of the widget"_s},
-        {u"bgcolor"_s, u"Background colour"_s},
-        {u"pressedColor"_s, u"Colour while a button is pressed"_s},
-        {u"borderColor"_s, u"Border colour"_s},
-        {u"textColor"_s, u"Text colour"_s},
+        {u"x"_s,                u"Horizontal position in points"_s},
+        {u"y"_s,                u"Vertical position in points"_s},
+        {u"width"_s,            u"Width in points"_s},
+        {u"height"_s,           u"Height in points"_s},
+        {u"visible"_s,          u"Whether the widget is shown"_s},
+        {u"enabled"_s,          u"Does the widget accept input/value updates?"_s},
+        {u"presetinclude"_s,    u"Widget is saved/restored from presets"_s},
+        {u"locked"_s,           u"Prevent moving/resizing"_s},
+        {u"bold"_s,             u"Draw the text in bold"_s},
+        {u"color"_s,            u"Main colour of the widget"_s},
+        {u"bgcolor"_s,          u"Background colour"_s},
+        {u"pressedColor"_s,     u"Colour while a button is pressed"_s},
+        {u"borderColor"_s,      u"Border colour"_s},
+        {u"textColor"_s,        u"Text colour"_s},
         {u"pressedTextColor"_s, u"Text colour while pressed"_s},
-        {u"font"_s, u"Font family"_s},
-        {u"fontsize"_s, u"Font size in points"_s},
-        {u"text"_s, u"Text displayed by the widget"_s},
-        {u"label"_s, u"Label displayed by the widget"_s},
-        {u"value"_s, u"Current numeric value"_s},
-        {u"description"_s, u"Description shown as a tooltip"_s},
-        {u"eventLine"_s, u"Score event triggered"_s},
-        {u"mode"_s, u"Display or behaviour mode"_s},
-        {u"minimum"_s, u"Minimum value"_s},
-        {u"maximum"_s, u"Maximum value"_s},
-        {u"borderWidth"_s, u"Border width in points"_s},
-        {u"borderRadius"_s, u"Corner radius in points"_s},
-        {u"bordercolor"_s, u"Border colour"_s},
-        {u"foreground"_s, u"Main/foreground colour"_s},
-        {u"fillcolor"_s, u"Fill colour (defaults to the foreground)"_s},
-        {u"thumbWidth"_s, u"Length of the slider thumb along the track in points"_s},
-        {u"thumbPadding"_s, u"Gap in points between the thumb and the sides of the track"_s},
-        {u"thumbRadius"_s, u"Corner radius of the thumb in points"_s},
-        {u"fillMode"_s, u"Slider mode: thumb only or fill up to the thumb"_s},
-        {u"backgroundMode"_s, u"Behaviour when the slider background is clicked"_s},
-        {u"rulermode"_s, u"Value ruler: hide, full or compact"_s},
-        {u"rulerscale"_s, u"Ruler scale: linear or db (VU-meter style)"_s},
-        {u"rulercolor"_s, u"Ruler tick and label colour"_s},
-        {u"textformat"_s, u"Label text format: plain or markdown"_s},
-        {u"textorientation"_s, u"Text orientation: horizontal, vertical-up or vertical-down"_s},
-        {u"exponent"_s, u"Skew of the value curve (1 = linear)"_s},
-        {u"flatStyle"_s, u"Use a flat, platform-independent style"_s},
-        {u"backgroundColor"_s, u"Background colour when usebackground is enabled"_s},
-        {u"usebackground"_s, u"Use backgroundColor instead of deriving the background from the foreground"_s},
-        {u"circle"_s, u"Draw a flat checkbox as a circle"_s},
-        {u"checkstyle"_s, u"Check mark style: \"x\" or \"full\""_s},
-        {u"latch"_s, u"Stays pressed until clicked again"_s},
-        {u"latched"_s, u"Current latched state"_s},
+        {u"font"_s,             u"Font family"_s},
+        {u"fontsize"_s,         u"Font size in points"_s},
+        {u"text"_s,             u"Text displayed by the widget"_s},
+        {u"label"_s,            u"Label displayed by the widget"_s},
+        {u"value"_s,            u"Current numeric value"_s},
+        {u"description"_s,      u"Description shown as a tooltip"_s},
+        {u"eventLine"_s,        u"Score event triggered"_s},
+        {u"mode"_s,             u"Display or behaviour mode"_s},
+        {u"minimum"_s,          u"Minimum value"_s},
+        {u"maximum"_s,          u"Maximum value"_s},
+        {u"borderWidth"_s,      u"Border width in points"_s},
+        {u"borderRadius"_s,     u"Corner radius in points"_s},
+        {u"bordercolor"_s,      u"Border colour"_s},
+        {u"foreground"_s,       u"Main/foreground colour"_s},
+        {u"fillcolor"_s,        u"Fill colour (defaults to foreground)"_s},
+        {u"thumbWidth"_s,       u"Length of the slider thumb along track"_s},
+        {u"thumbPadding"_s,     u"Gap between thumb and the sides of the track"_s},
+        {u"thumbRadius"_s,      u"Corner radius of the thumb"_s},
+        {u"fillMode"_s,         u"Slider mode: thumb only or fill up to thumb"_s},
+        {u"backgroundMode"_s,   u"Behaviour when background is clicked"_s},
+        {u"rulermode"_s,        u"Value ruler: hide, full or compact"_s},
+        {u"rulerscale"_s,       u"Ruler scale: linear or db (VU-meter style)"_s},
+        {u"rulercolor"_s,       u"Ruler tick and label colour"_s},
+        {u"textformat"_s,       u"Label text format: plain or markdown"_s},
+        {u"textorientation"_s,  u"Orientation: horizontal, vertical-up, vertical-down"_s},
+        {u"exponent"_s,         u"Skew of the value curve (1 = linear)"_s},
+        {u"flatStyle"_s,        u"Use a flat, platform-independent style"_s},
+        {u"backgroundColor"_s,  u"Background colour when usebackground is enabled"_s},
+        {u"usebackground"_s,    u"Customized background color"_s},
+        {u"circle"_s,           u"Draw a flat checkbox as a circle"_s},
+        {u"checkstyle"_s,       u"Check mark style: \"x\" or \"full\""_s},
+        {u"latch"_s,            u"Stays pressed until clicked again"_s},
+        {u"latched"_s,          u"Current latched state"_s},
         {u"momentaryMidiButton"_s, u"Latching behaviour for MIDI notes/buttons"_s},
-        {u"pressedValue"_s, u"Value reported while pressed"_s},
-        {u"stringvalue"_s, u"Current string value"_s},
-        {u"type"_s, u"Widget or button variant"_s},
-        {u"alignment"_s, u"Horizontal text alignment"_s},
-        {u"valignment"_s, u"Vertical text alignment"_s},
-        {u"padding"_s, u"Inner padding in points"_s},
-        {u"showTriangle"_s, u"Draw a triangle prefix at the left edge"_s},
-        {u"prefixBaseline"_s, u"Prefix baseline in points (positive = up)"_s},
-        {u"prefixVSize"_s, u"Prefix height as a percentage of the font size"_s},
-        {u"prefixHSize"_s, u"Prefix width as a percentage of a regular triangle"_s},
-        {u"midicc"_s, u"MIDI controller number"_s},
-        {u"midichan"_s, u"MIDI channel"_s},
-        {u"findfft"_s, u"Variable name given to dispfft"_s},
-        {u"findaudio"_s, u"Variable name given to display opcode"_s},
-        {u"findtable"_s, u"Number of the function table to display"_s}
+        {u"pressedValue"_s,     u"Value reported while pressed"_s},
+        {u"stringvalue"_s,      u"Current string value"_s},
+        {u"type"_s,             u"Widget or button variant"_s},
+        {u"alignment"_s,        u"Horizontal text alignment"_s},
+        {u"valignment"_s,       u"Vertical text alignment"_s},
+        {u"padding"_s,          u"Inner padding in points"_s},
+        {u"showPrefix"_s,       u"Draw a triangle prefix at the left edge"_s},
+        {u"prefixBaseline"_s,   u"Prefix baseline in points (positive=up)"_s},
+        {u"prefixVSize"_s,      u"Prefix height as percentage of font size"_s},
+        {u"prefixHSize"_s,      u"Prefix width as percentage of regular triangle"_s},
+        {u"midicc"_s,           u"MIDI controller number"_s},
+        {u"midichan"_s,         u"MIDI channel"_s},
+        {u"findfft"_s,          u"Variable name given to dispfft"_s},
+        {u"findaudio"_s,        u"Variable name given to display opcode"_s},
+        {u"findtable"_s,        u"Number of the function table to display"_s}
     };
     if (common.contains(name))
         return common.value(name);
@@ -1152,6 +1156,7 @@ void QuteWidget::showAvailableProperties()
 	searchLineEdit->setClearButtonEnabled(true);
 	dialogLayout->addWidget(searchLineEdit);
 
+	constexpr int colorPropertyRole = Qt::UserRole + 1;
 	QTreeWidget *propertiesList = new QTreeWidget(&propertiesDialog);
 	propertiesList->setColumnCount(5);
 	propertiesList->setHeaderLabels({tr("Name"), tr("Kind"), tr("Type"),
@@ -1164,7 +1169,7 @@ void QuteWidget::showAvailableProperties()
 		item->setText(0, info.name);
 		item->setData(0, Qt::UserRole, info.name);
 		item->setText(1, info.kind == WidgetPropertyKind::Method
-		                 ? tr("method") : tr("property"));
+		                 ? tr("method") : QString());
 		item->setText(2, abbreviatedPropertyType(info.type));
 		const QByteArray key = u"CSQT_%1"_s.arg(info.name).toLatin1();
 		QVariant value = property(key.constData());
@@ -1173,6 +1178,15 @@ void QuteWidget::showAvailableProperties()
 			if (index >= 0)
 				value = metaObject()->property(index).read(this);
 		}
+		const QString lowerName = info.name.toLower();
+		const bool looksLikeColor = lowerName == u"foreground"_s
+				|| lowerName == u"background"_s
+				|| lowerName.endsWith(u"color"_s)
+				|| lowerName.endsWith(u"foreground"_s)
+				|| lowerName.endsWith(u"background"_s);
+		const bool isColorProperty = info.type == u"color"_s
+				|| value.metaType().id() == QMetaType::QColor
+				|| looksLikeColor;
 		if (info.type == u"boolean"_s) {
 			const bool checked = value.toBool();
 			item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
@@ -1183,6 +1197,15 @@ void QuteWidget::showAvailableProperties()
 			item->setText(3, valueText);
 			if (!valueText.isEmpty())
 				item->setToolTip(3, valueText);
+			if (isColorProperty) {
+				item->setData(0, colorPropertyRole, true);
+				const QColor color = WidgetUi::colorFromProperty(value);
+				if (color.isValid()) {
+					item->setBackground(3, QBrush(color));
+					item->setForeground(3, QBrush(color.lightness() < 128
+					                              ? Qt::white : Qt::black));
+				}
+			}
 		}
 		item->setText(4, info.description);
 		item->setToolTip(4, info.description);
@@ -1196,11 +1219,25 @@ void QuteWidget::showAvailableProperties()
 	uuidItem->setText(3, getUuid());
 	uuidItem->setText(4, tr("Internal widget identifier used for tab assignments."));
 	uuidItem->setToolTip(4, tr("Internal widget identifier used for tab assignments."));
-	propertiesList->header()->setSectionResizeMode(0, QHeaderView::ResizeToContents);
-	propertiesList->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-	propertiesList->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-	propertiesList->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-	propertiesList->header()->setSectionResizeMode(4, QHeaderView::Stretch);
+	QHeaderView *header = propertiesList->header();
+	for (int column = 0; column < propertiesList->columnCount(); ++column)
+		header->setSectionResizeMode(column, QHeaderView::Interactive);
+	const QFontMetrics metrics = propertiesList->fontMetrics();
+	int longestNameWidth = 0;
+	for (int i = 0; i < propertiesList->topLevelItemCount(); ++i) {
+		longestNameWidth = std::max(
+					longestNameWidth,
+					metrics.horizontalAdvance(
+						propertiesList->topLevelItem(i)->text(0)));
+	}
+	const int nameWidth = std::min(200, longestNameWidth + 12);
+	const int descriptionWidth = std::max(
+				180, 760 - nameWidth - 70 - 60 - 140);
+	propertiesList->setColumnWidth(0, nameWidth);
+	propertiesList->setColumnWidth(1, 70);
+	propertiesList->setColumnWidth(2, 60);
+	propertiesList->setColumnWidth(3, 140);
+	propertiesList->setColumnWidth(4, descriptionWidth);
 	dialogLayout->addWidget(propertiesList);
 
 	QPushButton *closeButton = new QPushButton(tr("Close"), &propertiesDialog);
@@ -1225,7 +1262,8 @@ void QuteWidget::showAvailableProperties()
 	// Boolean values are edited directly with the checkbox in the Value column.
 	connect(propertiesList, &QTreeWidget::itemChanged, this,
 	        [this](QTreeWidgetItem *item, int column) {
-		if (item == nullptr || column != 3)
+		if (item == nullptr || column != 3
+		        || !(item->flags() & Qt::ItemIsUserCheckable))
 			return;
 		const QString name = item->data(0, Qt::UserRole).toString();
 		if (name.isEmpty())
@@ -1249,9 +1287,54 @@ void QuteWidget::showAvailableProperties()
 		emit widgetPropertyChanged(this, propertyKey);
 		emit widgetChanged(this);
 	});
+	connect(propertiesList, &QTreeWidget::itemClicked, this,
+	        [this, &propertiesDialog, colorPropertyRole](
+	                QTreeWidgetItem *item, int column) {
+		if (item == nullptr || column != 3
+		        || !item->data(0, colorPropertyRole).toBool())
+			return;
+		const QString name = item->data(0, Qt::UserRole).toString();
+		if (name.isEmpty())
+			return;
+		const QString propertyKey = u"CSQT_%1"_s.arg(name);
+		const QByteArray keyBytes = propertyKey.toLatin1();
+		const QVariant current = property(keyBytes.constData());
+		QColor initial = WidgetUi::colorFromProperty(current);
+		if (!initial.isValid())
+			initial = QColor(Qt::black);
+		const QColor chosen = QColorDialog::getColor(
+					initial, &propertiesDialog, tr("Select Color"),
+					QColorDialog::ShowAlphaChannel);
+		if (!chosen.isValid())
+			return;
+		QVariant newValue = chosen;
+		if (current.metaType().id() == QMetaType::QString) {
+			newValue = chosen.name(chosen.alpha() == 255
+			                       ? QColor::HexRgb : QColor::HexArgb);
+		}
+		if (!setPropertyIfExists(propertyKey, newValue))
+			return;
+		if (!applyProperty(propertyKey)) {
+			const double savedValue = m_value;
+			const double savedValue2 = m_value2;
+			const QString savedStringValue = m_stringValue;
+			applyInternalProperties();
+			m_value = savedValue;
+			m_value2 = savedValue2;
+			m_stringValue = savedStringValue;
+		}
+		const QString valueText = formattedPropertyValue(newValue);
+		item->setText(3, valueText);
+		item->setToolTip(3, valueText);
+		item->setBackground(3, QBrush(chosen));
+		item->setForeground(3, QBrush(chosen.lightness() < 128
+		                              ? Qt::white : Qt::black));
+		emit widgetPropertyChanged(this, propertyKey);
+		emit widgetChanged(this);
+	});
 	connect(closeButton, SIGNAL(released()), &propertiesDialog, SLOT(accept()));
 
-	propertiesDialog.resize(680, 420);
+	propertiesDialog.resize(800, 420);
 	propertiesDialog.exec();
 }
 
@@ -1340,6 +1423,9 @@ bool QuteWidget::applyProperty(const QString &name)
 	}
 	if (name == "CSQT_enabled") {
 		setWidgetEnabled(property(cname).toBool());
+		return true;
+	}
+	if (name == "CSQT_presetinclude") {
 		return true;
 	}
 	if (name == "CSQT_objectName") {

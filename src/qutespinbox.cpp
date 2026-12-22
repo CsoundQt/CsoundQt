@@ -418,6 +418,7 @@ void QuteSpinBox::applyInternalProperties()
 void QuteSpinBox::createPropertiesDialog()
 {
 	QuteText::createPropertiesDialog();
+	setChannelCompleter({QStringLiteral("_PresetIndex")});
 	dialog->setWindowTitle("SpinBox");
 
 	auto *valueGroup = new QGroupBox(tr("Value"), dialog);

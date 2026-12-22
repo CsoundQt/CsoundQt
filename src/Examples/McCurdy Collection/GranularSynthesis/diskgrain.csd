@@ -146,7 +146,7 @@ START:
 endin
 
 instr 2  ; Init
-  outvalue "_SetPresetIndex", 0
+  outvalue "_PresetIndex", 0
 endin
 </CsInstruments>
 <CsScore>

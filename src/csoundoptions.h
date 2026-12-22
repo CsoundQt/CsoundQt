@@ -33,6 +33,7 @@ enum class ChannelsSetupMethod {
     Orchestra = 2 // leave the orchestra's values untouched
 };
 
+
 class CsoundOptions
 {
 public:
@@ -82,6 +83,10 @@ public:
 	// Not persisted.
 	bool csdSetsDbfs32768;
 	bool dither;
+    bool messageVersion;
+    bool messageInfo;
+    bool messageEvents;
+    bool messageBenchmarks;
     bool sampleAccurateFlag;
     bool realtimeFlag;
 	bool newParser;
@@ -123,7 +128,6 @@ public:
 	QString rtMidiInputDevice;
 	QString rtMidiOutputDevice;
     bool checkSyntaxOnly;
-    bool checkSyntaxBeforeRun;
     int samplerate;
     int ksmps;
     bool ksmpsUseOrchestra;

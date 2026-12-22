@@ -1911,10 +1911,22 @@ void CsoundQt::showTabContextMenu(const QPoint &pos)
     const bool hasRealFile = !filePath.isEmpty() && !filePath.startsWith(":/");
 
     QMenu menu;
+    QAction *closeAct = menu.addAction(closeTabAct->icon(), tr("Close Tab"));
+    closeAct->setShortcut(closeTabAct->shortcut());
+    closeAct->setShortcutVisibleInContextMenu(true);
+    menu.addSeparator();
     QAction *openFolderAct = menu.addAction(tr("Open Containing Folder"));
     openFolderAct->setEnabled(hasRealFile);
 
-    if (menu.exec(documentTabs->tabBar()->mapToGlobal(pos)) != openFolderAct)
+    QAction *chosen = menu.exec(documentTabs->tabBar()->mapToGlobal(pos));
+    if (chosen == closeAct) {
+        // Match the tab close button path: activate the clicked tab before
+        // closing so curPage and the visible document stay in sync.
+        documentTabs->setCurrentIndex(tabIndex);
+        closeTab();
+        return;
+    }
+    if (chosen != openFolderAct)
         return;
 
 #if defined(Q_OS_MACOS)
@@ -3370,6 +3382,24 @@ QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
     return nullptr;
 }
 
+int CsoundQt::presetIdForKeyPress(QKeyEvent *event)
+{
+    DocumentPage *page = getCurrentDocumentPage();
+    if (page == nullptr || !page->isRunning()
+            || QApplication::activeModalWidget() != nullptr
+            || widgetShortcutFocusIsTextEntry(nullptr)) {
+        return -1;
+    }
+    WidgetLayout *layout = page->getWidgetLayout();
+    if (layout == nullptr || layout->isEditMode() || event == nullptr)
+        return -1;
+    const QString shortcut = QuteWidget::normalizeWidgetShortcut(
+                QKeySequence(event->keyCombination()).toString(QKeySequence::PortableText));
+    if (shortcut.isEmpty())
+        return -1;
+    return layout->presetIdForShortcut(shortcut);
+}
+
 bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
 {
     // Alt+Enter accepts the dialog which owns the keyboard focus, regardless
@@ -3457,6 +3487,19 @@ bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
                     return false;
                 }
                 target->activateShortcut();
+                event->accept();
+                return true;
+            }
+            const int presetId = presetIdForKeyPress(keyEvent);
+            if (presetId >= 0) {
+                if (event->type() == QEvent::ShortcutOverride) {
+                    event->accept();
+                    return false;
+                }
+                if (DocumentPage *page = getCurrentDocumentPage()) {
+                    if (WidgetLayout *layout = page->getWidgetLayout())
+                        layout->loadPreset(presetId);
+                }
                 event->accept();
                 return true;
             }
@@ -5966,6 +6009,11 @@ void CsoundQt::helpForEntry(QString entry, bool external, bool focusHelpPanel) {
 
 void CsoundQt::showHelpPanelForAction(bool focusHelpPanel)
 {
+    // The requested page has already been loaded by the caller. Mark the
+    // initial manual load as done before showing the dock: showing it for the
+    // first time emits visibilityChanged, which would otherwise start the
+    // asynchronous default-page load and overwrite the requested entry.
+    m_helpLoaded = true;
     QWidget *previousFocus = QApplication::focusWidget();
     helpPanel->show();
     helpPanel->raise();
@@ -7641,10 +7689,6 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
 
     p->enableScoreSyntaxHighlighting(true);
 
-    int flags = m_options->noBuffer ? CSQT_NO_COPY_BUFFER : 0;
-    flags |= m_options->noMessages ? CSQT_NO_CONSOLE_MESSAGES : 0;
-    flags |= m_options->noEvents ? CSQT_NO_RT_EVENTS : 0;
-    p->setFlags(flags);
 
     applyThemeToPage(p);
 }
@@ -7845,6 +7889,22 @@ void CsoundQt::setColors(QString themeMode)
 #endif
     } else {
         isDarkPalette = themeMode == "dark";
+    }
+
+    // Map the application theme to the icon theme only. The editor's syntax
+    // theme is an independent choice (Settings/Editor/Editor theme).
+    if (m_options->themeMode == "dark") {
+        m_options->theme = "breeze-dark";
+    }
+    else if (m_options->themeMode == "light") {
+        m_options->theme = "breeze";
+    }
+    else { // auto
+        m_options->theme = isDarkPalette ? "breeze-dark" : "breeze";
+    }
+    qApp->setProperty("iconTheme", m_options->theme);
+
+    if (m_options->themeMode != "auto") {
         QPalette pal = makeAppPalette(isDarkPalette);
         qApp->setPalette(pal);
         applyPaletteToChrome();
@@ -7864,18 +7924,6 @@ void CsoundQt::setColors(QString themeMode)
     // Keep the tooltip text/background colours and font, but use native tooltip
     // shape, border, and shadow rendering.
     configureNativeToolTips();
-
-    // Map the application theme to the icon theme only. The editor's syntax
-    // theme is an independent choice (Settings/Editor/Editor theme).
-    if (m_options->themeMode == "dark") {
-        m_options->theme = "breeze-dark";
-    }
-    else if (m_options->themeMode == "light") {
-        m_options->theme = "breeze";
-    }
-    else { // auto
-        m_options->theme = isDarkPalette ? "breeze-dark" : "breeze";
-    }
 
     // Resolve the editor theme. "auto" follows the application palette; any
     // other value is a syntax theme id and is forced regardless of the chrome.
@@ -7963,6 +8011,18 @@ void CsoundQt::setColors(QString themeMode)
     if (configureToolBar) configureToolBar->update();
     for (WidgetWindow *window : m_widgetWindows)
         window->applyTheme();
+    for (DocumentPage *page : documentPages) {
+        if (page != nullptr) {
+            if (WidgetLayout *layout = page->getWidgetLayout())
+                layout->refreshThemeIcons();
+        }
+    }
+    for (WidgetWindow *window : m_widgetWindows) {
+        if (window != nullptr && window->page() != nullptr) {
+            if (WidgetLayout *layout = window->page()->getWidgetLayout())
+                layout->refreshThemeIcons();
+        }
+    }
     applyCodePadAppearance();
 
     // Decide console colors:
@@ -8000,25 +8060,6 @@ void CsoundQt::setColors(QString themeMode)
 #ifdef CSQT_DEBUGGER
     if (m_debugPanel != nullptr)
         m_debugPanel->setIconTheme(m_options->theme);
-#endif
-
-#ifdef Q_OS_MACOS
-    // Qt 6 on macOS: with documentMode enabled the native tab-bar rendering path
-    // does not show the Qt-injected close-button widgets.
-    // Force visibility via an explicit stylesheet on the tab bar.
-    if (documentTabs) {
-        QString tabBarCss;
-        if (m_options->tabShowCloseButton) {
-            tabBarCss = QString(
-                "QTabBar::close-button {"
-                "  image: url(%1);"
-                "  subcontrol-position: left;"
-                "}"
-            ).arg(ThemedIcons::resolvePath(
-                       QString(":/themes/%1/edit-close.svg").arg(m_options->theme)));
-        }
-        documentTabs->tabBar()->setStyleSheet(tabBarCss);
-    }
 #endif
 
     QDEBUG << "Theme mode:" << m_options->themeMode
@@ -8096,6 +8137,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     closeTabAct->setShortcut(tr("Ctrl+W"));
     toggleWidgetOnlyAct->setShortcut(tr("Ctrl+T, K"));
     toggleWidgetsDockAct->setShortcut(tr("Ctrl+T, D"));
+    presetManagerAct->setShortcut(tr("Ctrl+T, P"));
 
     exportPdfAct->setShortcut(tr("Ctrl+P"));
     exitAct->setShortcut(tr("Ctrl+Q"));
@@ -9265,6 +9307,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(closeTabAct);
     m_keyActions.append(toggleWidgetOnlyAct);
     m_keyActions.append(toggleWidgetsDockAct);
+    m_keyActions.append(presetManagerAct);
     m_keyActions.append(exportPdfAct);
     m_keyActions.append(exitAct);
     m_keyActions.append(undoAct);
@@ -9583,7 +9626,7 @@ QString CsoundQt::getExamplePath(QString dir)
 #endif
 
     // Also try the working directory, for builds launched from the source
-    // tree (e.g. ./bin/CsoundQt-d-cs7 from the repository root).
+    // tree (e.g. ./bin/csoundqt from the repository root).
     candidateRoots << QDir::currentPath() + "/Examples"
                    << QDir::currentPath() + "/src/Examples";
 
@@ -10376,6 +10419,13 @@ void CsoundQt::readSettings()
     } else {
         isDarkPalette = m_options->themeMode == "dark";
     }
+    if (m_options->themeMode == "dark")
+        m_options->theme = "breeze-dark";
+    else if (m_options->themeMode == "light")
+        m_options->theme = "breeze";
+    else
+        m_options->theme = isDarkPalette ? "breeze-dark" : "breeze";
+    qApp->setProperty("iconTheme", m_options->theme);
     resolveHighlightingTheme();
 
     m_options->saveChanges = settings.value("savechanges", false).toBool();
@@ -10462,14 +10512,18 @@ void CsoundQt::readSettings()
     m_options->keyRepeat = settings.value("keyRepeat", false).toBool();
     m_options->debugLiveEvents = settings.value("debugLiveEvents", false).toBool();
     m_options->consoleBufferSize = settings.value("consoleBufferSize", 1024).toInt();
-    m_options->checkSyntaxBeforeRun = settings.value("checkSyntaxBeforeRun", false).toBool();
     m_options->midiInterface = settings.value("midiInterface", 9999).toInt();
     m_options->midiInterfaceName = settings.value("midiInterfaceName", "None").toString();
     m_options->midiOutInterface = settings.value("midiOutInterface", 9999).toInt();
     m_options->midiOutInterfaceName = settings.value("midiOutInterfaceName", "None").toString();
-    m_options->noBuffer = settings.value("noBuffer", false).toBool();
-    m_options->noMessages = settings.value("noMessages", false).toBool();
-    m_options->noEvents = settings.value("noEvents", false).toBool();
+    m_options->messageVersion =
+            settings.value("messageVersion", true).toBool();
+    m_options->messageInfo =
+            settings.value("messageInfo", true).toBool();
+    m_options->messageEvents =
+            settings.value("messageEvents", false).toBool();
+    m_options->messageBenchmarks =
+            settings.value("messageBenchmarks", true).toBool();
 
 
     //experimental: enable setting internal RtMidi API in settings file. See RtMidi.h
@@ -10800,9 +10854,10 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("midiInterfaceName", m_options->midiInterfaceName);
     settings.setValue("midiOutInterface", m_options->midiOutInterface);
     settings.setValue("midiOutInterfaceName", m_options->midiOutInterfaceName);
-    settings.setValue("noBuffer", m_options->noBuffer);
-    settings.setValue("noMessages", m_options->noMessages);
-    settings.setValue("noEvents", m_options->noEvents);
+    settings.setValue("messageVersion", m_options->messageVersion);
+    settings.setValue("messageInfo", m_options->messageInfo);
+    settings.setValue("messageEvents", m_options->messageEvents);
+    settings.setValue("messageBenchmarks", m_options->messageBenchmarks);
     settings.setValue("bufferSize", m_options->bufferSize);
     settings.setValue("bufferSizeActive", m_options->bufferSizeActive);
     settings.setValue("HwBufferSize",m_options->HwBufferSize);
@@ -10852,7 +10907,6 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
                       m_options->focusHelpPanelAfterHelpAction);
     settings.setValue("hideDockedPanelTitles", m_options->hideDockedPanelTitles);
     settings.setValue("sampleFormat", m_options->sampleFormat);
-    settings.setValue("checkSyntaxBeforeRun", m_options->checkSyntaxBeforeRun);
     settings.endGroup(); // Options/Run
 
     settings.beginGroup("Environment");

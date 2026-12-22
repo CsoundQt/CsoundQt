@@ -24,16 +24,18 @@
 
 WidgetPreset::WidgetPreset()
 {
-	m_number = 0;
 }
 
 QString WidgetPreset::getXmlText() const
 {
 	QString out = QString();
 	out += "<preset name=\"" + m_name.toHtmlEscaped()
-			+ "\" number=\"" + QString::number(m_number) + "\"";
+			+ "\" id=\"" + QString::number(m_id)
+			+ "\" sortOrder=\"" + QString::number(m_sortOrder) + "\"";
 	if (!m_description.isEmpty())
 		out += " description=\"" + m_description.toHtmlEscaped() + "\"";
+	if (!m_shortcut.isEmpty())
+		out += " shortcut=\"" + m_shortcut.toHtmlEscaped() + "\"";
 	if (m_created.isValid())
 		out += " created=\"" + m_created.toString(Qt::ISODate) + "\"";
 	if (m_lastRecalled.isValid())
@@ -69,14 +71,24 @@ QString WidgetPreset::getName() const
 	return m_name;
 }
 
-int WidgetPreset::getNumber() const
+int WidgetPreset::getId() const
 {
-	return m_number;
+	return m_id;
+}
+
+int WidgetPreset::getSortOrder() const
+{
+	return m_sortOrder;
 }
 
 QString WidgetPreset::getDescription() const
 {
 	return m_description;
+}
+
+QString WidgetPreset::getShortcut() const
+{
+	return m_shortcut;
 }
 
 QDateTime WidgetPreset::getCreated() const
@@ -172,14 +184,24 @@ void WidgetPreset::setName(QString name)
 	m_name = name;
 }
 
-void WidgetPreset::setNumber(int number)
+void WidgetPreset::setId(int id)
 {
-	m_number = number;
+	m_id = id;
+}
+
+void WidgetPreset::setSortOrder(int sortOrder)
+{
+	m_sortOrder = sortOrder;
 }
 
 void WidgetPreset::setDescription(QString description)
 {
 	m_description = description;
+}
+
+void WidgetPreset::setShortcut(const QString &shortcut)
+{
+	m_shortcut = shortcut;
 }
 
 void WidgetPreset::setCreated(const QDateTime &created)

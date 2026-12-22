@@ -795,7 +795,7 @@ Playing from hard disk</label>
   <borderradius>7</borderradius>
   <borderwidth>2</borderwidth>
   <padding>4</padding>
-  <showTriangle>true</showTriangle>
+  <showPrefix>true</showPrefix>
   <prefixBaseline>0</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>

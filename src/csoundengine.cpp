@@ -49,7 +49,6 @@ CsoundEngine::CsoundEngine(ConfigLists *configlists) :
     ud->csEngine = this;
     ud->csound = nullptr;
     ud->perfThread = nullptr;
-    ud->flags = CSQT_NO_FLAGS;
     ud->mouseValues.resize(6); // For _MouseX _MouseY _MouseRelX _MouseRelY _MouseBut1 and _MouseBut2 channels
     ud->wl = nullptr;
     ud->midiBuffer = nullptr;
@@ -337,24 +336,20 @@ void CsoundEngine::csThread(void *data)
         }
         udata->peak = peak;
     }
-    if (!(udata->flags & CSQT_NO_COPY_BUFFER)) {
-        cs_float const *outputBuffer = csoundGetSpout(udata->csound);
-        // outputBufferSize == ksmps
-        long numSamples = udata->outputBufferSize * udata->numChnls;
-        udata->audioOutputBuffer.putManyScaled(outputBuffer, numSamples,
-                                               1.0/udata->zerodBFS);
-        // Copy named audio channels monitored by scope widgets.
-        udata->csEngine->fillAudioChannelMonitors(udata);
-    }
+    cs_float const *outputBuffer = csoundGetSpout(udata->csound);
+    // outputBufferSize == ksmps
+    long numSamples = udata->outputBufferSize * udata->numChnls;
+    udata->audioOutputBuffer.putManyScaled(outputBuffer, numSamples,
+                                           1.0/udata->zerodBFS);
+    // Copy named audio channels monitored by scope widgets.
+    udata->csEngine->fillAudioChannelMonitors(udata);
 
     if (udata->enableWidgets) {
         writeWidgetValues(udata);
         readWidgetValues(udata);
     }
     
-    if (!(udata->flags & CSQT_NO_RT_EVENTS)) {
-        udata->csEngine->processEventQueue();
-    }
+    udata->csEngine->processEventQueue();
 }
 
 void CsoundEngine::readWidgetValues(CsoundUserData *ud)
@@ -786,15 +781,6 @@ int CsoundEngine::play(CsoundOptions *options)
     if(options->checkSyntaxOnly) {
         return checkSyntax();
     }
-    if(options->checkSyntaxBeforeRun) {
-        QDEBUG << "Checking Syntax";
-        int ret = checkSyntax();
-        if(ret != 0) {
-            QDEBUG << "Syntax check failed with return code:" << ret;
-            return ret;
-        }
-        QDEBUG << "Syntax check ok, running csound";
-    }
     return runCsound();
 }
 
@@ -1186,8 +1172,7 @@ void CsoundEngine::cleanupCsound()
 
 static const QSet<QString> reservedChannels = {
     "_Play", "_Stop", "_Pause", "_Render", "_Locate",
-    "_SetPreset", "_SetPresetIndex",
-    "_GetPresetName", "_GetPresetNumber"
+    "_PresetIndex", "_PresetName"
 };
 
 void CsoundEngine::setupCallbacks()

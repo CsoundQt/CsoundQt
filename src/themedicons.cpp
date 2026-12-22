@@ -100,7 +100,7 @@ const QHash<QString, QString> &iconNameMap()
 		{ u"folder"_s,        u"document-open"_s },
 		{ u"reload"_s,        u"view-refresh"_s },
 		{ u"floppy"_s,        u"document-save"_s },
-		{ u"edit-close"_s,    u"window-close"_s },
+		{ u"edit-close"_s,    u"window-close-symbolic"_s },
 		{ u"browse-prev"_s,   u"go-previous"_s },
 		{ u"br_prev"_s,       u"go-previous"_s },
 		{ u"browse-next"_s,   u"go-next"_s },

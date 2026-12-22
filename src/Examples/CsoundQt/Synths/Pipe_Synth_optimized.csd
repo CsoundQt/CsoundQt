@@ -5686,7 +5686,7 @@ i 99 0 3600
   <bgcolor>#313131</bgcolor>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
-  <objectName>_GetPresetName</objectName>
+  <objectName>_PresetName</objectName>
   <x>735</x>
   <y>9</y>
   <width>213</width>
@@ -5714,7 +5714,7 @@ i 99 0 3600
   <borderwidth>1</borderwidth>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
-  <objectName>_SetPresetIndex</objectName>
+  <objectName>_PresetIndex</objectName>
   <x>686</x>
   <y>12</y>
   <width>45</width>

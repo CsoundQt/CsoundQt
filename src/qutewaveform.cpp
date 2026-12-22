@@ -1349,12 +1349,10 @@ QHash<QString, QString> QuteWaveform::propertyDescriptions() const
 {
 	return {
 		{ u"selectionchangedinstr"_s,
-		  tr("Instrument called when the selection changes (name or number). "
-		     "It receives p4 = table number, p5 = start and p6 = end in "
-		     "seconds.") },
+		  tr("Instrument called when selection changes. Called with p4=tabnum, p5=start, p6=end") },
 		{ u"selectionchangeddur"_s,
-		  tr("Duration of the selection change event: -1 = indefinite, "
-		     "0 = one init pass, -2 = one control cycle (ksmps/sr).") },
+		  tr("Dur. of the selection change event: -1=indefinite, "
+		     "0=one init pass, -2=one control cycle (ksmps/sr).") },
 		{ u"selection"_s,
 		  tr("Read/write the selection as \"<start>:<end>\" in seconds. "
 		     "An empty string clears it.") }

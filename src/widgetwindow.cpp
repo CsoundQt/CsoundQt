@@ -363,9 +363,9 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
             this, [this, layout](int index) {
         if (layout == nullptr || index < 0)
             return;
-        const int number = m_presetsCombo->itemData(index).toInt();
-        if (number >= 0)
-            layout->loadPreset(number);
+        const int presetId = m_presetsCombo->itemData(index).toInt();
+        if (presetId >= 0)
+            layout->loadPreset(presetId);
         else
             layout->clearCurrentPreset();
     });
@@ -373,10 +373,10 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
         connect(layout, &WidgetLayout::presetsChanged, this,
                 &WidgetWindow::updatePresetsCombo);
         connect(layout, &WidgetLayout::currentPresetChanged, this,
-                [this](int number) {
+                [this](int presetId) {
             if (m_presetsCombo == nullptr)
                 return;
-            const int index = m_presetsCombo->findData(number);
+            const int index = m_presetsCombo->findData(presetId);
             m_presetsCombo->setCurrentIndex(index >= 0 ? index : 0);
         });
     }
@@ -506,23 +506,23 @@ void WidgetWindow::saveStateAsPreset(bool asNew)
         return;
     }
 
-    int presetNumber = -1;
+    int presetId = -1;
     bool updated = false;
     {
         // The explicit write below reports errors and rolls a new preset back,
         // so keep the automatic preset-change writer out of this operation.
         QScopedValueRollback<bool> guard(m_suppressPresetAutosave, true);
         if (!asNew) {
-            const int current = layout->currentPresetNumber();
+            const int current = layout->currentPresetId();
             if (current >= 0 && layout->presetExists(current)) {
                 updated = layout->updatePreset(current);
                 if (updated)
-                    presetNumber = current;
+                    presetId = current;
             }
         }
-        if (presetNumber < 0) {
-            presetNumber = layout->newPreset();
-            if (presetNumber < 0)
+        if (presetId < 0) {
+            presetId = layout->newPreset();
+            if (presetId < 0)
                 return; // cancelled or the name is already used
         }
     }
@@ -532,7 +532,7 @@ void WidgetWindow::saveStateAsPreset(bool asNew)
         // Do not leave a new preset behind that only exists in this session.
         if (!updated) {
             QScopedValueRollback<bool> guard(m_suppressPresetAutosave, true);
-            layout->removePreset(presetNumber);
+            layout->removePreset(presetId);
         }
         QMessageBox::warning(this, tr("Save Preset"),
                              tr("Could not save the preset to:\n%1\n\n%2")
@@ -541,8 +541,8 @@ void WidgetWindow::saveStateAsPreset(bool asNew)
     }
     Notification::showTransient(
                 this, updated
-                ? tr("Updated preset \"%1\"").arg(layout->getPresetName(presetNumber))
-                : tr("Saved preset \"%1\"").arg(layout->getPresetName(presetNumber)),
+                ? tr("Updated preset \"%1\"").arg(layout->getPresetName(presetId))
+                : tr("Saved preset \"%1\"").arg(layout->getPresetName(presetId)),
                 4000);
 }
 
@@ -654,11 +654,7 @@ void WidgetWindow::updatePresetsCombo()
         return;
     }
 
-    QVector<WidgetPreset> presets = layout->explicitPresets();
-    std::sort(presets.begin(), presets.end(),
-              [](const WidgetPreset &a, const WidgetPreset &b) {
-        return a.getNumber() < b.getNumber();
-    });
+    const QVector<WidgetPreset> presets = layout->explicitPresets();
 
     m_presetsCombo->clear();
     if (presets.isEmpty()) {
@@ -669,10 +665,10 @@ void WidgetWindow::updatePresetsCombo()
 
     m_presetsCombo->addItem(tr("Unset"), QVariant(-1));
     for (const WidgetPreset &preset : presets)
-        m_presetsCombo->addItem(preset.getName(), preset.getNumber());
+        m_presetsCombo->addItem(preset.getName(), preset.getId());
     if (m_presetsSelectorAction != nullptr)
         m_presetsSelectorAction->setVisible(true);
-    const int current = layout->currentPresetNumber();
+    const int current = layout->currentPresetId();
     const int currentIndex = m_presetsCombo->findData(current);
     // No explicit preset active: the combo starts at "Unset".
     m_presetsCombo->setCurrentIndex(currentIndex >= 0 ? currentIndex : 0);

@@ -109,7 +109,7 @@ instr 1  ; Tx81z instrument
 endin
 
 instr 2  ; Init
-  chnset(0, "_SetPresetIndex")
+  chnset(0, "_PresetIndex")
 endin
 </CsInstruments>
 <CsScore>
@@ -119,6 +119,8 @@ i 10 0 3600  ; GUI
 i 2 0.1 0  ; Init
 </CsScore>
 </CsoundSynthesizer>
+
+
 
 <bsbPanel units="pt">
  <label>Widgets</label>
@@ -142,6 +144,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -169,6 +172,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -196,6 +200,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>1</midichan>
   <midicc>7</midicc>
   <description/>
@@ -207,7 +212,6 @@ i 2 0.1 0  ; Init
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#6c6c00</bgcolor>
   <foreground>#34393a</foreground>
@@ -235,6 +239,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -263,6 +268,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -291,6 +297,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>1</midichan>
   <midicc>3</midicc>
   <description/>
@@ -302,7 +309,6 @@ i 2 0.1 0  ; Init
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#6c6c00</bgcolor>
   <foreground>#34393a</foreground>
@@ -330,6 +336,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -357,6 +364,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -384,6 +392,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>1</midichan>
   <midicc>2</midicc>
   <description/>
@@ -395,7 +404,6 @@ i 2 0.1 0  ; Init
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#6c6c00</bgcolor>
   <foreground>#34393a</foreground>
@@ -423,6 +431,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -451,6 +460,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -491,7 +501,7 @@ i 2 0.1 0  ; Init
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>2</selectedIndex>
+  <selectedIndex>4</selectedIndex>
   <font>Liberation Sans</font>
   <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
@@ -500,7 +510,6 @@ i 2 0.1 0  ; Init
   <bordercolor>#9a9cc1</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -512,6 +521,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -539,6 +549,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>1</midichan>
   <midicc>1</midicc>
   <description/>
@@ -550,7 +561,6 @@ i 2 0.1 0  ; Init
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#6c6c00</bgcolor>
   <foreground>#34393a</foreground>
@@ -578,6 +588,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -606,6 +617,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -634,6 +646,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>1</midichan>
   <midicc>4</midicc>
   <description/>
@@ -645,7 +658,6 @@ i 2 0.1 0  ; Init
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#6c6c00</bgcolor>
   <foreground>#34393a</foreground>
@@ -673,6 +685,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -700,6 +713,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -727,6 +741,7 @@ i 2 0.1 0  ; Init
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -751,6 +766,7 @@ This example is MIDI-ified, responding to MIDI notes, key velocity, pitch bend a
   <font>Noto Sans</font>
   <fontsize>12</fontsize>
   <padding>4</padding>
+  <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#31363b</bgcolor>
   <bordermode>noborder</bordermode>
@@ -759,7 +775,7 @@ This example is MIDI-ified, responding to MIDI notes, key velocity, pitch bend a
  </bsbObject>
 </bsbPanel>
 <bsbPresets>
-<preset name="Init" number="0" >
+<preset name="Init" id="0" sortOrder="0" >
 <value id="{eac88081-deaa-45c0-b896-32a3ffedc74a}" mode="1" >0.50000000</value>
 <value id="{3be43919-ad18-4aef-b554-03c4b4d991c3}" mode="1" >0.50000000</value>
 <value id="{3be43919-ad18-4aef-b554-03c4b4d991c3}" mode="4" >0.500</value>
