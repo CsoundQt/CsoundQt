@@ -7741,6 +7741,19 @@ void WidgetLayout::mousePressEvent(QMouseEvent *event)
     //  QWidget::mousePressEvent(event);
 }
 
+// The rubber-band overlay is reparented to the viewport while the layout is
+// contained in a scroll area. Selection coordinates are kept in layout
+// coordinates; translate the frame rectangle to its actual parent so it stays
+// on the pointer regardless of scrolling or the hosting window geometry.
+static QRect selectionFrameGeometry(const QWidget *layout, QWidget *frameParent,
+                                    const QRect &layoutRect)
+{
+    if (frameParent == nullptr || frameParent == layout)
+        return layoutRect;
+    const QPoint topLeft = layout->mapTo(frameParent, layoutRect.topLeft());
+    return QRect(topLeft, layoutRect.size());
+}
+
 void WidgetLayout::beginSelection(QPoint globalPos)
 {
     if (!m_editMode) {
@@ -7750,9 +7763,10 @@ void WidgetLayout::beginSelection(QPoint globalPos)
     selectionFrame->show();
     selectionFrame->raise();
     const QPoint pos = mapFromGlobal(globalPos);
-    startx = pos.x() + xOffset;
-    starty = pos.y() + yOffset;
-    selectionFrame->setGeometry(startx, starty, 0, 0);
+    startx = pos.x();
+    starty = pos.y();
+    selectionFrame->setGeometry(selectionFrameGeometry(
+                this, selectionFrame->parentWidget(), QRect(startx, starty, 0, 0)));
     m_selectionPendingDeselect = false;
     deselectAll();
 }
@@ -7769,9 +7783,10 @@ void WidgetLayout::beginWidgetSelection(QPoint globalPos)
     selectionFrame->show();
     selectionFrame->raise();
     const QPoint pos = mapFromGlobal(globalPos);
-    startx = pos.x() + xOffset;
-    starty = pos.y() + yOffset;
-    selectionFrame->setGeometry(startx, starty, 0, 0);
+    startx = pos.x();
+    starty = pos.y();
+    selectionFrame->setGeometry(selectionFrameGeometry(
+                this, selectionFrame->parentWidget(), QRect(startx, starty, 0, 0)));
     m_selectionPendingDeselect = true;
 }
 
@@ -7784,18 +7799,14 @@ void WidgetLayout::continueSelection(QPoint globalPos)
     const QPoint pos = mapFromGlobal(globalPos);
     const int relx = pos.x();
     const int rely = pos.y();
-    int x = startx;
-    int y = starty;
-    int width  = abs(relx - startx + xOffset);
-    int height = abs(rely - starty + yOffset);
-    if (relx < (startx - xOffset)) {
-        x = relx + xOffset;
-    }
-    if (rely < (starty - yOffset)) {
-        y = rely + yOffset;
-    }
-    selectionFrame->setGeometry(x, y, width, height);
-    selectionChanged(QRect(x - xOffset, y - yOffset, width, height));
+    const int x = qMin(startx, relx);
+    const int y = qMin(starty, rely);
+    const int width = qAbs(relx - startx);
+    const int height = qAbs(rely - starty);
+    const QRect selection(x, y, width, height);
+    selectionFrame->setGeometry(selectionFrameGeometry(
+                this, selectionFrame->parentWidget(), selection));
+    selectionChanged(selection);
 }
 
 void WidgetLayout::endSelection()

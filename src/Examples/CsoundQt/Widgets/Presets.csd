@@ -22,6 +22,8 @@
 
 
 
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -34,6 +36,8 @@
  <bgcolor mode="background">#444444</bgcolor>
  <foreground>#f5f5f5</foreground>
  <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>slider1</objectName>
   <x>77</x>
@@ -57,20 +61,20 @@
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <flatStyle>true</flatStyle>
-  <bgcolor>#fee2e2</bgcolor>
-  <foreground>#990e0e</foreground>
-  <fillcolor>#f87171</fillcolor>
-  <bordercolor>#e69b98</bordercolor>
+  <bgcolor>#7e5b5b</bgcolor>
+  <foreground>#f5b0ae</foreground>
+  <fillcolor>#c58b8b</fillcolor>
+  <bordercolor>#f5b0ae</bordercolor>
   <borderWidth>1</borderWidth>
   <borderRadius>0</borderRadius>
-  <thumbWidth>2</thumbWidth>
-  <thumbPadding>2</thumbPadding>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
   <thumbRadius>0</thumbRadius>
-  <fillMode>thumb</fillMode>
+  <fillMode>fill</fillMode>
   <backgroundMode>jump</backgroundMode>
   <rulermode>compact</rulermode>
   <rulerscale>linear</rulerscale>
-  <rulercolor>#e69b98</rulercolor>
+  <rulercolor>#f5b0ae</rulercolor>
   <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
@@ -356,7 +360,7 @@
  </bsbObject>
 </bsbPanel>
 <bsbPresets>
-<preset name="Default" id="0" sortOrder="0" recalled="2026-12-22T17:39:09Z" >
+<preset name="Default" id="0" sortOrder="0" recalled="2026-12-23T10:44:32Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >0.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >0.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >0.00000000</value>
@@ -369,7 +373,7 @@
 <value id="{33eca69c-0871-4dad-9133-d8e029a3bd28}" mode="4" >0</value>
 <value id="{46e9a066-8f9e-478a-b5ed-ebb7d881eafb}" mode="1" >0.00000000</value>
 </preset>
-<preset name="Low" id="1" sortOrder="1" recalled="2026-12-22T17:39:09Z" >
+<preset name="Low" id="1" sortOrder="1" recalled="2026-12-23T10:44:32Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >300.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >220.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >0.02100000</value>
@@ -377,7 +381,7 @@
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="1" >300.00000000</value>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="4" >300.000</value>
 </preset>
-<preset name="Mid" id="2" sortOrder="2" recalled="2026-12-22T17:39:08Z" >
+<preset name="Mid" id="2" sortOrder="2" recalled="2026-12-23T10:44:32Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >550.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >480.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >2.00000000</value>
@@ -385,7 +389,7 @@
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="1" >550.00000000</value>
 <value id="{63f00456-87b4-4cb8-bac0-418dda9f54f3}" mode="4" >550.000</value>
 </preset>
-<preset name="Max" id="3" sortOrder="3" recalled="2026-12-22T17:39:07Z" >
+<preset name="Max" id="3" sortOrder="3" recalled="2026-12-23T10:44:32Z" >
 <value id="{bda239fc-c898-4189-b11b-7da70632f971}" mode="1" >1000.00000000</value>
 <value id="{088e0989-51c6-459f-9367-5de9207fb81f}" mode="1" >1000.00000000</value>
 <value id="{7f11964b-c55f-4334-a22b-d12eb00d2c20}" mode="1" >100.00000000</value>

@@ -13,6 +13,8 @@
 
 
 
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -25,6 +27,8 @@
  <bgcolor mode="background">#e9e9e9</bgcolor>
  <foreground>#202020</foreground>
  <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>578</x>
@@ -929,7 +933,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50833333</value>
+  <value>0.70000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -968,7 +972,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.45000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1007,7 +1011,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.54166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1046,7 +1050,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.00000000</value>
+  <value>0.44166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1241,7 +1245,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.55000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1280,7 +1284,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.50833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1397,7 +1401,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.62500000</value>
+  <value>0.65573770</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1826,7 +1830,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.70000000</value>
+  <value>0.58333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1865,7 +1869,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.49166667</value>
+  <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -1904,7 +1908,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.60833333</value>
+  <value>0.59836066</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2177,7 +2181,7 @@
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-40.83333333</value>
+  <value>-49.16666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2216,7 +2220,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.43518519</value>
+  <value>0.37962963</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2255,7 +2259,7 @@
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.70000000</value>
+  <value>0.58333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -2290,7 +2294,7 @@
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.700</label>
+  <label>0.583</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -2384,7 +2388,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.68328446</value>
+  <value>0.35869565</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -3281,15 +3285,15 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50833333</value>
+  <value>0.70000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <flatStyle>true</flatStyle>
-  <bgcolor>#dcfce7</bgcolor>
-  <foreground>#14532d</foreground>
+  <bgcolor>#808080</bgcolor>
+  <foreground>#dcfce7</foreground>
   <fillcolor>#4ade80</fillcolor>
-  <bordercolor>#16a34a</bordercolor>
+  <bordercolor>#dcfce7</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>6</borderRadius>
   <thumbWidth>12</thumbWidth>
@@ -3320,15 +3324,15 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.45000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <flatStyle>true</flatStyle>
-  <bgcolor>#d9f99d</bgcolor>
-  <foreground>#365314</foreground>
+  <bgcolor>#65a30d</bgcolor>
+  <foreground>#d9f99d</foreground>
   <fillcolor>#a3e635</fillcolor>
-  <bordercolor>#65a30d</bordercolor>
+  <bordercolor>#d9f99d</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>6</borderRadius>
   <thumbWidth>8</thumbWidth>
@@ -3359,20 +3363,20 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.54166667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <flatStyle>true</flatStyle>
-  <bgcolor>#fef9c3</bgcolor>
-  <foreground>#713f12</foreground>
+  <bgcolor>#808080</bgcolor>
+  <foreground>#fff1d0</foreground>
   <fillcolor>#facc15</fillcolor>
-  <bordercolor>#ca8a04</bordercolor>
+  <bordercolor>#dcd0b3</bordercolor>
   <borderWidth>2</borderWidth>
-  <borderRadius>6</borderRadius>
-  <thumbWidth>8</thumbWidth>
+  <borderRadius>2</borderRadius>
+  <thumbWidth>6</thumbWidth>
   <thumbPadding>2</thumbPadding>
-  <thumbRadius>4</thumbRadius>
+  <thumbRadius>2</thumbRadius>
   <fillMode>thumb</fillMode>
   <backgroundMode>nudge</backgroundMode>
   <rulermode>hide</rulermode>
@@ -3381,48 +3385,9 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
-  <objectName>v25</objectName>
-  <x>916</x>
-  <y>303</y>
-  <width>20</width>
-  <height>120</height>
-  <uuid>{6c8fb34f-8710-4b1d-bacf-4ea220836352}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <presetinclude>true</presetinclude>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description>Slider variation 26</description>
-  <minimum>0.00000000</minimum>
-  <maximum>1.00000000</maximum>
-  <exponent>1.00000000</exponent>
-  <step>0.00000000</step>
-  <value>0.00000000</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <flatStyle>true</flatStyle>
-  <bgcolor>#ffedd5</bgcolor>
-  <foreground>#7c2d12</foreground>
-  <fillcolor>#fb923c</fillcolor>
-  <bordercolor>#ea580c</bordercolor>
-  <borderWidth>2</borderWidth>
-  <borderRadius>6</borderRadius>
-  <thumbWidth>8</thumbWidth>
-  <thumbPadding>2</thumbPadding>
-  <thumbRadius>4</thumbRadius>
-  <fillMode>thumb</fillMode>
-  <backgroundMode>nudge</backgroundMode>
-  <rulermode>hide</rulermode>
-  <rulerscale>linear</rulerscale>
-  <rulercolor>#ea580c</rulercolor>
-  <bodySize>true</bodySize>
- </bsbObject>
- <bsbObject type="BSBVSlider" version="2">
   <objectName>v26</objectName>
-  <x>952</x>
-  <y>303</y>
+  <x>916</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{1798665c-6673-45ed-b520-dbbb7f93195c}</uuid>
@@ -3460,8 +3425,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v27</objectName>
-  <x>988</x>
-  <y>303</y>
+  <x>952</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{ce645c37-aa52-4b51-8a75-c47300127aa8}</uuid>
@@ -3499,8 +3464,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v28</objectName>
-  <x>1024</x>
-  <y>303</y>
+  <x>988</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{3206b2c1-2c4e-4685-9ebe-5be6c430180d}</uuid>
@@ -3538,8 +3503,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v29</objectName>
-  <x>1060</x>
-  <y>303</y>
+  <x>1024</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{c7f1052e-a5e6-49a2-8feb-36011295de29}</uuid>
@@ -3577,8 +3542,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v30</objectName>
-  <x>1096</x>
-  <y>303</y>
+  <x>1060</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{a4111117-c52b-48b9-8bf6-69db591e3182}</uuid>
@@ -3593,20 +3558,20 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.55000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <flatStyle>true</flatStyle>
-  <bgcolor>#e0e7ff</bgcolor>
-  <foreground>#312e81</foreground>
+  <bgcolor>#424261</bgcolor>
+  <foreground>#e0e7ff</foreground>
   <fillcolor>#818cf8</fillcolor>
-  <bordercolor>#4f46e5</bordercolor>
-  <borderWidth>2</borderWidth>
-  <borderRadius>6</borderRadius>
-  <thumbWidth>8</thumbWidth>
+  <bordercolor>#e0e7ff</bordercolor>
+  <borderWidth>1.5</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
   <thumbPadding>2</thumbPadding>
-  <thumbRadius>4</thumbRadius>
+  <thumbRadius>0</thumbRadius>
   <fillMode>thumb</fillMode>
   <backgroundMode>nudge</backgroundMode>
   <rulermode>hide</rulermode>
@@ -3616,8 +3581,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v31</objectName>
-  <x>1132</x>
-  <y>303</y>
+  <x>1096</x>
+  <y>302</y>
   <width>20</width>
   <height>120</height>
   <uuid>{1424ba71-7953-4c94-a5dd-802887325769}</uuid>
@@ -3632,7 +3597,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.50000000</value>
+  <value>0.50833333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -3641,11 +3606,11 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <foreground>#292524</foreground>
   <fillcolor>#78716c</fillcolor>
   <bordercolor>#57534e</bordercolor>
-  <borderWidth>2</borderWidth>
-  <borderRadius>6</borderRadius>
-  <thumbWidth>8</thumbWidth>
+  <borderWidth>0</borderWidth>
+  <borderRadius>2</borderRadius>
+  <thumbWidth>4</thumbWidth>
   <thumbPadding>2</thumbPadding>
-  <thumbRadius>4</thumbRadius>
+  <thumbRadius>2</thumbRadius>
   <fillMode>thumb</fillMode>
   <backgroundMode>nudge</backgroundMode>
   <rulermode>hide</rulermode>
@@ -3749,7 +3714,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.62500000</value>
+  <value>0.65573770</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -3927,45 +3892,6 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
-  <objectName>v39</objectName>
-  <x>844</x>
-  <y>433</y>
-  <width>20</width>
-  <height>120</height>
-  <uuid>{76e00239-353f-41aa-a599-d9e87a8c19e7}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <presetinclude>true</presetinclude>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description>Slider variation 40</description>
-  <minimum>0.00000000</minimum>
-  <maximum>1.00000000</maximum>
-  <exponent>1.00000000</exponent>
-  <step>0.00000000</step>
-  <value>0.50000000</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <flatStyle>true</flatStyle>
-  <bgcolor>#d9f99d</bgcolor>
-  <foreground>#365314</foreground>
-  <fillcolor>#a3e635</fillcolor>
-  <bordercolor>#65a30d</bordercolor>
-  <borderWidth>3</borderWidth>
-  <borderRadius>10</borderRadius>
-  <thumbWidth>10</thumbWidth>
-  <thumbPadding>1</thumbPadding>
-  <thumbRadius>2</thumbRadius>
-  <fillMode>fill</fillMode>
-  <backgroundMode>jump</backgroundMode>
-  <rulermode>hide</rulermode>
-  <rulerscale>linear</rulerscale>
-  <rulercolor>#65a30d</rulercolor>
-  <bodySize>true</bodySize>
- </bsbObject>
- <bsbObject type="BSBVSlider" version="2">
   <objectName>v40</objectName>
   <x>880</x>
   <y>433</y>
@@ -4006,7 +3932,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v42</objectName>
-  <x>952</x>
+  <x>917</x>
   <y>433</y>
   <width>20</width>
   <height>120</height>
@@ -4045,7 +3971,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v43</objectName>
-  <x>988</x>
+  <x>952</x>
   <y>433</y>
   <width>20</width>
   <height>120</height>
@@ -4084,7 +4010,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v44</objectName>
-  <x>1024</x>
+  <x>989</x>
   <y>433</y>
   <width>20</width>
   <height>120</height>
@@ -4122,47 +4048,8 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
-  <objectName>v45</objectName>
-  <x>1060</x>
-  <y>433</y>
-  <width>20</width>
-  <height>120</height>
-  <uuid>{40a70745-b259-4f8d-af76-2a906df4b454}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <presetinclude>true</presetinclude>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description>Slider variation 46</description>
-  <minimum>0.00000000</minimum>
-  <maximum>1.00000000</maximum>
-  <exponent>1.00000000</exponent>
-  <step>0.00000000</step>
-  <value>0.70000000</value>
-  <mode>lin</mode>
-  <mouseControl act="jump">continuous</mouseControl>
-  <resolution>-1.00000000</resolution>
-  <flatStyle>true</flatStyle>
-  <bgcolor>#ede9fe</bgcolor>
-  <foreground>#4c1d95</foreground>
-  <fillcolor>#a78bfa</fillcolor>
-  <bordercolor>#7c3aed</bordercolor>
-  <borderWidth>3</borderWidth>
-  <borderRadius>3</borderRadius>
-  <thumbWidth>10</thumbWidth>
-  <thumbPadding>1</thumbPadding>
-  <thumbRadius>2</thumbRadius>
-  <fillMode>thumb</fillMode>
-  <backgroundMode>jump</backgroundMode>
-  <rulermode>hide</rulermode>
-  <rulerscale>linear</rulerscale>
-  <rulercolor>#7c3aed</rulercolor>
-  <bodySize>true</bodySize>
- </bsbObject>
- <bsbObject type="BSBVSlider" version="2">
   <objectName>v46</objectName>
-  <x>1096</x>
+  <x>1025</x>
   <y>433</y>
   <width>20</width>
   <height>120</height>
@@ -4178,7 +4065,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.49166667</value>
+  <value>1.00000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4201,7 +4088,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v47</objectName>
-  <x>1132</x>
+  <x>844</x>
   <y>433</y>
   <width>20</width>
   <height>120</height>
@@ -4217,7 +4104,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.60833333</value>
+  <value>0.59836066</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4279,7 +4166,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v49</objectName>
-  <x>657</x>
+  <x>646</x>
   <y>571</y>
   <width>18</width>
   <height>108</height>
@@ -4318,7 +4205,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v50</objectName>
-  <x>725</x>
+  <x>702</x>
   <y>571</y>
   <width>20</width>
   <height>108</height>
@@ -4357,7 +4244,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v51</objectName>
-  <x>793</x>
+  <x>759</x>
   <y>571</y>
   <width>18</width>
   <height>108</height>
@@ -4396,7 +4283,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v52</objectName>
-  <x>861</x>
+  <x>815</x>
   <y>571</y>
   <width>20</width>
   <height>108</height>
@@ -4435,7 +4322,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v53</objectName>
-  <x>929</x>
+  <x>871</x>
   <y>571</y>
   <width>18</width>
   <height>108</height>
@@ -4460,9 +4347,9 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <foreground>#7c2d12</foreground>
   <fillcolor>#efb95c</fillcolor>
   <bordercolor>#efb95c</bordercolor>
-  <borderWidth>2</borderWidth>
-  <borderRadius>4</borderRadius>
-  <thumbWidth>4</thumbWidth>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>2</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
@@ -4474,7 +4361,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v54</objectName>
-  <x>997</x>
+  <x>927</x>
   <y>571</y>
   <width>20</width>
   <height>108</height>
@@ -4490,7 +4377,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-40.83333333</value>
+  <value>-49.16666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4513,7 +4400,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v55</objectName>
-  <x>1133</x>
+  <x>1041</x>
   <y>571</y>
   <width>18</width>
   <height>108</height>
@@ -4529,7 +4416,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.43518519</value>
+  <value>0.37962963</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4568,7 +4455,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.70000000</value>
+  <value>0.58333333</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4603,7 +4490,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>0.700</label>
+  <label>0.583</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
   <font>Noto Sans</font>
@@ -4622,7 +4509,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <objectName>Fund_Freq</objectName>
   <x>593</x>
   <y>725</y>
-  <width>341</width>
+  <width>134</width>
   <height>20</height>
   <uuid>{c742db1e-7f18-4860-bccd-b3f057df5788}</uuid>
   <widgetName/>
@@ -4636,7 +4523,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>0.68328446</value>
+  <value>0.35869565</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4659,7 +4546,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v54</objectName>
-  <x>1065</x>
+  <x>984</x>
   <y>571</y>
   <width>20</width>
   <height>108</height>
@@ -4675,7 +4562,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-40.83333333</value>
+  <value>-49.16666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4698,7 +4585,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>v54</objectName>
-  <x>910</x>
+  <x>1063</x>
   <y>440</y>
   <width>20</width>
   <height>108</height>
@@ -4714,7 +4601,7 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>-40.83333333</value>
+  <value>-49.16666667</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
@@ -4733,6 +4620,240 @@ If you create a style you want to use later, do the opposite:  **copy** the styl
   <rulermode>compact</rulermode>
   <rulerscale>db</rulerscale>
   <rulercolor>#e67169</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBVSlider" version="2">
+  <objectName>slider1</objectName>
+  <x>1098</x>
+  <y>571</y>
+  <width>18</width>
+  <height>108</height>
+  <uuid>{74188248-7f4d-4116-a2fe-4a37e9d6a9e3}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description>Slider variation 55</description>
+  <minimum>0.00000000</minimum>
+  <maximum>1000.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>509.25925926</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#7e5b5b</bgcolor>
+  <foreground>#f5b0ae</foreground>
+  <fillcolor>#c58b8b</fillcolor>
+  <bordercolor>#f5b0ae</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>1</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>compact</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#f5b0ae</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>f1</objectName>
+  <x>735</x>
+  <y>725</y>
+  <width>92</width>
+  <height>20</height>
+  <uuid>{a7a10700-b573-4cb0-87db-6cdff0278d8a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.27173913</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#167887</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#35e4ff</fillcolor>
+  <bordercolor>#35e4ff</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>f1</objectName>
+  <x>735</x>
+  <y>698</y>
+  <width>92</width>
+  <height>20</height>
+  <uuid>{deaf72d3-471c-4b01-a047-50d620f14dfb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.27173913</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#666321</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#fff952</fillcolor>
+  <bordercolor>#fff952</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>f1</objectName>
+  <x>835</x>
+  <y>698</y>
+  <width>92</width>
+  <height>20</height>
+  <uuid>{75823f5a-2f96-46b7-a43a-cff9da79e15d}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.27173913</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#5f617a</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#c7caff</fillcolor>
+  <bordercolor>#c7caff</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>f2</objectName>
+  <x>835</x>
+  <y>725</y>
+  <width>92</width>
+  <height>12</height>
+  <uuid>{e4fb03ff-f304-4df6-b3eb-4c7c696514a9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.43478261</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#4d7113</bgcolor>
+  <foreground>#989898</foreground>
+  <fillcolor>#abff2c</fillcolor>
+  <bordercolor>#abff2c</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>0</thumbWidth>
+  <thumbPadding>2</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
+  <bodySize>true</bodySize>
+ </bsbObject>
+ <bsbObject type="BSBHSlider" version="2">
+  <objectName>f2</objectName>
+  <x>834</x>
+  <y>745</y>
+  <width>92</width>
+  <height>12</height>
+  <uuid>{22e18c93-981c-4c95-909b-e8ce4fbf9e9b}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <minimum>0.00000000</minimum>
+  <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.43478261</value>
+  <mode>lin</mode>
+  <mouseControl act="jump">continuous</mouseControl>
+  <resolution>-1.00000000</resolution>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#4d7113</bgcolor>
+  <foreground>#abff2c</foreground>
+  <fillcolor>#7cb61f</fillcolor>
+  <bordercolor>#abff2c</bordercolor>
+  <borderWidth>1</borderWidth>
+  <borderRadius>0</borderRadius>
+  <thumbWidth>2</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>0</thumbRadius>
+  <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
+  <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#6d6d6d</rulercolor>
   <bodySize>true</bodySize>
  </bsbObject>
 </bsbPanel>
