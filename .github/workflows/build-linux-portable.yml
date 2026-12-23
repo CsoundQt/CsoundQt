@@ -155,6 +155,7 @@ jobs:
         env:
           PKG_CONFIG_PATH: "${{ env.DEPS_PREFIX }}/lib/pkgconfig"
         run: |
+          # Embeds plugins in libcsound itself, all opcodes are still present
           cmake -B csound-build -S csound \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="${DEPS_PREFIX}" \
@@ -165,7 +166,7 @@ jobs:
             -DCMAKE_SHARED_LINKER_FLAGS="-static-libgcc -static-libstdc++" \
             -DCMAKE_MODULE_LINKER_FLAGS="-static-libgcc -static-libstdc++" \
             -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="${{ github.workspace }}/.github/cmake/linux-portable.cmake" \
-            -DBUILD_PLUGINS=OFF \        # Embeds plugins in libcsound itself, all opcodes are still present
+            -DBUILD_PLUGINS=OFF \
             -DUSE_AVX2=ON \
             -DUSE_LIBLO=ON \
             -DUSE_ALSA=ON \
