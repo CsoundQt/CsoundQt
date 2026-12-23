@@ -22,6 +22,7 @@
 
 #include "framewidget.h"
 #include "qutewidget.h"
+#include "widgetlayout.h"
 
 #include <QApplication>
 #include <QColor>
@@ -464,6 +465,11 @@ void FrameWidget::paintEvent(QPaintEvent *event)
 
 void FrameWidget::contextMenuEvent(QContextMenuEvent *event)
 {
+	WidgetLayout *layout = qobject_cast<WidgetLayout *>(parentWidget());
+	if (layout != nullptr && layout->shouldSuppressContextMenu()) {
+		event->accept();
+		return;
+	}
 	emit(popUpMenu(event->globalPos()));
 }
 

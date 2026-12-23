@@ -87,7 +87,6 @@ private:
 	void browseSaveFile(QString &destination);
 	void browseDir(QString &destination);
 	void populateEditorThemes();
-	void populateSampleFormats(const QString &preferredFlag = QString());
     int m_selectedOutputDeviceIndex;
 
 private slots:

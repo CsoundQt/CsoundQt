@@ -391,7 +391,12 @@ int BaseDocument::play(CsoundOptions *options)
 	}
     m_status = PlayStopStatus::Ok;
     mutex.unlock();
-    return m_csEngine->play(options);
+    m_csEngine->configureMouseChnget(getBasicText());
+    const int ret = m_csEngine->play(options);
+    const bool running = ret == 0 && m_csEngine->isRunning();
+    foreach (WidgetLayout *wl, m_widgetLayouts)
+        wl->setPerformanceRunning(running);
+    return ret;
 }
 
 void BaseDocument::pause()
@@ -432,6 +437,7 @@ void BaseDocument::stop()
     foreach (WidgetLayout *wl, m_widgetLayouts) {
         // TODO only needed to flush graph buffer, but this should be moved to this class
         wl->engineStopped();
+        wl->setPerformanceRunning(false);
     }
     m_status = PlayStopStatus::Ok;
     mutex.unlock();

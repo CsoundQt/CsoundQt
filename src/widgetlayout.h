@@ -31,6 +31,12 @@
 #define CSQT_MAX_EVENTS 4096
 #define CSQT_CURVE_BUFFER_MAX 4096
 
+enum class MouseChngetSupport {
+	DetectAtStart = 0,
+	Disabled = 1,
+	Always = 2
+};
+
 #include "qutewidget.h"
 #include "curve.h"
 #include "embeddedfiles.h"
@@ -38,6 +44,7 @@
 #include "widgettooltipmode.h"
 
 class QDoubleSpinBox;
+class QComboBox;
 
 // Single-producer / single-consumer lock free ring buffer.
 // Used to hand values from Csound's performance thread to the GUI thread
@@ -214,7 +221,7 @@ public:
 	void createWidgetFromMime(const QMimeData *mime,
 	                          const QPoint &globalDropPos);
 	QString widgetTypeForAction(QAction *action) const;
-	QuteWidget *getHoveredWidget() const { return m_hoveredWidget; }
+	QuteWidget *getHoveredWidget() const { return m_hoveredWidget.data(); }
 	// Focus indicator appearance (Settings / Widgets), shared by all panels.
 	static void setFocusIndicatorAppearance(bool enabled, int size, int lineWidth,
 	                                        int offset, const QColor &color,
@@ -566,6 +573,15 @@ public slots:
 	// Csound, but do not update or paint the widget displays.
 	void setDrawingEnabled(bool enabled);
 	bool drawingEnabled() const { return m_drawingEnabled; }
+	// Whether the panel's document is currently performing. Used to decide
+	// whether the panel context menu is allowed during performance.
+	void setPerformanceRunning(bool running) { m_performanceRunning = running; }
+	bool isPerformanceRunning() const { return m_performanceRunning; }
+	bool contextMenuInPerformance() const { return m_contextMenuInPerformance; }
+	bool shouldSuppressContextMenu() const {
+		return m_performanceRunning && !m_contextMenuInPerformance;
+	}
+	MouseChngetSupport mouseChngetSupport() const { return m_mouseChngetSupport; }
 	void setFrameColors(const QColor &unselected, const QColor &selected);
 	// Opacity of the name/channel badges in edit mode and during the name-overlay
 	// peek.
@@ -581,6 +597,11 @@ public slots:
 	void mousePressEventParent(QMouseEvent *event); // To receive events from ancestors when outside the widget area
 	void mouseReleaseEventParent(QMouseEvent *event);
 	void mouseMoveEventParent(QMouseEvent *event);
+	// Update the values exposed through _Mouse* channels. Used by the panel
+	// viewport filter when the pointer is outside the (smaller) layout widget.
+	void updateMousePosition(const QPointF &globalPosition,
+	                         const QPointF &layoutPosition);
+	void setMouseButtonState(Qt::MouseButton button, bool pressed);
 	void selectionChanged(QRect selection);
 	// Rubber-band selection driven by a widget frame (Shift+drag started on a
 	// widget); positions are global screen coordinates.
@@ -840,13 +861,15 @@ private:
 	int mouseX, mouseY, mouseRelX, mouseRelY, mouseBut1, mouseBut2;
 	int xOffset, yOffset;
     int m_updateRate;
-	QuteWidget *m_hoveredWidget = nullptr;
+	QPointer<QuteWidget> m_hoveredWidget;
 
 	// For the properties dialog - they store the configuration data for the widget panel
 	QPoint currentPosition;  //TODO use proper variables instead of storing data in the widgets...
 	QPushButton *bgButton;
 	QPushButton *fgButton = nullptr;
 	QDoubleSpinBox *zoomSpin = nullptr;
+	QCheckBox *contextMenuInPerformanceCheckBox = nullptr;
+	QComboBox *mouseChngetSupportComboBox = nullptr;
 	bool m_restoringBackground = false; // guards re-applying the panel palette
 	int closing; // to control timer when destroying this object
     // XXXX: flag to control updateData
@@ -874,6 +897,9 @@ private:
 	bool m_modified;
 	bool m_editMode;
 	bool m_drawingEnabled = true;
+	bool m_contextMenuInPerformance = true;
+	bool m_performanceRunning = false;
+	MouseChngetSupport m_mouseChngetSupport = MouseChngetSupport::DetectAtStart;
 	// beginWidgetSelection() defers the deselect until the drag starts.
 	bool m_selectionPendingDeselect = false;
 	//    QString m_clipboard;
@@ -1112,10 +1138,23 @@ protected:
 			}
 		}
 		if (m_layout != nullptr) {
-			if (event->type() == QEvent::MouseButtonPress) {
+			if (event->type() == QEvent::MouseMove) {
 				auto *mouseEvent = static_cast<QMouseEvent *>(event);
+				const QPoint global = mouseEvent->globalPosition().toPoint();
+				const QPoint local = m_layout->mapFromGlobal(global);
+				m_layout->updateMousePosition(mouseEvent->globalPosition(),
+				                              QPointF(local));
+			}
+			if (event->type() == QEvent::MouseButtonPress
+					|| event->type() == QEvent::MouseButtonDblClick) {
+				auto *mouseEvent = static_cast<QMouseEvent *>(event);
+				m_layout->setMouseButtonState(mouseEvent->button(), true);
 				if (mouseEvent->button() == Qt::LeftButton)
 					m_layout->setFocus(Qt::MouseFocusReason);
+			}
+			if (event->type() == QEvent::MouseButtonRelease) {
+				auto *mouseEvent = static_cast<QMouseEvent *>(event);
+				m_layout->setMouseButtonState(mouseEvent->button(), false);
 			}
 			if (event->type() == QEvent::MouseButtonDblClick
 					&& m_layout->isEditMode()) {

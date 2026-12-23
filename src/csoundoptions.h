@@ -95,27 +95,19 @@ public:
 	QString additionalFlags;
 	bool additionalFlagsActive;
 
-	bool fileUseOptions;
-	bool fileOverrideOptions;
-	int fileFileType;
-	QString fileSampleFormat;
 	// Per-render values chosen in the Render dialog, set by
 	// CsoundQt::render(). Not persisted. -1 / empty means "use the setting
 	// above", so rendering from the command line is unaffected.
 	QString renderOutputFilename;
 	bool renderNoSound;               // Render with --nosound.
-	int renderIgnoreCsOptions;        // -1: use fileOverrideOptions.
+	int renderIgnoreCsOptions;        // -1: default (do not ignore).
 	int renderFileType;
 	QString renderSampleFormat;
 	int renderSampleRate;       // 0: keep the orchestra's sr.
 	int renderKsmps;            // 0: do not pass --ksmps.
-	int renderDisableDisplays;  // -1: use disableDisplaysOnRender.
+	int renderDisableDisplays;  // -1: default (disable displays).
 	// Offline render: accumulate the peak of the output for the history.
 	bool renderMeasurePeak;
-	// Offline rendering only: pass --nodisplays to Csound. This controls
-	// Csound's own display opcodes, independently of whether CsoundQt draws
-	// its widgets during a render.
-	bool disableDisplaysOnRender;
 
 	int sampleFormat;
 

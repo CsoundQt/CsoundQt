@@ -61,6 +61,10 @@ void WidgetPanel::addWidgetLayout(WidgetLayout *w)
 	// contained layout. Forward its double click to the New Widget palette.
 	scrollArea->viewport()->installEventFilter(new WidgetLayoutViewportFilter(w));
 	scrollArea->viewport()->setAcceptDrops(true);
+	// The layout can be smaller than the dock's viewport. Track mouse moves on
+	// the viewport too so the _Mouse* channels keep updating over the empty
+	// panel background.
+	scrollArea->viewport()->setMouseTracking(true);
 	m_stack->addWidget(scrollArea);
 	m_stack->setFocusProxy(w);
 	scrollArea->setFocusProxy(w);
@@ -151,6 +155,10 @@ void WidgetPanel::contextMenuEvent(QContextMenuEvent *event)
 	QScrollArea *s = (QScrollArea*) m_stack->currentWidget();
 	WidgetLayout *w = s ? qobject_cast<WidgetLayout *>(s->widget()) : nullptr;
 	if (w != nullptr) {
+		if (w->shouldSuppressContextMenu()) {
+			event->accept();
+			return;
+		}
 		// Includes the Float/Dock panel action (see WidgetLayout::createContextMenu)
 		w->createContextMenu(event);
 		return;
@@ -171,6 +179,8 @@ void WidgetPanel::showBackgroundContextMenu(const QPoint &globalPos)
 		menu.exec(globalPos);
 		return;
 	}
+	if (w->shouldSuppressContextMenu())
+		return;
 
 	// The dock tab lies outside the widget layout. Insert new widgets at the
 	// centre of the visible layout instead of using the tab position.

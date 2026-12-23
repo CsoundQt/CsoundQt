@@ -59,10 +59,6 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	additionalFlags = "";
 	additionalFlagsActive = false;
 
-	fileUseOptions = true;
-	fileOverrideOptions = false;
-	fileFileType = 0;
-	fileSampleFormat = "short";
 	renderOutputFilename = "";
 	renderNoSound = false;
 	renderIgnoreCsOptions = -1;
@@ -72,7 +68,6 @@ CsoundOptions::CsoundOptions(ConfigLists *configlists) :
 	renderKsmps = 0;
 	renderDisableDisplays = -1;
 	renderMeasurePeak = false;
-	disableDisplaysOnRender = true;
 
 	sampleFormat = 0;
 
@@ -262,21 +257,20 @@ QStringList CsoundOptions::generateCmdLineFlagsList()
         }
     } else {
         const bool disableDisplays = renderDisableDisplays >= 0
-                ? renderDisableDisplays != 0 : disableDisplaysOnRender;
+                ? renderDisableDisplays != 0 : true;
         if (!rt && disableDisplays)
             opts << "--nodisplays";
         const bool ignoreCsOptions = renderIgnoreCsOptions >= 0
-                ? renderIgnoreCsOptions != 0 : fileOverrideOptions;
+                ? renderIgnoreCsOptions != 0 : false;
         if (!rt && ignoreCsOptions)
             opts << "-+ignore_csopts=1";
-        // The render dialog's choices win over the settings; -1/empty means
-        // the render did not come from the dialog (command-line rendering).
-        const int fileType = renderFileType >= 0 ? renderFileType : fileFileType;
+        // The render dialog supplies these values; -1/empty means the render
+        // did not come from the dialog and uses the dialog defaults.
+        const int fileType = renderFileType >= 0 ? renderFileType : 0;
         const QString fileTypeName = m_configlists->renderFileTypeNames.value(
                     fileType, u"wav"_s);
         const QString sampleFormat = renderSampleFormat.isEmpty()
-                ? (fileSampleFormat.isEmpty() ? u"short"_s : fileSampleFormat)
-                : renderSampleFormat;
+                ? u"float"_s : renderSampleFormat;
         opts << "--format=" + fileTypeName + ":" + sampleFormat;
         // 0 keeps the orchestra's sr / Csound's ksmps default.
         if (renderSampleRate > 0)

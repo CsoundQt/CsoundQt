@@ -146,6 +146,7 @@ void RenderDialog::setSettings(const Settings &settings)
     ui->ksmpsLineEdit->setText(
                 QString::number(settings.ksmps > 0 ? settings.ksmps : 64));
     ui->disableDisplaysCheckBox->setChecked(settings.disableDisplays);
+    ui->ignoreCsOptionsCheckBox->setChecked(settings.ignoreCsOptions);
     ui->disableSoundCheckBox->setChecked(settings.noSound);
     // The duration is a per-render choice, not a remembered setting.
     ui->durationLineEdit->clear();
@@ -178,6 +179,7 @@ RenderDialog::Settings RenderDialog::settings() const
     const int ksmps = ui->ksmpsLineEdit->text().toInt(&ok);
     settings.ksmps = ok && ksmps > 0 ? ksmps : 0;
     settings.disableDisplays = ui->disableDisplaysCheckBox->isChecked();
+    settings.ignoreCsOptions = ui->ignoreCsOptionsCheckBox->isChecked();
     settings.noSound = ui->disableSoundCheckBox->isChecked();
     settings.duration = duration();
     return settings;

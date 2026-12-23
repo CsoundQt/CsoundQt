@@ -5044,7 +5044,7 @@ void CsoundQt::renderDocument(bool showDialog)
     QString outputOption;
     if (m_options->additionalFlagsActive)
         outputOption = lastOutputOption(m_options->additionalFlags);
-    if (outputOption.isEmpty() && !m_options->fileOverrideOptions)
+    if (outputOption.isEmpty() && !m_renderDialogSettings.ignoreCsOptions)
         outputOption = lastOutputOption(stripOptionComments(page->getOptionsText()));
 
     // A --nosound/-n flag in the options suppresses sound output. The dialog
@@ -5052,7 +5052,7 @@ void CsoundQt::renderDocument(bool showDialog)
     bool documentHasNoSound = false;
     if (m_options->additionalFlagsActive)
         documentHasNoSound = hasNoSoundOption(m_options->additionalFlags);
-    if (!documentHasNoSound && !m_options->fileOverrideOptions)
+    if (!documentHasNoSound && !m_renderDialogSettings.ignoreCsOptions)
         documentHasNoSound = hasNoSoundOption(page->getOptionsText());
 
     const bool outputOptionIsFile = !outputOption.isEmpty()
@@ -5174,7 +5174,9 @@ void CsoundQt::renderDocument(bool showDialog)
     m_options->renderNoSound = noSound;
     // Unchecking the checkbox when the document has --nosound must override
     // that option, which otherwise stays in force through <CsOptions>.
-    m_options->renderIgnoreCsOptions = overridingNoSound ? 1 : -1;
+    const bool ignoreCsOptions = m_renderDialogSettings.ignoreCsOptions
+            || overridingNoSound;
+    m_options->renderIgnoreCsOptions = ignoreCsOptions ? 1 : 0;
     m_options->renderFileType = m_renderDialogSettings.fileType;
     m_options->renderSampleFormat = m_renderDialogSettings.sampleFormat;
     m_options->renderSampleRate = m_renderDialogSettings.sampleRate;
@@ -7437,11 +7439,8 @@ void CsoundQt::updatePlayRenderStatusTips()
     playOptions += "MIDI:" +  m_options->rtMidiModule + ")";
     if (m_options->rtOverrideOptions)
         playOptions += " (" + tr("OverrideCsOptions") + ") ";
-    QString renderOptions =
-            " ("
-            + (m_options->fileUseOptions? tr("UseCsoundQtOptions"): tr("DiscardCsoundQtOptions"))
-            + " ";
-    renderOptions +=  "" + (m_options->fileOverrideOptions? tr("OverrideCsOptions"): tr("")) + ") ";
+    const QString renderOptions = m_renderDialogSettings.ignoreCsOptions
+            ? " (" + tr("Ignore CsOptions") + ") " : QString();
     runAct->setStatusTip(tr("Play") + playOptions);
     renderAct->setStatusTip(tr("Render to file") + renderOptions);
 }
@@ -7574,6 +7573,9 @@ void CsoundQt::detachWidgetsForPage(DocumentPage *page)
     wrapper->setBackgroundRole(QPalette::Window);
     wrapper->setAutoFillBackground(true);
     wrapper->setWidget(layout);
+    wrapper->viewport()->installEventFilter(
+                new WidgetLayoutViewportFilter(layout));
+    wrapper->viewport()->setMouseTracking(true);
     layout->setContained(true);
     layout->adjustLayoutSize();
     layout->show();
@@ -10573,46 +10575,6 @@ void CsoundQt::readSettings()
     m_options->additionalFlagsActive = settings.value("additionalFlagsActive", false).toBool();
     // Render tab options always take precedence over matching CsOptions; the
     // old "Override" toggle has been removed.
-    m_options->fileUseOptions = true;
-    m_options->fileOverrideOptions = settings.value("fileOverrideOptions", false).toBool();
-    if (settings.contains("renderFileType")) {
-        m_options->fileFileType = settings.value("renderFileType", 0).toInt();
-    } else {
-        // Migrate the old render file-type index to the new five-item list:
-        // wav, aiff, flac, caf, w64.
-        switch (settings.value("fileFileType", 0).toInt()) {
-        case 1:  m_options->fileFileType = 1; break; // aiff
-        case 4:  m_options->fileFileType = 3; break; // caf
-        case 5:  m_options->fileFileType = 2; break; // flac
-        case 18: m_options->fileFileType = 4; break; // w64
-        default: m_options->fileFileType = 0; break; // wav
-        }
-    }
-    m_options->fileFileType = qBound(0, m_options->fileFileType, 4);
-    if (settings.contains("renderSampleFormat")) {
-        m_options->fileSampleFormat = settings.value("renderSampleFormat", "short").toString();
-    } else {
-        // Old flags were 24bit, short, uchar, schar, float, long.
-        switch (settings.value("fileSampleFormat", 1).toInt()) {
-        case 0:  m_options->fileSampleFormat = "24bit"; break;
-        case 4:  m_options->fileSampleFormat = "float"; break;
-        case 5:  m_options->fileSampleFormat = "long"; break;
-        default: m_options->fileSampleFormat = "short"; break;
-        }
-    }
-    if (!m_configlists.fileFormatFlags.contains(m_options->fileSampleFormat))
-        m_options->fileSampleFormat = "short";
-    // The flag must also be valid for the selected render file type (FLAC, for
-    // example, has no 32-bit sample format).
-    const QString renderFileType = m_configlists.renderFileTypeNames.value(
-                m_options->fileFileType, u"wav"_s);
-    const QStringList allowedFormats =
-            m_configlists.sampleFormatFlagsForFileType(renderFileType);
-    if (!allowedFormats.contains(m_options->fileSampleFormat))
-        m_options->fileSampleFormat = allowedFormats.value(0, u"short"_s);
-    m_options->disableDisplaysOnRender =
-            settings.value("disableDisplaysOnRender", true).toBool();
-
     // The render dialog remembers its own choices. First use follows the
     // defaults: wave, 32 bit float, the orchestra's sr, ksmps left to Csound
     // and displays off.
@@ -10637,6 +10599,9 @@ void CsoundQt::readSettings()
         m_renderDialogSettings.ksmps = qMax(1, m_options->ksmps);
     m_renderDialogSettings.disableDisplays =
             settings.value("renderDialogDisableDisplays", true).toBool();
+    m_renderDialogSettings.ignoreCsOptions =
+            settings.value("renderDialogIgnoreCsOptions",
+                           settings.value("fileOverrideOptions", false)).toBool();
     m_options->rtOverrideOptions = settings.value("rtOverrideOptions", false).toBool();
     m_options->rtAudioModule = settings.value("rtAudioModule").toString();
     m_options->rtInputDevice = settings.value("rtInputDevice", "adc").toString();
@@ -10878,11 +10843,6 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("limitValue", m_options->limitValue);
     settings.setValue("additionalFlags", m_options->additionalFlags);
     settings.setValue("additionalFlagsActive", m_options->additionalFlagsActive);
-    settings.setValue("fileUseOptions", m_options->fileUseOptions);
-    settings.setValue("fileOverrideOptions", m_options->fileOverrideOptions);
-    settings.setValue("renderFileType", m_options->fileFileType);
-    settings.setValue("renderSampleFormat", m_options->fileSampleFormat);
-    settings.setValue("disableDisplaysOnRender", m_options->disableDisplaysOnRender);
     settings.setValue("renderDialogFileType", m_renderDialogSettings.fileType);
     settings.setValue("renderDialogSampleFormat", m_renderDialogSettings.sampleFormat);
     settings.setValue("renderDialogSampleRate", m_renderDialogSettings.sampleRate);
@@ -10890,6 +10850,8 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("renderDialogKsmps", m_renderDialogSettings.ksmps);
     settings.setValue("renderDialogDisableDisplays",
                       m_renderDialogSettings.disableDisplays);
+    settings.setValue("renderDialogIgnoreCsOptions",
+                      m_renderDialogSettings.ignoreCsOptions);
     settings.setValue("rtOverrideOptions", m_options->rtOverrideOptions);
     settings.setValue("rtAudioModule", m_options->rtAudioModule);
     settings.setValue("rtInputDevice", m_options->rtInputDevice);
@@ -11939,7 +11901,7 @@ QString CsoundQt::generateScript(bool realtime, QString tempFileName, QString ex
             cmdLine = m_options->csoundExecutable+ " ";
         }
         qDebug()<<"Command line: " << cmdLine;
-        m_options->rt = realtime || (!realtime && m_options->fileUseOptions);
+        m_options->rt = realtime;
         const QStringList flags = m_options->generateCmdLineFlagsList();
         for (const QString &flag : flags)
             cmdLine += shellQuoteArg(flag) + " ";
@@ -11966,8 +11928,6 @@ QString CsoundQt::generateScript(bool realtime, QString tempFileName, QString ex
     else {
         cmdLine += "\""  + tempFileName + "\" ";
     }
-    //  m_options->rt = realtime
-    //                  or (!realtime and m_options->fileUseOptions);
     //  cmdLine += m_options->generateCmdLineFlags();
     script += "echo \"" + cmdLine + "\"\n";
     script += cmdLine + "\n";

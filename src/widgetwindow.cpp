@@ -171,6 +171,7 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
         m_scrollArea->viewport()->installEventFilter(
                     new WidgetLayoutViewportFilter(layout));
         m_scrollArea->viewport()->setAcceptDrops(true);
+        m_scrollArea->viewport()->setMouseTracking(true);
         layout->setContained(true);
         layout->setEditorAvailable(false);
         // A Widget-Only window is a performance surface: panel editing and

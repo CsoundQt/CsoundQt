@@ -39,7 +39,20 @@
 #include "qutescope.h"  // Needed for passing the ud to the scope for display data
 #include "qutegraph.h"  // Needed for passing the ud to the graph for display data
 #include "midihandler.h"
+#include <QRegularExpression>
 
+
+static const QStringList mouseChannelNames = {
+    "_MouseX", "_MouseY", "_MouseRelX", "_MouseRelY",
+    "_MouseBut1", "_MouseBut2"
+};
+
+static const QSet<QString> reservedChannels = {
+    "_Play", "_Stop", "_Pause", "_Render", "_Locate",
+    "_PresetManager", "_PresetIndex", "_PresetName",
+    "_MouseX", "_MouseY", "_MouseRelX", "_MouseRelY",
+    "_MouseBut1", "_MouseBut2"
+};
 
 CsoundEngine::CsoundEngine(ConfigLists *configlists) :
     m_options(configlists)
@@ -135,28 +148,26 @@ void CsoundEngine::inputValueCallback (CSOUND *csound,
     else if ( vartype == 'k' || vartype == 'K') {  // Not a string channel
         //FIXME check if mouse tracking is active, and move this from here
         cs_float *value = (cs_float *) channelValuePtr;
-        if(!strcmp(channelName, "_Mouse")) {
+        bool handled = false;
+        if (!strncmp(channelName, "_Mouse", 6)) {
             const char *suffix = &channelName[6];
-            if (!strcmp(suffix, "X")) {
+            handled = true;
+            if (!strcmp(suffix, "X"))
                 *value = (cs_float) ud->mouseValues[0];
-            }
-            else if (!strcmp(suffix, "Y")) {
+            else if (!strcmp(suffix, "Y"))
                 *value = (cs_float) ud->mouseValues[1];
-            }
-            else if(!strcmp(suffix, "RelX")) {
+            else if (!strcmp(suffix, "RelX"))
                 *value = (cs_float) ud->mouseValues[2];
-            }
-            else if(!strcmp(suffix, "RelY")) {
+            else if (!strcmp(suffix, "RelY"))
                 *value = (cs_float) ud->mouseValues[3];
-            }
-            else if(!strcmp(suffix, "But1")) {
+            else if (!strcmp(suffix, "But1"))
                 *value = (cs_float) ud->mouseValues[4];
-            }
-            else if(!strcmp(suffix, "But2")) {
+            else if (!strcmp(suffix, "But2"))
                 *value = (cs_float) ud->mouseValues[5];
-            }
+            else
+                handled = false;
         }
-        else {
+        if (!handled) {
             // QString name(channelName);
             *value = (cs_float) ud->wl->getValueForChannel(channelName);
         }
@@ -343,6 +354,15 @@ void CsoundEngine::csThread(void *data)
                                            1.0/udata->zerodBFS);
     // Copy named audio channels monitored by scope widgets.
     udata->csEngine->fillAudioChannelMonitors(udata);
+
+    for (int i = 0; i < udata->mouseChannelCount; ++i) {
+        MouseChngetBinding &binding = udata->mouseChannelBindings[i];
+        const cs_float value = (cs_float) udata->mouseValues[binding.mouseIndex];
+        if (value != binding.lastValue) {
+            *binding.ptr = value;
+            binding.lastValue = value;
+        }
+    }
 
     if (udata->enableWidgets) {
         writeWidgetValues(udata);
@@ -680,6 +700,31 @@ void CsoundEngine::registerGraph(QuteGraph *graph)
     graph->setUd(ud);
 }
 
+void CsoundEngine::configureMouseChnget(const QString &source)
+{
+    m_mouseChngetChannels.clear();
+    if (ud == nullptr || ud->wl == nullptr)
+        return;
+    switch (ud->wl->mouseChngetSupport()) {
+    case MouseChngetSupport::Disabled:
+        return;
+    case MouseChngetSupport::Always:
+        for (const QString &name : mouseChannelNames)
+            m_mouseChngetChannels.insert(name);
+        return;
+    case MouseChngetSupport::DetectAtStart:
+        break;
+    }
+    static const QRegularExpression chngetMouseRegex(
+                QStringLiteral(R"((?i:\bchnget)\s*(?::[A-Za-z0-9_]+)?\s*\(?\s*["'](_Mouse(?:X|Y|RelX|RelY|But1|But2))["'])"));
+    auto it = chngetMouseRegex.globalMatch(source);
+    while (it.hasNext()) {
+        const QString name = it.next().captured(1);
+        if (mouseChannelNames.contains(name))
+            m_mouseChngetChannels.insert(name);
+    }
+}
+
 void CsoundEngine::evaluate(QString code)
 {
     CSOUND *csound = getCsound();
@@ -946,6 +991,7 @@ int CsoundEngine::runCsound()
     // Flush events gathered while idle.
     ud->audioOutputBuffer.allZero();
     ud->msgRefreshTime = m_refreshTime*1000;
+    ud->mouseChannelCount = 0;
     for (int i = 0; i < consoles.size(); i++) {
         consoles[i]->reset();
     }
@@ -1170,10 +1216,6 @@ void CsoundEngine::cleanupCsound()
 }
 
 
-static const QSet<QString> reservedChannels = {
-    "_Play", "_Stop", "_Pause", "_Render", "_Locate",
-    "_PresetIndex", "_PresetName"
-};
 
 void CsoundEngine::setupCallbacks()
 {
@@ -1193,6 +1235,7 @@ void CsoundEngine::setupChannels()
     ud->wl->channelNameToWidgets.clear();
     ud->channelPointers.clear();
     ud->outputChannelNamesSet.clear();
+    ud->mouseChannelCount = 0;
     
     QSet<QString>seenChannelNames;
     
@@ -1331,6 +1374,35 @@ void CsoundEngine::setupChannels()
         }
     }
     ud->outputChannelNamesSet = seenChannelNames;
+
+    // Create real control channels only for the _Mouse* channels that this
+    // performance needs for chnget. The callback path for invalue stays
+    // independent of this list.
+    for (int i = 0; i < mouseChannelNames.size(); ++i) {
+        const QString &name = mouseChannelNames.at(i);
+        if (!m_mouseChngetChannels.contains(name))
+            continue;
+        cs_float *ptr = nullptr;
+        const QByteArray cname = name.toLatin1();
+        int res = csoundGetChannelPtr(ud->csound, (void **)&ptr,
+                                      cname.constData(),
+                                      CSOUND_INPUT_CHANNEL | CSOUND_OUTPUT_CHANNEL
+                                      | CSOUND_CONTROL_CHANNEL);
+        if (res < 0 || ptr == nullptr) {
+            res = csoundGetChannelPtr(ud->csound, (void **)&ptr,
+                                      cname.constData(),
+                                      CSOUND_OUTPUT_CHANNEL | CSOUND_CONTROL_CHANNEL);
+        }
+        if (res < 0 || ptr == nullptr)
+            continue;
+        const cs_float value = (cs_float) ud->mouseValues[i];
+        *ptr = value;
+        MouseChngetBinding &binding =
+                ud->mouseChannelBindings[ud->mouseChannelCount++];
+        binding.mouseIndex = i;
+        binding.ptr = ptr;
+        binding.lastValue = value;
+    }
 
     // Publish the freshly built channel map for the realtime input callbacks.
     // This runs before the performance thread is started.

@@ -27,6 +27,7 @@ public:
         bool ksmpsActive = false;             // false: leave ksmps to Csound.
         int ksmps = 0;                        // Value shown when the box is checked.
         bool disableDisplays = true;
+        bool ignoreCsOptions = false;         // Ignore the document's <CsOptions>.
         bool noSound = false;                 // Render with --nosound.
         // Render only this many seconds (0: use the score as it is). This is
         // a per-render choice and is not remembered.

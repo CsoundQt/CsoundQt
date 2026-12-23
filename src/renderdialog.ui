@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>600</width>
-    <height>260</height>
+    <height>290</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -259,6 +259,16 @@
        </property>
        <property name="text">
         <string>Disable displays</string>
+       </property>
+      </widget>
+     </item>
+     <item row="8" column="0" colspan="3">
+      <widget class="QCheckBox" name="ignoreCsOptionsCheckBox">
+       <property name="toolTip">
+        <string>Ignore the CsOptions tag when rendering offline.</string>
+       </property>
+       <property name="text">
+        <string>Ignore CsOptions</string>
        </property>
       </widget>
      </item>

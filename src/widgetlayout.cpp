@@ -26,6 +26,7 @@
 #include <functional>
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDateTime>
 #include <QDoubleSpinBox>
 #include <QDrag>
@@ -1961,6 +1962,8 @@ void WidgetLayout::loadXmlWidgets(QString xmlWidgets)
     m_uuidRemap.clear();
     m_label.clear();
     m_startupPresetId = -1;
+    m_contextMenuInPerformance = true;
+    m_mouseChngetSupport = MouseChngetSupport::DetectAtStart;
     clearWidgetLayout();
     QDomDocument doc;
     if (!doc.setContent(xmlWidgets)) {
@@ -2078,6 +2081,8 @@ void WidgetLayout::clearPanel()
     m_objectName.clear();
     m_uuid.clear();
     m_startupPresetId = -1;
+    m_contextMenuInPerformance = true;
+    m_mouseChngetSupport = MouseChngetSupport::DetectAtStart;
     m_visible = true;
     m_hasPanel = false;
     m_panelXmlLoaded = false;
@@ -2272,6 +2277,16 @@ QString WidgetLayout::getWidgetsText()
     const qreal zoom = property("CSQT_zoom").isValid()
             ? qBound(25.0, property("CSQT_zoom").toDouble(), 400.0) : 100.0;
     txts << "<zoom>" << WidgetUi::formatPoints(zoom) << "</zoom>\n";
+    txts << "<contextMenuInPerformance>"
+         << (m_contextMenuInPerformance ? "true" : "false")
+         << "</contextMenuInPerformance>\n";
+    QString chngetMode = "detect";
+    if (m_mouseChngetSupport == MouseChngetSupport::Disabled)
+        chngetMode = "disabled";
+    else if (m_mouseChngetSupport == MouseChngetSupport::Always)
+        chngetMode = "always";
+    txts << "<mouseChngetSupport>" << chngetMode
+         << "</mouseChngetSupport>\n";
 
     layoutMutex.unlock();
     widgetsMutex.lock();
@@ -3093,25 +3108,60 @@ double WidgetLayout::getValueForChannel(QString channelName, bool *modified, dou
     if (snapshot == nullptr) {
         return notfound;
     }
+
+    // "<channel|widgetName>/<property>" addresses a numeric property.
+    QString path;
+    const int slash = channelName.indexOf('/'_L1);
+    if (slash >= 0) {
+        path = channelName.mid(slash + 1);
+        channelName = channelName.left(slash);
+    }
+
+    QuteWidget *widget = nullptr;
+    bool useValue2 = false;
     auto widgets = snapshot->channelNameToWidgets.constFind(channelName);
     if (widgets != snapshot->channelNameToWidgets.constEnd() && !widgets.value().isEmpty()) {
-        auto w = widgets.value().constFirst();
-        return w->getChannelName() == channelName ? w->getValue() : w->getValue2();
+        widget = widgets.value().constFirst();
+        useValue2 = widget->getChannelName() != channelName;
     }
-    // Fallback: scan the snapshot's widget list. This covers the window in
-    // which the channel cache has not been rebuilt yet (e.g. right after a
-    // reload), so input channels keep working.
-    const int count = qMin(snapshot->activeWidgets, snapshot->widgets.size());
-    for (int i = 0; i < count; i++) {
-        QuteWidget *w = snapshot->widgets[i];
-        if (w->getChannelName() == channelName) {
-            return w->getValue();
-        }
-        if (w->getChannel2Name() == channelName) {
-            return w->getValue2();
+    if (widget == nullptr) {
+        // Fallback: scan the snapshot's widget list. This covers the window in
+        // which the channel cache has not been rebuilt yet (e.g. right after a
+        // reload), and also lets invalue address widgets by their Name.
+        const int count = qMin(snapshot->activeWidgets, snapshot->widgets.size());
+        for (int i = 0; i < count; i++) {
+            QuteWidget *w = snapshot->widgets[i];
+            if (w->getChannelName() == channelName) {
+                widget = w;
+                useValue2 = false;
+                break;
+            }
+            if (w->getChannel2Name() == channelName) {
+                widget = w;
+                useValue2 = true;
+                break;
+            }
+            if (w->getWidgetName() == channelName) {
+                widget = w;
+                useValue2 = false;
+                break;
+            }
         }
     }
-    return notfound;
+    if (widget == nullptr) {
+        return notfound;
+    }
+    if (!path.isEmpty()) {
+        const QByteArray key = "CSQT_" + path.toLatin1();
+        const QVariant value = widget->property(key.constData());
+        if (!value.isValid()) {
+            return notfound;
+        }
+        bool ok = false;
+        const double number = value.toDouble(&ok);
+        return ok ? number : notfound;
+    }
+    return useValue2 ? widget->getValue2() : widget->getValue();
 }
 
 void WidgetLayout::getMouseValues(QVector<double> *values)
@@ -4026,6 +4076,7 @@ void WidgetLayout::flush()
 
 void WidgetLayout::engineStopped()
 {
+    m_performanceRunning = false;
     flushGraphBuffer();
     // No performance is running now, so retired widgets and snapshots can be
     // freed safely (the realtime input callbacks are no longer invoked).
@@ -6169,6 +6220,10 @@ void WidgetLayout::clearWidgetLayout()
     }
     widgetsMutex.lock();
     m_activeWidgets = 0;
+    // A hovered widget is about to leave the panel; clear it before retiring
+    // the widgets so later highlight updates never touch a retired/deleted
+    // widget.
+    m_hoveredWidget = nullptr;
     // Retire the widgets instead of deleting them: the Csound performance
     // thread may still be reading them through the published channel snapshot.
     // They are actually freed by pruneRetiredWidgets() when no performance is
@@ -6242,7 +6297,7 @@ bool WidgetLayout::destroyWidget(QString widgetid)
 void WidgetLayout::propertiesDialog()
 {
     QDialog *dialog = new QDialog(this);
-    dialog->resize(320, 190);
+    dialog->resize(380, 250);
     dialog->setModal(true);
     dialog->setWindowTitle("Widget Panel");
     QGridLayout *layout = new QGridLayout(dialog);
@@ -6289,12 +6344,44 @@ void WidgetLayout::propertiesDialog()
                             "with the global widget scale."));
     layout->addWidget(zoomSpin, 2, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
+    label = new QLabel(tr("Mouse support via chnget"), dialog);
+    label->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
+    layout->addWidget(label, 3, 0, Qt::AlignRight|Qt::AlignVCenter);
+    mouseChngetSupportComboBox = new QComboBox(dialog);
+    mouseChngetSupportComboBox->addItem(
+                tr("Detect at start"), int(MouseChngetSupport::DetectAtStart));
+    mouseChngetSupportComboBox->addItem(
+                tr("Disabled"), int(MouseChngetSupport::Disabled));
+    mouseChngetSupportComboBox->addItem(
+                tr("Always"), int(MouseChngetSupport::Always));
+    int chngetModeIndex = mouseChngetSupportComboBox->findData(
+                int(m_mouseChngetSupport));
+    if (chngetModeIndex < 0)
+        chngetModeIndex = 0;
+    mouseChngetSupportComboBox->setCurrentIndex(chngetModeIndex);
+    mouseChngetSupportComboBox->setToolTip(
+                tr("Controls whether the _Mouse* channels are available through "
+                   "the chnget opcode. Detect at start scans the document for "
+                   "chnget \"_Mouse*\" usages before playing."));
+    layout->addWidget(mouseChngetSupportComboBox, 3, 1, 1, 3,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+
+    contextMenuInPerformanceCheckBox = new QCheckBox(
+                tr("Enable Context Menu in Performance"), dialog);
+    contextMenuInPerformanceCheckBox->setChecked(m_contextMenuInPerformance);
+    contextMenuInPerformanceCheckBox->setToolTip(
+                tr("When disabled, right-clicking the widget panel during "
+                   "performance does not open the context menu, so the right "
+                   "mouse button can be read through the _MouseBut2 channel."));
+    layout->addWidget(contextMenuInPerformanceCheckBox, 4, 0, 1, 4,
+                      Qt::AlignLeft|Qt::AlignVCenter);
+
     QPushButton *applyButton = new QPushButton(tr("Apply"));
-    layout->addWidget(applyButton, 3, 1, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(applyButton, 5, 1, Qt::AlignCenter|Qt::AlignVCenter);
     QPushButton *cancelButton = new QPushButton(tr("Cancel"));
-    layout->addWidget(cancelButton, 3, 2, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(cancelButton, 5, 2, Qt::AlignCenter|Qt::AlignVCenter);
     QPushButton *acceptButton = new QPushButton(tr("Ok"));
-    layout->addWidget(acceptButton, 3, 3, Qt::AlignCenter|Qt::AlignVCenter);
+    layout->addWidget(acceptButton, 5, 3, Qt::AlignCenter|Qt::AlignVCenter);
     connect(acceptButton, SIGNAL(released()), dialog, SLOT(accept()));
     connect(dialog, SIGNAL(accepted()), this, SLOT(applyProperties()));
     connect(applyButton, SIGNAL(released()), this, SLOT(applyProperties()));
@@ -6319,6 +6406,21 @@ void WidgetLayout::applyProperties()
             applyZoom();
         }
         rememberPanelZoom();
+    }
+    if (mouseChngetSupportComboBox != nullptr) {
+        const MouseChngetSupport mode = static_cast<MouseChngetSupport>(
+                    mouseChngetSupportComboBox->currentData().toInt());
+        if (mode != m_mouseChngetSupport) {
+            m_mouseChngetSupport = mode;
+            setModified(true);
+        }
+    }
+    if (contextMenuInPerformanceCheckBox != nullptr
+            && m_contextMenuInPerformance
+                != contextMenuInPerformanceCheckBox->isChecked()) {
+        m_contextMenuInPerformance =
+                contextMenuInPerformanceCheckBox->isChecked();
+        setModified(true);
     }
     widgetChanged();
     mouseBut2 = 0;  // Button un clicked is not propagated after opening the edit dialog. Do it artificially here
@@ -7354,7 +7456,7 @@ void WidgetLayout::highlightWidgetChannels(QuteWidget *widget)
 	if (widget) {
 		addWidget(widget);
 	} else if (m_hoveredWidget) {
-		addWidget(m_hoveredWidget);
+		addWidget(m_hoveredWidget.data());
 	} else {
 		for (QuteWidget *selected : getSelectedWidgets())
 			addWidget(selected);
@@ -7971,23 +8073,34 @@ void WidgetLayout::selectThroughWidgets(QPoint globalPos)
     editWidgets[stack[next]]->select();
 }
 
+void WidgetLayout::updateMousePosition(const QPointF &globalPosition,
+                                       const QPointF &layoutPosition)
+{
+    mouseLock.lockForWrite();
+    mouseX = globalPosition.x();
+    mouseY = globalPosition.y();
+    mouseRelX = layoutPosition.x() + xOffset;
+    mouseRelY = layoutPosition.y() + yOffset;
+    mouseLock.unlock();
+}
+
+void WidgetLayout::setMouseButtonState(Qt::MouseButton button, bool pressed)
+{
+    mouseLock.lockForWrite();
+    if (button == Qt::LeftButton)
+        mouseBut1 = pressed ? 1 : 0;
+    else if (button == Qt::RightButton)
+        mouseBut2 = pressed ? 1 : 0;
+    mouseLock.unlock();
+}
+
 void WidgetLayout::mouseMoveEvent(QMouseEvent *event)
 {
     //  QWidget::mouseMoveEvent(event);
-    auto relpos = event->position();
-    auto relx = relpos.x();
-    auto rely = relpos.y();
-
     if (event->buttons() & Qt::LeftButton) {
         continueSelection(event->globalPosition().toPoint());
     }
-    mouseLock.lockForWrite();
-    auto globalpos = event->globalPosition();
-    mouseX = globalpos.x();
-    mouseY = globalpos.y();
-    mouseRelX = relx + xOffset;
-    mouseRelY = rely + yOffset;
-    mouseLock.unlock();
+    updateMousePosition(event->globalPosition(), event->position());
 }
 
 void WidgetLayout::mouseReleaseEvent(QMouseEvent *event)
@@ -8037,6 +8150,10 @@ void WidgetLayout::mouseDoubleClickEvent(QMouseEvent *event)
 
 void WidgetLayout::contextMenuEvent(QContextMenuEvent *event)
 {
+    if (shouldSuppressContextMenu()) {
+        event->accept();
+        return;
+    }
     if (m_enableEdit) {
         createContextMenu(event);
         event->accept();
@@ -8099,6 +8216,20 @@ int WidgetLayout::parseXmlNode(QDomNode node)
         QColor color = getColorFromElement(node.toElement());
         if (color.isValid())
             setProperty("CSQT_defaultForeground", color);
+    }
+    else if (name == "contextMenuInPerformance") {
+        m_contextMenuInPerformance =
+                node.firstChild().nodeValue().compare(u"true"_s,
+                                                       Qt::CaseInsensitive) == 0;
+    }
+    else if (name == "mouseChngetSupport") {
+        const QString value = node.firstChild().nodeValue().trimmed().toLower();
+        if (value == "disabled")
+            m_mouseChngetSupport = MouseChngetSupport::Disabled;
+        else if (value == "always")
+            m_mouseChngetSupport = MouseChngetSupport::Always;
+        else
+            m_mouseChngetSupport = MouseChngetSupport::DetectAtStart;
     }
     else if (name == "zoom") {
         const qreal zoom = qBound(25.0,

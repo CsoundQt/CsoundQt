@@ -1501,6 +1501,11 @@ void QuteWidget::updateDialogWindow(int cc, int channel) // to update values fro
 
 void QuteWidget::contextMenuEvent(QContextMenuEvent *event)
 {
+	WidgetLayout *layout = qobject_cast<WidgetLayout *>(parentWidget());
+	if (layout != nullptr && layout->shouldSuppressContextMenu()) {
+		event->accept();
+		return;
+	}
 	popUpMenu(event->globalPos());
 }
 

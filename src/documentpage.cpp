@@ -1263,6 +1263,8 @@ int DocumentPage::record(int format)
 
 void DocumentPage::perfEnded()
 {
+	foreach (WidgetLayout *wl, m_widgetLayouts)
+		wl->setPerformanceRunning(false);
 	emit stopSignal();
 	// The performance state affects whether channel references may be shown.
 	updateWidgetChannelLineHighlights();

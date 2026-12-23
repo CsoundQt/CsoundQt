@@ -3,8 +3,6 @@
 ; Modified for QuteCsound by René, January 2011.
 ; Thanks to Andres CABRERA for the mouse channels names.
 
-; Tested on Ubuntu 10.04 with csound-float 5.13.0 and QuteCsound svn rev 817 with "Widgets
-; are an independent window" ON.
 
 
 /*
@@ -14,24 +12,13 @@ This csd was originally written for use by someone who only had the use of a hea
 If the mouse enters one of the coloured boxes the chord indicated by the Roman numeral is played.
 Continuous dynamic control is possible by moving the mouse within the box: the dynamic is lowest at the edges of each box and highest at the centre of each box.
 Dynamics are implemented with a changing tone (low-pass filter) as well as changing amplitude.
-The user can choose between three different sounds using the radio buttons within the GUI.
 Key and tonality (major/minor) can also be selected from within the GUI.
 No clicking is required enabling better timing in performance. The GUI window needs to be in focus for this to work.
 The mouse relative position is given by the channels _MouseRelX and _MouseRelY.
 
-If the windows need to be resized, for example to accomodate use on a netbook, it is mandatory to manually update the values of boxes dimensions and positions in the csd file.
-
-Professional head mouse or iris tracking software can be very expensive and requires practice.
-iNavigate is a free option for Mac OS 10.5 if the user wants to experiment with this approach.
 */
 
 
-; Notes on modifications from original csd:
-; No automatic rescale
-; Add Browser for audio file, accept mono or stereo wav files
-
-
-; my flags on Ubuntu: -odac -b1024 -B2048 -+rtaudio=alsa -+rtmidi=null -m0
 <CsoundSynthesizer>
 <CsOptions>
 --env:SSDIR+=../../SourceMaterials
@@ -80,42 +67,42 @@ endop                                                   ; End of udo
 
 instr 1
   ; Boxes dimensions, square isize x isize
-  isize = 200
-
+  isize = invalue("I/width")
+  
   ; Boxes positions
-  ix1 = 50  ; I box
-  iy1 = 105
+  ix1 = invalue("I/x")
+  iy1 = invalue("I/y")
+  
+  ix2 = invalue("II/x")
+  iy2 = invalue("II/y")
+  
+  ix3 = invalue("III/x")
+  iy3 = invalue("III/y")
+  
+  ix4 = invalue("IV/x")
+  iy4 = invalue("IV/y")
+  
+  ix5 = invalue("V/x")
+  iy5 = invalue("V/y")
+  
+  ix6 = invalue("VI/x")
+  iy6 = invalue("VI/y")
+  
+  ix7 = invalue("VII/x")
+  iy7 = invalue("VII/y")
+  
+  krelx chnget "_MouseRelX"
+  krely chnget "_MouseRelY"
 
-  ix2 = 300  ; II box
-  iy2 = 105
-
-  ix3 = 550  ; III box
-  iy3 = 105
-
-  ix4 = 800  ; IV box
-  iy4 = 105
-
-  ix5 = 174  ; V box
-  iy5 = 386
-
-  ix6 = 424  ; VI box
-  iy6 = 386
-
-  ix7 = 674  ; VII box
-  iy7 = 386
-
-  krelx invalue "_MouseRelX"
-  krely invalue "_MouseRelY"
-
-  gkoct invalue "Octave"
-  gkkey invalue "Key"
-  gkton invalue "Ton"
+  gkoct chnget "Octave"
+  gkkey chnget "Key"
+  gkton chnget "Ton"
 
 
   ; Audio file change / load in tables
   ; ********************************************************************************************************
 
-  Sfile_new strcpy ""  ; Init to empty string
+  Sfile_new init ""  
   Sfile invalue "_Browse"
   Sfile_old strcpyk Sfile_new
   Sfile_new strcpyk Sfile
@@ -255,6 +242,8 @@ i 1000 0 3600  ; Reverb
 </CsScore>
 </CsoundSynthesizer>
 
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -264,11 +253,11 @@ i 1000 0 3600  ; Reverb
  <height>586</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>239</r>
-  <g>239</g>
-  <b>239</b>
- </bgcolor>
+ <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>3</x>
@@ -276,27 +265,26 @@ i 1000 0 3600  ; Reverb
   <width>189</width>
   <height>51</height>
   <uuid>{8696498c-ea5a-4002-80e2-b73942e10bb0}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Mouse Chord</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>24</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -305,27 +293,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{1f07ff1d-0a47-40af-9185-de05106ee1af}</uuid>
+  <widgetName>I</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>I</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>100</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#64ffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>Ton</objectName>
@@ -334,9 +321,13 @@ i 1000 0 3600  ; Reverb
   <width>80</width>
   <height>30</height>
   <uuid>{2d0597db-5154-49a3-8347-28766bf30a39}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <bsbDropdownItemList>
    <bsbDropdownItem>
     <name>C</name>
@@ -399,9 +390,15 @@ i 1000 0 3600  ; Reverb
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
-  <randomizable group="0">false</randomizable>
+  <selectedIndex>4</selectedIndex>
+  <font>Liberation Sans</font>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
+  <bgcolor>#eff0f1</bgcolor>
+  <foreground>#34393a</foreground>
+  <bordercolor>#adbdc2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
  </bsbObject>
  <bsbObject type="BSBDropdown" version="2">
   <objectName>Key</objectName>
@@ -410,9 +407,13 @@ i 1000 0 3600  ; Reverb
   <width>80</width>
   <height>30</height>
   <uuid>{9a9862cb-63a0-4ab9-80f7-b7def897c2eb}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <bsbDropdownItemList>
    <bsbDropdownItem>
     <name>Major</name>
@@ -426,8 +427,14 @@ i 1000 0 3600  ; Reverb
    </bsbDropdownItem>
   </bsbDropdownItemList>
   <selectedIndex>0</selectedIndex>
-  <randomizable group="0">false</randomizable>
+  <font>Liberation Sans</font>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
+  <bgcolor>#eff0f1</bgcolor>
+  <foreground>#34393a</foreground>
+  <bordercolor>#adbdc2</bordercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>0</borderRadius>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>Octave</objectName>
@@ -436,26 +443,22 @@ i 1000 0 3600  ; Reverb
   <width>52</width>
   <height>30</height>
   <uuid>{055c3420-76d2-4887-8639-8aab364c2a29}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <alignment>center</alignment>
   <font>Liberation Sans</font>
   <fontsize>16</fontsize>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="background">#e0e0e0</bgcolor>
   <resolution>1.00000000</resolution>
   <minimum>-2</minimum>
   <maximum>2</maximum>
-  <randomizable group="0">false</randomizable>
+  <showArrows>true</showArrows>
   <value>-1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -465,27 +468,26 @@ i 1000 0 3600  ; Reverb
   <width>68</width>
   <height>25</height>
   <uuid>{7d941c8e-e8aa-4692-8a56-4c39d8d95630}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Octave</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -494,27 +496,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{34fa8ca4-1381-41a6-9c23-c3af053b7215}</uuid>
+  <widgetName>II</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>II</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>100</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#ff64ff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -523,27 +524,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{a6c7cb9e-55bc-4384-8825-4e3b3314411b}</uuid>
+  <widgetName>III</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>III</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>255</g>
-   <b>100</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#ffff64</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -552,27 +552,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{2a7f1479-1b80-41f4-9ddb-27a4970f9b80}</uuid>
+  <widgetName>IV</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>IV</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>100</r>
-   <g>100</g>
-   <b>255</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#6464ff</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -581,27 +580,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{f33eb5f2-beb2-4ece-a6cf-b54e26c14a80}</uuid>
+  <widgetName>V</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>V</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>255</r>
-   <g>100</g>
-   <b>100</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#ff6464</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -610,27 +608,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{906fee86-a6f7-47d0-b181-28bb94de1dd1}</uuid>
+  <widgetName>VI</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>VI</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>100</r>
-   <g>255</g>
-   <b>100</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#64ff64</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -639,27 +636,26 @@ i 1000 0 3600  ; Reverb
   <width>200</width>
   <height>200</height>
   <uuid>{6d570073-35b4-46f9-8b74-fb055707e525}</uuid>
+  <widgetName>VII</widgetName>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>VII</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Serif</font>
   <fontsize>70</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>50</r>
-   <g>120</g>
-   <b>230</b>
-  </bgcolor>
-  <bordermode>noborder</bordermode>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#3278e6</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>_Browse</objectName>
@@ -668,29 +664,35 @@ i 1000 0 3600  ; Reverb
   <width>170</width>
   <height>30</height>
   <uuid>{b9431a61-61f7-432b-bf6f-c47ddc7f9050}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue>choir.flac</stringvalue>
   <text>Browse Audio File</text>
-  <image>/</image>
   <eventLine/>
   <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
+  <fontsize>13.3333</fontsize>
+  <font/>
   <flatStyle>true</flatStyle>
-  <color>
-   <r>203</r>
-   <g>206</g>
-   <b>255</b>
-  </color>
+  <color>#cbceff</color>
   <pressedColor>#9a9cc1</pressedColor>
   <borderColor>#9a9cc1</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLineEdit" version="2">
   <objectName>_Browse</objectName>
@@ -699,24 +701,25 @@ i 1000 0 3600  ; Reverb
   <width>300</width>
   <height>28</height>
   <uuid>{68b5f90b-b78e-4581-b434-232db5f4c40f}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <label>choir.flac</label>
+  <description/>
+  <label/>
+  <instant>true</instant>
   <alignment>left</alignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>229</r>
-   <g>229</g>
-   <b>229</b>
-  </bgcolor>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e5e5e5</bgcolor>
   <background>nobackground</background>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>noborder</bordermode>
+  <borderradius>0</borderradius>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

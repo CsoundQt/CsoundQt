@@ -276,9 +276,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
     } else {
         JackNameLineEdit->setEnabled(false);
     }
-	foreach (QString item, m_configlists->renderFileTypeLongNames) {
-		FileTypeComboBox->addItem(item);
-	}
 	foreach (QString item, m_configlists->rtAudioNames) {
 		QString display = ConfigLists::audioModuleDisplayName(item);
 		if (item == "jack"_L1 && jackNotRunning)
@@ -521,28 +518,6 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	messageInfoCheckBox->setChecked(m_options->messageInfo);
 	messageEventsCheckBox->setChecked(m_options->messageEvents);
 	messageBenchmarksCheckBox->setChecked(m_options->messageBenchmarks);
-	FileOverrideCheckBox->setChecked(m_options->fileOverrideOptions);
-	const int fileTypeIndex = qBound(0, m_options->fileFileType,
-	                                 FileTypeComboBox->count() - 1);
-	FileTypeComboBox->setCurrentIndex(fileTypeIndex);
-	populateSampleFormats(m_options->fileSampleFormat);
-	connect(FileTypeComboBox, &QComboBox::currentIndexChanged,
-	        this, [this](int) { populateSampleFormats(); });
-	// Keep the Recording group's sample-format combo in the same visual
-	// column as the Offline Rendering sample-format combo. The latter's
-	// label column is as wide as its widest widget, so use that width as a
-	// minimum for the Recording label.
-	int offlineLabelColumnWidth = 0;
-	const auto considerLabelWidth = [&offlineLabelColumnWidth](QWidget *widget) {
-		offlineLabelColumnWidth = qMax(offlineLabelColumnWidth,
-		                               widget->sizeHint().width());
-	};
-	considerLabelWidth(FileOverrideCheckBox);
-	considerLabelWidth(label_9);
-	considerLabelWidth(label_10);
-	considerLabelWidth(DisableDisplaysCheckBox);
-	recordingSampleFormatLabel->setMinimumWidth(offlineLabelColumnWidth);
-	DisableDisplaysCheckBox->setChecked(m_options->disableDisplaysOnRender);
 	RtOverrideCheckBox->setChecked(m_options->rtOverrideOptions);
 	int index = RtModuleComboBox->findData(m_options->rtAudioModule);
 	if (index < 0 || index >= RtModuleComboBox->count()) {
@@ -866,28 +841,6 @@ bool ConfigDialog::eventFilter(QObject *watched, QEvent *event)
         showWhatsThisLater(contextEvent->globalPos(), whatsThis, target);
     }
     return true;
-}
-
-void ConfigDialog::populateSampleFormats(const QString &preferredFlag)
-{
-    const QString previous = preferredFlag.isEmpty()
-            ? FileFormatComboBox->currentData().toString()
-            : preferredFlag;
-    FileFormatComboBox->clear();
-    const QString fileType = m_configlists->renderFileTypeNames.value(
-                FileTypeComboBox->currentIndex());
-    const QStringList flags = m_configlists->sampleFormatFlagsForFileType(fileType);
-    for (const QString &flag : flags) {
-        const int nameIndex = m_configlists->fileFormatFlags.indexOf(flag);
-        const QString name = nameIndex >= 0
-                ? m_configlists->fileFormatNames.value(nameIndex)
-                : flag;
-        FileFormatComboBox->addItem(name, flag);
-    }
-    int index = FileFormatComboBox->findData(previous);
-    if (index < 0)
-        index = 0;
-    FileFormatComboBox->setCurrentIndex(index);
 }
 
 void ConfigDialog::populateEditorThemes()
@@ -1217,13 +1170,6 @@ void ConfigDialog::apply()
 	m_options->messageInfo = messageInfoCheckBox->isChecked();
 	m_options->messageEvents = messageEventsCheckBox->isChecked();
 	m_options->messageBenchmarks = messageBenchmarksCheckBox->isChecked();
-	// The render tab options always override matching CsOptions entries; the
-	// remaining CsOptions still apply. The old "Override" checkbox is gone.
-	m_options->fileUseOptions = true;
-	m_options->fileOverrideOptions = FileOverrideCheckBox->isChecked();
-	m_options->fileFileType = FileTypeComboBox->currentIndex();
-	m_options->fileSampleFormat = FileFormatComboBox->currentData().toString();
-	m_options->disableDisplaysOnRender = DisableDisplaysCheckBox->isChecked();
 	m_options->rtOverrideOptions = RtOverrideCheckBox->isChecked();
     m_options->rtAudioModule = RtModuleComboBox->itemData(
                 RtModuleComboBox->currentIndex()).toString();
