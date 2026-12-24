@@ -16,6 +16,11 @@
 
 
 
+
+
+
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -28,16 +33,19 @@
  <bgcolor mode="background">#d4e0e6</bgcolor>
  <foreground>#202020</foreground>
  <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBButton" version="2">
   <objectName>flatevent</objectName>
-  <x>20</x>
-  <y>335</y>
+  <x>18</x>
+  <y>317</y>
   <width>150</width>
   <height>34</height>
   <uuid>{c2b3d4e5-1234-5678-9abc-def012345678}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Flat event button</description>
@@ -52,6 +60,7 @@
   <fontsize>16</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#3a7bd5</color>
   <pressedColor>#2a5aa0</pressedColor>
   <borderColor>#1f3f73</borderColor>
@@ -66,18 +75,19 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>flatlatch</objectName>
-  <x>20</x>
-  <y>380</y>
+  <x>18</x>
+  <y>361</y>
   <width>160</width>
   <height>34</height>
   <uuid>{d3c4e5f6-2345-6789-abcd-ef0123456789}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
-  <midicc>-3</midicc>
+  <midicc>0</midicc>
   <description>Latched flat button: shows the pressed colour while latched</description>
-  <type>event</type>
+  <type>value</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Flat Latched</text>
@@ -86,8 +96,9 @@
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>16</fontsize>
-  <font/>
+  <font>Liberation Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>small</shadow>
   <color>#e8e8e8</color>
   <pressedColor>#4caf50</pressedColor>
   <borderColor>#9e9e9e</borderColor>
@@ -110,6 +121,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -124,6 +136,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -138,14 +151,15 @@
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>0</x>
-  <y>20</y>
-  <width>218</width>
-  <height>41</height>
+  <x>12</x>
+  <y>15</y>
+  <width>148</width>
+  <height>39</height>
   <uuid>{7e7d356e-8091-4107-a632-d229953ab877}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -173,6 +187,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -187,6 +202,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -209,6 +225,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -223,6 +240,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -245,6 +263,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -259,6 +278,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -281,6 +301,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -295,6 +316,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#ffff00</pressedColor>
   <borderColor>#828200</borderColor>
@@ -317,6 +339,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -331,6 +354,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#ffe066</pressedColor>
   <borderColor>#a76f00</borderColor>
@@ -353,6 +377,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -367,6 +392,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#eeeeee</pressedColor>
   <borderColor>#c5c5c5</borderColor>
@@ -382,13 +408,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>20</x>
-  <y>265</y>
+  <y>250</y>
   <width>50</width>
   <height>50</height>
   <uuid>{4514a0bf-53e6-4155-bec3-619b66008f31}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -403,6 +430,7 @@
   <fontsize>21.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#e7e7e7</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#afafaf</borderColor>
@@ -418,13 +446,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>75</x>
-  <y>265</y>
+  <y>250</y>
   <width>50</width>
   <height>50</height>
   <uuid>{1a49c3af-a2b0-4603-8139-3321f1046cfb}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -439,6 +468,7 @@
   <fontsize>34.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#e7e7e7</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#afafaf</borderColor>
@@ -453,14 +483,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>210</x>
-  <y>85</y>
+  <x>206</x>
+  <y>30</y>
   <width>99</width>
   <height>38</height>
   <uuid>{bfeaf3b1-ea82-4c9b-8d1d-ea90f9c62e86}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -475,6 +506,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2ac3aa</color>
   <pressedColor>#2a673e</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -489,14 +521,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>210</x>
-  <y>132</y>
+  <x>206</x>
+  <y>89</y>
   <width>99</width>
   <height>38</height>
   <uuid>{dc6eddf3-28f5-4046-b4cd-9e0d029bc823}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -511,6 +544,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2992c3</color>
   <pressedColor>#17506b</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -525,14 +559,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>211</x>
-  <y>179</y>
+  <x>207</x>
+  <y>148</y>
   <width>99</width>
   <height>38</height>
   <uuid>{b41defbc-b343-40c3-b16b-c062b111fa05}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -547,6 +582,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#b4c32e</color>
   <pressedColor>#79831f</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -561,14 +597,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>211</x>
-  <y>227</y>
+  <x>207</x>
+  <y>207</y>
   <width>99</width>
   <height>38</height>
   <uuid>{3dc82c9c-5d55-4a80-9fcd-188093ef653c}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -583,6 +620,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#c34a60</color>
   <pressedColor>#782e3b</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -597,14 +635,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>320</x>
-  <y>85</y>
+  <x>319</x>
+  <y>30</y>
   <width>99</width>
   <height>38</height>
   <uuid>{eca8f07f-81a9-4bef-a912-d31258791832}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -619,6 +658,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2ac3aa</color>
   <pressedColor>#2a673e</pressedColor>
   <borderColor>#27b59d</borderColor>
@@ -633,14 +673,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>320</x>
-  <y>132</y>
+  <x>319</x>
+  <y>88</y>
   <width>99</width>
   <height>38</height>
   <uuid>{e806aa82-ee2f-4a18-80b4-f449932edfae}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -655,6 +696,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2992c3</color>
   <pressedColor>#17506b</pressedColor>
   <borderColor>#2380a7</borderColor>
@@ -669,14 +711,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>321</x>
-  <y>179</y>
+  <x>320</x>
+  <y>147</y>
   <width>99</width>
   <height>38</height>
   <uuid>{46947366-2f82-41e3-965b-9645b6f99541}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -691,45 +734,10 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#b4c32e</color>
   <pressedColor>#79831f</pressedColor>
   <borderColor>#929e25</borderColor>
-  <textColor>#ffffff</textColor>
-  <pressedTextColor/>
-  <borderWidth>1</borderWidth>
-  <borderRadius>3</borderRadius>
-  <baseline>0</baseline>
-  <halign>center</halign>
-  <keyboardShortcut/>
-  <pressTime>50</pressTime>
- </bsbObject>
- <bsbObject type="BSBButton" version="2">
-  <objectName/>
-  <x>321</x>
-  <y>227</y>
-  <width>99</width>
-  <height>38</height>
-  <uuid>{fd7dc1f1-33dd-4aea-bc99-5225699b1943}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>0</midicc>
-  <description/>
-  <type>event</type>
-  <pressedValue>1.00000000</pressedValue>
-  <stringvalue/>
-  <text>BUTTON</text>
-  <eventLine/>
-  <latch>false</latch>
-  <momentaryMidiButton>false</momentaryMidiButton>
-  <latched>false</latched>
-  <fontsize>14</fontsize>
-  <font>IBM Plex Sans</font>
-  <flatStyle>true</flatStyle>
-  <color>#c34a60</color>
-  <pressedColor>#782e3b</pressedColor>
-  <borderColor>#a53f52</borderColor>
   <textColor>#ffffff</textColor>
   <pressedTextColor/>
   <borderWidth>1</borderWidth>
@@ -744,11 +752,12 @@
   <x>426</x>
   <y>28</y>
   <width>485</width>
-  <height>467</height>
+  <height>543</height>
   <uuid>{a6168002-e11d-449f-99aa-8898d05233ad}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -776,6 +785,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -790,6 +800,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2ac3aa</color>
   <pressedColor>#2a673e</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -805,13 +816,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>440</x>
-  <y>92</y>
+  <y>104</y>
   <width>99</width>
   <height>38</height>
   <uuid>{1d8edabc-9874-4439-8c26-f5660c60cb33}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -826,6 +838,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2992c3</color>
   <pressedColor>#17506b</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -841,13 +854,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>441</x>
-  <y>139</y>
+  <y>163</y>
   <width>99</width>
   <height>38</height>
   <uuid>{6839f7b8-d458-4ffb-b0c9-039d4b85f909}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -862,6 +876,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#b4c32e</color>
   <pressedColor>#79831f</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -877,13 +892,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>441</x>
-  <y>187</y>
+  <y>222</y>
   <width>99</width>
   <height>38</height>
   <uuid>{41a174db-5f2f-4c21-936e-dbeeba646a8a}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -898,6 +914,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#c34a60</color>
   <pressedColor>#782e3b</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -912,7 +929,7 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>550</x>
+  <x>555</x>
   <y>45</y>
   <width>99</width>
   <height>38</height>
@@ -920,6 +937,7 @@
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -934,6 +952,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2ac3aa</color>
   <pressedColor>#2a673e</pressedColor>
   <borderColor>#27b59d</borderColor>
@@ -948,14 +967,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>550</x>
-  <y>92</y>
+  <x>555</x>
+  <y>103</y>
   <width>99</width>
   <height>38</height>
   <uuid>{30facb16-7079-4a6a-902f-87c0eee8a86e}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -970,6 +990,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2992c3</color>
   <pressedColor>#17506b</pressedColor>
   <borderColor>#2380a7</borderColor>
@@ -984,14 +1005,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>551</x>
-  <y>139</y>
+  <x>556</x>
+  <y>162</y>
   <width>99</width>
   <height>38</height>
   <uuid>{f957e537-72f2-4960-965a-db34c1a0e7a0}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1006,6 +1028,7 @@
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#b4c32e</color>
   <pressedColor>#79831f</pressedColor>
   <borderColor>#929e25</borderColor>
@@ -1020,28 +1043,30 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>551</x>
-  <y>187</y>
+  <x>556</x>
+  <y>221</y>
   <width>99</width>
   <height>38</height>
   <uuid>{4dc235be-c584-4ed6-8909-0a5e4d11eb24}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>BUTTON</text>
+  <text>LATCH</text>
   <eventLine/>
-  <latch>false</latch>
+  <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
   <fontsize>14</fontsize>
   <font>IBM Plex Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#c34a60</color>
   <pressedColor>#782e3b</pressedColor>
   <borderColor>#a53f52</borderColor>
@@ -1057,13 +1082,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>445</x>
-  <y>241</y>
+  <y>315</y>
   <width>80</width>
   <height>28</height>
   <uuid>{e51b6706-1740-4749-93c3-478d58c535f9}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1078,6 +1104,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#838383</borderColor>
@@ -1093,13 +1120,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>540</x>
-  <y>241</y>
+  <y>315</y>
   <width>80</width>
   <height>28</height>
   <uuid>{537cd142-106a-4432-a602-a590edeaa614}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1114,6 +1142,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -1129,13 +1158,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>445</x>
-  <y>281</y>
+  <y>355</y>
   <width>80</width>
   <height>28</height>
   <uuid>{e85ed0f8-d9af-4cd2-88dc-a50af05f352c}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1150,6 +1180,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -1165,13 +1196,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>540</x>
-  <y>281</y>
+  <y>355</y>
   <width>80</width>
   <height>28</height>
   <uuid>{5f6a21fd-7e4d-4f6e-b533-87354127eb41}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1186,6 +1218,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#f3f3f3</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -1201,13 +1234,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>445</x>
-  <y>321</y>
+  <y>395</y>
   <width>80</width>
   <height>28</height>
   <uuid>{e1cd48d7-efbf-4e99-ab8f-d3946763a918}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1222,6 +1256,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#ffff00</pressedColor>
   <borderColor>#828200</borderColor>
@@ -1237,13 +1272,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>540</x>
-  <y>321</y>
+  <y>395</y>
   <width>80</width>
   <height>28</height>
   <uuid>{9625f155-f74e-4d2f-9d1e-cc8bfc013fef}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1258,6 +1294,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#ffe066</pressedColor>
   <borderColor>#a76f00</borderColor>
@@ -1273,13 +1310,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>445</x>
-  <y>361</y>
+  <y>435</y>
   <width>80</width>
   <height>28</height>
   <uuid>{021c21dd-ef3f-448a-8df7-1d8e03e7a1f5}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1294,6 +1332,7 @@
   <fontsize>13.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#202020</color>
   <pressedColor>#eeeeee</pressedColor>
   <borderColor>#c5c5c5</borderColor>
@@ -1309,13 +1348,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>445</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{e963aeef-d404-488f-b575-f438f17133ab}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1330,6 +1370,7 @@
   <fontsize>21.3333</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#e7e7e7</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#afafaf</borderColor>
@@ -1345,13 +1386,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>509</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{77e856da-c840-4953-a415-2a51b6f9e9fb}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1366,6 +1408,7 @@
   <fontsize>34.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#e7e7e7</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#afafaf</borderColor>
@@ -1380,14 +1423,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>655</x>
-  <y>240</y>
+  <x>632</x>
+  <y>354</y>
   <width>80</width>
   <height>28</height>
   <uuid>{7bbd5a43-fef0-406d-806c-7d8fb6a5d385}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1402,6 +1446,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#4d555d</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#838383</borderColor>
@@ -1416,14 +1461,15 @@
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName/>
-  <x>655</x>
-  <y>280</y>
+  <x>632</x>
+  <y>394</y>
   <width>80</width>
   <height>28</height>
   <uuid>{ab845d65-e3d5-4ea4-a250-d36bc97d6642}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1438,6 +1484,7 @@
   <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#4d555d</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#6c7782</borderColor>
@@ -1453,13 +1500,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>574</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{ebb71b28-5884-4739-9b7c-cfd4627964f3}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1474,6 +1522,7 @@
   <fontsize>22</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#4d555d</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#afafaf</borderColor>
@@ -1489,13 +1538,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>639</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{e480477e-88cf-4c57-a0fa-7bbc58ddc6aa}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1510,6 +1560,7 @@
   <fontsize>22</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#4d555d</color>
   <pressedColor>#f3f3f3</pressedColor>
   <borderColor>#6c7782</borderColor>
@@ -1525,13 +1576,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>704</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{b220ad00-6d88-4eec-add7-fd8b7341c194}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1546,6 +1598,7 @@
   <fontsize>22</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
   <color>#46ff31</color>
   <pressedColor>#2ea820</pressedColor>
   <borderColor>#227817</borderColor>
@@ -1561,13 +1614,14 @@
  <bsbObject type="BSBButton" version="2">
   <objectName/>
   <x>769</x>
-  <y>415</y>
+  <y>490</y>
   <width>50</width>
   <height>50</height>
   <uuid>{5daed8f2-f81b-4120-849e-24bb953bf92a}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -1582,6 +1636,7 @@
   <fontsize>22</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#2ea820</color>
   <pressedColor>#4aff3d</pressedColor>
   <borderColor>#3dca30</borderColor>
@@ -1590,6 +1645,652 @@
   <borderWidth>1</borderWidth>
   <borderRadius>8</borderRadius>
   <baseline>2</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>321</x>
+  <y>206</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{9722b2e5-0f5a-43b2-8227-cf0763273bcd}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
+  <color>#c34a60</color>
+  <pressedColor>#782e3b</pressedColor>
+  <borderColor>#a53f52</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>207</x>
+  <y>268</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{828de5d6-99b7-47f3-977e-5c4813791fca}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>small</shadow>
+  <color>#2ac3aa</color>
+  <pressedColor>#2a673e</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>207</x>
+  <y>325</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{e7694831-c556-47b7-a61c-3f695657364a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
+  <color>#2992c3</color>
+  <pressedColor>#17506b</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>208</x>
+  <y>386</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{a0737390-9915-45ae-a8db-edc8cb8a929c}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
+  <color>#b4c32e</color>
+  <pressedColor>#79831f</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>208</x>
+  <y>447</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{0bf9f696-dda1-4c14-a730-47d42a083a04}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>xl</shadow>
+  <color>#c34a60</color>
+  <pressedColor>#782e3b</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>319</x>
+  <y>268</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{83c874d5-4011-4a11-9026-dfb11877d5d7}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>small</shadow>
+  <color>#2ac3aa</color>
+  <pressedColor>#2a673e</pressedColor>
+  <borderColor>#27b59d</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>319</x>
+  <y>325</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{d07b1566-e34e-4d6f-9afd-65521dd6396a}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
+  <color>#2992c3</color>
+  <pressedColor>#17506b</pressedColor>
+  <borderColor>#2380a7</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>320</x>
+  <y>386</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{f4f27134-1137-4c3a-ba28-95cda9c7ab65}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
+  <color>#b4c32e</color>
+  <pressedColor>#79831f</pressedColor>
+  <borderColor>#929e25</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>321</x>
+  <y>447</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{7029f168-1373-4b48-9f09-27b078ea7bdb}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>xl</shadow>
+  <color>#c34a60</color>
+  <pressedColor>#782e3b</pressedColor>
+  <borderColor>#a53f52</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>675</x>
+  <y>45</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{7b378ea9-2791-4451-b345-49cebd543476}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>small</shadow>
+  <color>#2ac3aa</color>
+  <pressedColor>#2a673e</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>675</x>
+  <y>103</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{10f81081-5b3d-4e44-b7dc-b6d1e8aeea18}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
+  <color>#2992c3</color>
+  <pressedColor>#17506b</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>675</x>
+  <y>160</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{05402440-d188-451d-872e-cb464905e5fd}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
+  <color>#b4c32e</color>
+  <pressedColor>#79831f</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>675</x>
+  <y>219</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{a4e65803-7179-43ac-a800-773d8987a1ba}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
+  <color>#c34a60</color>
+  <pressedColor>#782e3b</pressedColor>
+  <borderColor>#adadad</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>0</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>791</x>
+  <y>45</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{3b7853bb-5926-4f8f-b149-af9a3a858d91}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>small</shadow>
+  <color>#2ac3aa</color>
+  <pressedColor>#2a673e</pressedColor>
+  <borderColor>#27b59d</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>792</x>
+  <y>105</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{8cd154d9-5aba-4208-be0b-c4212eece02e}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
+  <color>#2992c3</color>
+  <pressedColor>#17506b</pressedColor>
+  <borderColor>#2380a7</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>793</x>
+  <y>160</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{60237517-d44b-4c05-bf8e-78da75e96fd0}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>SHADOW</text>
+  <eventLine/>
+  <latch>false</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
+  <color>#b4c32e</color>
+  <pressedColor>#79831f</pressedColor>
+  <borderColor>#929e25</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
+ </bsbObject>
+ <bsbObject type="BSBButton" version="2">
+  <objectName/>
+  <x>793</x>
+  <y>219</y>
+  <width>99</width>
+  <height>38</height>
+  <uuid>{e47908d5-879e-4b60-bf1b-85b6142f3e17}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <type>event</type>
+  <pressedValue>1.00000000</pressedValue>
+  <stringvalue/>
+  <text>LATCH</text>
+  <eventLine/>
+  <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
+  <latched>false</latched>
+  <fontsize>14</fontsize>
+  <font>IBM Plex Sans</font>
+  <flatStyle>true</flatStyle>
+  <shadow>xl</shadow>
+  <color>#c34a60</color>
+  <pressedColor>#782e3b</pressedColor>
+  <borderColor>#a53f52</borderColor>
+  <textColor>#ffffff</textColor>
+  <pressedTextColor/>
+  <borderWidth>1</borderWidth>
+  <borderRadius>3</borderRadius>
+  <baseline>0</baseline>
   <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>

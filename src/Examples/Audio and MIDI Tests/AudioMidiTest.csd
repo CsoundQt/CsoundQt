@@ -341,6 +341,7 @@ schedule(Setup, 0.02, -1)
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -353,6 +354,8 @@ schedule(Setup, 0.02, -1)
  <bgcolor mode="background">#414141</bgcolor>
  <foreground>#f0f0f0</foreground>
  <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>342.42</x>
@@ -363,6 +366,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -390,6 +394,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -417,6 +422,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -444,6 +450,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -471,6 +478,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -498,6 +506,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Send out a midi note to any connected port</description>
@@ -534,6 +543,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Kind of signal sent to the output</description>
@@ -579,6 +589,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -606,6 +617,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -633,6 +645,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -660,6 +673,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -687,6 +701,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -714,6 +729,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -741,6 +757,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -760,14 +777,15 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on1</objectName>
-  <x>353.4689</x>
-  <y>183.9692</y>
+  <x>353.47</x>
+  <y>183.97</y>
   <width>50.24</width>
   <height>50.24</height>
   <uuid>{55747531-f2e1-4e50-9839-3e788d995014}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -791,7 +809,7 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>1</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -804,6 +822,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -823,14 +842,15 @@ schedule(Setup, 0.02, -1)
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on2</objectName>
-  <x>405.9366</x>
-  <y>184.2017</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>405.94</x>
+  <y>184.2</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{6fa42161-ada8-4ca1-a785-00e8d9ca3d0c}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -854,19 +874,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>2</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on3</objectName>
-  <x>458.4832</x>
-  <y>184.2017</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>458.48</x>
+  <y>184.2</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{aeb8b307-415d-4a1f-83a6-edd57e6e525d}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -890,19 +911,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>3</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on4</objectName>
-  <x>510.4523</x>
-  <y>184.2017</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>510.45</x>
+  <y>184.2</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{28590fdc-f133-43b3-99b8-7d7c379d5f79}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -926,19 +948,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>4</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on5</objectName>
-  <x>353.9675</x>
-  <y>343.5737</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>353.97</x>
+  <y>343.57</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{7a266b0a-9e69-4579-b3d5-bf911c9ae383}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -962,19 +985,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>5</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on6</objectName>
-  <x>405.9366</x>
-  <y>343.5737</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>405.94</x>
+  <y>343.57</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{e04bef86-57d9-46fc-8e12-508e8b42f03f}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -998,19 +1022,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>6</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on7</objectName>
-  <x>458.4832</x>
-  <y>343.5737</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>458.48</x>
+  <y>343.57</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{987ad683-ffda-4c02-ba76-fba80eef6f99}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -1034,19 +1059,20 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>7</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>on8</objectName>
-  <x>510.4523</x>
-  <y>343.5737</y>
-  <width>50.2368</width>
-  <height>50.2368</height>
+  <x>510.45</x>
+  <y>343.57</y>
+  <width>50.24</width>
+  <height>50.24</height>
   <uuid>{eb86882f-def6-42b6-90ae-22f49f88a876}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Turn on to send audio to this channel</description>
@@ -1070,7 +1096,7 @@ schedule(Setup, 0.02, -1)
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
-  <keyboardShortcut/>
+  <keyboardShortcut>8</keyboardShortcut>
   <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -1083,6 +1109,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1110,6 +1137,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1137,6 +1165,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>MIDI input CC messages</description>
@@ -1165,14 +1194,15 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Sets the volume of the output signal</description>
   <minimum>-60.00000000</minimum>
   <maximum>0.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <step>0.00000000</step>
-  <value>-31.00800000</value>
+  <step>1.00000000</step>
+  <value>-32.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
@@ -1198,6 +1228,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1226,6 +1257,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Set number of channels in Edit|Configuration|Run</description>
@@ -1254,6 +1286,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1281,6 +1314,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Set number of channels in Edit|Configuration|Run</description>
@@ -1308,6 +1342,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Spectrograph channel</description>
@@ -1378,6 +1413,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1405,6 +1441,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Frequency of the generated signal (saw, sine)</description>
@@ -1435,6 +1472,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1462,6 +1500,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>FFT size</description>
@@ -1502,6 +1541,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>MIDI input notes</description>
@@ -1530,6 +1570,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1556,6 +1597,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1582,6 +1624,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1608,6 +1651,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1634,6 +1678,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1660,6 +1705,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1686,6 +1732,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1712,6 +1759,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1738,10 +1786,11 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
-  <label>-5</label>
+  <label>-14</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -1767,10 +1816,11 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
-  <label>-6</label>
+  <label>-14</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -1796,6 +1846,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1825,6 +1876,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1854,6 +1906,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1883,6 +1936,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1912,6 +1966,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1941,6 +1996,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Input level in dB</description>
@@ -1970,6 +2026,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Set number of channels in Edit|Configuration|Run</description>
@@ -1998,6 +2055,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2025,6 +2083,7 @@ schedule(Setup, 0.02, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Click on the spectrograph to show
@@ -2040,9 +2099,11 @@ frequency and note of the nearest peak</description>
   <rendermode>line</rendermode>
   <source>audio</source>
   <userealfreqs>true</userealfreqs>
+  <decimate>true</decimate>
   <pointsize>3</pointsize>
   <pointopacity>0.95</pointopacity>
   <gausswidth>25</gausswidth>
+  <gausspower>false</gausspower>
   <peakchannel/>
   <bgcolor>#101010</bgcolor>
   <foreground>#aaff7f</foreground>
@@ -2058,6 +2119,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Shows the signal sent to the outputs</description>
@@ -2088,6 +2150,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Blinks when a CC message is received</description>
@@ -2115,6 +2178,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Blinks when a MIDI note is received</description>
@@ -2142,6 +2206,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2168,6 +2233,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2194,6 +2260,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2220,6 +2287,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2246,6 +2314,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2272,6 +2341,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2298,6 +2368,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2324,6 +2395,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>false</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -2350,6 +2422,7 @@ frequency and note of the nearest peak</description>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>

@@ -5,6 +5,7 @@
 </CsInstruments>
 </CsoundSynthesizer>
 
+
 <bsbPanel units="pt">
  <label/>
  <objectName/>
@@ -17,32 +18,36 @@
  <bgcolor mode="background">#f0f0f0</bgcolor>
  <foreground>#202020</foreground>
  <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>15</x>
-  <y>20</y>
+  <x>32</x>
+  <y>22</y>
   <width>80</width>
   <height>80</height>
   <uuid>{420d7ef5-9f8d-4b31-b5fa-89fe68d24a0e}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dadada</color>
   <textcolor>#7a8588</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#999999</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -51,30 +56,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>280</x>
-  <y>197</y>
+  <x>297</x>
+  <y>199</y>
   <width>80</width>
   <height>80</height>
   <uuid>{690fb2e8-6e18-4ab0-a54b-5d9799e7ca15}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.41280000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57017</color>
   <textcolor>#232627</textcolor>
   <backgroundColor>#624e3a</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#873e0d</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -83,30 +90,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>15</x>
-  <y>107</y>
+  <x>32</x>
+  <y>109</y>
   <width>80</width>
   <height>80</height>
   <uuid>{9d177a2c-a6b3-410b-8242-70164c7284b9}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#bfbfbf</color>
   <textcolor>#6a7476</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#888888</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -115,30 +124,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>15</x>
-  <y>197</y>
+  <x>32</x>
+  <y>199</y>
   <width>80</width>
   <height>80</height>
   <uuid>{b8831fd0-a4b4-4ff2-9f70-19934e55ae80}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#a7a7a7</color>
   <textcolor>#505759</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#6f6f6f</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -147,30 +158,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>103</x>
-  <y>21</y>
+  <x>120</x>
+  <y>23</y>
   <width>80</width>
   <height>80</height>
   <uuid>{68e5c8b6-c38f-4f2a-bd36-64ef6da6dabf}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d8c0da</color>
   <textcolor>#9a8a9c</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#baa6bc</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -179,30 +192,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>103</x>
-  <y>107</y>
+  <x>120</x>
+  <y>109</y>
   <width>80</width>
   <height>80</height>
   <uuid>{874545ff-052b-4a49-a3c6-60bd791e779b}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d7afda</color>
   <textcolor>#977b99</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#b896ba</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -211,30 +226,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>103</x>
-  <y>197</y>
+  <x>120</x>
+  <y>199</y>
   <width>80</width>
   <height>80</height>
   <uuid>{57351a19-a8c4-4c28-be06-fcd0294683e0}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d47fda</color>
   <textcolor>#4b2d4d</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#834f87</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -243,30 +260,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>191</x>
-  <y>21</y>
+  <x>208</x>
+  <y>23</y>
   <width>80</width>
   <height>80</height>
   <uuid>{8221f640-2989-4257-9891-67611b1d797b}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dad9b9</color>
   <textcolor>#888773</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#b1b096</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -275,30 +294,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>191</x>
-  <y>106</y>
+  <x>208</x>
+  <y>108</y>
   <width>80</width>
   <height>80</height>
   <uuid>{015fe63c-f680-47b0-88f8-aa298d413097}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dad58e</color>
   <textcolor>#7f7c53</textcolor>
   <backgroundColor>#f9f9d4</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#aca870</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -307,30 +328,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>191</x>
-  <y>197</y>
+  <x>208</x>
+  <y>199</y>
   <width>80</width>
   <height>80</height>
   <uuid>{4c8aff47-4576-4935-8a4d-e41f7845b77c}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#e0ef3d</color>
   <textcolor>#757628</textcolor>
   <backgroundColor>#fffcde</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#b3b33e</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -339,30 +362,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>279</x>
-  <y>106</y>
+  <x>296</x>
+  <y>108</y>
   <width>80</width>
   <height>80</height>
   <uuid>{1522d136-2ae0-4f8b-aa1e-469272062f53}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f5d03d</color>
   <textcolor>#6d5d4e</textcolor>
   <backgroundColor>#937e69</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#6b5c4c</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -371,30 +396,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>278</x>
-  <y>20</y>
+  <x>295</x>
+  <y>22</y>
   <width>80</width>
   <height>80</height>
   <uuid>{e13edcd9-1c5f-43da-8988-f0327a62de68}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#feec22</color>
   <textcolor>#3d3a35</textcolor>
   <backgroundColor>#706b61</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#6b5c4c</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -403,30 +430,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>367</x>
-  <y>19</y>
+  <x>384</x>
+  <y>21</y>
   <width>80</width>
   <height>80</height>
   <uuid>{3232b5be-d3bc-433b-8d83-7da893e3a0e8}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#4a8fff</color>
   <textcolor>#2b3d54</textcolor>
   <backgroundColor>#565e74</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#54617e</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -435,14 +464,15 @@
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>11</x>
-  <y>355</y>
+  <x>15</x>
+  <y>289</y>
   <width>471</width>
   <height>303</height>
   <uuid>{6085ed01-1989-4aac-a0df-3038c73d1196}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -462,30 +492,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>30</x>
-  <y>377</y>
+  <x>34</x>
+  <y>311</y>
   <width>80</width>
   <height>80</height>
   <uuid>{82e138bb-3ba3-4a3d-98b7-43fce74da053}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dadada</color>
   <textcolor>#f7f7f7</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#999999</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -494,30 +526,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>295</x>
-  <y>554</y>
+  <x>299</x>
+  <y>488</y>
   <width>80</width>
   <height>80</height>
   <uuid>{75f6d860-fa77-4fcf-b85b-6e9790630fcc}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.40030000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57017</color>
   <textcolor>#f57017</textcolor>
   <backgroundColor>#624e3a</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#873e0d</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -526,30 +560,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>30</x>
-  <y>464</y>
+  <x>34</x>
+  <y>398</y>
   <width>80</width>
   <height>80</height>
   <uuid>{e6b874dc-a874-47c8-9acb-5bc19569082e}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#bfbfbf</color>
   <textcolor>#f7f7f7</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#919191</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -558,30 +594,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>30</x>
-  <y>554</y>
+  <x>34</x>
+  <y>488</y>
   <width>80</width>
   <height>80</height>
   <uuid>{6aacad12-c880-44f7-94d5-f19307ac7748}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#a7a7a7</color>
   <textcolor>#dfdfdf</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#6f6f6f</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -590,30 +628,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>118</x>
-  <y>378</y>
+  <x>122</x>
+  <y>312</y>
   <width>80</width>
   <height>80</height>
   <uuid>{0a2e18ce-30bf-4e2e-86ef-02c5f0e6ae33}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d8c0da</color>
   <textcolor>#f7f7f7</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#baa6bc</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -622,30 +662,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>118</x>
-  <y>464</y>
+  <x>122</x>
+  <y>398</y>
   <width>80</width>
   <height>80</height>
   <uuid>{647e8175-2841-4641-819b-1bb42615b87b}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d7afda</color>
   <textcolor>#e5e5e5</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#b896ba</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -654,30 +696,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>118</x>
-  <y>554</y>
+  <x>122</x>
+  <y>488</y>
   <width>80</width>
   <height>80</height>
   <uuid>{e890043e-fc3d-482d-985b-251ca3045dff}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#d47fda</color>
   <textcolor>#e1e1e1</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#834f87</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -686,30 +730,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>206</x>
-  <y>378</y>
+  <x>210</x>
+  <y>312</y>
   <width>80</width>
   <height>80</height>
   <uuid>{32695c9b-0826-48a4-ad66-138456cbab71}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dad9b9</color>
   <textcolor>#dad9b9</textcolor>
   <backgroundColor>#f7f7f7</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#b1b096</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -718,30 +764,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>206</x>
-  <y>463</y>
+  <x>210</x>
+  <y>397</y>
   <width>80</width>
   <height>80</height>
   <uuid>{8e6f1acb-61ec-4cfa-86c4-d25058da6871}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dad58e</color>
   <textcolor>#d5d4b2</textcolor>
   <backgroundColor>#f9f9d4</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#aca870</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -750,30 +798,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>206</x>
-  <y>554</y>
+  <x>210</x>
+  <y>488</y>
   <width>80</width>
   <height>80</height>
   <uuid>{59b2852f-9f7b-43f7-81de-b4130e146e50}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.35000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#e0ef3d</color>
   <textcolor>#fbf8d7</textcolor>
   <backgroundColor>#fffcde</backgroundColor>
   <usebackground>true</usebackground>
   <border>2</border>
+  <padding>0</padding>
   <borderColor>#b3b33e</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -782,30 +832,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>294</x>
-  <y>463</y>
+  <x>298</x>
+  <y>397</y>
   <width>80</width>
   <height>80</height>
   <uuid>{c34c0880-85ac-429d-b64e-ef58318e82e2}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f5d03d</color>
   <textcolor>#f5d03d</textcolor>
   <backgroundColor>#937e69</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#6b5c4c</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -814,30 +866,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>293</x>
-  <y>377</y>
+  <x>297</x>
+  <y>311</y>
   <width>80</width>
   <height>80</height>
   <uuid>{1ab9f67d-6b14-4165-b492-1c7cfb2905de}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#feec22</color>
   <textcolor>#feec22</textcolor>
   <backgroundColor>#706b61</backgroundColor>
   <usebackground>true</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#8f7a66</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -846,30 +900,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>382</x>
-  <y>376</y>
+  <x>385</x>
+  <y>310</y>
   <width>80</width>
   <height>80</height>
   <uuid>{a16f22b7-2d55-42f1-80e9-96fa0c154ecf}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#6aa3ff</color>
   <textcolor>#73a4ff</textcolor>
   <backgroundColor>#565e74</backgroundColor>
   <usebackground>true</usebackground>
   <border>1</border>
+  <padding>0</padding>
   <borderColor>#7589b0</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -878,30 +934,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>382</x>
-  <y>463</y>
+  <x>386</x>
+  <y>397</y>
   <width>80</width>
   <height>80</height>
   <uuid>{843daf4c-d498-4b42-ace9-d5e992bc9b22}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.41280000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#89a8ff</color>
   <textcolor>#8fbaff</textcolor>
   <backgroundColor>#616a83</backgroundColor>
   <usebackground>true</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#7589b0</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -910,30 +968,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>383</x>
-  <y>554</y>
+  <x>387</x>
+  <y>488</y>
   <width>80</width>
   <height>80</height>
   <uuid>{a6316c68-9aff-4714-9ec3-b84eda2dee05}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.37530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#b7caff</color>
   <textcolor>#b9d5ff</textcolor>
   <backgroundColor>#68778f</backgroundColor>
   <usebackground>true</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#7589b0</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -942,30 +1002,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>368</x>
-  <y>107</y>
+  <x>385</x>
+  <y>109</y>
   <width>80</width>
   <height>80</height>
   <uuid>{75bfcfbf-b678-4f06-9b40-be52a73d8bce}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.42530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#4a8fff</color>
   <textcolor>#2b3d54</textcolor>
   <backgroundColor>#565e74</backgroundColor>
   <usebackground>true</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#54617e</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -974,30 +1036,32 @@
  </bsbObject>
  <bsbObject type="BSBKnob" version="2">
   <objectName/>
-  <x>368</x>
-  <y>197</y>
+  <x>385</x>
+  <y>199</y>
   <width>80</width>
   <height>80</height>
   <uuid>{a148af97-ce9d-4ec4-bf81-107805667699}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.37530000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#f57017</color>
   <textcolor>#232627</textcolor>
   <backgroundColor>#624e3a</backgroundColor>
   <usebackground>true</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#873e0d</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
