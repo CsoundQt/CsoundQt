@@ -4,8 +4,7 @@ CsoundQt 7.5.0 is the next major release of CsoundQt, following 7.4.8.
 It turns the widget panel into a complete interface toolkit, adds standalone
 Widget-Only and Kiosk application windows, brings new Text Browser, Tab
 Container, Spectrogram and Spectrograph widgets, makes panel editing and
-performance keyboard-friendly, and unifies offline rendering and recording
-under Render History. (The 7.4.9 tag was a packaging/version update without a
+performance keyboard-friendly (The 7.4.9 tag was a packaging/version update without a
 separate feature set; this release covers all changes since 7.4.8.)
 
 The source and binaries can be downloaded from:
@@ -14,8 +13,9 @@ The source and binaries can be downloaded from:
 ## Highlights
 
 * **Kiosk mode** runs a `.csd` as an independent, one-file widget application.
-* **Widget-Only mode** shows a document's widget panel in its own window while
-  keeping its editor available.
+* **Widget-Only mode** shows a document's widget panel in its own window, as an 
+  application within csoundqt. A running document can detach its widget panel
+  as an independent window and reattach it as a panel. 
 * The new **Tab Container** widget organizes a panel into tabbed pages.
 * Widget panels have logical units, global **widget scale**, per-panel **zoom**
   and smooth zoom gestures.
@@ -24,9 +24,9 @@ The source and binaries can be downloaded from:
   channels directly as exact partial data.
 * Sliders and VU meters have **rulers as part of the widget body**, with compact
   and full modes that scale with magnification.
-* Flat buttons gain configurable **drop shadows** and press/latch animation.
 * The **widget name overlay** shows names, channels and keyboard shortcuts in
   edit mode, during the configured peek chord, and as a shortcut-only overlay.
+* Flat buttons gain configurable **drop shadows** and press/latch animation.
 * Buttons can be triggered by **keyboard shortcuts**; panel widgets support
   configurable **keyboard navigation, resizing, directional jumps and focus**.
 * The **Preset Manager** was rebuilt around stable preset IDs, ordering,
@@ -50,16 +50,15 @@ The source and binaries can be downloaded from:
 ### Kiosk mode
 
 Start one `.csd` as a self-contained application window with the `--kiosk`
-command-line option. In this mode there is no editor, help dock, inspector or
-file management: only the document's widget panel is shown, together with its
-performance toolbar, presets and reset actions. The document's initial widget
+command-line option. In this mode there is no editor, help dock, etc: only 
+the document's widget panel is shown. The document's initial widget
 state is saved as an internal **Original** preset, so the user can always
 restore the factory state; kiosk files also remember their preset state.
 
 ### Widget-Only mode
 
 **Switch to Widget-Only mode** converts the current document into a standalone
-widget window while keeping its editor tab available. A Widget-Only window uses
+widget window. A Widget-Only window uses
 the same live layout, presets, performance controls and shortcuts as the
 docked panel. Multiple widget windows can run and interact at the same time.
 Detached panels and Widget-Only windows can be reopened in the editor with
@@ -78,14 +77,10 @@ panel.
 ![Markdown in a Text Browser](images/textbrowser-markdown.png)
 
 * Per-widget CSS stylesheet and a starting template in the properties dialog.
-* Links can be ignored (the default, keeping the panel self-contained) or
-  opened externally.
 * Content can be replaced at runtime with
   `outvalue "<name>/setmarkdown", "..."` or
   `outvalue "<name>/sethtml", "..."`.
-* Fenced `csound` code blocks are syntax highlighted. Inline code and fenced
-  blocks have independent styles, so a `code` background no longer paints over
-  `pre` content.
+* Fenced `csound` code blocks are syntax highlighted. 
 * The widget's **Font Size** is the base size for paragraphs, headings, lists,
   code and tables; CSS can still override individual elements.
 
@@ -106,8 +101,6 @@ normal panel members; the container records which tab each one belongs to.
   container moves its members.
 * In edit mode, clicking a tab switches pages; widgets on inactive tabs do not
   show edit frames. Invisible widgets still reserve their layout space.
-* Default colours follow the panel background; containers default to the
-  Extend style and 300 × 200 points.
 
 ![Tab Container properties](images/tab-container-properties.png)
 
@@ -122,21 +115,17 @@ Widget geometry, fonts and visual dimensions are stored in one abstract unit,
 the **CsoundQt point (`pt`)**; at 100 % scale, one point is one pixel. Legacy
 pixel panels are converted once on load so existing layouts keep their size.
 
-* **Settings → Widgets → Widget scale** (25–400 %, default 100 %) scales every
+* **Settings → Widgets → Widget scale** scales every
   open panel coherently: positions, sizes, fonts, borders, paddings, rulers,
   plot labels and edit frames.
-* Panels can be zoomed in place with **Ctrl++** / **Ctrl+-** (10 % steps) and
-  **Ctrl+wheel** (progressive steps anchored under the cursor). Zoom is smooth
-  and keeps the view under the pointer.
-* Per-panel **Zoom** (25–400 %, default 100 %) is stored in `<bsbPanel>` as the
+* Panels can be zoomed in place with **Ctrl++** / **Ctrl+-** and
+  **Ctrl+wheel** (progressive steps anchored under the cursor). 
+* Per-panel **Zoom** is stored in `<bsbPanel>` as the
   startup magnification and multiplies with the global widget scale. The
   current magnification is shown in the edit toolbar; clicking it resets zoom,
   as does **Reset Widget Magnification** (default **Ctrl+Alt+0**).
 * **Enable Zoom while playing** (default off) controls whether zoom gestures
-  and shortcuts are active during performance, including Kiosk mode.
-* Detached widget panels live in a scroll area sized from the unzoomed panel,
-  so the window never resizes while zooming; scrollbars appear when the zoomed
-  content outgrows it.
+  and shortcuts are active during performance.
 
 ![Widget panel zoom setting](images/v7.5.0-panel-zoom.png)
 
@@ -147,12 +136,8 @@ pixel panels are converted once on load so existing layouts keep their size.
 
 ### Rulers on sliders and VU meters
 
-Showing a ruler no longer changes the widget's body size. Sliders and VU
-meters always reserve room for the ruler; it can be hidden, **compact** or
-**full**, and scripted dynamically from Csound. Ruler label gaps, padding,
-tick lengths and minimum tick spacing scale with magnification. End ticks
-align with the border rows, compact rulers use short ticks, and VU meter
-orientation follows the body. Existing files are converted once on load.
+Showing a ruler no longer changes the widget's body size. The ruler can be hidden, 
+**compact** or **full**. Ruler label gaps, padding, etc. scale with magnification. 
 
 ![VU Meter widgets with integrated rulers](images/v7.5.0-rulers-vu.png)
 
@@ -162,17 +147,11 @@ orientation follows the body. Existing files are converted once on load.
 
 * **Knobs** gain a **Step** value that snaps to multiples anchored at the
   minimum and moves exactly one step with the mouse wheel or arrow keys, a
-  **Value padding** setting and a **1 Decimal** format. Knob positions are
-  snapped before painting/updating to eliminate between-step flicker.
-* Knob property dialogs are reorganized into a compact grouped grid.
+  **Value padding** setting and a **1 Decimal** format. 
 * Sliders gain discrete **Step** values, double-click direct value entry,
-  separate Value/Appearance groups and a flat style with full cache/dirty-region
-  repaint support.
 * ScrollNumber **Step** and **Resolution** are independent, with migration of
   existing panels. Spin boxes handle Escape, arrow keys and typing more
   predictably.
-* Knobs and checkboxes normalize old rectangular geometry on load; checkboxes
-  are square by default and gain an optional flat circular style.
 * **Labels and displays** support bold text, Markdown/HTML rendering where
   applicable, locking and alpha backgrounds; Label → Text Browser and
   Spinbox ↔ ScrollNumber transformations are available from the context menu.
@@ -180,9 +159,6 @@ orientation follows the body. Existing files are converted once on load.
   configurable axis/grid colours and faster cached painting; waveform Shift+drag
   selections expose `selection`, `getselection` and a selection-changed
   instrument.
-* The bundled widget font set includes ProggyClean and ProggyTiny; widget
-  properties are grouped consistently into Geometry, Value, Appearance,
-  Prefix, Widget and MIDI sections.
 
 ### Buttons and shadows
 
@@ -233,17 +209,16 @@ configured with opacity and **Crisp** ProggyTinyTT rendering.
   active Widget-Only window, detached window or main window.
 * Add **Shift+Arrow** resizing, **Ctrl+Arrow** directional jumps, and
   **Ctrl+Shift+Arrow** add-to-selection while editing the panel.
-* In performance, **Ctrl+Arrow** navigates focus using the same projected-band
-  rules. Focused widgets respond to keyboard shortcuts such as `+`/`-` zoom,
+* In performance, **Ctrl+Arrow** jumps from widget to widget in the directional
+  or the arrow. Focused widgets respond to keyboard shortcuts such as `+`/`-` zoom,
   arrow-key adjustment and Enter activation.
 * Previous/Next Tab are configurable shortcuts (default
   **Alt+PageUp/PageDown**); alignment shortcuts default to
   **Ctrl+Alt+arrows** and are active only in widget edit mode.
 * The focus indicator now derives its colour from the panel background,
   scales with panel magnification, and draws as two non-overlapping corner
-  brackets. Its settings expose size, line width, offset, colour seed and
-  opacity; the obsolete "Use panel's foreground colour" option was removed.
-
+  brackets. 
+  
 ![Widget focus indicator during performance](images/v7.5.0-focus-indicator.png)
 
 ## Presets overhaul
@@ -314,11 +289,10 @@ real frequencies of each bin.
 Dense spectrum drawings now use **adaptive decimation**. The fill polygon keeps
 at most one point per pixel column and preserves the highest amplitude in each
 group, so peaks remain intact while the number of polygon points drops sharply.
-The stride automatically returns to one when zoomed in or when real-frequency
-mode has fewer points. The behavior is controlled by **Decimate dense spectra**
+The behavior is controlled by **Decimate dense spectra**
 in the Spectrograph properties dialog and by the `spec/decimate` property.
 Together with one-pixel line rendering and cached graphics, this makes dense
-spectrum updates much faster and avoids GUI stalls.
+spectrum updates **much faster**.
 
 ![Decimate dense spectra option in Spectrograph properties](images/v7.5.0-decimate.png)
 
@@ -339,18 +313,15 @@ are filtered by type.
 
 ### Opcode variants and signature help
 
-The **Insert Opcode** panel was reworked with descriptions, expandable runtime
-variants, full search across descriptions and signatures, persistent
-Lines/Full controls, Tab/Shift+Tab expansion and **Opcode Help**. A new
-**Query Opcode Signatures** dialog queries the actual runtime opcode catalogue
-via `csoundNewOpcodeList()`; its cache refreshes when plugins change.
+The **Insert Opcode** panel was reworked with descriptions, runtime
+variants, full search across descriptions and signatures, Tab/Shift+Tab expansion 
+and **Opcode Help**. A new **Query Opcode Signatures** dialog queries the actual 
+runtime opcode catalogue via `csoundNewOpcodeList()`
 
 ![Insert Opcode panel with opcode variants](images/v7.5.0-insert-opcode.png)
 
 ![Query Opcode Signatures dialog](images/v7.5.0-opcode-signatures.png)
 
-* Generated signatures flatten optional arguments into one trailing optional
-  group, e.g. `diskin2(ifilcod[,kpitch, iskiptim, ...])`.
 * Help pages load asynchronously on a worker thread, pending navigations are
   cancelled, and **Focus Help Panel after help action** keeps focus where you
   are working.
@@ -381,16 +352,12 @@ marker, so indefinite notes cannot run forever.
 ### Recording workflow
 
 Recording is a performance action (default shortcut **Ctrl+Shift+R**) and is
-ignored outside performance. Recordings are named
-`<filename-without-extension>-01.wav`, `-02.wav`, etc., avoiding overwriting
-existing takes. In the main window they go to the configured render folder
-when set, otherwise next to the `.csd`; in Widget-Only/Kiosk windows they go
+ignored outside performance. In the main window they go to the configured render 
+folder when set, otherwise next to the `.csd`; in Widget-Only/Kiosk windows they go
 to the platform music directory (`XDG_MUSIC_DIR`/`~/Music` on Unix,
 `MusicLocation` on Windows).
 
-The status bar shows a red recording indicator and monospaced `MM:SS` elapsed
-time next to `ksmps`; Widget-Only/Kiosk toolbars show the same timer beside
-Record. Start and finish are announced with transient banners; the **Finished
+Start and finish are announced with transient banners; the **Finished
 recording** banner can be clicked to open Render History. Finished recordings
 also appear as render-history entries with playback available.
 
@@ -447,19 +414,12 @@ The Plugins window is more resilient and easier to diagnose:
   and `_MouseBut2` update reliably during performance and over the panel
   viewport. They can be read with `chnget` using the per-panel setting
   **Detect at start / Disabled / Always**, with optional context-menu
-  suppression during performance.
+  suppression during performance to enable detecting the right button.
 * Numeric property reads via `invalue "<widget>/<property>"` are supported.
-* Settings → Widgets is tidier, with bounded numeric fields, aligned frame
-  colour buttons, configurable tooltip behavior and opaque click-through
-  rules: displays with a description can show tooltips, while labels, images
-  and displays without a description remain click-through.
 * Message Level is now four checkboxes (**Version**, **Info**, **Events**,
-  **Benchmarks**) instead of a combobox. Render settings moved into the Render
+  **Benchmarks**). Render settings moved into the Render
   dialog; Recording moved to the Audio tab; obsolete Advanced options were
   removed.
-* Fusion-style flat scrollbars are applied consistently through a global event
-  filter with per-widget track backgrounds. The application desktop filename is
-  set for Wayland compositors, matching the desktop entry and application icon.
 * Reserved file channels: `outvalue "_Locate", "<file>"` reveals a file in the
   system file manager (relative paths resolve against the current document),
   and `_SaveBrowse` opens a native save-file dialog like `_Browse`/`_MBrowse`.
@@ -485,15 +445,6 @@ The Plugins window is more resilient and easier to diagnose:
   tests for panel migration, preset channels, slider CLI and modernizer rules.
 * `src/opcodes.xml` is refreshed from the current Csound 7 opcode catalogue,
   with runtime opcode signatures queryable from the application.
-* Command-line additions include `--norecent` (alias for `--no-recent-files`),
-  `--kiosk`, `--widgetonly` and **`--no-recovery`** to skip the crash recovery
-  prompt. Debug UI scripts and debug widget renders now skip recovery
-  automatically, so stale session files cannot interrupt scripted runs.
-* Fixed a startup bug where a preset's string value for a Display widget could
-  pre-create a string channel before the first performance, causing
-  `channel already exists with incompatible type` errors in
-  `chnset`/`outvalue`; pre-play queued string updates are now flushed with
-  numeric updates.
 * CI/build updates: portable Linux Csound build workflow, AppImage revision
   update tooling, Windows artifact download fallback, async UI-script tests
   and official-release CI checks.
