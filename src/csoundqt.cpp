@@ -730,11 +730,13 @@ static const char *PERFORMANCE_INFO_COLOR_DARK = "#7fd8ff";
 
 
 CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
-                   bool readOnly, bool widgetOnly, bool fullKiosk)
+                   bool readOnly, bool widgetOnly, bool fullKiosk,
+                   bool noRecovery)
 {
     StartupTiming::mark("CsoundQt ctor: begin");
     m_closing = false;
     m_fullKiosk = fullKiosk;
+    m_noRecovery = noRecovery;
     if (m_fullKiosk) {
         // --kiosk implies both; command-line parsing also sets them, but keep
         // this robust for programmatic use.
@@ -1394,7 +1396,7 @@ void CsoundQt::showEvent(QShowEvent *event)
     // Offer files that a previous, abnormally terminated session left behind.
     // Deferred until the window is actually on screen so the dialog can be
     // centred on it.
-    if (!m_recoveryChecked)
+    if (!m_recoveryChecked && !m_noRecovery)
         QTimer::singleShot(0, this, [this]{ checkForRecoveredFiles(); });
     StartupTiming::mark("CsoundQt::showEvent: end");
 }
@@ -4830,6 +4832,8 @@ void CsoundQt::checkForRecoveredFiles()
     if (m_recoveryChecked)
         return;
     m_recoveryChecked = true;
+    if (m_noRecovery)
+        return;
 
     QDir tempDir(QDir::tempPath());
     const QStringList dirNames = tempDir.entryList(

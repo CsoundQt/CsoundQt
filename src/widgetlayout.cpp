@@ -4196,8 +4196,15 @@ void WidgetLayout::appendMessage(QString message, int role)
 
 void WidgetLayout::flush()
 {
-    // Called when running Csound to flush queues
+    // Called when running Csound to flush queues. setupChannels() seeds both
+    // numeric and string widget channels from the current widget values, so
+    // stale queued updates must not be replayed before the performance starts.
+    // In particular, a startup preset queues a string display value; pushing it
+    // first would create a string channel for a display that the orchestra
+    // writes numerically (e.g. chnset kpeak, "peakdisplay").
     newValues.clear();
+    QMutexLocker locker(&stringValueMutex);
+    newStringValues.clear();
 }
 
 void WidgetLayout::engineStopped()

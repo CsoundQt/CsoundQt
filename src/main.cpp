@@ -1229,6 +1229,7 @@ int main(int argc, char *argv[])
     bool readOnly = false;
     bool widgetOnly = false;
     bool kiosk = false;
+    bool noRecovery = false;
     bool rissetSelfTest = false;
     bool rissetDependencySelfTest = false;
     bool debugRenderWidgets = false;
@@ -1251,6 +1252,7 @@ int main(int argc, char *argv[])
             out << "   --play        Autoplay the last file passed via command line" << Qt::endl;
             out << "   --render      Render the last file passed via command line" << Qt::endl;
             out << "   --norecent    Do not reopen files from the last session" << Qt::endl;
+            out << "   --no-recovery Do not offer recovery of documents from an abnormal exit" << Qt::endl;
             out << "   --readonly    Open command-line files in read-only mode" << Qt::endl;
             out << "   --widgetonly  Open command-line files in Widget-Only mode (no editor)" << Qt::endl;
             out << "   --kiosk       Run one .csd as a widget-only application window (implies\n"
@@ -1281,6 +1283,9 @@ int main(int argc, char *argv[])
             // --norecent is the documented flag; the longer spelling is a
             // hidden compatibility alias.
             noRecentFiles = true;
+        }
+        if(arg == "--no-recovery") {
+            noRecovery = true;
         }
         if(arg == "--force-new") {
             forceNew = true;
@@ -1375,6 +1380,7 @@ int main(int argc, char *argv[])
         forceNew = true;
         widgetOnly = true;
         noRecentFiles = true;
+        noRecovery = true;
         if (debugRenderCsd.isEmpty()) {
             qWarning() << "--debug-render-widgets-as-png needs a CSD path";
             return 1;
@@ -1389,10 +1395,12 @@ int main(int argc, char *argv[])
 
     if (debugUiScript) {
         // Scripted development run: optional single CSD, no session restore and
-        // no hand-over to a running instance.
+        // no hand-over to a running instance. Skip crash recovery so a stale
+        // session cannot interrupt or replace the scripted windows.
         kiosk = false;
         forceNew = true;
         noRecentFiles = true;
+        noRecovery = true;
         if (debugUiScriptPath.isEmpty()) {
             qWarning() << "--debug-ui-script needs a JSON file";
             return 1;
@@ -1476,7 +1484,7 @@ int main(int argc, char *argv[])
 
     StartupTiming::mark("main: before CsoundQt constructor");
     CsoundQt *csoundQt = new CsoundQt(fileNames, noRecentFiles, readOnly,
-                                      widgetOnly, kiosk);
+                                      widgetOnly, kiosk, noRecovery);
     StartupTiming::mark("main: after CsoundQt constructor");
 #if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     // Csound installs its own fatal-signal handler while its engines are

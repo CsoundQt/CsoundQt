@@ -93,7 +93,7 @@ class CsoundQt:public QMainWindow
 public:
     CsoundQt(QStringList fileNames, bool noRecentFiles = false,
              bool readOnly = false, bool widgetOnly = false,
-             bool fullKiosk = false);
+             bool fullKiosk = false, bool noRecovery = false);
 	~CsoundQt();
     // Full kiosk mode: the process was started with --kiosk. The main window
     // stays hidden, only the single command-line widget window is shown, and no
@@ -928,6 +928,7 @@ private:
 	QHash<QString, Opcode> m_udosMap;
 	bool m_closing; // CsoundQt is closing (to inform timer threads)
 	bool m_fullKiosk = false;      // started with --kiosk: only one widget window
+	bool m_noRecovery = false;     // started with --no-recovery: skip crash recovery
 	bool m_fullKioskReady = false; // startup file is loaded; block further files
     QList<WidgetWindow *> m_widgetWindows; // detached widget-only documents
     // Session-only set of editor documents whose widget layout is detached
