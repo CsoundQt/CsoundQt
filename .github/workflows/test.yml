@@ -764,7 +764,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl -fsSL https://csound-plugins.github.io/getcsound.sh | \
+          curl -fsSL https://csoundqt.github.io/getcsound.sh | \
             bash -s -- --release --verbose --no-risset -y
           /Applications/Csound/csound --version
 
@@ -774,7 +774,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          & ([scriptblock]::Create((irm https://csound-plugins.github.io/getcsound.ps1))) --release --verbose --no-risset -y
+          & ([scriptblock]::Create((irm https://csoundqt.github.io/getcsound.ps1))) --release --verbose --no-risset -y
           $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
           & "$programFiles\Csound7\bin\csound.exe" --version
 
