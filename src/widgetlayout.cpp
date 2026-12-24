@@ -327,6 +327,22 @@ int s_focusOffset = 0;
 QColor s_focusColor; // invalid: follow the panel's foreground
 double s_focusOpacity = 1.0;
 
+// The configured colour supplies the hue. Derive a vivid tint/dark shade from
+// the panel's own background so the indicator stays salient on any panel.
+QColor focusIndicatorColorForBackground(const QColor &seed, const QColor &background)
+{
+    QColor base = seed.isValid() ? seed : QColor(u"#f57c00"_s);
+    qreal hue = base.hslHueF();
+    if (hue < 0.0)
+        hue = 30.0 / 360.0;
+    const qreal backgroundLightness = background.isValid()
+            ? background.lightnessF() : 0.5;
+    const qreal lightness = backgroundLightness < 0.5
+            ? qBound(0.75, backgroundLightness + 0.42, 0.95)
+            : qBound(0.15, backgroundLightness - 0.42, 0.30);
+    return QColor::fromHslF(hue, 0.88, lightness);
+}
+
 bool acceptsFocusIndicator(QuteWidgetType type)
 {
     switch (type) {
@@ -368,24 +384,45 @@ protected:
     {
         if (s_focusSize <= 0 || s_focusOpacity <= 0.0)
             return;
-        const int halfPen = s_focusLineWidth / 2;
-        const int size = qMin(s_focusSize, qMin(width() / 2, height() / 2));
-        if (size <= 0)
+        const qreal scale = WidgetUi::unitScale(this);
+        const int lineWidth = qMax(1, qRound(s_focusLineWidth * scale));
+        const int desiredSize = qMax(1, qRound(s_focusSize * scale));
+        const int halfDimension = qMax(1, qMin(width(), height()) / 2);
+        const int thickness = qMin(lineWidth, halfDimension);
+        const int arm = qMin(qMax(desiredSize, thickness), halfDimension);
+        if (arm <= 0)
             return;
 
-        QPainter painter(this);
         QColor color = m_color;
         color.setAlphaF(qBound(0.0, s_focusOpacity, 1.0));
-        QPen pen(color, s_focusLineWidth);
-        pen.setCapStyle(Qt::SquareCap);
-        painter.setPen(pen);
 
-        const QPoint tl(halfPen, halfPen);
-        const QPoint br(width() - 1 - halfPen, height() - 1 - halfPen);
-        painter.drawLine(tl, QPoint(tl.x(), tl.y() + size));
-        painter.drawLine(tl, QPoint(tl.x() + size, tl.y()));
-        painter.drawLine(br, QPoint(br.x() - size, br.y()));
-        painter.drawLine(br, QPoint(br.x(), br.y() - size));
+        QPainter painter(this);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+
+        // Each bracket is one filled L-shaped polygon so its two arms meet
+        // without an overlapping corner being blended twice through opacity.
+        const QPolygonF topLeft{
+            QPointF(0, 0),
+            QPointF(arm, 0),
+            QPointF(arm, thickness),
+            QPointF(thickness, thickness),
+            QPointF(thickness, arm),
+            QPointF(0, arm)
+        };
+        painter.drawPolygon(topLeft);
+
+        const qreal right = width();
+        const qreal bottom = height();
+        const QPolygonF bottomRight{
+            QPointF(right, bottom),
+            QPointF(right - arm, bottom),
+            QPointF(right - arm, bottom - thickness),
+            QPointF(right - thickness, bottom - thickness),
+            QPointF(right - thickness, bottom - arm),
+            QPointF(right, bottom - arm)
+        };
+        painter.drawPolygon(bottomRight);
     }
 
 public:
@@ -6574,6 +6611,7 @@ void WidgetLayout::alignLeft()
         }
         if(leftmost == 99999) {
             // no widgets selected
+
             widgetsMutex.unlock();
             return;
         }
@@ -7451,7 +7489,7 @@ void WidgetLayout::setFocusedWidget(QuteWidget *widget)
 		return;
 	if (m_focusedWidget == widget) {
 		if (widget != nullptr && !m_editMode && s_focusEnabled) {
-			const int off = qMax(0, s_focusOffset);
+			const int off = qMax(0, qRound(s_focusOffset * unitScale()));
 			m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
 			m_focusOverlay->raise();
 		}
@@ -7477,15 +7515,18 @@ void WidgetLayout::setFocusedWidget(QuteWidget *widget)
 		m_focusOverlay->hide();
 		return;
 	}
-	QColor color = s_focusColor;
-	if (!color.isValid()) {
-		// The panel's foreground colour, not the individual widget's colour.
-		color = property("CSQT_defaultForeground").value<QColor>();
-		if (!color.isValid())
-			color = QColor(u"#202020"_s);
+	QColor panelBackground;
+	if (property("CSQT_bg").toBool())
+		panelBackground = property("CSQT_bgcolor").value<QColor>();
+	if (!panelBackground.isValid()) {
+		QWidget *backgroundWidget = (m_contained && parentWidget() != nullptr)
+		        ? parentWidget() : this;
+		panelBackground = backgroundWidget->palette().color(QPalette::Window);
 	}
+	const QColor color = focusIndicatorColorForBackground(s_focusColor,
+	                                                       panelBackground);
 	m_focusOverlay->setColor(color);
-	const int off = qMax(0, s_focusOffset);
+	const int off = qMax(0, qRound(s_focusOffset * unitScale()));
 	m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
 	m_focusOverlay->show();
 	m_focusOverlay->raise();
@@ -7768,7 +7809,7 @@ bool WidgetLayout::eventFilter(QObject *watched, QEvent *event)
 	        && (event->type() == QEvent::Move || event->type() == QEvent::Resize)) {
 		QuteWidget *widget = hoveredWidgetFor(watched);
 		if (widget == m_focusedWidget.data()) {
-			const int off = qMax(0, s_focusOffset);
+			const int off = qMax(0, qRound(s_focusOffset * unitScale()));
 			m_focusOverlay->setGeometry(widget->geometry().adjusted(-off, -off, off, off));
 		}
 	}

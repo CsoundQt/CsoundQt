@@ -54,6 +54,7 @@
 #include <QCursor>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPainter>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
@@ -128,6 +129,135 @@
 #endif
 
 using namespace Qt::StringLiterals;
+
+// Minimal standalone Csound player for render-history auditioning. It uses the
+// current realtime audio options and diskin2 to play one finished sound file.
+class RenderFilePlayer
+{
+public:
+    RenderFilePlayer() = default;
+    ~RenderFilePlayer() { stop(); }
+
+    bool play(const QString &soundFile, double requestedDuration,
+              int sampleRate, const CsoundOptions &baseOptions,
+              QString *errorMessage = nullptr)
+    {
+        stop();
+        if (soundFile.isEmpty() || !QFileInfo(soundFile).isFile()) {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                            "RenderFilePlayer", "The sound file no longer exists.");
+            return false;
+        }
+        auto *tempFile = new QTemporaryFile(
+                    QDir::tempPath() + u"/csoundqt-history-playback-XXXXXX.csd"_s);
+        if (!tempFile->open()) {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                            "RenderFilePlayer",
+                            "Could not create a temporary playback file.");
+            delete tempFile;
+            return false;
+        }
+        QString escapedPath = QDir::fromNativeSeparators(
+                    QFileInfo(soundFile).absoluteFilePath());
+        escapedPath.replace('\\'_L1, u"\\\\"_s);
+        escapedPath.replace('"'_L1, u"\\\""_s);
+        const int sr = sampleRate > 0 ? sampleRate : 44100;
+        const double duration = requestedDuration > 0.0
+                ? requestedDuration + 0.05 : 3600.0;
+        const QString csd = QStringLiteral(
+                    "<CsoundSynthesizer>\n<CsOptions>\n</CsOptions>\n"
+                    "<CsInstruments>\n"
+                    "sr = %1\nksmps = 64\nnchnls = 2\n0dbfs = 1\n"
+                    "instr 1\n"
+                    "  aL, aR diskin2 \"%2\", 1\n"
+                    "  outs aL, aR\n"
+                    "endin\n"
+                    "</CsInstruments>\n<CsScore>\n"
+                    "i 1 0 %3\n"
+                    "</CsScore>\n</CsoundSynthesizer>\n")
+                .arg(sr).arg(escapedPath).arg(duration, 0, 'f', 6);
+        tempFile->write(csd.toUtf8());
+        tempFile->flush();
+        tempFile->close();
+
+        CsoundOptions options(baseOptions);
+        options.rt = true;
+        options.fileName1 = tempFile->fileName();
+        options.fileName2.clear();
+        options.docName = QFileInfo(soundFile).fileName();
+        options.documentDir = QFileInfo(soundFile).absolutePath();
+        options.csdSetsDbfs32768 = false;
+        options.checkSyntaxOnly = false;
+        options.useCsoundMidi = false;
+        const QStringList flags = options.generateCmdLineFlagsList();
+        char **argv = static_cast<char **>(
+                    calloc(size_t(flags.size() + 8), sizeof(char *)));
+        CSOUND *csound = csoundCreate(nullptr, nullptr);
+        int argc = 0;
+        int result = CSOUND_ERROR;
+        if (argv != nullptr && csound != nullptr) {
+            argc = options.generateCmdLine(argv);
+            result = csoundCompile(csound, argc,
+                                   const_cast<const char **>(argv));
+            for (int i = 0; i < argc; ++i)
+                free(argv[i]);
+            free(argv);
+            argv = nullptr;
+        }
+        if (result != CSOUND_SUCCESS) {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                            "RenderFilePlayer",
+                            "Csound could not start playback with the current audio settings.");
+            if (csound != nullptr)
+                csoundDestroy(csound);
+            delete tempFile;
+            return false;
+        }
+        if (csoundStart(csound) != CSOUND_SUCCESS) {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                            "RenderFilePlayer",
+                            "Csound could not start playback with the current audio settings.");
+            csoundDestroy(csound);
+            delete tempFile;
+            return false;
+        }
+        m_csound = csound;
+        m_tempFile = tempFile;
+        m_thread = new CsoundPerformanceThread(m_csound);
+        m_thread->Play();
+        return true;
+    }
+
+    void stop()
+    {
+        if (m_thread != nullptr) {
+            m_thread->Stop();
+            m_thread->Join();
+            delete m_thread;
+            m_thread = nullptr;
+        }
+        if (m_csound != nullptr) {
+            csoundDestroy(m_csound);
+            m_csound = nullptr;
+        }
+        delete m_tempFile;
+        m_tempFile = nullptr;
+    }
+
+    bool isPlaying() const
+    {
+        return m_thread != nullptr && m_thread->GetStatus() == 0;
+    }
+
+private:
+    CSOUND *m_csound = nullptr;
+    CsoundPerformanceThread *m_thread = nullptr;
+    QTemporaryFile *m_tempFile = nullptr;
+};
 
 namespace {
 
@@ -262,6 +392,70 @@ QString resolveRenderFolder(const QString &folder, const QString &csdDir)
         return QDir::cleanPath(info.absoluteFilePath());
     const QString base = csdDir.isEmpty() ? QDir::currentPath() : csdDir;
     return QDir::cleanPath(QDir(base).filePath(path));
+}
+
+// Match platformdirs.user_music_dir(): XDG_MUSIC_DIR / XDG user-dirs on Unix,
+// ~/Music on macOS, and the Known Folder on Windows.
+QString userMusicDirectory()
+{
+#ifdef Q_OS_WIN
+    const QString music = QStandardPaths::writableLocation(
+                QStandardPaths::MusicLocation);
+    if (!music.isEmpty())
+        return QDir::cleanPath(music);
+    return QDir::cleanPath(QDir(QDir::homePath()).filePath(u"Music"_s));
+#else
+    const auto expandTilde = [](QString path) {
+        if (path == u"~"_s || path.startsWith(u"~/"_s))
+            path = QDir::homePath() + path.mid(1);
+        return path;
+    };
+    const QString xdgMusic = qEnvironmentVariable("XDG_MUSIC_DIR").trimmed();
+    if (!xdgMusic.isEmpty())
+        return QDir::cleanPath(expandTilde(xdgMusic));
+#ifdef Q_OS_MACOS
+    return QDir::cleanPath(expandTilde(u"~/Music"_s));
+#else
+    const QString configHome = qEnvironmentVariable("XDG_CONFIG_HOME").trimmed();
+    const QString configDir = configHome.isEmpty()
+            ? QDir(QDir::homePath()).filePath(u".config"_s) : configHome;
+    QFile userDirs(QDir(configDir).filePath(u"user-dirs.dirs"_s));
+    if (userDirs.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        const QStringList lines = QString::fromUtf8(userDirs.readAll())
+                .split(QLatin1Char('\n'));
+        for (QString line : lines) {
+            line = line.trimmed();
+            if (line.startsWith('#') || !line.startsWith(u"XDG_MUSIC_DIR"_s))
+                continue;
+            const int equal = line.indexOf('=');
+            if (equal < 0
+                    || line.left(equal).trimmed() != u"XDG_MUSIC_DIR"_s) {
+                continue;
+            }
+            QString path = line.mid(equal + 1).trimmed();
+            if (path.size() >= 2 && path.startsWith('"') && path.endsWith('"'))
+                path = path.mid(1, path.size() - 2);
+            path.replace(u"$HOME"_s, QDir::homePath());
+            if (!path.isEmpty())
+                return QDir::cleanPath(expandTilde(path));
+        }
+    }
+    return QDir::cleanPath(expandTilde(u"~/Music"_s));
+#endif
+#endif
+}
+
+QPixmap recordingDotPixmap(int diameter)
+{
+    const int size = qMax(8, diameter);
+    QPixmap pixmap(size, size);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(u"#e53935"_s));
+    painter.drawEllipse(QRectF(1.0, 1.0, size - 2.0, size - 2.0));
+    return pixmap;
 }
 
 QString resolveRenderOutput(const QString &name, const QString &documentName,
@@ -1683,6 +1877,14 @@ void CsoundQt::updateInspectorScope(int scopeLine)
 void CsoundQt::closeEvent(QCloseEvent *event)
 {
     m_closing = true;
+    if (m_renderPlaybackTimer != nullptr)
+        m_renderPlaybackTimer->stop();
+    if (m_renderPlayer != nullptr) {
+        m_renderPlayer->stop();
+        delete m_renderPlayer;
+        m_renderPlayer = nullptr;
+    }
+    m_playingRenderFile.clear();
     // this->showNormal();  // Don't store full screen size in preferences
     qApp->processEvents();
     storeSettings();
@@ -2792,20 +2994,25 @@ void CsoundQt::updatePerformanceInfo(DocumentPage *page)
 {
     if (performanceInfoLabel == nullptr)
         return;
+    const auto hideInfo = [this]() {
+        performanceInfoLabel->hide();
+        if (m_recordingStatusWidget != nullptr)
+            m_recordingStatusWidget->hide();
+    };
     if (page == nullptr) {
         if (curPage < 0 || curPage >= documentPages.size()) {
-            performanceInfoLabel->hide();
+            hideInfo();
             return;
         }
         page = documentPages[curPage];
     }
     if (page == nullptr || !page->isRunning()) {
-        performanceInfoLabel->hide();
+        hideInfo();
         return;
     }
     CsoundEngine *engine = page->getEngine();
     if (engine == nullptr) {
-        performanceInfoLabel->hide();
+        hideInfo();
         return;
     }
     const int sampleRate = engine->currentSampleRate();
@@ -2813,7 +3020,7 @@ void CsoundQt::updatePerformanceInfo(DocumentPage *page)
     const int outputChannels = engine->currentChannels(false);
     const int ksmps = engine->currentKsmps();
     if (sampleRate <= 0 || ksmps <= 0) {
-        performanceInfoLabel->hide();
+        hideInfo();
         return;
     }
 
@@ -2828,7 +3035,6 @@ void CsoundQt::updatePerformanceInfo(DocumentPage *page)
             ? PERFORMANCE_INFO_COLOR_DARK : PERFORMANCE_INFO_COLOR_LIGHT;
     const QString valueStyle = u"font-family:'%1'; color:%2;"_s
             .arg(family, QLatin1String(color));
-
     performanceInfoLabel->setText(
                 QStringLiteral("&nbsp;|&nbsp;sr: <span style=\"%1\">%2</span>"
                                "&nbsp;|&nbsp;channels: <span style=\"%1\">%3</span>"
@@ -2837,6 +3043,15 @@ void CsoundQt::updatePerformanceInfo(DocumentPage *page)
                 .arg(valueStyle).arg(sampleRate).arg(inputChannels)
                 .arg(outputChannels).arg(ksmps));
     performanceInfoLabel->show();
+    const QString elapsed = recordingElapsedTime(page);
+    if (m_recordingStatusWidget != nullptr && m_recordingTimeLabel != nullptr) {
+        if (!elapsed.isEmpty()) {
+            m_recordingTimeLabel->setText(elapsed);
+            m_recordingStatusWidget->show();
+        } else {
+            m_recordingStatusWidget->hide();
+        }
+    }
 }
 
 QString CsoundQt::getSaveFileName()
@@ -3509,6 +3724,26 @@ bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
                 event->accept();
                 return true;
             }
+        }
+    }
+
+    // Record is disabled outside a performance, but its shortcut still
+    // explains why nothing happened.
+    if ((event->type() == QEvent::ShortcutOverride
+         || event->type() == QEvent::KeyPress)
+            && !m_recordShortcutSequences.isEmpty()) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        const QKeySequence pressed(keyEvent->keyCombination());
+        for (const QKeySequence &sequence : m_recordShortcutSequences) {
+            if (sequence.matches(pressed) != QKeySequence::ExactMatch)
+                continue;
+            if (event->type() == QEvent::ShortcutOverride) {
+                event->accept();
+                return false;
+            }
+            showRecordingRequiresPerformance();
+            event->accept();
+            return true;
         }
     }
 
@@ -4906,12 +5141,18 @@ void CsoundQt::markStopped()
     if (senderPage) {
         int index = documentPages.indexOf(senderPage);
         //qDebug() << "Stop was sent from: " << index;
+        finishRecording(senderPage);
         removePlaybackTempFile(senderPage);
         updateTabIcon(index);
     }
+    if (DocumentPage *currentPage = getCurrentDocumentPage())
+        finishRecording(currentPage);
     updateTabIcon(curPage);
     runAct->setChecked(false);
-    recAct->setChecked(false);
+    if (recAct != nullptr && recAct->isChecked()) {
+        QSignalBlocker blocker(recAct);
+        recAct->setChecked(false);
+    }
     updateEvaluateAction();
     updatePerformanceInfo(nullptr);
 #ifdef CSQT_DEBUGGER
@@ -4921,51 +5162,250 @@ void CsoundQt::markStopped()
 
 void CsoundQt::perfEnded()
 {
+    finishRecording(getCurrentDocumentPage());
     runAct->setChecked(false);
     updateEvaluateAction();
     updatePerformanceInfo(nullptr);
 }
 
 void CsoundQt::record(bool rec) {
+    if (WidgetWindow *window = activeWidgetWindow()) {
+        if (!recordOnPage(window->page(), rec) && rec && recAct != nullptr) {
+            QSignalBlocker blocker(recAct);
+            recAct->setChecked(false);
+        }
+        return;
+    }
     record(rec, curPage);
+}
+
+bool CsoundQt::recordOnPage(DocumentPage *page, bool rec)
+{
+    if (page == nullptr)
+        return false;
+    if (rec && isUdoFile(page->getFileName())) {
+        showUdoNotRunnable();
+        return false;
+    }
+    if (rec && !page->isRunning()) {
+        showRecordingRequiresPerformance();
+        return false;
+    }
+    if (rec) {
+        if (page == getCurrentDocumentPage() && page->getFileName().isEmpty()) {
+            if (!saveAs())
+                return false;
+        }
+        const QString documentName = page->getFileName();
+        if (documentName.startsWith(':'_L1)) {
+            QMessageBox::critical(static_cast<QWidget *>(parent()),
+                                  tr("CsoundQt"),
+                                  tr("You must save the examples to use Record."),
+                                  QMessageBox::Ok);
+            return false;
+        }
+        QString targetDir;
+        if (m_fullKiosk) {
+            // A kiosk app is independent of a document/render folder; use the
+            // platform's user music directory.
+            targetDir = userMusicDirectory();
+        } else {
+            const QString csdDir = QFileInfo(documentName).absolutePath();
+            const QString renderFolder = resolveRenderFolder(
+                        m_options->renderFolder, csdDir);
+            targetDir = renderFolder.isEmpty() ? csdDir : renderFolder;
+        }
+        if (!targetDir.isEmpty() && !QDir().mkpath(targetDir)) {
+            Notification::showTransient(
+                        this, tr("Cannot create the recording folder:\n%1")
+                        .arg(QDir::toNativeSeparators(targetDir)), 5000);
+            return false;
+        }
+        const QString baseName = QFileInfo(documentName).completeBaseName().isEmpty()
+                ? u"untitled"_s : QFileInfo(documentName).completeBaseName();
+        QString recordingPath;
+        for (int suffix = 1; ; ++suffix) {
+            const QString candidate = QDir(targetDir).filePath(
+                        baseName + u"-"_s + QStringLiteral("%1")
+                        .arg(suffix, 2, 10, QLatin1Char('0'))
+                        + u".wav"_s);
+            if (!QFileInfo::exists(candidate)) {
+                recordingPath = candidate;
+                break;
+            }
+        }
+        finishRecording(page);
+        const int ret = page->record(m_options->sampleFormat, recordingPath);
+        const int index = documentPages.indexOf(page);
+        if (index >= 0)
+            updateTabIcon(index);
+        if (ret != 0)
+            return false;
+        ActiveRecording recording;
+        recording.page = page;
+        recording.outputPath = recordingPath;
+        recording.csdFile = documentName.isEmpty()
+                ? tr("(untitled)")
+                : QFileInfo(documentName).absoluteFilePath();
+        switch (m_options->sampleFormat) {
+        case 0: recording.formatName = tr("16 bit int"); break;
+        case 1: recording.formatName = tr("24 bit int"); break;
+        default: recording.formatName = tr("32 bit float"); break;
+        }
+        if (CsoundEngine *engine = page->getEngine())
+            recording.sampleRate = engine->currentSampleRate();
+        recording.startMs = QDateTime::currentMSecsSinceEpoch();
+        m_activeRecordings.append(recording);
+        currentAudioFile = recordingPath;
+        if (m_recordingClockTimer != nullptr
+                && !m_recordingClockTimer->isActive()) {
+            m_recordingClockTimer->start();
+        }
+        QWidget *context = QApplication::activeWindow();
+        Notification::showTransient(
+                    context != nullptr ? context : this,
+                    tr("Recording started"), 2500);
+        updatePerformanceInfo(index == curPage
+                              ? page : getCurrentDocumentPage());
+        emit recordingStateChanged(page, true);
+        return true;
+    }
+    page->stopRecording();
+    finishRecording(page);
+    const int index = documentPages.indexOf(page);
+    if (index >= 0)
+        updateTabIcon(index);
+    return true;
 }
 
 void CsoundQt::record(bool rec, int index=-1)
 {
     if (index==-1) index=curPage;
-    if (rec && index >= 0 && index < documentPages.size()
-            && isUdoFile(documentPages[index]->getFileName())) {
-        showUdoNotRunnable();
-        QSignalBlocker blocker(recAct);
-        recAct->setChecked(false);
-        return;
-    }
-    if (rec) {
-        // A recording is written next to the document. Unnamed documents no
-        // longer receive a temporary CSD name for playback, so ask for a real
-        // destination first instead of writing an audio file next to an empty
-        // name in the current directory.
-        if (index == curPage && documentPages[index]->getFileName().isEmpty()) {
-            if (!saveAs()) {
-                QSignalBlocker blocker(recAct);
-                recAct->setChecked(false);
-                return;
-            }
-        }
-        if (!documentPages[index]->isRunning()) {
-            play();
-        }
-        int ret = documentPages[index]->record(m_options->sampleFormat);
-        updateTabIcon(index);
-        if (ret != 0) {
+    if (index < 0 || index >= documentPages.size()) {
+        if (recAct != nullptr) {
+            QSignalBlocker blocker(recAct);
             recAct->setChecked(false);
         }
+        return;
     }
-    else {
-        documentPages[index]->stopRecording();
-        updateTabIcon(index);
-        QMessageBox::information(nullptr, tr("Record"), tr("Recorded to audiofile ") + this->currentAudioFile);
+    if (!recordOnPage(documentPages[index], rec) && rec && recAct != nullptr) {
+        QSignalBlocker blocker(recAct);
+        recAct->setChecked(false);
     }
+}
+
+bool CsoundQt::isRecordingPage(DocumentPage *page) const
+{
+    if (page == nullptr)
+        return false;
+    for (const ActiveRecording &recording : m_activeRecordings) {
+        if (recording.page.data() == page)
+            return true;
+    }
+    return false;
+}
+
+QString CsoundQt::recordingElapsedTime(DocumentPage *page) const
+{
+    if (page == nullptr)
+        return {};
+    for (const ActiveRecording &recording : m_activeRecordings) {
+        if (recording.page.data() != page)
+            continue;
+        const qint64 elapsedMs = qMax<qint64>(
+                    0, QDateTime::currentMSecsSinceEpoch() - recording.startMs);
+        const int totalSeconds = int(elapsedMs / 1000);
+        return QStringLiteral("%1:%2")
+                .arg(totalSeconds / 60, 2, 10, '0'_L1)
+                .arg(totalSeconds % 60, 2, 10, '0'_L1);
+    }
+    return {};
+}
+
+void CsoundQt::finalizeRecording(const ActiveRecording &recording)
+{
+    if (recording.outputPath.isEmpty())
+        return;
+    const qint64 elapsedMs = qMax<qint64>(
+                0, QDateTime::currentMSecsSinceEpoch() - recording.startMs);
+    const double duration = double(elapsedMs) / 1000.0;
+    RenderJob job;
+    job.id = m_nextRenderJobId++;
+    job.csdFile = recording.csdFile;
+    job.soundFile = recording.outputPath;
+    job.format = recording.formatName;
+    job.duration = duration;
+    job.sampleRate = recording.sampleRate;
+    job.peakComputed = false;
+    m_renderHistory.append(job);
+    refreshRenderHistoryTable();
+
+    DocumentPage *page = recording.page.data();
+    if (page != nullptr && documentPages.contains(page)) {
+        const QFileInfo fileInfo(recording.outputPath);
+        FinishedRender finished;
+        finished.path = recording.outputPath;
+        finished.duration = duration;
+        finished.size = fileInfo.size();
+        finished.fileExists = fileInfo.isFile();
+        finished.text = tr("Recorded %1").arg(recording.outputPath);
+        m_renderFinished.insert(page, finished);
+        if (page == getCurrentDocumentPage())
+            updateRenderStatusForCurrentPage();
+    }
+
+    QWidget *notificationParent = nullptr;
+    for (WidgetWindow *window : m_widgetWindows) {
+        if (window != nullptr && window->page() == page) {
+            notificationParent = window;
+            break;
+        }
+    }
+    if (notificationParent == nullptr) {
+        QWidget *active = QApplication::activeWindow();
+        notificationParent = active != nullptr ? active : this;
+    }
+    Notification::showTransient(
+                notificationParent,
+                tr("Finished recording %1.").arg(
+                    QFileInfo(recording.outputPath).fileName()),
+                3000, false, Notification::Horizontal::Right,
+                Notification::Vertical::Top,
+                [this]() { showRenderHistory(); });
+    emit recordingStateChanged(page, false);
+}
+
+void CsoundQt::finishRecording(DocumentPage *page)
+{
+    if (page == nullptr)
+        return;
+    bool finalized = false;
+    for (int i = m_activeRecordings.size() - 1; i >= 0; --i) {
+        if (m_activeRecordings.at(i).page.data() != page)
+            continue;
+        const ActiveRecording recording = m_activeRecordings.takeAt(i);
+        finalizeRecording(recording);
+        finalized = true;
+    }
+    if (m_activeRecordings.isEmpty() && m_recordingClockTimer != nullptr)
+        m_recordingClockTimer->stop();
+    if (finalized)
+        updatePerformanceInfo(nullptr);
+}
+
+void CsoundQt::updateRecordingClock()
+{
+    for (int i = m_activeRecordings.size() - 1; i >= 0; --i) {
+        const ActiveRecording &recording = m_activeRecordings.at(i);
+        DocumentPage *page = recording.page.data();
+        if (page != nullptr && page->isRunning() && page->isRecording())
+            continue;
+        const ActiveRecording ended = m_activeRecordings.takeAt(i);
+        finalizeRecording(ended);
+    }
+    if (m_activeRecordings.isEmpty() && m_recordingClockTimer != nullptr)
+        m_recordingClockTimer->stop();
+    updatePerformanceInfo(nullptr);
 }
 
 
@@ -5542,7 +5982,7 @@ void CsoundQt::showRenderHistory()
     table->setColumnWidth(3, 100);
     table->setColumnWidth(4, 80);
     table->setColumnWidth(5, 70);
-    table->setColumnWidth(6, 90);
+    table->setColumnWidth(6, 110);
     table->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(table, &QTableWidget::cellDoubleClicked, this,
             [this, table](int row, int column) {
@@ -5598,6 +6038,9 @@ void CsoundQt::showRenderHistory()
         m_renderHistoryDialog = nullptr;
         m_renderHistoryTable = nullptr;
     });
+    connect(dialog, &QDialog::finished, this, [this]() {
+        stopRenderPlayback();
+    });
     refreshRenderHistoryTable();
     dialog->move(frameGeometry().center()
                  - QPoint(dialog->width() / 2, dialog->height() / 2));
@@ -5637,6 +6080,7 @@ void CsoundQt::refreshRenderHistoryTable()
     }
     const QBrush staleText = table->palette().brush(QPalette::Disabled,
                                                     QPalette::Text);
+    int actionColumnWidth = 0;
 
     for (int row = 0; row < m_renderHistory.size(); ++row) {
         const RenderJob &job = m_renderHistory.at(row);
@@ -5691,7 +6135,38 @@ void CsoundQt::refreshRenderHistoryTable()
         rateItem->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
         table->setItem(row, 5, rateItem);
 
-        auto *locateButton = new QPushButton(tr("Locate"), table);
+        const bool playingThis = !m_playingRenderFile.isEmpty()
+                && m_playingRenderFile == job.soundFile;
+        auto *actions = new QWidget(table);
+        auto *actionsLayout = new QHBoxLayout(actions);
+        actionsLayout->setContentsMargins(4, 0, 4, 0);
+        actionsLayout->setSpacing(4);
+        actionsLayout->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+        auto *playButton = new QToolButton(actions);
+        playButton->setAutoRaise(true);
+        playButton->setFixedWidth(28);
+        playButton->setIconSize(QSize(18, 18));
+        playButton->setIcon(ThemedIcons::icon(
+                    QString(":/themes/%1/%2").arg(
+                        m_options->theme,
+                        playingThis ? u"media-stop.svg"_s : u"media-play.svg"_s)));
+        playButton->setToolTip(playingThis ? tr("Stop playback")
+                                           : tr("Play sound file"));
+        playButton->setEnabled(!stale && hasSoundFile);
+        connect(playButton, &QToolButton::clicked, this, [this, job, playingThis]() {
+            QTimer::singleShot(0, this, [this, job, playingThis]() {
+                if (playingThis && m_renderPlayer != nullptr
+                        && m_renderPlayer->isPlaying()) {
+                    stopRenderPlayback();
+                } else {
+                    startRenderPlayback(job);
+                }
+            });
+        });
+        actionsLayout->addWidget(playButton);
+
+        auto *locateButton = new QPushButton(tr("Locate"), actions);
         locateButton->setToolTip(
                     tr("Open the folder in the default file manager"));
         locateButton->setEnabled(!stale && hasSoundFile);
@@ -5699,7 +6174,9 @@ void CsoundQt::refreshRenderHistoryTable()
                 [this, soundFile = job.soundFile]() {
             locateSoundFile(this, soundFile);
         });
-        table->setCellWidget(row, 6, locateButton);
+        actionsLayout->addWidget(locateButton);
+        actionColumnWidth = qMax(actionColumnWidth, actions->sizeHint().width());
+        table->setCellWidget(row, 6, actions);
 
         if (stale) {
             for (int column = 0; column < 6; ++column) {
@@ -5709,10 +6186,63 @@ void CsoundQt::refreshRenderHistoryTable()
         }
     }
 
+    if (actionColumnWidth > 0)
+        table->setColumnWidth(
+                    6, qMax(table->horizontalHeader()->minimumSectionSize(),
+                            actionColumnWidth));
     if (selectedRow >= 0 && selectedRow < table->rowCount())
         table->selectRow(selectedRow);
     if (table->verticalScrollBar() != nullptr)
         table->verticalScrollBar()->setValue(scrollValue);
+}
+
+bool CsoundQt::startRenderPlayback(const RenderJob &job)
+{
+    stopRenderPlayback();
+    if (job.soundFile.isEmpty() || !QFileInfo(job.soundFile).isFile()) {
+        Notification::showTransient(
+                    m_renderHistoryDialog != nullptr
+                    ? static_cast<QWidget *>(m_renderHistoryDialog.data()) : this,
+                    tr("The sound file no longer exists."), 3000);
+        return false;
+    }
+    if (m_renderPlayer == nullptr)
+        m_renderPlayer = new RenderFilePlayer;
+    QString error;
+    if (!m_renderPlayer->play(job.soundFile, job.duration, job.sampleRate,
+                             *m_options, &error)) {
+        Notification::showTransient(
+                    m_renderHistoryDialog != nullptr
+                    ? static_cast<QWidget *>(m_renderHistoryDialog.data()) : this,
+                    error.isEmpty() ? tr("Could not play the sound file.") : error,
+                    4000);
+        return false;
+    }
+    m_playingRenderFile = job.soundFile;
+    if (m_renderPlaybackTimer == nullptr) {
+        m_renderPlaybackTimer = new QTimer(this);
+        m_renderPlaybackTimer->setInterval(250);
+        connect(m_renderPlaybackTimer, &QTimer::timeout, this, [this]() {
+            if (m_renderPlayer != nullptr && m_renderPlayer->isPlaying())
+                return;
+            stopRenderPlayback();
+        });
+    }
+    m_renderPlaybackTimer->start();
+    refreshRenderHistoryTable();
+    return true;
+}
+
+void CsoundQt::stopRenderPlayback()
+{
+    const bool wasPlaying = !m_playingRenderFile.isEmpty();
+    if (m_renderPlaybackTimer != nullptr)
+        m_renderPlaybackTimer->stop();
+    if (m_renderPlayer != nullptr)
+        m_renderPlayer->stop();
+    m_playingRenderFile.clear();
+    if (wasPlaying)
+        refreshRenderHistoryTable();
 }
 
 void CsoundQt::startRenderRename(int row)
@@ -5830,6 +6360,13 @@ void CsoundQt::deleteRenderJob(int row)
     if (row < 0 || row >= m_renderHistory.size())
         return;
     const RenderJob job = m_renderHistory.at(row);
+    if (!job.soundFile.isEmpty() && job.soundFile == m_playingRenderFile) {
+        if (m_renderPlaybackTimer != nullptr)
+            m_renderPlaybackTimer->stop();
+        if (m_renderPlayer != nullptr)
+            m_renderPlayer->stop();
+        m_playingRenderFile.clear();
+    }
     if (!job.soundFile.isEmpty() && QFileInfo(job.soundFile).isFile()) {
         if (!trashSoundFile(this, job.soundFile))
             return;
@@ -8149,7 +8686,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     stopAct->setShortcut(tr("Ctrl+."));
     stopAllAct->setShortcut(QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_Period));
 
-    recAct->setShortcut(tr("Ctrl+Space"));
+    recAct->setShortcut(tr("Ctrl+Shift+R"));
     renderAct->setShortcut(tr("Alt+F"));
     showWidgetsAct->setShortcut(tr("Ctrl+Shift+1"));
     showHelpAct->setShortcut(tr("Ctrl+Shift+2"));
@@ -9672,16 +10209,6 @@ void CsoundQt::createMenus()
     fileMenu->addAction(switchOrcScoAct);
     fileMenu->addAction(convertToCsdAct);
     fileMenu->addAction(toggleWidgetOnlyAct);
-    QAction *resetWidgetsAct =
-            fileMenu->addAction(tr("Reset Widgets to Original State"));
-    resetWidgetsAct->setStatusTip(
-                tr("Restore the widget values the document was opened with"));
-    connect(resetWidgetsAct, &QAction::triggered, this, [this]() {
-        if (DocumentPage *page = getCurrentDocumentPage()) {
-            if (WidgetLayout *layout = page->getWidgetLayout())
-                layout->resetToOriginalState();
-        }
-    });
     fileMenu->addAction(embeddedFilesAct);
     fileMenu->addAction(pluginsAct);
     QMenu *exportMenu = fileMenu->addMenu(tr("Export"));
@@ -9778,6 +10305,16 @@ void CsoundQt::createMenus()
     widgetsMenu->addSeparator();
     widgetsMenu->addAction(widgetPropertiesAct);
     widgetsMenu->addAction(presetManagerAct);
+    QAction *resetWidgetsAct =
+            widgetsMenu->addAction(tr("Reset Widgets to Original State"));
+    resetWidgetsAct->setStatusTip(
+                tr("Restore the widget values the document was opened with"));
+    connect(resetWidgetsAct, &QAction::triggered, this, [this]() {
+        if (DocumentPage *page = getCurrentDocumentPage()) {
+            if (WidgetLayout *layout = page->getWidgetLayout())
+                layout->resetToOriginalState();
+        }
+    });
     widgetsMenu->addAction(toggleWidgetsDockAct);
     widgetsMenu->addAction(editAct);
     widgetsMenu->addAction(newWidgetAct);
@@ -10175,6 +10712,26 @@ void CsoundQt::createStatusBar()
     performanceInfoLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     performanceInfoLabel->hide();
     statusbar->addPermanentWidget(performanceInfoLabel);
+
+    m_recordingStatusWidget = new QWidget(statusbar);
+    auto *recordingLayout = new QHBoxLayout(m_recordingStatusWidget);
+    recordingLayout->setContentsMargins(0, 0, 0, 0);
+    recordingLayout->setSpacing(4);
+    auto *recordingDot = new QLabel(m_recordingStatusWidget);
+    recordingDot->setPixmap(recordingDotPixmap(statusbar->fontMetrics().height() - 4));
+    recordingDot->setAlignment(Qt::AlignCenter);
+    m_recordingTimeLabel = new QLabel(u"00:00"_s, m_recordingStatusWidget);
+    m_recordingTimeLabel->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    m_recordingTimeLabel->setAlignment(Qt::AlignVCenter);
+    recordingLayout->addWidget(recordingDot, 0, Qt::AlignVCenter);
+    recordingLayout->addWidget(m_recordingTimeLabel, 0, Qt::AlignVCenter);
+    statusbar->addPermanentWidget(m_recordingStatusWidget);
+    m_recordingStatusWidget->hide();
+
+    m_recordingClockTimer = new QTimer(this);
+    m_recordingClockTimer->setInterval(250);
+    connect(m_recordingClockTimer, &QTimer::timeout,
+            this, &CsoundQt::updateRecordingClock);
 }
 
 void CsoundQt::readSettings()
@@ -10330,6 +10887,11 @@ void CsoundQt::readSettings()
     if (alignBottomAct
             && alignBottomAct->shortcut() == QKeySequence("Ctrl+Shift+Down"))
         alignBottomAct->setShortcut(QKeySequence("Ctrl+Alt+Down"));
+    // Record used to default to Ctrl+Space.
+    if (recAct != nullptr
+            && recAct->shortcut() == QKeySequence("Ctrl+Space")) {
+        recAct->setShortcut(QKeySequence("Ctrl+Shift+R"));
+    }
     // Check Syntax is intentionally not bound: it can crash Csound. Clear any
     // shortcut stored by an older settings file.
     if (checkSyntaxAct != nullptr)
@@ -10407,6 +10969,11 @@ void CsoundQt::readSettings()
     m_options->widgetFocusOffset = settings.value("widgetFocusOffset", 0).toInt();
     m_options->widgetFocusColor =
             settings.value("widgetFocusColor", QVariant(QColor())).value<QColor>();
+    if (!m_options->widgetFocusColor.isValid()) {
+        // Older settings and the removed "use foreground colour" option stored
+        // an invalid colour. Start from the default orange hue instead.
+        m_options->widgetFocusColor = QColor(u"#f57c00"_s);
+    }
     m_options->widgetFocusOpacity =
             settings.value("widgetFocusOpacity", 1.0).toDouble();
 
@@ -11549,10 +12116,56 @@ void CsoundQt::showUdoNotRunnable()
 
 void CsoundQt::updateEvaluateAction()
 {
-    if (evaluateAct == nullptr)
+    if (evaluateAct != nullptr) {
+        DocumentPage *page = getCurrentDocumentPage();
+        evaluateAct->setEnabled(page != nullptr && page->isRunning());
+    }
+    updateRecordAction();
+}
+
+void CsoundQt::updateRecordAction()
+{
+    if (recAct == nullptr)
         return;
     DocumentPage *page = getCurrentDocumentPage();
-    evaluateAct->setEnabled(page != nullptr && page->isRunning());
+    const bool udo = page != nullptr && isUdoFile(page->getFileName());
+    const bool running = page != nullptr && page->isRunning();
+    const bool enabled = running && !udo && !m_fullKiosk;
+    if (!enabled && recAct->isChecked()) {
+        QSignalBlocker blocker(recAct);
+        recAct->setChecked(false);
+    }
+    recAct->setEnabled(enabled);
+    rebuildRecordShortcutGuards(!enabled && !udo && !m_fullKiosk);
+}
+
+void CsoundQt::rebuildRecordShortcutGuards(bool install)
+{
+    qDeleteAll(m_recordShortcutGuards);
+    m_recordShortcutGuards.clear();
+    m_recordShortcutSequences.clear();
+    if (!install || recAct == nullptr)
+        return;
+    for (const QKeySequence &sequence : recAct->shortcuts()) {
+        if (sequence.isEmpty())
+            continue;
+        if (sequence.count() == 1)
+            m_recordShortcutSequences.append(sequence);
+        auto *guard = new QShortcut(sequence, this);
+        guard->setContext(Qt::ApplicationShortcut);
+        connect(guard, &QShortcut::activated,
+                this, &CsoundQt::showRecordingRequiresPerformance);
+        m_recordShortcutGuards.append(guard);
+    }
+}
+
+void CsoundQt::showRecordingRequiresPerformance()
+{
+    QWidget *context = QApplication::activeWindow();
+    if (context == nullptr)
+        context = this;
+    Notification::showTransient(
+                context, tr("Recording is only enabled during performance"), 3500);
 }
 
 void CsoundQt::applyFullKioskRestrictions()
@@ -11592,8 +12205,11 @@ void CsoundQt::updateFileTypeActions()
     const QList<QAction *> performActions{
         runAct, runTermAct, pauseAct, renderAct, recAct, stopAct
     };
-    for (QAction *action : performActions)
-        action->setEnabled(!udo);
+    for (QAction *action : performActions) {
+        if (action != recAct)
+            action->setEnabled(!udo);
+    }
+    updateRecordAction();
 
     // Switching works in both directions; conversion is for .orc only.
     if (switchOrcScoAct != nullptr)

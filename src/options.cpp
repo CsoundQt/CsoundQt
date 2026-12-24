@@ -53,7 +53,7 @@ Options::Options(ConfigLists *configlists) :
     widgetFocusSize = 8;
     widgetFocusLineWidth = 1;
     widgetFocusOffset = 0;
-    widgetFocusColor = QColor(); // invalid: follow the panel's foreground
+    widgetFocusColor = QColor(u"#f57c00"_s); // hue seed for each panel's indicator
     widgetFocusOpacity = 1.0;
     namePeekModifiers = Qt::ControlModifier | Qt::AltModifier;
     lineNumberContrast = 50;

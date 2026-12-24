@@ -1231,7 +1231,7 @@ void DocumentPage::stop()
 	BaseDocument::stop();
 }
 
-int DocumentPage::record(int format)
+int DocumentPage::record(int format, const QString &outputFile)
 {
 #ifdef	PERFTHREAD_RECORD
 	if (fileName.startsWith(":/")) {
@@ -1241,21 +1241,26 @@ int DocumentPage::record(int format)
 							  QMessageBox::Ok);
 		return -1;
 	}
-	int number = 0;
-	QString recName = fileName + "-000.wav";
-	while (QFile::exists(recName)) {
-		number++;
-		recName = fileName + "-";
-		if (number < 10)
-			recName += "0";
-		if (number < 100)
-			recName += "0";
-		recName += QString::number(number) + ".wav";
+	QString recName = outputFile;
+	if (recName.isEmpty()) {
+		const QFileInfo info(fileName);
+		const QString base = info.completeBaseName().isEmpty()
+		        ? u"untitled"_s : info.completeBaseName();
+		const QString dir = info.absolutePath();
+		for (int suffix = 1; ; ++suffix) {
+			recName = QDir(dir).filePath(
+			            base + u"-"_s + QStringLiteral("%1")
+			                   .arg(suffix, 2, 10, QLatin1Char('0'))
+			            + u".wav"_s);
+			if (!QFileInfo::exists(recName))
+				break;
+		}
 	}
 	emit setCurrentAudioFile(recName);
 	return m_csEngine->startRecording(format, recName);
 #else
     (void) format;
+    (void) outputFile;
     QMessageBox::warning(nullptr, tr("Recording not possible"), tr("This version of CsoundQt was not built with recording support."));
 	return 0;
 #endif

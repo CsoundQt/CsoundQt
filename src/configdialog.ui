@@ -3209,7 +3209,7 @@
                 </property>
                </widget>
               </item>
-              <item row="0" column="6">
+              <item row="0" column="3" colspan="2">
                <widget class="QPushButton" name="focusColorButton">
                 <property name="maximumSize">
                  <size>
@@ -3218,7 +3218,7 @@
                  </size>
                 </property>
                 <property name="toolTip">
-                 <string>Colour of the focus brackets when &quot;Use foreground colour&quot; is off.</string>
+                 <string>Hue of the focus brackets. Each panel derives a salient colour from this hue and its own background.</string>
                 </property>
                 <property name="text">
                  <string>Colour</string>
@@ -3308,19 +3308,6 @@
                 </property>
                 <property name="value">
                  <number>0</number>
-                </property>
-               </widget>
-              </item>
-              <item row="0" column="3" colspan="3">
-               <widget class="QCheckBox" name="focusUseForegroundCheckBox">
-                <property name="toolTip">
-                 <string>Use the widget panel's foreground color. Uncheck to pick a custom colour.</string>
-                </property>
-                <property name="text">
-                 <string>Use panel's foreground colour</string>
-                </property>
-                <property name="checked">
-                 <bool>true</bool>
                 </property>
                </widget>
               </item>

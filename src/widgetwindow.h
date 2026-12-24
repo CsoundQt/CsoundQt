@@ -56,6 +56,7 @@ public:
     // `asNew`, the currently recalled preset is updated when there is one.
     void saveStateAsPreset(bool asNew = false);
     void setPlaying(bool playing);
+    void updateRecordingUi();
     // Keep the detached window's toolbar in sync with the application settings.
     void setToolbarIconSize(int size);
     void applyTheme();
@@ -101,6 +102,11 @@ private:
     QAction *m_runAction = nullptr;
     QAction *m_pauseAction = nullptr;
     QAction *m_stopAction = nullptr;
+    QAction *m_recordAction = nullptr;
+    QWidget *m_recordingIndicator = nullptr;
+    QAction *m_recordingIndicatorAction = nullptr;
+    QLabel *m_recordingTimeLabel = nullptr;
+    QTimer *m_recordingUiTimer = nullptr;
 };
 
 #endif // WIDGETWINDOW_H

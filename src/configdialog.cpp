@@ -458,12 +458,10 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	focusLineWidthSpinBox->setValue(m_options->widgetFocusLineWidth);
 	focusOffsetSpinBox->setValue(m_options->widgetFocusOffset);
 	focusOpacitySpinBox->setValue(m_options->widgetFocusOpacity);
-	focusUseForegroundCheckBox->setChecked(!m_options->widgetFocusColor.isValid());
-	focusColorButton->setEnabled(m_options->widgetFocusEnabled
-	                             && m_options->widgetFocusColor.isValid());
+	focusColorButton->setEnabled(m_options->widgetFocusEnabled);
 	QPixmap focusPixmap(64, 64);
 	focusPixmap.fill(m_options->widgetFocusColor.isValid()
-	                 ? m_options->widgetFocusColor : QColor(Qt::black));
+	                 ? m_options->widgetFocusColor : QColor(u"#f57c00"_s));
 	focusColorButton->setIcon(focusPixmap);
 	defaultFontComboBox->clear();
 	defaultFontComboBox->addItems(BundledFonts::allFamilies());
@@ -718,18 +716,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 			if (widget != nullptr && widget != focusEnabledCheckBox)
 				widget->setEnabled(enabled);
 		}
-		focusColorButton->setEnabled(enabled && !focusUseForegroundCheckBox->isChecked());
 	});
-	connect(focusUseForegroundCheckBox, &QCheckBox::toggled, this,
-	        [this](bool checked) {
-	            focusColorButton->setEnabled(focusEnabledCheckBox->isChecked() && !checked);
-	            if (!checked && !m_options->widgetFocusColor.isValid()) {
-	                m_options->widgetFocusColor = QColor(u"#f57c00"_s);
-	                QPixmap pixmap(64, 64);
-	                pixmap.fill(m_options->widgetFocusColor);
-	                focusColorButton->setIcon(pixmap);
-	            }
-	        });
 	connect(frameColorSelectedButton, SIGNAL(released()), this, SLOT(selectWidgetFrameColorSelected()));
 
 	connect(templatesButton, &QPushButton::clicked, this, &ConfigDialog::editTemplates);
@@ -1109,8 +1096,8 @@ void ConfigDialog::apply()
 	m_options->widgetFocusLineWidth = focusLineWidthSpinBox->value();
 	m_options->widgetFocusOffset = focusOffsetSpinBox->value();
 	m_options->widgetFocusOpacity = focusOpacitySpinBox->value();
-	m_options->widgetFocusColor = focusUseForegroundCheckBox->isChecked()
-	        ? QColor() : m_options->widgetFocusColor;
+	if (!m_options->widgetFocusColor.isValid())
+		m_options->widgetFocusColor = QColor(u"#f57c00"_s);
 	m_options->showWidgetsOnRun = showWidgetsOnRunCheckBox->isChecked();
 	m_options->nameOverlayOpacity = nameOverlayOpacitySpinBox->value();
 	m_options->nameOverlayCrisp = nameOverlayCrispCheckBox->isChecked();

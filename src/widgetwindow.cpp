@@ -51,6 +51,7 @@
 #include <QTextStream>
 #include <QTimer>
 #include <QToolBar>
+#include <QFontDatabase>
 
 WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                            const QString &text, bool readOnly,
@@ -217,11 +218,40 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
                                 tr("Pause"), this);
     m_stopAction = new QAction(themedIcon("media-stop.svg"),
                                tr("Stop"), this);
-    connect(m_page, &DocumentPage::stopSignal, this,
-            [this]() { setPlaying(false); });
+    m_recordAction = new QAction(themedIcon("media-record.svg"),
+                                 tr("Record"), this);
+    m_recordAction->setCheckable(true);
+    m_recordAction->setEnabled(false);
+    m_recordAction->setStatusTip(tr("Record audio during a performance"));
+    connect(m_page, &DocumentPage::stopSignal, this, [this]() {
+        if (m_page != nullptr && m_mainWindow != nullptr
+                && m_mainWindow->isRecordingPage(m_page)) {
+            m_mainWindow->recordOnPage(m_page, false);
+        }
+        setPlaying(false);
+    });
     connect(m_runAction, &QAction::triggered, this, &WidgetWindow::play);
     connect(m_pauseAction, &QAction::triggered, this, &WidgetWindow::pause);
     connect(m_stopAction, &QAction::triggered, this, &WidgetWindow::stop);
+    connect(m_recordAction, &QAction::toggled, this, [this](bool checked) {
+        if (m_mainWindow == nullptr || m_page == nullptr)
+            return;
+        if (!m_mainWindow->recordOnPage(m_page, checked)) {
+            QSignalBlocker blocker(m_recordAction);
+            m_recordAction->setChecked(false);
+        }
+        updateRecordingUi();
+    });
+    connect(m_mainWindow, &CsoundQt::recordingStateChanged, this,
+            [this](DocumentPage *page, bool recording) {
+        if (page != m_page)
+            return;
+        if (m_recordAction != nullptr) {
+            QSignalBlocker blocker(m_recordAction);
+            m_recordAction->setChecked(recording);
+        }
+        updateRecordingUi();
+    });
 
     const bool fullKiosk = m_mainWindow->isFullKiosk();
     if (fullKiosk) {
@@ -235,6 +265,7 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
         copyShortcut(m_runAction, m_mainWindow->runAct);
         copyShortcut(m_pauseAction, m_mainWindow->pauseAct);
         copyShortcut(m_stopAction, m_mainWindow->stopAct);
+        copyShortcut(m_recordAction, m_mainWindow->recAct);
     }
 
     QMenu *fileMenu = menuBar()->addMenu(tr("File"));
@@ -313,6 +344,11 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     controlMenu->addAction(m_runAction);
     controlMenu->addAction(m_pauseAction);
     controlMenu->addAction(m_stopAction);
+    controlMenu->addAction(m_recordAction);
+    controlMenu->addSeparator();
+    QAction *renderHistoryAction = controlMenu->addAction(tr("Render History"));
+    connect(renderHistoryAction, &QAction::triggered, m_mainWindow,
+            &CsoundQt::showRenderHistory);
 
     m_consoleAction = m_consoleDock->toggleViewAction();
     m_consoleAction->setIcon(themedIcon("terminal.svg"));
@@ -333,6 +369,20 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     m_toolBar->addAction(m_runAction);
     m_toolBar->addAction(m_pauseAction);
     m_toolBar->addAction(m_stopAction);
+    m_toolBar->addAction(m_recordAction);
+    m_recordingIndicator = new QWidget(this);
+    auto *recordingLayout = new QHBoxLayout(m_recordingIndicator);
+    recordingLayout->setContentsMargins(4, 0, 4, 0);
+    m_recordingTimeLabel = new QLabel(u"00:00"_s, m_recordingIndicator);
+    m_recordingTimeLabel->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    m_recordingTimeLabel->setAlignment(Qt::AlignVCenter);
+    recordingLayout->addWidget(m_recordingTimeLabel, 0, Qt::AlignVCenter);
+    m_recordingIndicatorAction = m_toolBar->addWidget(m_recordingIndicator);
+    m_recordingIndicatorAction->setVisible(false);
+    m_recordingUiTimer = new QTimer(this);
+    m_recordingUiTimer->setInterval(250);
+    connect(m_recordingUiTimer, &QTimer::timeout,
+            this, &WidgetWindow::updateRecordingUi);
     m_toolBar->addSeparator();
     m_toolBar->addAction(m_consoleAction);
     m_presetsAction = new QAction(themedIcon("presets.svg"), tr("Presets"), this);
@@ -475,6 +525,28 @@ void WidgetWindow::setPlaying(bool playing)
 {
     if (m_runAction != nullptr)
         m_runAction->setChecked(playing);
+    if (m_recordAction != nullptr)
+        m_recordAction->setEnabled(playing);
+    updateRecordingUi();
+}
+
+void WidgetWindow::updateRecordingUi()
+{
+    const bool recording = m_mainWindow != nullptr && m_page != nullptr
+            && m_mainWindow->isRecordingPage(m_page);
+    if (m_recordingIndicatorAction != nullptr)
+        m_recordingIndicatorAction->setVisible(recording);
+    if (recording && m_recordingTimeLabel != nullptr) {
+        const QString elapsed = m_mainWindow->recordingElapsedTime(m_page);
+        if (!elapsed.isEmpty())
+            m_recordingTimeLabel->setText(elapsed);
+    }
+    if (m_recordingUiTimer != nullptr) {
+        if (recording && !m_recordingUiTimer->isActive())
+            m_recordingUiTimer->start();
+        else if (!recording && m_recordingUiTimer->isActive())
+            m_recordingUiTimer->stop();
+    }
 }
 
 void WidgetWindow::play()
@@ -700,6 +772,8 @@ void WidgetWindow::applyTheme()
         m_pauseAction->setIcon(themedIcon("media-pause.svg"));
     if (m_stopAction != nullptr)
         m_stopAction->setIcon(themedIcon("media-stop.svg"));
+    if (m_recordAction != nullptr)
+        m_recordAction->setIcon(themedIcon("media-record.svg"));
     if (m_consoleAction != nullptr)
         m_consoleAction->setIcon(themedIcon("terminal.svg"));
     if (m_presetsAction != nullptr)

@@ -113,7 +113,8 @@ public:
 	}
 
 	void show(QWidget *context, const QString &text, const QString &title, int durationMs,
-			  bool richText, Notification::Horizontal horizontal, Notification::Vertical vertical)
+			  bool richText, Notification::Horizontal horizontal, Notification::Vertical vertical,
+			  std::function<void()> onClick)
 	{
 		m_context = context;
 		m_text = text;
@@ -122,6 +123,7 @@ public:
 		m_richText = richText;
 		m_horizontal = horizontal;
 		m_vertical = vertical;
+		m_onClick = std::move(onClick);
 		m_waited = 0;
 		m_pending = true;
 		m_dismissing = false;
@@ -133,7 +135,11 @@ protected:
 	bool eventFilter(QObject *obj, QEvent *event) override
 	{
 		if (obj == m_banner.data() && event->type() == QEvent::MouseButtonRelease) {
+			auto callback = std::move(m_onClick);
+			m_onClick = nullptr;
 			dismiss();
+			if (callback)
+				callback();
 			return true;
 		}
 		if (event->type() == QEvent::KeyPress
@@ -361,6 +367,7 @@ private:
 	// Starts the fade-out animation. Called on timeout, click or Escape.
 	void dismiss()
 	{
+		m_onClick = nullptr;
 		BannerLabel *banner = m_banner.data();
 		if (banner == nullptr || m_dismissing) {
 			return;
@@ -386,6 +393,7 @@ private:
 	bool m_pending = false;
 	bool m_richText = false;
 	bool m_dismissing = false;
+	std::function<void()> m_onClick;
 	Notification::Horizontal m_horizontal = Notification::Horizontal::Right;
 	Notification::Vertical m_vertical = Notification::Vertical::Top;
 	QTimer m_poll;
@@ -396,23 +404,25 @@ private:
 namespace Notification {
 
 void showTransient(QWidget *context, const QString &text, int durationMs, bool richText,
-				   Horizontal horizontal, Vertical vertical)
+				   Horizontal horizontal, Vertical vertical,
+				   std::function<void()> onClick)
 {
 	if (context == nullptr) {
 		return;
 	}
 	BannerManager::instance().show(context, text, QString(), durationMs, richText,
-								   horizontal, vertical);
+								   horizontal, vertical, std::move(onClick));
 }
 
 void showTransient(QWidget *context, const QString &text, const QString &title,
-				   int durationMs, bool richText, Horizontal horizontal, Vertical vertical)
+				   int durationMs, bool richText, Horizontal horizontal, Vertical vertical,
+				   std::function<void()> onClick)
 {
 	if (context == nullptr) {
 		return;
 	}
 	BannerManager::instance().show(context, text, title, durationMs, richText,
-								   horizontal, vertical);
+								   horizontal, vertical, std::move(onClick));
 }
 
 } // namespace Notification

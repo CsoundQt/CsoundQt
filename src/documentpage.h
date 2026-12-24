@@ -293,7 +293,7 @@ public slots:
 	// the reference and selects the instrument/opcode block for local variables.
 	void goToSource(const QString &name, bool isScheduleArgument, int line = -1);
 	void stop();
-	int record(int format);
+	int record(int format, const QString &outputFile = QString());
 	void perfEnded();
 	void setHelp();
 	void showWidgets(bool show = true);

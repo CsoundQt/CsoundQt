@@ -77,6 +77,7 @@ class MidiLearnDialog;
 class WidgetLayout;
 class ScanService;
 class WidgetWindow;
+class RenderFilePlayer;
 
 #if defined(CSQT_QTHTML)
 class CsoundHtmlView;
@@ -246,6 +247,9 @@ public slots:
 	void updateRenderProgress();
 	void record(bool);
 	void record(bool, int index);
+	bool recordOnPage(DocumentPage *page, bool rec);
+	bool isRecordingPage(DocumentPage *page) const;
+	QString recordingElapsedTime(DocumentPage *page) const;
 	void sendEvent(QString eventLine, double delay = 0);
 	void sendEvent(int index, QString line, double delay = 0);
 	void changePage(int index);
@@ -284,6 +288,7 @@ public slots:
 
 signals:
     void rissetDetectionFinished();
+    void recordingStateChanged(DocumentPage *page, bool recording);
 
 protected:
 	virtual void closeEvent(QCloseEvent *event);
@@ -542,6 +547,9 @@ private:
 	// and the settings dialog may be used.
 	void applyFullKioskRestrictions();
 	void updateEvaluateAction();
+	void updateRecordAction();
+	void rebuildRecordShortcutGuards(bool install);
+	void showRecordingRequiresPerformance();
 	void showUdoNotRunnable();
 	void setCurrentFile(const QString &fileName);
 	void setTabTextForPage(int index, const QString &fileName);
@@ -627,6 +635,21 @@ public: CsoundHtmlView *csoundHtmlView;
     // Turn the editor theme choice into the theme id used by the highlighter.
     void resolveHighlightingTheme();
 
+    // Active realtime recordings and the render-history entries they create.
+    struct ActiveRecording {
+        QPointer<DocumentPage> page;
+        QString outputPath;
+        QString csdFile;
+        QString formatName;
+        int sampleRate = 0;
+        qint64 startMs = 0;
+    };
+    QList<ActiveRecording> m_activeRecordings;
+    QTimer *m_recordingClockTimer = nullptr;
+    void finishRecording(DocumentPage *page);
+    void finalizeRecording(const ActiveRecording &recording);
+    void updateRecordingClock();
+
     // Offline rendering. Each document can have at most one render running;
     // the status bar shows the render of the current tab. The document keeps
     // producing values while its widget display is frozen.
@@ -701,6 +724,12 @@ public: CsoundHtmlView *csoundHtmlView;
     void cancelRenderRename();
     void confirmAndDeleteRenderRow(int row);
     void deleteRenderJob(int row);
+    // Ad-hoc auditioning of render-history files with a standalone Csound.
+    RenderFilePlayer *m_renderPlayer = nullptr;
+    QTimer *m_renderPlaybackTimer = nullptr;
+    QString m_playingRenderFile;
+    bool startRenderPlayback(const RenderJob &job);
+    void stopRenderPlayback();
 
     // Last choices of the Render dialog; persisted with the other settings.
     RenderDialog::Settings m_renderDialogSettings;
@@ -728,6 +757,8 @@ private:
 	// cover multi-chord sequences.
 	QList<QShortcut *> m_udoShortcutGuards;
 	QList<QKeySequence> m_udoShortcutSequences;
+	QList<QShortcut *> m_recordShortcutGuards;
+	QList<QKeySequence> m_recordShortcutSequences;
 	QMenu *fileMenu;
 	QMenu *recentMenu;
 	QMenu *editMenu;
@@ -956,6 +987,8 @@ private:
     QLabel *lineAndColumnLabel;
     QLabel *readonlyLabel = nullptr;
     QLabel *performanceInfoLabel = nullptr;
+    QWidget *m_recordingStatusWidget = nullptr;
+    QLabel *m_recordingTimeLabel = nullptr;
     QPalette makeAppPalette(bool dark);
     QFileSystemWatcher *m_fileWatcher;
     QSet<QString> m_pendingFileChanges;

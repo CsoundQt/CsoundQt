@@ -150,7 +150,8 @@ public:
 	QColor widgetFrameColorUnselected;
 	QColor widgetFrameColorSelected;
 	// Corner brackets drawn on the focused widget during performance.
-	// An invalid focus colour means "use the panel's foreground colour".
+	// WidgetFocusColor supplies the hue; the panel background determines the
+	// final saturation and lightness so the indicator stays salient.
 	bool widgetFocusEnabled;
 	int widgetFocusSize;
 	int widgetFocusLineWidth;
