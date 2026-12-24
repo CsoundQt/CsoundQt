@@ -110,6 +110,7 @@ public:
 };
 
 class FocusBracketOverlay;
+class KeyboardPositionOverlay;
 
 class PeekKeyWatcher;
 
@@ -487,11 +488,13 @@ public:
 	QAction *zoomResetAct = nullptr;
 	QAction *sendToBackAct;
     QAction *sendToFrontAct;
-	// Directional selection (edit mode, Ctrl+arrows)
+	// Directional jump (Ctrl+arrows; edit selection or focused widget)
 	QAction *selectLeftAct;
 	QAction *selectRightAct;
 	QAction *selectUpAct;
 	QAction *selectDownAct;
+	// Add the widget in that direction to the selection (Ctrl+Shift+arrows)
+	QList<QAction *> selectAddActs;
 	// Toggle CSQT_locked on the selected widgets (edit mode, Ctrl+L)
 	QAction *toggleLockedAct = nullptr;
 	QAction *distributeHorizontalAct;
@@ -615,7 +618,9 @@ public slots:
 	// Selection navigation (edit mode): next/previous in widget order, or the
 	// nearest widget in a direction, or the next widget below the cursor.
 	void selectNextWidget(bool forward);
-	void selectInDirection(int dx, int dy);
+	void selectInDirection(int dx, int dy, bool addToSelection = false);
+	void updateSelectActionsEnabled();
+	void syncKeyboardPositionFromSelection();
 	void selectThroughWidgets(QPoint globalPos);
 	QSize getUsedSize();
 	// Tab containers derive their members from geometry and stacking order.
@@ -647,6 +652,9 @@ public slots:
 	void duplicate();
 	void deleteSelected();
     void moveSelected(int horiz, int vert, int grid=1);
+    // Resize all selected widgets from their bottom-right edges by delta
+    // (horiz, vert), snapping the selection's right/bottom edge to grid.
+    void resizeSelected(int horiz, int vert, int grid=1);
 	void toggleSelectedWidgetsLocked();
 	void undo();
 	void redo();
@@ -728,6 +736,11 @@ protected:
     virtual void closeEvent(QCloseEvent *event);
 	QRubberBand *selectionFrame;
 	int startx, starty;
+	QPoint m_keyboardPos; // Keyboard navigation position (layout coordinates)
+	bool m_keyboardNavigationInProgress = false;
+	bool m_debugKeyboardPos = false;
+	KeyboardPositionOverlay *m_keyboardPosOverlay = nullptr;
+	void updateKeyboardPositionOverlay();
 	FocusBracketOverlay *m_focusOverlay = nullptr;
 	QWidget *m_namePeekOverlay = nullptr;
 	QPointer<QuteWidget> m_focusedWidget;

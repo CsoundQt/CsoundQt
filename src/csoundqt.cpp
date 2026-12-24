@@ -872,8 +872,6 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     });
     connect(this, &CsoundQt::rissetDetectionFinished,
             this, &CsoundQt::updatePluginDependencyBanner);
-    connect(showEditorAct, &QAction::triggered, this, &CsoundQt::toggleEditorPanel);
-    documentTabs->setVisible(showEditorAct->isChecked());
     documentTabs->setDocumentMode(true);
     documentTabs->setMinimumSize(QSize(500, 500));
 
@@ -892,17 +890,6 @@ CsoundQt::CsoundQt(QStringList fileNames, bool noRecentFiles,
     }
     // Wire the signal mapper to the tab widget index change slot
     connect(mapper, SIGNAL(mappedInt(int)), documentTabs, SLOT(setCurrentIndex(int)));
-#ifdef Q_OS_MACOS
-    QShortcut *tabLeft = new QShortcut(QKeySequence(Qt::META | Qt::SHIFT | Qt::Key_Left), this);
-    QShortcut *tabRight = new QShortcut(QKeySequence(Qt::META | Qt::SHIFT | Qt::Key_Right), this);
-#else
-    // Alt+Left/Right is used for fine widget movement in the widget editor,
-    // so cycle tabs with Alt+Shift+Left/Right instead.
-    QShortcut *tabLeft = new QShortcut(QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_Left), this);
-    QShortcut *tabRight = new QShortcut(QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_Right), this);
-#endif
-    connect(tabLeft, SIGNAL(activated()), this, SLOT(pageLeft()));
-    connect(tabRight, SIGNAL(activated()), this, SLOT(pageRight()));
 
     fillFileMenu();     // Must be placed after readSettings to include recent Files
     /*
@@ -3169,10 +3156,6 @@ void CsoundQt::focusEditor()
     DocumentPage *doc = getCurrentDocumentPage();
     if (doc == nullptr)
         return;
-    if (!documentTabs->isVisible()) {
-        showEditor(true);
-        showEditorAct->setChecked(true);
-    }
     activateWindow();
     raise();
     doc->setEditorFocus();
@@ -3559,19 +3542,6 @@ bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
             recordRightDockRatio();
     }
     return QMainWindow::eventFilter(obj, event);
-}
-
-void CsoundQt::toggleEditorPanel()
-{
-    const bool show = !documentTabs->isVisible();
-    showEditor(show);
-    showEditorAct->setChecked(show);
-    if (show && m_options->focusToggledPanel) {
-        activateWindow();
-        raise();
-        if (DocumentPage *doc = getCurrentDocumentPage())
-            doc->setEditorFocus();
-    }
 }
 
 void CsoundQt::toggleWidgetsPanel()
@@ -5863,27 +5833,6 @@ void CsoundQt::setEditorFocus()
     this->raise();
 }
 
-void CsoundQt::showEditor(bool show)
-{
-    if (show == documentTabs->isVisible())
-        return;
-    if (show) {
-        documentTabs->setVisible(true);
-        documentTabs->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        // Hiding the central widget made QMainWindow hand its space to the
-        // docks. Restore the dock layout so the editor/dock divider (the
-        // "splitter" the user had dragged) returns to its previous position.
-        if (!m_editorHiddenDockState.isEmpty()) {
-            restoreState(m_editorHiddenDockState);
-            m_editorHiddenDockState.clear();
-        }
-    } else {
-        m_editorHiddenDockState = saveState();
-        documentTabs->setVisible(false);
-        documentTabs->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
-    }
-}
-
 
 // Resolve a manual page case-insensitively. Opcodes have an old syntax that
 // mixes upper and lower case ("OSClisten") and a new all-lowercase spelling
@@ -7998,7 +7947,6 @@ void CsoundQt::setColors(QString themeMode)
     setIcon(showWidgetsAct, "widgets.svg");
     setIcon(toggleWidgetNameOverlayAct, "widgets/widget-name-overlay.svg");
     setIcon(showInspectorAct, "edit-find.svg");
-    setIcon(showEditorAct, "editor.svg");
     setIcon(showHelpAct, "info.svg");
     setIcon(showConsoleAct, "terminal.svg");
     setIcon(showScratchPadAct, "scratchpad.svg");
@@ -8137,6 +8085,8 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     saveAct->setShortcut(tr("Ctrl+S"));
     saveAsAct->setShortcut(tr("Shift+Ctrl+S"));
     closeTabAct->setShortcut(tr("Ctrl+W"));
+    previousTabAct->setShortcut(QKeySequence(Qt::ALT | Qt::Key_PageUp));
+    nextTabAct->setShortcut(QKeySequence(Qt::ALT | Qt::Key_PageDown));
     toggleWidgetOnlyAct->setShortcut(tr("Ctrl+T, K"));
     toggleWidgetsDockAct->setShortcut(tr("Ctrl+T, D"));
     presetManagerAct->setShortcut(tr("Ctrl+T, P"));
@@ -8152,10 +8102,10 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     pasteAct->setShortcut(tr("Ctrl+V"));
     duplicateAct->setShortcut(tr("Ctrl+D"));
     toggleLockedWidgetAct->setShortcut(tr("Ctrl+L"));
-    alignLeftAct->setShortcut(tr("Ctrl+Shift+Left"));
-    alignRightAct->setShortcut(tr("Ctrl+Shift+Right"));
-    alignTopAct->setShortcut(tr("Ctrl+Shift+Up"));
-    alignBottomAct->setShortcut(tr("Ctrl+Shift+Down"));
+    alignLeftAct->setShortcut(tr("Ctrl+Alt+Left"));
+    alignRightAct->setShortcut(tr("Ctrl+Alt+Right"));
+    alignTopAct->setShortcut(tr("Ctrl+Alt+Up"));
+    alignBottomAct->setShortcut(tr("Ctrl+Alt+Down"));
     resetWidgetZoomAct->setShortcut(tr("Ctrl+Alt+0"));
     newWidgetAct->setShortcut(tr("N"));
     inToGetAct->setShortcut(tr(""));
@@ -8177,7 +8127,6 @@ void CsoundQt::setDefaultKeyboardShortcuts()
 
     recAct->setShortcut(tr("Ctrl+Space"));
     renderAct->setShortcut(tr("Alt+F"));
-    showEditorAct->setShortcut(tr("Ctrl+Shift+0"));
     showWidgetsAct->setShortcut(tr("Ctrl+Shift+1"));
     showHelpAct->setShortcut(tr("Ctrl+Shift+2"));
     showScratchPadAct->setShortcut(tr("Ctrl+Shift+4"));
@@ -8444,6 +8393,22 @@ void CsoundQt::createActions()
     closeTabAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(closeTabAct, SIGNAL(triggered()), this, SLOT(closeTab()));
 
+    previousTabAct = new QAction(tr("Previous Tab"), this);
+    previousTabAct->setProperty("shortcutKey", u"Previous Tab"_s);
+    previousTabAct->setProperty("shortcutName", tr("Previous Tab"));
+    previousTabAct->setStatusTip(tr("Switch to the previous tab"));
+    previousTabAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(previousTabAct, &QAction::triggered, this, &CsoundQt::pageLeft);
+    addAction(previousTabAct);
+
+    nextTabAct = new QAction(tr("Next Tab"), this);
+    nextTabAct->setProperty("shortcutKey", u"Next Tab"_s);
+    nextTabAct->setProperty("shortcutName", tr("Next Tab"));
+    nextTabAct->setStatusTip(tr("Switch to the next tab"));
+    nextTabAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(nextTabAct, &QAction::triggered, this, &CsoundQt::pageRight);
+    addAction(nextTabAct);
+
     toggleWidgetOnlyAct = new QAction(tr("Switch to Widget-Only mode"), this);
     toggleWidgetOnlyAct->setProperty("shortcutKey", u"Toggle Widget-Only mode"_s);
     toggleWidgetOnlyAct->setProperty("shortcutName", tr("Toggle Widget-Only mode"));
@@ -8707,14 +8672,6 @@ void CsoundQt::createActions()
     focusInspectorAct->setShortcutContext(Qt::ApplicationShortcut);
     connect(focusInspectorAct, SIGNAL(triggered()), this, SLOT(focusInspector()));
     this->addAction(focusInspectorAct);
-
-    showEditorAct = new QAction(icon("editor.svg"), tr("Editor"), this);
-    showEditorAct->setCheckable(true);
-    showEditorAct->setChecked(true);
-    showEditorAct->setStatusTip(tr("Show the text editor"));
-    showEditorAct->setIconText(tr("Editor"));
-    showEditorAct->setProperty("shortcutName", tr("Toggle Editor"));
-    showEditorAct->setShortcutContext(Qt::ApplicationShortcut);
 
     focusEditorAct = new QAction(tr("Focus Editor"), this);
     focusEditorAct->setStatusTip(tr("Show the text editor and give it keyboard focus"));
@@ -9307,6 +9264,8 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(saveAct);
     m_keyActions.append(saveAsAct);
     m_keyActions.append(closeTabAct);
+    m_keyActions.append(previousTabAct);
+    m_keyActions.append(nextTabAct);
     m_keyActions.append(toggleWidgetOnlyAct);
     m_keyActions.append(toggleWidgetsDockAct);
     m_keyActions.append(presetManagerAct);
@@ -9345,7 +9304,6 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(commentAct);
     m_keyActions.append(tabsToSpacesAct);
     m_keyActions.append(renderHistoryAct);
-    m_keyActions.append(showEditorAct);
     m_keyActions.append(showWidgetsAct);
     m_keyActions.append(showHelpAct);
     m_keyActions.append(showConsoleAct);
@@ -9744,7 +9702,6 @@ void CsoundQt::createMenus()
 
 
     viewMenu = menuBar()->addMenu(tr("View"));
-    viewMenu->addAction(showEditorAct);
     viewMenu->addAction(showWidgetsAct);
     viewMenu->addAction(showHelpAct);
     viewMenu->addAction(showConsoleAct);
@@ -9998,7 +9955,6 @@ void CsoundQt::createToolBars()
 #if defined(CSQT_QTHTML)
     configureToolBar->addAction(showHtml5Act);
 #endif
-    configureToolBar->addAction(showEditorAct);
     configureToolBar->addAction(showWidgetsAct);
     configureToolBar->addAction(showHelpAct);
     configureToolBar->addAction(showConsoleAct);
@@ -10252,7 +10208,6 @@ void CsoundQt::readSettings()
     lastUsedDir = settings.value("lastuseddir", "").toString();
     lastFileDir = settings.value("lastfiledir", "").toString();
     //  showLiveEventsAct->setChecked(settings.value("liveEventsActive", true).toBool());
-    showEditorAct->setChecked(settings.value("editorVisible", true).toBool());
     m_options->language = m_configlists.languageCodes.indexOf(settings.value("language", QLocale::system().name()).toString());
     if (m_options->language < 0)
         m_options->language = 0;
@@ -10317,6 +10272,20 @@ void CsoundQt::readSettings()
         resetWidgetZoomAct->setShortcut(
                     actionList.value(u"Reset Widget Magnification"_s).toString());
     }
+    // Ctrl+Shift+arrows now jump and extend the widget selection. Move the
+    // alignment actions which used those defaults to Ctrl+Alt+arrows.
+    if (alignLeftAct
+            && alignLeftAct->shortcut() == QKeySequence("Ctrl+Shift+Left"))
+        alignLeftAct->setShortcut(QKeySequence("Ctrl+Alt+Left"));
+    if (alignRightAct
+            && alignRightAct->shortcut() == QKeySequence("Ctrl+Shift+Right"))
+        alignRightAct->setShortcut(QKeySequence("Ctrl+Alt+Right"));
+    if (alignTopAct
+            && alignTopAct->shortcut() == QKeySequence("Ctrl+Shift+Up"))
+        alignTopAct->setShortcut(QKeySequence("Ctrl+Alt+Up"));
+    if (alignBottomAct
+            && alignBottomAct->shortcut() == QKeySequence("Ctrl+Shift+Down"))
+        alignBottomAct->setShortcut(QKeySequence("Ctrl+Alt+Down"));
     // Check Syntax is intentionally not bound: it can crash Csound. Clear any
     // shortcut stored by an older settings file.
     if (checkSyntaxAct != nullptr)
@@ -10720,7 +10689,6 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
         settings.setValue("recentFiles", recentFiles);
         settings.setValue("windowState", saveState());
         settings.setValue("windowGeometry", saveGeometry());
-        settings.setValue("editorVisible", showEditorAct->isChecked());
     }
     settings.setValue("language", m_configlists.languageCodes[m_options->language]);
     settings.setValue("theme", m_options->theme);

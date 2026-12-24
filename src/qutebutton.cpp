@@ -33,10 +33,65 @@
 #include <QSignalBlocker>
 #include <QSpacerItem>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <cmath>
 using namespace Qt::StringLiterals;
 
 namespace {
+// Soft shadow sizes in points (pixels at scale 1). The live button widget is
+// expanded by the shadow margins around the stored button body when shadow is
+// enabled, and both margins and painted layers follow panel magnification.
+//   Small: spread 1, offset 1
+//   Medium: spread 2, offset 2
+//   Large: spread 3, offset 2
+//   XL: spread 3, offset 3
+QString normalizedButtonShadow(const QString &value)
+{
+    const QString mode = value.trimmed().toLower();
+    if (mode == "small"_L1 || mode == "medium"_L1 || mode == "large"_L1
+            || mode == "none"_L1 || mode == "xl"_L1) {
+        return mode;
+    }
+    // Backward compatibility with the old boolean shadow property.
+    if (mode == "true"_L1 || mode == "1"_L1 || mode == "on"_L1)
+        return u"medium"_s;
+    return u"none"_s;
+}
+
+void buttonShadowMetrics(const QString &mode, int &spread, int &offsetY)
+{
+    spread = 0;
+    offsetY = 0;
+    if (mode == "small"_L1) {
+        spread = 1;
+        offsetY = 1;
+    } else if (mode == "medium"_L1) {
+        spread = 2;
+        offsetY = 2;
+    } else if (mode == "large"_L1) {
+        spread = 3;
+        offsetY = 2;
+    } else if (mode == "xl"_L1) {
+        spread = 3;
+        offsetY = 3;
+    }
+}
+
+int buttonShadowSpread(int layer, qreal scale)
+{
+    return qMax(1, qRound(layer * scale));
+}
+
+QMargins buttonShadowMargins(qreal scale, int spread, int offsetY)
+{
+    if (spread <= 0 && offsetY <= 0)
+        return QMargins();
+    const int scaledSpread = buttonShadowSpread(spread, scale);
+    const int scaledOffset = qRound(offsetY * scale);
+    return QMargins(scaledSpread, qMax(0, scaledSpread - scaledOffset),
+                    scaledSpread, scaledSpread + scaledOffset);
+}
+
 // Channels that open a native file dialog and carry the chosen path as a
 // string value back to Csound.
 bool isFileBrowseChannel(const QString &name)
@@ -49,6 +104,89 @@ bool isFileBrowseChannel(const QString &name)
 // ---------------------------------------------------------------------------
 //  QutePushButton
 // ---------------------------------------------------------------------------
+
+QutePushButton::QutePushButton(QWidget *parent) : QPushButton(parent)
+{
+	connect(this, &QAbstractButton::pressed, this,
+	        [this]() { animatePress(true); });
+	connect(this, &QAbstractButton::released, this,
+	        [this]() { animatePress(isChecked()); });
+	connect(this, &QAbstractButton::toggled, this, [this](bool checked) {
+		if (!isDown())
+			animatePress(checked);
+	});
+}
+
+void QutePushButton::setFlatStyle(bool enable)
+{
+	m_flat = enable;
+	if (!enable)
+		resetPressAnimation();
+	update();
+}
+
+void QutePushButton::setShadow(const QString &mode)
+{
+	buttonShadowMetrics(normalizedButtonShadow(mode),
+	                    m_shadowSpread, m_shadowOffsetY);
+	if (m_shadowSpread <= 0)
+		resetPressAnimation();
+	update();
+}
+
+void QutePushButton::resetPressAnimation()
+{
+	if (m_pressAnimation != nullptr)
+		m_pressAnimation->stop();
+	if (m_pressProgress != 0.0) {
+		m_pressProgress = 0.0;
+		update();
+	}
+}
+
+void QutePushButton::syncPressState(bool pressed)
+{
+	if (m_pressAnimation != nullptr)
+		m_pressAnimation->stop();
+	const qreal target = (m_flat && m_shadowSpread > 0 && pressed) ? 1.0 : 0.0;
+	if (!qFuzzyCompare(1.0 + m_pressProgress, 1.0 + target)) {
+		m_pressProgress = target;
+		update();
+	}
+}
+
+void QutePushButton::animatePress(bool pressed)
+{
+	if (!m_flat || m_shadowSpread <= 0) {
+		resetPressAnimation();
+		return;
+	}
+	const qreal target = pressed ? 1.0 : 0.0;
+	if (m_pressAnimation == nullptr) {
+		m_pressAnimation = new QVariantAnimation(this);
+		m_pressAnimation->setEasingCurve(QEasingCurve::OutCubic);
+		connect(m_pressAnimation, &QVariantAnimation::valueChanged, this,
+		        [this](const QVariant &value) {
+			m_pressProgress = value.toReal();
+			update();
+		});
+	}
+	if (m_pressAnimation->state() == QAbstractAnimation::Running
+	        && qFuzzyCompare(1.0 + m_pressAnimation->endValue().toReal(),
+	                         1.0 + target)) {
+		return;
+	}
+	if (qFuzzyCompare(1.0 + m_pressProgress, 1.0 + target)) {
+		if (m_pressAnimation->state() == QAbstractAnimation::Running)
+			m_pressAnimation->stop();
+		return;
+	}
+	m_pressAnimation->stop();
+	m_pressAnimation->setStartValue(m_pressProgress);
+	m_pressAnimation->setEndValue(target);
+	m_pressAnimation->setDuration(pressed ? 70 : 130);
+	m_pressAnimation->start();
+}
 
 void QutePushButton::paintEvent(QPaintEvent *event)
 {
@@ -102,7 +240,36 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 	}
 
 	const double half = m_borderwidth / 2.0;
-	const QRectF r = QRectF(rect()).adjusted(half, half, -half, -half);
+	const qreal scale = WidgetUi::unitScale(this);
+	const bool hasShadow = m_shadowSpread > 0;
+	const qreal press = (m_flat && hasShadow)
+	        ? qBound(0.0, m_pressProgress, 1.0) : 0.0;
+	const QMargins margins = hasShadow
+	        ? buttonShadowMargins(scale, m_shadowSpread, m_shadowOffsetY)
+	        : QMargins();
+	QRectF body = QRectF(rect()).adjusted(
+	            margins.left(), margins.top(),
+	            -margins.right(), -margins.bottom());
+	// Pressing moves the button body down into its shadow.
+	body.translate(0.0, qRound(m_shadowOffsetY * scale) * press);
+	QRectF r = body.adjusted(half, half, -half, -half);
+
+	if (hasShadow) {
+		painter.setPen(Qt::NoPen);
+		const int alpha = isEnabled() ? 16 : 8;
+		const int offsetY = qRound(m_shadowOffsetY * scale * (1.0 - press));
+		// A few translucent offset layers make a soft, theme-independent edge
+		// without needing a graphics effect on every button.
+		for (int layer = m_shadowSpread; layer >= 1; --layer) {
+			const qreal spread = buttonShadowSpread(layer, scale);
+			const QColor shadow(0, 0, 0, alpha);
+			painter.setBrush(shadow);
+			painter.drawRoundedRect(
+			            r.adjusted(-spread, -spread + offsetY,
+			                       spread, spread + offsetY),
+			            m_borderradius + spread, m_borderradius + spread);
+		}
+	}
 
 	painter.setBrush(bg);
 	if (m_borderwidth > 0 && borderColor.isValid()) {
@@ -121,7 +288,7 @@ void QutePushButton::paintEvent(QPaintEvent *event)
 	painter.setPen(textColor);
 	const QString caption = (pushed && !m_pressedText.isEmpty())
 	        ? m_pressedText : text();
-	QRect textRect = rect();
+	QRect textRect = body.toRect();
 	textRect.translate(0, -m_baseline);
 	painter.drawText(textRect, m_align | Qt::AlignVCenter | Qt::TextWordWrap,
 	                 caption);
@@ -192,6 +359,7 @@ QuteButton::QuteButton(QWidget *parent) : QuteWidget(parent)
 	// light panel gets a light grey button with dark text, a dark panel gets the
 	// inverted colours. So a flat button looks right without manual tweaking.
 	setProperty("CSQT_flatStyle", false);
+	setProperty("CSQT_shadow", u"none"_s);
 	const bool darkPanel = isDarkTheme();
 	auto shade = [darkPanel](int r, int g, int b) {
 		return darkPanel ? QColor(255 - r, 255 - g, 255 - b) : QColor(r, g, b);
@@ -406,6 +574,7 @@ QString QuteButton::getWidgetXmlText()
     s.writeTextElement("fontsize", WidgetUi::formatPoints(property("CSQT_fontsize").toDouble()));
 	s.writeTextElement("font", property("CSQT_font").toString());
 	s.writeTextElement("flatStyle", property("CSQT_flatStyle").toBool() ? "true" : "false");
+	s.writeTextElement("shadow", normalizedButtonShadow(property("CSQT_shadow").toString()));
 	writeColorElement(s, "color", property("CSQT_color").value<QColor>());
 	s.writeTextElement("pressedColor", property("CSQT_pressedColor").toString());
 	s.writeTextElement("borderColor", property("CSQT_borderColor").toString());
@@ -433,6 +602,8 @@ QHash<QString, QString> QuteButton::propertyDescriptions() const
 		{u"baseline"_s, tr("Vertical offset of the button text in points. "
 		                 "Positive values move it up, negative values down.")},
 		{u"halign"_s, tr("Horizontal alignment of the caption: left, center or right.")},
+		{u"shadow"_s, tr("Drop shadow size for the flat button: "
+		                 "none, small, medium or large.")},
 		{u"property"_s, tr("For Property buttons: <widgetname>/<property> to set "
 		                   "while the button is pressed. Boolean properties only.")},
 		{u"keyboardShortcut"_s, tr("Letter, number, function key or Shift+letter "
@@ -443,6 +614,27 @@ QHash<QString, QString> QuteButton::propertyDescriptions() const
 QString QuteButton::getWidgetType()
 {
 	return QString("BSBButton");
+}
+
+QMargins QuteButton::bodyMargins(const QSize &body) const
+{
+	const QString shadowMode = normalizedButtonShadow(
+	            property("CSQT_shadow").toString());
+	int spread = 0;
+	int offsetY = 0;
+	buttonShadowMetrics(shadowMode, spread, offsetY);
+	if (body.isEmpty() || spread <= 0
+	        || !property("CSQT_flatStyle").toBool()) {
+		return QMargins();
+	}
+	return buttonShadowMargins(unitScale(), spread, offsetY);
+}
+
+void QuteButton::applyGeometryFromProperties()
+{
+	setWidgetGeometry(propertyPixels("CSQT_x"), propertyPixels("CSQT_y"),
+	                  propertyPixels("CSQT_width"),
+	                  propertyPixels("CSQT_height"));
 }
 
 void QuteButton::applyProperties()
@@ -471,6 +663,7 @@ void QuteButton::applyProperties()
 
 	// Flat style
 	setProperty("CSQT_flatStyle", flatStyleCheckBox->isChecked());
+	setProperty("CSQT_shadow", shadowComboBox->currentData().toString());
 	QColor flatBg = backgroundColorButton->getColor();
 	if (!flatBg.isValid()) {
 		flatBg = m_widget->palette().color(QPalette::Button);
@@ -734,6 +927,24 @@ void QuteButton::createPropertiesDialog()
 	flatStyleCheckBox->setChecked(property("CSQT_flatStyle").toBool());
 	flatStyleCheckBox->setFixedWidth(labelWidth);
 
+	QLabel *shadowLabel = new QLabel(tr("Shadow"), appearanceGroup);
+	const QString shadowTip = tr("Drop shadow size for the flat button.");
+	shadowLabel->setToolTip(shadowTip);
+	shadowComboBox = new QComboBox(appearanceGroup);
+	shadowComboBox->setToolTip(shadowTip);
+	shadowComboBox->addItem(tr("No Shadow"), u"none"_s);
+	shadowComboBox->addItem(tr("Small"), u"small"_s);
+	shadowComboBox->addItem(tr("Medium"), u"medium"_s);
+	shadowComboBox->addItem(tr("Large"), u"large"_s);
+	shadowComboBox->addItem(tr("XL"), u"xl"_s);
+	{
+		const QString shadowMode = normalizedButtonShadow(
+		            property("CSQT_shadow").toString());
+		const int shadowIndex = shadowComboBox->findData(shadowMode);
+		shadowComboBox->setCurrentIndex(shadowIndex >= 0 ? shadowIndex : 0);
+	}
+	m_flatControls << shadowLabel << shadowComboBox;
+
 	QLabel *normalHeader = new QLabel(tr("Normal"), appearanceGroup);
 	normalHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	normalHeader->setFixedWidth(swatchWidth);
@@ -741,10 +952,20 @@ void QuteButton::createPropertiesDialog()
 	pressedHeader->setAlignment(Qt::AlignHCenter|Qt::AlignVCenter);
 	pressedHeader->setFixedWidth(swatchWidth);
 
+	auto *styleRow = new QHBoxLayout;
+	styleRow->setContentsMargins(0, 0, 0, 0);
+	styleRow->setSpacing(6);
+	styleRow->addWidget(flatStyleCheckBox);
+	styleRow->addSpacing(12);
+	styleRow->addWidget(shadowLabel);
+	styleRow->addWidget(shadowComboBox);
+	styleRow->addStretch();
+	appearance->addLayout(styleRow);
+
 	auto *headerRow = new QHBoxLayout;
 	headerRow->setContentsMargins(0, 0, 0, 0);
 	headerRow->setSpacing(6);
-	headerRow->addWidget(flatStyleCheckBox);
+	headerRow->addSpacing(labelWidth);
 	headerRow->addWidget(normalHeader);
 	headerRow->addWidget(pressedHeader);
 	headerRow->addStretch();
@@ -1049,6 +1270,7 @@ void QuteButton::refreshWidget()
 			w->blockSignals(true);
 			w->setChecked(m_currentValue != 0);
 			w->blockSignals(false);
+			button()->animatePress(w->isChecked());
 		}
 	}
 	m_valueChanged = false;
@@ -1086,6 +1308,7 @@ bool QuteButton::applyProperty(const QString &name)
 		f.setFamily(flat ? BundledFonts::resolveFamily(property("CSQT_font").toString())
 						 : QApplication::font().family());
 		button()->setFont(f);
+		applyGeometryFromProperties();
 		return true;
 	}
 	if (name == "CSQT_font") {
@@ -1128,6 +1351,14 @@ bool QuteButton::applyProperty(const QString &name)
 		button()->setBorderRadius(propertyPixels("CSQT_borderRadius"));
 		return true;
 	}
+	if (name == "CSQT_shadow") {
+		const QString shadowMode = normalizedButtonShadow(
+		            property("CSQT_shadow").toString());
+		setProperty("CSQT_shadow", shadowMode);
+		button()->setShadow(shadowMode);
+		applyGeometryFromProperties();
+		return true;
+	}
 	if (name == "CSQT_pressedText") {
 		button()->setPressedText(property("CSQT_pressedText").toString());
 		return true;
@@ -1145,6 +1376,9 @@ bool QuteButton::applyProperty(const QString &name)
 
 void QuteButton::applyInternalProperties()
 {
+	const QString shadowMode = normalizedButtonShadow(
+	            property("CSQT_shadow").toString());
+	setProperty("CSQT_shadow", shadowMode);
 	QuteWidget::applyInternalProperties();
     //qDebug() << "QuteButton::applyInternalProperties";
     m_value = property("CSQT_pressedValue").toDouble();
@@ -1180,9 +1414,11 @@ void QuteButton::applyInternalProperties()
 	b->setPressedText(property("CSQT_pressedText").toString());
 	b->setBorderWidth(propertyPixels("CSQT_borderWidth"));
 	b->setBorderRadius(propertyPixels("CSQT_borderRadius"));
+	b->setShadow(shadowMode);
 	b->setBaseline(propertyPixels("CSQT_baseline"));
 	b->setHorizontalAlignment(buttonAlignment(this));
 	b->setFlatStyle(flat);
+	b->syncPressState(m_currentValue != 0.0 || w->isDown());
 
     if (type == "event" || type == "value" || type == "property") {
 		w->setIcon(QIcon());
@@ -1339,19 +1575,22 @@ void QuteButton::flashPress()
 {
 	if (m_pressTime <= 0)
 		return;
-	auto *button = qobject_cast<QAbstractButton *>(m_widget);
-	if (button == nullptr)
+	QutePushButton *pushButton = button();
+	if (pushButton == nullptr)
 		return;
-	button->setDown(true);
-	button->update();
+	pushButton->setDown(true);
+	pushButton->animatePress(true);
+	pushButton->update();
 	QTimer::singleShot(m_pressTime, this, [this]() {
-		auto *button = qobject_cast<QAbstractButton *>(m_widget);
-		if (button == nullptr)
+		QutePushButton *pushButton = button();
+		if (pushButton == nullptr)
 			return;
 		// Do not cut a real mouse press short.
 		if (!(QApplication::mouseButtons() & Qt::LeftButton))
-			button->setDown(false);
-		button->update();
+			pushButton->setDown(false);
+		pushButton->animatePress(pushButton->isDown()
+		                         || pushButton->isChecked());
+		pushButton->update();
 	});
 }
 

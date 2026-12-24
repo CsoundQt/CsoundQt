@@ -84,6 +84,20 @@ public:
         updateAutoDecimals();
         update();
     }
+    // Move the dial from a normalized 0..1 position. With a step set, the
+    // position is snapped to a rest step before changing the QDial value, so
+    // intermediate drag positions are never stored or painted.
+    void setPosition(double position) {
+        position = qBound(0.0, position, 1.0);
+        if (m_step > 0.0) {
+            const double snapped = snappedDisplayValue(mapping().toValue(position));
+            position = mapping().toPosition(snapped);
+        }
+        const int span = maximum() - minimum();
+        if (span <= 0)
+            return;
+        setValue(minimum() + qRound(position * span));
+    }
     void setDrawValue(bool enable) { m_draw_value = enable; update(); }
     void setColor(QColor color) {
         if(!color.isValid()) {
@@ -129,8 +143,7 @@ public:
     }
 
     void setValueFromDisplayValue(double display_value) {
-        double position = mapping().toPosition(display_value);
-        setValue(qRound(position * (double)this->maximum()));
+        setPosition(mapping().toPosition(display_value));
     }
 
     // The mapping between the dial position and the real (channel) value.
@@ -168,6 +181,7 @@ protected:
     virtual void paintEvent(QPaintEvent *event) override;
     virtual void mouseDoubleClickEvent (QMouseEvent *event) override;
     virtual void keyPressEvent(QKeyEvent *event) override;
+    virtual void wheelEvent(QWheelEvent *event) override;
     virtual void resizeEvent(QResizeEvent *event) override {
         invalidateGeometryCache();
         QDial::resizeEvent(event);

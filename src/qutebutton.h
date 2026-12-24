@@ -26,6 +26,7 @@
 #include "qutewidget.h"
 
 class SelectColorButton;
+class QVariantAnimation;
 
 // A QPushButton that takes over its own painting when in flat mode, so the
 // appearance (rounded rectangle, colors, border) is identical on every
@@ -34,9 +35,9 @@ class SelectColorButton;
 class QutePushButton : public QPushButton
 {
 public:
-	explicit QutePushButton(QWidget *parent = nullptr) : QPushButton(parent) {}
+	explicit QutePushButton(QWidget *parent = nullptr);
 
-	void setFlatStyle(bool enable) { m_flat = enable; update(); }
+	void setFlatStyle(bool enable);
 	// Invalid colors mean "inherit": pressed falls back to the background,
 	// pressed text falls back to the text color.
 	void setBackgroundColor(const QColor &c) { m_background = c; update(); }
@@ -48,6 +49,10 @@ public:
 	void setPressedText(const QString &text) { m_pressedText = text; update(); }
 	void setBorderWidth(int width) { m_borderwidth = width; update(); }
 	void setBorderRadius(int radius) { m_borderradius = radius; update(); }
+	void setShadow(const QString &mode);
+	void animatePress(bool pressed);
+	void syncPressState(bool pressed);
+	void resetPressAnimation();
 	// Positive values move the caption up, negative values move it down.
 	void setBaseline(int baseline) { m_baseline = baseline; update(); }
 	void setHorizontalAlignment(Qt::Alignment align) { m_align = align; update(); }
@@ -65,6 +70,10 @@ private:
 	QString m_pressedText;         // empty = use the normal caption
 	int m_borderwidth = 0;
 	int m_borderradius = 3;
+	int m_shadowSpread = 0;
+	int m_shadowOffsetY = 0;
+	qreal m_pressProgress = 0.0;
+	QVariantAnimation *m_pressAnimation = nullptr;
 	int m_baseline = 0;
 	Qt::Alignment m_align = Qt::AlignHCenter;
 };
@@ -99,6 +108,7 @@ public:
 	virtual bool applyProperty(const QString &name);
 	QHash<QString, QString> propertyDescriptions() const override;
 	QuteWidgetType getWidgetTypeID() override;
+	QMargins bodyMargins(const QSize &body) const override;
 	
 
 protected:
@@ -127,6 +137,7 @@ private:
 
 	// Flat style controls (only used when flat is selected)
 	QCheckBox *flatStyleCheckBox = nullptr;
+	QComboBox *shadowComboBox = nullptr;
 	SelectColorButton *backgroundColorButton = nullptr;
 	SelectColorButton *pressedColorButton = nullptr;
 	SelectColorButton *borderColorButton = nullptr;
@@ -147,6 +158,7 @@ private:
 	bool m_latched;
 	int m_pressTime = 50;
 
+    void applyGeometryFromProperties();
     void performAction();
 	void updateLatchedProperty();
 	void flashPress();

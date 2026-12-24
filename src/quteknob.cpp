@@ -99,7 +99,10 @@ void QVdial::mouseMoveEvent (QMouseEvent *event) {
     int mouse_distance = m_mouse_press_point.y() - event->y();
     double delta = mouse_distance / (double)this->height() * (double)this->maximum();
     double fvalue = m_base_value + delta * m_temp_scale_factor * m_scale_factor;
-    setValue((int)fvalue);
+    const int span = maximum() - minimum();
+    if (span <= 0)
+        return;
+    setPosition((fvalue - minimum()) / (double)span);
 }
 
 void QVdial::mouseDoubleClickEvent (QMouseEvent *event) {
@@ -107,6 +110,22 @@ void QVdial::mouseDoubleClickEvent (QMouseEvent *event) {
         emit doubleClick();
     else
         this->QDial::mouseDoubleClickEvent(event);
+}
+
+void QVdial::wheelEvent(QWheelEvent *event)
+{
+    if (m_step > 0.0) {
+        const int delta = event->angleDelta().y();
+        if (delta == 0) {
+            event->ignore();
+            return;
+        }
+        const double current = snappedDisplayValue(displayValue());
+        setValueFromDisplayValue(current + (delta > 0 ? m_step : -m_step));
+        event->accept();
+        return;
+    }
+    QDial::wheelEvent(event);
 }
 
 void QVdial::keyPressEvent(QKeyEvent *event)
@@ -145,7 +164,10 @@ void QVdial::drawKnob(QPainter &painter, int border,
                       QColor fg, QColor bg, QColor borderColor)
 {
     const int totaldegrees = getDegreeRange();
-    const double relvalue  = static_cast<double>(value()) / maximum();
+    double relvalue = static_cast<double>(value() - minimum())
+            / double(qMax(1, maximum() - minimum()));
+    if (m_step > 0.0)
+        relvalue = mapping().toPosition(snappedDisplayValue(displayValue()));
     const int steps        = static_cast<int>(relvalue * totaldegrees);
     const int startAngle   = 90 + (360 - totaldegrees) / 2;
 
@@ -345,7 +367,10 @@ void QuteKnob::refreshWidget()
 	widgetLock.lockForRead();
 #endif
     auto w = static_cast<QVdial *>(m_widget);
-    int val = qRound((double)w->maximum() * w->mapping().toPosition(m_value));
+    const double display = w->snappedDisplayValue(m_value);
+    const int span = w->maximum() - w->minimum();
+    int val = w->minimum()
+            + qRound((double)span * w->mapping().toPosition(display));
     m_valueChanged = false;
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -645,8 +670,6 @@ void QuteKnob::createPropertiesDialog()
     valueLayout->addWidget(stepSpinBox, 2, 1,
                            Qt::AlignLeft|Qt::AlignVCenter);
 
-    layout->addWidget(valueGroup, 2, 0, 1, -1);
-
     auto *appearanceGroup = new QGroupBox(tr("Appearance"), dialog);
     auto *appearanceLayout = new QGridLayout(appearanceGroup);
     appearanceLayout->setHorizontalSpacing(6);
@@ -761,15 +784,12 @@ void QuteKnob::createPropertiesDialog()
                                 Qt::AlignLeft|Qt::AlignVCenter);
     ++row;
 
-    // Keep the controls packed to the left and the rows top-aligned.
-    appearanceLayout->addItem(
-                new QSpacerItem(0, 0, QSizePolicy::Minimum, QSizePolicy::Expanding),
-                row, 0, 1, 4);
+    // Keep the controls packed to the left; the vertical stretch is added
+    // by the shared group arrangement below.
     appearanceLayout->addItem(
                 new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Minimum),
                 0, 3, row, 1);
     appearanceLayout->setColumnStretch(3, 1);
-    layout->addWidget(appearanceGroup, 3, 0, 1, -1);
 
     connect(flatStyleCheckBox, SIGNAL(toggled(bool)),
             knobColorButton, SLOT(setEnabled(bool)));
@@ -818,6 +838,67 @@ void QuteKnob::createPropertiesDialog()
                 [this, updateBorderColorState]() { updateBorderColorState(borderWidthSpinBox->value()); });
     }
     updateBorderColorState(borderWidthSpinBox->value());
+
+    // Arrange the groups compactly:
+    //   Geometry   | Value
+    //   Appearance | Widget
+    //   MIDI (full width)
+    QWidget *buttonBar = nullptr;
+    for (int i = 0; layout != nullptr && i < layout->count(); ++i) {
+        QLayoutItem *item = layout->itemAt(i);
+        QWidget *candidate = item != nullptr ? item->widget() : nullptr;
+        if (candidate != nullptr && candidate != geometryGroup
+                && candidate != widgetGroup && candidate != midiGroup) {
+            buttonBar = candidate;
+            break;
+        }
+    }
+    layout->removeWidget(geometryGroup);
+    layout->removeWidget(widgetGroup);
+    if (midiGroup != nullptr)
+        layout->removeWidget(midiGroup);
+    if (buttonBar != nullptr)
+        layout->removeWidget(buttonBar);
+
+    // Keep controls top-aligned when a group in the same row is taller.
+    auto addBottomSpacer = [](QGroupBox *group) {
+        if (group == nullptr)
+            return;
+        QLayout *groupLayout = group->layout();
+        if (groupLayout == nullptr)
+            return;
+        auto *spacer = new QSpacerItem(0, 0, QSizePolicy::Minimum,
+                                       QSizePolicy::Expanding);
+        if (auto *grid = qobject_cast<QGridLayout *>(groupLayout)) {
+            grid->addItem(spacer, grid->rowCount(), 0, 1,
+                          qMax(1, grid->columnCount()));
+        } else if (auto *box = qobject_cast<QBoxLayout *>(groupLayout)) {
+            box->addItem(spacer);
+        } else {
+            delete spacer;
+        }
+    };
+    QGroupBox *groups[] = {geometryGroup, valueGroup, appearanceGroup,
+                           widgetGroup, midiGroup};
+    for (QGroupBox *group : groups)
+        addBottomSpacer(group);
+
+    auto *columnsWidget = new QWidget(dialog);
+    auto *columnsLayout = new QGridLayout(columnsWidget);
+    columnsLayout->setContentsMargins(0, 0, 0, 0);
+    columnsLayout->setHorizontalSpacing(10);
+    columnsLayout->setVerticalSpacing(10);
+    columnsLayout->addWidget(geometryGroup, 0, 0);
+    columnsLayout->addWidget(valueGroup, 0, 1);
+    columnsLayout->addWidget(appearanceGroup, 1, 0);
+    columnsLayout->addWidget(widgetGroup, 1, 1);
+    if (midiGroup != nullptr)
+        columnsLayout->addWidget(midiGroup, 2, 0, 1, 2);
+    columnsLayout->setColumnStretch(0, 1);
+    columnsLayout->setColumnStretch(1, 1);
+    layout->addWidget(columnsWidget, 0, 0, 1, -1);
+    if (buttonBar != nullptr)
+        layout->addWidget(buttonBar, 1, 0, 1, -1);
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
@@ -900,7 +981,22 @@ void QuteKnob::knobChanged(int value)
 	auto w = static_cast<QVdial *>(m_widget);
 	double normalized = (double) (value - w->minimum())
             / (double) (w->maximum() - w->minimum());
-	m_value = w->snappedDisplayValue(w->mapping().toValue(normalized));
+	const double scaledValue = w->mapping().toValue(normalized);
+	const double snapped = w->snappedDisplayValue(scaledValue);
+	if (snapped != scaledValue) {
+		// Native QDial paths (for example its built-in wheel handling) can
+		// write a position between steps; put the dial back on the rest step
+		// before Qt paints it.
+		const double position = w->mapping().toPosition(snapped);
+		const int span = w->maximum() - w->minimum();
+		const int snappedValue = w->minimum() + qRound(position * span);
+		if (snappedValue != value) {
+			w->blockSignals(true);
+			w->setValue(snappedValue);
+			w->blockSignals(false);
+		}
+	}
+	m_value = snapped;
     // setInternalValue(scaledValue);
 	setProperty("CSQT_value", m_value);
     m_valueChanged = true;

@@ -91,6 +91,11 @@
 #include "csoundqt.h" // For passing the actions from button reserved channels
 using namespace Qt::StringLiterals;
 
+// Minimum fraction of the projected band slice through a widget's extent
+// (full band across, widget's span along the jump direction) that the widget
+// must cover for it to be considered a jump target.
+constexpr double KeyboardBandMinOverlapFraction = 0.25;
+
 // Icon theme selected by Settings/General/Colour Theme. CsoundQt mirrors the
 // resolved theme name on qApp while loading documents (before applySettings()
 // runs) as well as whenever the colour theme changes.
@@ -388,6 +393,56 @@ public:
 
 private:
     QColor m_color;
+};
+
+// Debug marker for the keyboard navigation position (CSOUNDQT_DEBUG_KP).
+// Drawn above the widget frames without intercepting any input.
+class KeyboardPositionOverlay : public QWidget
+{
+public:
+    explicit KeyboardPositionOverlay(QWidget *parent) : QWidget(parent)
+    {
+        setObjectName(u"keyboardPositionOverlay"_s);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+        setFocusPolicy(Qt::NoFocus);
+        setFixedSize(31, 31);
+    }
+
+    void setPosition(const QPoint &layoutPos)
+    {
+        setGeometry(layoutPos.x() - width() / 2,
+                    layoutPos.y() - height() / 2,
+                    width(), height());
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QPoint center = rect().center();
+
+        const int arm = 11;
+        const QPen halo(QColor(0, 0, 0, 210), 5, Qt::SolidLine, Qt::RoundCap);
+        painter.setPen(halo);
+        painter.drawLine(center.x() - arm, center.y(),
+                         center.x() + arm, center.y());
+        painter.drawLine(center.x(), center.y() - arm,
+                         center.x(), center.y() + arm);
+
+        const QPen marker(QColor(u"#ffeb3b"_s), 2, Qt::SolidLine, Qt::RoundCap);
+        painter.setPen(marker);
+        painter.drawLine(center.x() - arm, center.y(),
+                         center.x() + arm, center.y());
+        painter.drawLine(center.x(), center.y() - arm,
+                         center.x(), center.y() + arm);
+
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(QColor(u"#ff1744"_s));
+        painter.drawEllipse(center, 4, 4);
+    }
 };
 
 // Watches the configured modifier chord at application level. It only observes
@@ -1460,6 +1515,10 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_trackMouse = true;
     m_editMode = false;
     m_enableEdit = true;
+    {
+        const QByteArray debugKp = qgetenv("CSOUNDQT_DEBUG_KP");
+        m_debugKeyboardPos = !debugKp.isEmpty() && debugKp != "0";
+    }
     m_currentPreset = -1;
     m_activeWidgets = 0;
     m_updateRate = 30;
@@ -1660,31 +1719,53 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     sendToBackAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     addAction(sendToBackAct);
 
-    // Ctrl+arrows move the selection to the nearest widget in that direction.
-    // These override the application-level Ctrl+Left/Right (browse back/forward)
-    // while the widget panel is focused.
-    auto makeSelectAct = [this](const QString &text, Qt::Key key, int dx, int dy) {
+    // Ctrl+arrows move the selection to the nearest widget in that direction;
+    // Ctrl+Shift+arrows jump in the same way but add the new widget to the
+    // selection. These override application-level Ctrl+Left/Right (browse
+    // back/forward) while the widget panel is focused.
+    auto makeSelectAct = [this](const QString &text, Qt::Key key,
+                                int dx, int dy, bool addToSelection) {
         QAction *act = new QAction(text, this);
-        act->setShortcut(QKeySequence(Qt::CTRL | key));
+        const QKeySequence shortcut = addToSelection
+                ? QKeySequence(Qt::CTRL | Qt::SHIFT | key)
+                : QKeySequence(Qt::CTRL | key);
+        act->setShortcut(shortcut);
         act->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-        connect(act, &QAction::triggered, this, [this, dx, dy]() {
-            selectInDirection(dx, dy);
+        connect(act, &QAction::triggered, this,
+                [this, dx, dy, addToSelection]() {
+            selectInDirection(dx, dy, addToSelection);
         });
         addAction(act);
         return act;
     };
-    selectLeftAct  = makeSelectAct(tr("Select widget to the left"),  Qt::Key_Left,  -1,  0);
-    selectRightAct = makeSelectAct(tr("Select widget to the right"), Qt::Key_Right,  1,  0);
-    selectUpAct    = makeSelectAct(tr("Select widget above"),       Qt::Key_Up,     0, -1);
-    selectDownAct  = makeSelectAct(tr("Select widget below"),       Qt::Key_Down,   0,  1);
+    selectLeftAct  = makeSelectAct(tr("Select widget to the left"),
+                                   Qt::Key_Left,  -1,  0, false);
+    selectRightAct = makeSelectAct(tr("Select widget to the right"),
+                                   Qt::Key_Right,  1,  0, false);
+    selectUpAct    = makeSelectAct(tr("Select widget above"),
+                                   Qt::Key_Up,     0, -1, false);
+    selectDownAct  = makeSelectAct(tr("Select widget below"),
+                                   Qt::Key_Down,   0,  1, false);
+    selectAddActs = {
+        makeSelectAct(tr("Add widget to the left to selection"),
+                      Qt::Key_Left,  -1,  0, true),
+        makeSelectAct(tr("Add widget to the right to selection"),
+                      Qt::Key_Right,  1,  0, true),
+        makeSelectAct(tr("Add widget above to selection"),
+                      Qt::Key_Up,     0, -1, true),
+        makeSelectAct(tr("Add widget below to selection"),
+                      Qt::Key_Down,   0,  1, true)
+    };
 
-    // Enabled only while editing (see setEditMode()).
+    // Disabled until edit mode or a focused widget activates them.
     sendToFrontAct->setEnabled(false);
     sendToBackAct->setEnabled(false);
     selectLeftAct->setEnabled(false);
     selectRightAct->setEnabled(false);
     selectUpAct->setEnabled(false);
     selectDownAct->setEnabled(false);
+    for (QAction *act : selectAddActs)
+        act->setEnabled(false);
 
     distributeHorizontalAct = new QAction(tr("Distribute Horizontally"), this);
     connect(distributeHorizontalAct, SIGNAL(triggered()),
@@ -6850,25 +6931,26 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
             break;
         }
         case Qt::Key_Left:
-            this->moveSelected(-WidgetUi::pointsToPixels(this, quant), 0,
-                               WidgetUi::pointsToPixels(this, quant));
-            event->accept();
-            return;
         case Qt::Key_Right:
-            this->moveSelected(WidgetUi::pointsToPixels(this, quant), 0,
-                               WidgetUi::pointsToPixels(this, quant));
-            event->accept();
-            return;
         case Qt::Key_Up:
-            this->moveSelected(0, -WidgetUi::pointsToPixels(this, quant),
-                               WidgetUi::pointsToPixels(this, quant));
+        case Qt::Key_Down: {
+            const Qt::KeyboardModifiers mods = event->modifiers();
+            const bool resize = (mods & Qt::ShiftModifier)
+                    && !(mods & (Qt::ControlModifier | Qt::MetaModifier));
+            const int step = WidgetUi::pointsToPixels(this, quant);
+            int hx = 0;
+            int vy = 0;
+            if (key == Qt::Key_Left) hx = -step;
+            else if (key == Qt::Key_Right) hx = step;
+            else if (key == Qt::Key_Up) vy = -step;
+            else vy = step;
+            if (resize)
+                this->resizeSelected(hx, vy, step);
+            else
+                this->moveSelected(hx, vy, step);
             event->accept();
             return;
-        case Qt::Key_Down:
-            this->moveSelected(0, WidgetUi::pointsToPixels(this, quant),
-                               WidgetUi::pointsToPixels(this, quant));
-            event->accept();
-            return;
+        }
         case Qt::Key_S:
             if (plainKey) {
                 if (event->modifiers() & Qt::ShiftModifier)
@@ -7358,6 +7440,14 @@ void WidgetLayout::setFocusedWidget(QuteWidget *widget)
 		}
 	}
 	m_focusedWidget = widget;
+	if (!m_editMode && !m_keyboardNavigationInProgress) {
+		// A new externally focused widget starts at its center. A Ctrl+Arrow
+		// jump keeps the intersection point computed by selectInDirection().
+		m_keyboardPos = widget != nullptr ? widget->geometry().center()
+		                                  : QPoint(0, 0);
+		updateKeyboardPositionOverlay();
+	}
+	updateSelectActionsEnabled();
 	if (widget == nullptr || m_editMode || !s_focusEnabled) {
 		m_focusOverlay->hide();
 		return;
@@ -7383,6 +7473,11 @@ void WidgetLayout::clearFocusedWidget()
 	m_focusedWidget = nullptr;
 	if (m_focusOverlay != nullptr)
 		m_focusOverlay->hide();
+	if (!m_editMode) {
+		m_keyboardPos = QPoint(0, 0);
+		updateKeyboardPositionOverlay();
+	}
+	updateSelectActionsEnabled();
 }
 
 void WidgetLayout::beginShiftFocus(QuteWidget *widget, QWidget *target,
@@ -7886,163 +7981,230 @@ void WidgetLayout::selectNextWidget(bool forward)
     editWidgets[next]->select();
 }
 
-void WidgetLayout::selectInDirection(int dx, int dy)
+void WidgetLayout::updateKeyboardPositionOverlay()
+{
+    if (!m_debugKeyboardPos)
+        return;
+    if (!m_editMode && m_focusedWidget == nullptr) {
+        if (m_keyboardPosOverlay != nullptr)
+            m_keyboardPosOverlay->hide();
+        return;
+    }
+    if (m_keyboardPosOverlay == nullptr)
+        m_keyboardPosOverlay = new KeyboardPositionOverlay(this);
+    m_keyboardPosOverlay->setPosition(m_keyboardPos);
+    m_keyboardPosOverlay->show();
+    m_keyboardPosOverlay->raise();
+}
+
+void WidgetLayout::updateSelectActionsEnabled()
+{
+    // Edit mode always has the selection actions available. Outside edit mode
+    // they are active only while the focus indicator is on a widget.
+    const bool jumpEnabled = m_editMode || m_focusedWidget != nullptr;
+    for (QAction *act : {selectLeftAct, selectRightAct,
+                         selectUpAct, selectDownAct}) {
+        if (act != nullptr)
+            act->setEnabled(jumpEnabled);
+    }
+    for (QAction *act : selectAddActs) {
+        if (act != nullptr)
+            act->setEnabled(m_editMode);
+    }
+}
+
+void WidgetLayout::syncKeyboardPositionFromSelection()
 {
     const int count = qMin(editWidgets.size(), m_widgets.size());
-    if (count == 0) {
-        return;
-    }
-    QRect current;
+    QRect bounds;
     bool any = false;
     for (int i = 0; i < count; ++i) {
-        if (editWidgets[i]->isSelected()) {
-            current = any ? current.united(m_widgets[i]->geometry())
-                          : m_widgets[i]->geometry();
-            any = true;
-        }
+        if (!editWidgets[i]->isSelected())
+            continue;
+        const QRect r = m_widgets[i]->geometry();
+        bounds = any ? bounds.united(r) : r;
+        any = true;
     }
-    if (!any) {
-        // With no selection, use the cursor as the navigation origin when it
-        // is over the widget panel. Otherwise start at the panel edge facing
-        // the requested direction, with the perpendicular span covering the
-        // visible panel.
-        QRect panelRect = rect();
-        QWidget *panelViewport = nullptr;
-        for (QWidget *ancestor = parentWidget(); ancestor != nullptr;
-             ancestor = ancestor->parentWidget()) {
-            if (auto *scrollArea = qobject_cast<QScrollArea *>(ancestor)) {
-                panelViewport = scrollArea->viewport();
-                break;
-            }
-        }
-        if (panelViewport) {
-            const QRect viewportGlobal(panelViewport->mapToGlobal(panelViewport->rect().topLeft()),
-                                      panelViewport->mapToGlobal(panelViewport->rect().bottomRight()));
-            const QPoint cursorGlobal = QCursor::pos();
-            if (viewportGlobal.contains(cursorGlobal)) {
-                const QPoint cursor = mapFromGlobal(cursorGlobal);
-                current = QRect(cursor, QSize(1, 1));
-            } else {
-                const QPoint topLeft = mapFromGlobal(viewportGlobal.topLeft());
-                const QPoint bottomRight = mapFromGlobal(viewportGlobal.bottomRight());
-                panelRect = QRect(topLeft, bottomRight).normalized();
-            }
-        } else {
-            const QPoint cursorGlobal = QCursor::pos();
-            const QRect layoutGlobal(mapToGlobal(rect().topLeft()),
-                                     mapToGlobal(rect().bottomRight()));
-            if (layoutGlobal.contains(cursorGlobal)) {
-                current = QRect(mapFromGlobal(cursorGlobal), QSize(1, 1));
-            }
-        }
+    if (any)
+        m_keyboardPos = bounds.center();
+    else
+        m_keyboardPos = QPoint(0, 0);
+    updateKeyboardPositionOverlay();
+}
 
-        if (current.isNull()) {
-            if (dx > 0) {
-                current = QRect(panelRect.left(), panelRect.top(), 1, panelRect.height());
-            } else if (dx < 0) {
-                current = QRect(panelRect.right(), panelRect.top(), 1, panelRect.height());
-            } else if (dy > 0) {
-                current = QRect(panelRect.left(), panelRect.top(), panelRect.width(), 1);
-            } else {
-                current = QRect(panelRect.left(), panelRect.bottom(), panelRect.width(), 1);
-            }
-        }
-    }
-    if (current.isEmpty()) {
+void WidgetLayout::selectInDirection(int dx, int dy, bool addToSelection)
+{
+    const int count = m_widgets.size();
+    if (count == 0) {
+        m_keyboardPos = QPoint(0, 0);
+        updateKeyboardPositionOverlay();
         return;
     }
 
-    // The candidate must lie in the band that starts at the leading edge of
-    // the current rect and spans its perpendicular extent. It must also start
-    // past the middle of the current rect, so a large widget which merely
-    // overlaps the selection (a container, for example) is not picked. The
-    // nearest widget wins; if two share the leading edge, the one closest to
-    // the current centre wins. If no widget qualifies, the selection does not
-    // move.
-    const int startX = current.left() + (current.width() + 1) / 2;
-    const int endX = current.left() + current.width() / 2 - 1;
-    const int startY = current.top() + (current.height() + 1) / 2;
-    const int endY = current.top() + current.height() / 2 - 1;
+    QRect current;
+    QuteWidget *focusedSource = nullptr;
+    if (m_editMode) {
+        const int editCount = qMin(editWidgets.size(), count);
+        bool anySelected = false;
+        for (int i = 0; i < editCount; ++i) {
+            if (!editWidgets[i]->isSelected())
+                continue;
+            const QRect r = m_widgets[i]->geometry();
+            current = anySelected ? current.united(r) : r;
+            anySelected = true;
+        }
+        if (!anySelected) {
+            // No selection: the keyboard position is the panel origin.
+            m_keyboardPos = QPoint(0, 0);
+            updateKeyboardPositionOverlay();
+            current = rect();
+        } else if (current.isEmpty()) {
+            return;
+        }
+    } else {
+        // During performance, Ctrl+arrow navigates from the widget carrying
+        // the focus indicator to the next focusable widget.
+        focusedSource = m_focusedWidget.data();
+        if (focusedSource == nullptr)
+            return;
+        current = focusedSource->geometry();
+        if (current.isEmpty())
+            return;
+    }
+
+    // Project a band from the keyboard position in the jump direction. Its
+    // cross-axis span is the selected widget's span on that axis, so the band
+    // covers the full cross-section of the selection while still allowing
+    // nested widgets inside a container to be reached.
+    const QPoint kp = m_keyboardPos;
+    const int bandMin = (dx != 0) ? current.top() : current.left();
+    const int bandMax = (dx != 0) ? current.bottom() : current.right();
 
     int best = -1;
+    QPoint bestHit = kp;
+    qint64 bestDistance2 = 0;
+    int bestAlong = 0;
+    int bestPerp = 0;
     for (int i = 0; i < count; ++i) {
-        if (editWidgets[i]->isSelected()) {
-            continue;
+        if (m_editMode) {
+            if (i >= editWidgets.size() || editWidgets[i]->isSelected())
+                continue;
+        } else {
+            QuteWidget *candidate = m_widgets[i];
+            if (candidate == nullptr || candidate == focusedSource
+                    || !candidate->isVisible()
+                    || candidate->focusableControl() == nullptr) {
+                continue;
+            }
         }
         const QRect c = m_widgets[i]->geometry();
+        // Do not jump back to a parent container that encloses the current
+        // selection; its child widgets remain reachable with the band.
+        if (c.contains(current))
+            continue;
+        int along = 0;
+        int perp = 0;
+        QPoint hit;
+        int overlapWidth = 0;
+        int overlapHeight = 0;
         if (dx > 0) {
-            if (c.left() < startX || c.right() < current.right()) {
+            // The candidate must start at or ahead of kp in the jump
+            // direction. A widget merely enclosing kp (typically the parent
+            // container of the selection) is not in the projected band.
+            if (c.left() < kp.x())
                 continue;
-            }
-            if (c.bottom() < current.top() || c.top() > current.bottom()) {
+            const int y0 = qMax(c.top(), bandMin);
+            const int y1 = qMin(c.bottom(), bandMax);
+            if (y0 > y1)
                 continue;
-            }
+            overlapWidth = c.width();
+            overlapHeight = y1 - y0 + 1;
+            hit = QPoint(c.left(), qBound(y0, kp.y(), y1));
+            along = hit.x() - kp.x();
+            perp = qAbs(hit.y() - kp.y());
         } else if (dx < 0) {
-            if (c.right() > endX || c.left() > current.left()) {
+            if (c.right() > kp.x())
                 continue;
-            }
-            if (c.bottom() < current.top() || c.top() > current.bottom()) {
+            const int y0 = qMax(c.top(), bandMin);
+            const int y1 = qMin(c.bottom(), bandMax);
+            if (y0 > y1)
                 continue;
-            }
+            overlapWidth = c.width();
+            overlapHeight = y1 - y0 + 1;
+            hit = QPoint(c.right(), qBound(y0, kp.y(), y1));
+            along = kp.x() - hit.x();
+            perp = qAbs(hit.y() - kp.y());
         } else if (dy > 0) {
-            if (c.top() < startY || c.bottom() < current.bottom()) {
+            if (c.top() < kp.y())
                 continue;
-            }
-            if (c.right() < current.left() || c.left() > current.right()) {
+            const int x0 = qMax(c.left(), bandMin);
+            const int x1 = qMin(c.right(), bandMax);
+            if (x0 > x1)
                 continue;
-            }
+            overlapWidth = x1 - x0 + 1;
+            overlapHeight = c.height();
+            hit = QPoint(qBound(x0, kp.x(), x1), c.top());
+            along = hit.y() - kp.y();
+            perp = qAbs(hit.x() - kp.x());
         } else {
-            if (c.bottom() > endY || c.top() > current.top()) {
+            if (c.bottom() > kp.y())
                 continue;
-            }
-            if (c.right() < current.left() || c.left() > current.right()) {
+            const int x0 = qMax(c.left(), bandMin);
+            const int x1 = qMin(c.right(), bandMax);
+            if (x0 > x1)
                 continue;
-            }
+            overlapWidth = x1 - x0 + 1;
+            overlapHeight = c.height();
+            hit = QPoint(qBound(x0, kp.x(), x1), c.bottom());
+            along = kp.y() - hit.y();
+            perp = qAbs(hit.x() - kp.x());
         }
-
-        if (best < 0) {
-            best = i;
+        const qint64 overlapArea = qint64(overlapWidth) * overlapHeight;
+        const int bandCrossSpan = bandMax - bandMin + 1;
+        const int widgetAlongSpan = (dx != 0) ? c.width() : c.height();
+        const qint64 bandSliceArea = qint64(bandCrossSpan) * widgetAlongSpan;
+        if (overlapArea
+                < KeyboardBandMinOverlapFraction * double(bandSliceArea)) {
             continue;
         }
-        const QRect b = m_widgets[best]->geometry();
-        // Compare the leading edge (left, right, top or bottom) so the first
-        // widget encountered in the direction wins.
-        int leadCandidate = 0;
-        int leadBest = 0;
-        if (dx > 0) {
-            leadCandidate = c.left();
-            leadBest = b.left();
-        } else if (dx < 0) {
-            leadCandidate = -c.right();
-            leadBest = -b.right();
-        } else if (dy > 0) {
-            leadCandidate = c.top();
-            leadBest = b.top();
-        } else {
-            leadCandidate = -c.bottom();
-            leadBest = -b.bottom();
-        }
-        if (leadCandidate < leadBest) {
+        // Pick the candidate whose intersection with the band is nearest to
+        // kp, not merely the one whose leading edge is first along the jump
+        // direction: a widget straight below kp should beat a higher widget
+        // far to the side. Tie-break by along-axis distance, then perpendicular.
+        const qint64 distance2 = qint64(along) * along + qint64(perp) * perp;
+        if (best < 0 || distance2 < bestDistance2
+                || (distance2 == bestDistance2
+                    && (along < bestAlong
+                        || (along == bestAlong && perp < bestPerp)))) {
             best = i;
-            continue;
-        }
-        if (leadCandidate > leadBest) {
-            continue;
-        }
-        const int perpendicularCandidate = (dx != 0)
-                ? qAbs(c.center().y() - current.center().y())
-                : qAbs(c.center().x() - current.center().x());
-        const int perpendicularBest = (dx != 0)
-                ? qAbs(b.center().y() - current.center().y())
-                : qAbs(b.center().x() - current.center().x());
-        if (perpendicularCandidate < perpendicularBest) {
-            best = i;
+            bestHit = hit;
+            bestDistance2 = distance2;
+            bestAlong = along;
+            bestPerp = perp;
         }
     }
 
     if (best >= 0) {
-        deselectAll();
-        editWidgets[best]->select();
+        if (m_editMode) {
+            m_keyboardNavigationInProgress = true;
+            if (!addToSelection)
+                deselectAll();
+            editWidgets[best]->select();
+            m_keyboardNavigationInProgress = false;
+            m_keyboardPos = bestHit;
+            updateKeyboardPositionOverlay();
+        } else {
+            QuteWidget *target = m_widgets[best];
+            // Set the indicator and keyboard position before moving Qt focus:
+            // the asynchronous focus-change notification then sees the same
+            // widget and leaves the intersection point intact.
+            m_keyboardNavigationInProgress = true;
+            setFocusedWidget(target);
+            target->setWidgetFocus();
+            m_keyboardNavigationInProgress = false;
+            m_keyboardPos = bestHit;
+            updateKeyboardPositionOverlay();
+        }
     }
 }
 
@@ -10190,6 +10352,8 @@ void WidgetLayout::setEditMode(bool active)
         widgetsMutex.unlock();
     }
     m_editMode = active;
+    m_keyboardPos = QPoint(0, 0);
+    updateKeyboardPositionOverlay();
     if (active)
         setFocusedWidget(nullptr);
     widgetsMutex.lock();
@@ -10206,10 +10370,7 @@ void WidgetLayout::setEditMode(bool active)
     // edit mode keeps Page Up/Down free for scrolling the panel.
     sendToFrontAct->setEnabled(active);
     sendToBackAct->setEnabled(active);
-    selectLeftAct->setEnabled(active);
-    selectRightAct->setEnabled(active);
-    selectUpAct->setEnabled(active);
-    selectDownAct->setEnabled(active);
+    updateSelectActionsEnabled();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(active && !getSelectedWidgets().isEmpty());
     updateNameOverlay(true);
@@ -10324,6 +10485,8 @@ void WidgetLayout::markHistoryGeometry()
     // tab container before the geometry is captured in the undo history.
     recomputeTabMembership();
     applyTabVisibility();
+    // Keep the keyboard navigation point on the selection after it has moved.
+    syncKeyboardPositionFromSelection();
     markHistoryInternal(true);
 }
 
@@ -10399,6 +10562,7 @@ void WidgetLayout::applyHistoryGeometry(const QHash<QString, QRect> &geometry)
     }
     widgetsMutex.unlock();
     adjustLayoutSize();
+    syncKeyboardPositionFromSelection();
     widgetChanged();
     setModified(true);
 }
@@ -10786,6 +10950,56 @@ void WidgetLayout::moveSelected(int horiz, int vert, int grid) {
     setModified(true);
 }
 
+void WidgetLayout::resizeSelected(int horiz, int vert, int grid)
+{
+    widgetsMutex.lock();
+    bool anySelected = false;
+    int right = 0;
+    int bottom = 0;
+    for (int i = 0; i < editWidgets.size(); ++i) {
+        if (!editWidgets[i]->isSelected())
+            continue;
+        const QRect body = m_widgets[i]->bodyGeometry();
+        const int widgetRight = body.x() + body.width();
+        const int widgetBottom = body.y() + body.height();
+        if (!anySelected) {
+            right = widgetRight;
+            bottom = widgetBottom;
+            anySelected = true;
+        } else {
+            right = qMax(right, widgetRight);
+            bottom = qMax(bottom, widgetBottom);
+        }
+    }
+    if (!anySelected) {
+        widgetsMutex.unlock();
+        return;
+    }
+
+    int dx = 0;
+    int dy = 0;
+    if (horiz != 0) {
+        dx = horiz;
+        if (grid > 1)
+            dx = int(round((right + horiz) / double(grid))) * grid - right;
+    }
+    if (vert != 0) {
+        dy = vert;
+        if (grid > 1)
+            dy = int(round((bottom + vert) / double(grid))) * grid - bottom;
+    }
+    widgetsMutex.unlock();
+    if (dx == 0 && dy == 0)
+        return;
+
+    // widgetResized applies the same delta to every selected widget from its
+    // bottom-right corner, clamps minimum sizes and keeps properties/frames in
+    // sync, just like dragging the corner handle.
+    widgetResized(qMakePair(dx, dy));
+    markHistoryGeometry();
+    setModified(true);
+}
+
 void WidgetLayout::undo()
 {
     if(m_historyIndex <= 0)
@@ -10979,6 +11193,8 @@ void WidgetLayout::updateData()
 
 void WidgetLayout::widgetSelected(QuteWidget *widget)
 {
+    if (!m_keyboardNavigationInProgress)
+        syncKeyboardPositionFromSelection();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(m_editMode && !getSelectedWidgets().isEmpty());
     emit widgetSelectedSignal(widget);
@@ -10986,6 +11202,8 @@ void WidgetLayout::widgetSelected(QuteWidget *widget)
 
 void WidgetLayout::widgetUnselected(QuteWidget *widget)
 {
+    if (!m_keyboardNavigationInProgress)
+        syncKeyboardPositionFromSelection();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(m_editMode && !getSelectedWidgets().isEmpty());
     emit widgetUnselectedSignal(widget);

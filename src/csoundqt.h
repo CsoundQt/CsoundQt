@@ -342,7 +342,6 @@ private slots:
     void saveWidgetsToQml();
 	void setCurrentAudioFile(const QString fileName);
 	void setEditorFocus();
-    void showEditor(bool show);
 	void setHelpEntry();
     // Forward the debounced editor scope to the inspector, but only when the
     // signal comes from the page that is actually current.
@@ -363,7 +362,6 @@ private slots:
     void focusWidgets();
     void focusHelp();
     void focusInspector();
-    void toggleEditorPanel();
     void toggleWidgetsPanel();
     void toggleHelpPanel();
     void toggleInspectorPanel();
@@ -744,6 +742,8 @@ private:
 	QAction *switchOrcScoAct = nullptr;
 	QAction *convertToCsdAct = nullptr;
 	QAction *closeTabAct;
+	QAction *previousTabAct = nullptr;
+	QAction *nextTabAct = nullptr;
 	QAction *toggleWidgetOnlyAct;
 	QAction *toggleWidgetsDockAct = nullptr;
 	QAction *exportPdfAct;
@@ -792,7 +792,6 @@ private:
 	QAction *recAct;
 	QAction *renderAct;
 	QAction *renderHistoryAct;
-    QAction *showEditorAct;
 	QAction *showHelpAct;
 	QAction *showManualOnlineAct;
 	QAction *showFlossManualAct;
@@ -893,7 +892,6 @@ private:
 	bool m_closing; // CsoundQt is closing (to inform timer threads)
 	bool m_fullKiosk = false;      // started with --kiosk: only one widget window
 	bool m_fullKioskReady = false; // startup file is loaded; block further files
-    QByteArray m_editorHiddenDockState; // dock layout saved while the editor is hidden
     QList<WidgetWindow *> m_widgetWindows; // detached widget-only documents
     // Session-only set of editor documents whose widget layout is detached
     // from the shared docked panel.
