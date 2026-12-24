@@ -559,15 +559,20 @@ private:
 class NamePeekFrame : public FrameWidget
 {
 public:
-    explicit NamePeekFrame(QWidget *parent) : FrameWidget(parent) {}
+    NamePeekFrame(QWidget *parent, bool shortcutsOnly)
+        : FrameWidget(parent), m_shortcutsOnly(shortcutsOnly) {}
 
 protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter painter(this);
-        paintNameOverlay(painter);
+        if (!m_shortcutsOnly)
+            paintNameOverlay(painter);
         paintShortcutOverlay(painter);
     }
+
+private:
+    bool m_shortcutsOnly = false;
 };
 
 // Transparent overlay that draws the widget name/channel (and shortcut)
@@ -591,13 +596,13 @@ public:
     // badge. Never less than the widget's own width.
     static constexpr int kBadgeRoom = 96;
 
-    void rebuild(const QList<QuteWidget *> &widgets)
+    void rebuild(const QList<QuteWidget *> &widgets, bool shortcutsOnly)
     {
         clear();
         for (QuteWidget *widget : widgets) {
             if (widget == nullptr)
                 continue;
-            auto *frame = new NamePeekFrame(this);
+            auto *frame = new NamePeekFrame(this, shortcutsOnly);
             frame->setWidget(widget);
             frame->setShowNameOverlay(true);
             frame->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -1508,6 +1513,9 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     // edit mode. The default is Ctrl+Alt until the options are applied.
     m_peekKeyWatcher = new PeekKeyWatcher(this);
     m_peekKeyWatcher->onHeldChanged = [this](bool held) {
+        // Only the active top-level window may show the peek overlay.
+        if (held && window() != QApplication::activeWindow())
+            return;
         setPeekNameOverlayVisible(held);
     };
     connect(qApp, &QApplication::focusChanged, this,
@@ -4185,6 +4193,14 @@ void WidgetLayout::setWidgetNameOverlayVisible(bool show)
     showWidgetTooltips(m_tooltips);
 }
 
+void WidgetLayout::setWidgetKeyboardShortcutsOverlayVisible(bool show)
+{
+    if (m_showKeyboardShortcutsOverlay == show)
+        return;
+    m_showKeyboardShortcutsOverlay = show;
+    updateNameOverlay(true);
+}
+
 void WidgetLayout::setNamePeekModifiers(Qt::KeyboardModifiers modifiers)
 {
     if (m_peekKeyWatcher == nullptr)
@@ -4197,7 +4213,7 @@ void WidgetLayout::setNamePeekModifiers(Qt::KeyboardModifiers modifiers)
 void WidgetLayout::updateNameOverlay(bool rebuild)
 {
     const bool wanted = (m_showWidgetNameOverlay && m_editMode)
-            || m_peekNameOverlay;
+            || m_peekNameOverlay || m_showKeyboardShortcutsOverlay;
     if (!wanted) {
         if (m_namePeekOverlay != nullptr)
             m_namePeekOverlay->hide();
@@ -4210,17 +4226,24 @@ void WidgetLayout::updateNameOverlay(bool rebuild)
         // While editing, a widget that is authored-invisible still has an edit
         // frame (so it can be selected and shown again); its badge must be
         // drawn too. A widget hidden by an inactive tab must not be.
-        const bool persistent = m_editMode && m_showWidgetNameOverlay;
+        const bool persistent = m_editMode
+                && (m_showWidgetNameOverlay || m_showKeyboardShortcutsOverlay);
+        const bool shortcutsOnly = m_showKeyboardShortcutsOverlay;
         QList<QuteWidget *> visibleWidgets;
         widgetsMutex.lock();
         for (QuteWidget *widget : m_widgets) {
             if (widget == nullptr)
                 continue;
-            if (persistent ? widget->editFrameVisible() : widget->isVisible())
-                visibleWidgets.append(widget);
+            if (!(persistent ? widget->editFrameVisible() : widget->isVisible()))
+                continue;
+            if (shortcutsOnly
+                    && widget->property("CSQT_keyboardShortcut").toString().isEmpty()) {
+                continue;
+            }
+            visibleWidgets.append(widget);
         }
         widgetsMutex.unlock();
-        overlay->rebuild(visibleWidgets);
+        overlay->rebuild(visibleWidgets, shortcutsOnly);
     }
     overlay->setGeometry(rect());
     overlay->raise();
@@ -4245,6 +4268,8 @@ void WidgetLayout::raiseNameOverlay()
 
 void WidgetLayout::setPeekNameOverlayVisible(bool visible)
 {
+    if (visible && window() != QApplication::activeWindow())
+        visible = false;
     if (m_peekNameOverlay == visible)
         return;
     m_peekNameOverlay = visible;
@@ -7509,6 +7534,8 @@ void WidgetLayout::onAppFocusChanged(QWidget *, QWidget *)
 	// the next control. Re-check on the next event-loop turn instead of hiding
 	// the indicator in the middle of the switch.
 	QTimer::singleShot(0, this, [this]() {
+		if (m_peekNameOverlay && window() != QApplication::activeWindow())
+			setPeekNameOverlayVisible(false);
 		if (m_editMode) {
 			setFocusedWidget(nullptr);
 			return;

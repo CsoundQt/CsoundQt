@@ -219,6 +219,11 @@ public slots:
     // Widget layout of the focused panel (detached widget window or the
     // current document), used by the panel-only shortcuts.
     WidgetLayout *activeWidgetLayout();
+    // Document owning the focused panel: the active detached widget window,
+    // otherwise the current main-window document.
+    DocumentPage *activeDocumentPage();
+    // Keep the shortcut-overlay action in sync with the active widget layout.
+    void syncWidgetKeyboardShortcutsOverlayAction();
 	// All detached widget-only documents (they are top-level windows, so they
 	// are not QObject children of CsoundQt).
 	QList<WidgetWindow *> widgetWindows() const { return m_widgetWindows; }
@@ -765,6 +770,7 @@ private:
     QAction *alignTopAct = nullptr;
     QAction *alignBottomAct = nullptr;
 	QAction *toggleWidgetNameOverlayAct = nullptr;
+	QAction *toggleWidgetKeyboardShortcutsOverlayAct = nullptr;
 	QAction *resetWidgetZoomAct = nullptr;
 	QAction *toggleWidgetToolbarAct = nullptr;
 	QAction *widgetPropertiesAct = nullptr;

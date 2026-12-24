@@ -319,6 +319,8 @@ WidgetWindow::WidgetWindow(CsoundQt *mainWindow, const QString &fileName,
     m_consoleAction->setIconText(tr("Console"));
     QMenu *viewMenu = menuBar()->addMenu(tr("View"));
     viewMenu->addAction(m_consoleAction);
+    if (m_mainWindow->toggleWidgetKeyboardShortcutsOverlayAct != nullptr)
+        viewMenu->addAction(m_mainWindow->toggleWidgetKeyboardShortcutsOverlayAct);
 
     m_toolBar = addToolBar(tr("Performance"));
     m_toolBar->setObjectName("widgetWindowToolBar");
@@ -463,6 +465,10 @@ void WidgetWindow::showWidgets()
     show();
     raise();
     activateWindow();
+    QTimer::singleShot(0, this, [this]() {
+        if (m_mainWindow != nullptr)
+            m_mainWindow->syncWidgetKeyboardShortcutsOverlayAction();
+    });
 }
 
 void WidgetWindow::setPlaying(bool playing)

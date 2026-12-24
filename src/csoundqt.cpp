@@ -2233,6 +2233,7 @@ void CsoundQt::onFocusChanged(QWidget *old, QWidget *now)
     // the editor's "Go Back" shortcut is only active elsewhere. This applies to
     // both the docked panel and a Widget-Only window's panel.
     WidgetLayout *activeLayout = activeWidgetLayout();
+    syncWidgetKeyboardShortcutsOverlayAction();
     bool focusInWidgetPanel = false;
     if (now != nullptr) {
         if (widgetPanel != nullptr
@@ -2561,6 +2562,28 @@ WidgetLayout *CsoundQt::activeWidgetLayout()
     if (DocumentPage *page = getCurrentDocumentPage())
         return page->getWidgetLayout();
     return nullptr;
+}
+
+DocumentPage *CsoundQt::activeDocumentPage()
+{
+    if (WidgetWindow *window = activeWidgetWindow()) {
+        if (DocumentPage *page = window->page())
+            return page;
+    }
+    return getCurrentDocumentPage();
+}
+
+void CsoundQt::syncWidgetKeyboardShortcutsOverlayAction()
+{
+    if (toggleWidgetKeyboardShortcutsOverlayAct == nullptr)
+        return;
+    WidgetLayout *layout = activeWidgetLayout();
+    const bool checked = layout != nullptr
+            && layout->widgetKeyboardShortcutsOverlayVisible();
+    if (toggleWidgetKeyboardShortcutsOverlayAct->isChecked() == checked)
+        return;
+    QSignalBlocker blocker(toggleWidgetKeyboardShortcutsOverlayAct);
+    toggleWidgetKeyboardShortcutsOverlayAct->setChecked(checked);
 }
 
 void CsoundQt::removeWidgetWindow(WidgetWindow *window)
@@ -3342,7 +3365,7 @@ bool widgetShortcutFocusIsTextEntry(QObject *obj)
 
 QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
 {
-    DocumentPage *page = getCurrentDocumentPage();
+    DocumentPage *page = activeDocumentPage();
     if (page == nullptr || !page->isRunning()
             || QApplication::activeModalWidget() != nullptr
             || widgetShortcutFocusIsTextEntry(nullptr)) {
@@ -3367,7 +3390,7 @@ QuteWidget *CsoundQt::widgetForKeyPress(QKeyEvent *event)
 
 int CsoundQt::presetIdForKeyPress(QKeyEvent *event)
 {
-    DocumentPage *page = getCurrentDocumentPage();
+    DocumentPage *page = activeDocumentPage();
     if (page == nullptr || !page->isRunning()
             || QApplication::activeModalWidget() != nullptr
             || widgetShortcutFocusIsTextEntry(nullptr)) {
@@ -3479,7 +3502,7 @@ bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
                     event->accept();
                     return false;
                 }
-                if (DocumentPage *page = getCurrentDocumentPage()) {
+                if (DocumentPage *page = activeDocumentPage()) {
                     if (WidgetLayout *layout = page->getWidgetLayout())
                         layout->loadPreset(presetId);
                 }
@@ -7946,6 +7969,7 @@ void CsoundQt::setColors(QString themeMode)
     setIcon(renderAct, "render.svg");
     setIcon(showWidgetsAct, "widgets.svg");
     setIcon(toggleWidgetNameOverlayAct, "widgets/widget-name-overlay.svg");
+    setIcon(toggleWidgetKeyboardShortcutsOverlayAct, "widgets/widget-name-overlay.svg");
     setIcon(showInspectorAct, "edit-find.svg");
     setIcon(showHelpAct, "info.svg");
     setIcon(showConsoleAct, "terminal.svg");
@@ -8190,6 +8214,7 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     toggleToolbarAct->setShortcut(tr("Ctrl+T, T"));
     toggleScrollBarAct->setShortcut(tr("Ctrl+T, S"));
     toggleWidgetNameOverlayAct->setShortcut(tr("Ctrl+T, N"));
+    toggleWidgetKeyboardShortcutsOverlayAct->setShortcut(tr("Ctrl+T, O"));
     parameterModeAct->setShortcut(tr("Shift+Alt+P"));
     //	showParametersAct->setShortcut(tr("Alt+P"));
 
@@ -9121,6 +9146,22 @@ void CsoundQt::createActions()
         }
     });
 
+    toggleWidgetKeyboardShortcutsOverlayAct =
+            new QAction(tr("Toggle Keyboard Shortcuts Overlay"), this);
+    toggleWidgetKeyboardShortcutsOverlayAct->setProperty(
+                "shortcutKey", u"Toggle Keyboard Shortcuts Overlay"_s);
+    toggleWidgetKeyboardShortcutsOverlayAct->setProperty(
+                "shortcutName", tr("Toggle Keyboard Shortcuts Overlay"));
+    toggleWidgetKeyboardShortcutsOverlayAct->setCheckable(true);
+    toggleWidgetKeyboardShortcutsOverlayAct->setStatusTip(
+                tr("Show only widget keyboard shortcuts on top of widgets, hiding names and channels"));
+    toggleWidgetKeyboardShortcutsOverlayAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(toggleWidgetKeyboardShortcutsOverlayAct, &QAction::toggled,
+            this, [this](bool checked) {
+        if (WidgetLayout *layout = activeWidgetLayout())
+            layout->setWidgetKeyboardShortcutsOverlayVisible(checked);
+    });
+
     widgetPropertiesAct = new QAction(tr("Properties"), this);
     widgetPropertiesAct->setStatusTip(tr("Show properties of the widget panel"));
     widgetPropertiesAct->setShortcutContext(Qt::ApplicationShortcut);
@@ -9284,6 +9325,7 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(alignBottomAct);
     m_keyActions.append(resetWidgetZoomAct);
     m_keyActions.append(toggleWidgetNameOverlayAct);
+    m_keyActions.append(toggleWidgetKeyboardShortcutsOverlayAct);
     m_keyActions.append(newWidgetAct);
     m_keyActions.append(inToGetAct);
     m_keyActions.append(getToInAct);
@@ -9367,6 +9409,7 @@ void CsoundQt::setKeyboardShortcutsList()
 void CsoundQt::connectActions()
 {
     DocumentPage * doc = documentPages[curPage];
+    syncWidgetKeyboardShortcutsOverlayAction();
 
     // These actions dispatch to whichever editor has focus (the current
     // document or the codepad), so their shortcuts work in both.
@@ -9726,6 +9769,7 @@ void CsoundQt::createMenus()
 
     QMenu *widgetsMenu = menuBar()->addMenu(tr("Widgets"));
     widgetsMenu->addAction(toggleWidgetNameOverlayAct);
+    widgetsMenu->addAction(toggleWidgetKeyboardShortcutsOverlayAct);
     widgetsMenu->addAction(toggleWidgetToolbarAct);
     widgetsMenu->addSeparator();
     widgetsMenu->addAction(increaseFontAction);
@@ -11532,7 +11576,7 @@ void CsoundQt::applyFullKioskRestrictions()
     // shortcuts (Run/Stop/Pause), Configuration and Close; an application
     // shortcut on a hidden main window is not active anyway.
     for (QAction *action : std::as_const(m_keyActions)) {
-        if (action != nullptr)
+        if (action != nullptr && action != toggleWidgetKeyboardShortcutsOverlayAct)
             action->setEnabled(false);
     }
 }

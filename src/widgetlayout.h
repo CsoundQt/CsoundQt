@@ -260,6 +260,11 @@ public:
 	void showWidgetTooltips(WidgetTooltipMode mode);
 	// Draw widget names/channels on top of widgets while editing.
 	void setWidgetNameOverlayVisible(bool show);
+	// Draw only keyboard shortcuts on top of widgets, hiding names/channels.
+	void setWidgetKeyboardShortcutsOverlayVisible(bool show);
+	bool widgetKeyboardShortcutsOverlayVisible() const {
+		return m_showKeyboardShortcutsOverlay;
+	}
 	void setWidgetToolTip(QuteWidget *widget, WidgetTooltipMode mode);
 	void setContained(bool contained);
 	// Whether an editor exists for this layout. Without one (a Widget-Only
@@ -871,6 +876,7 @@ private:
 	QPointer<QAction> m_zoomResetAction;
 	WidgetTooltipMode m_tooltips = WidgetTooltipMode::Description;
 	bool m_showWidgetNameOverlay = false; // Edit-mode widget name/channel overlay
+	bool m_showKeyboardShortcutsOverlay = false; // Persistent shortcut-only overlay
 	int mouseX, mouseY, mouseRelX, mouseRelY, mouseBut1, mouseBut2;
 	int xOffset, yOffset;
     int m_updateRate;
