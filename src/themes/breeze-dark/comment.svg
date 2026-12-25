@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <defs
+     id="defs3051">
+    <style
+       type="text/css"
+       id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
+      </style>
+  </defs>
+  <path
+     style="fill:#f2f2f2;fill-opacity:1;stroke:none"
+     d="M 6.50 2 L 8.00 2 L 4.50 14 L 3.00 14 Z M 11.50 2 L 13.00 2 L 9.50 14 L 8.00 14 Z"
+     class="ColorScheme-Text"/>
+</svg>

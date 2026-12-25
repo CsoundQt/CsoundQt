@@ -385,6 +385,7 @@ private slots:
 	void showMidiLearn();
 	void virtualMidiIn(QVariant on, QVariant note, QVariant channel, QVariant velocity);
 	void virtualCCIn(int channel, int cc, int value);
+	void virtualPitchBendIn(int channel, int value);
 	void virtualKeyboardSettingsChanged(int layout, int channel, int velocity,
 	                                    int octave, bool clickPositionVelocity);
 	void handleTableSyntax(QString syntax);
@@ -627,6 +628,7 @@ private:
 	// The most recently started real-time page receives virtual MIDI. This can
 	// be a detached widget-only page (e.g. AudioMidiTest), not documentPages[curPage].
 	QPointer<DocumentPage> m_virtualMidiTargetPage;
+	int m_virtualKeyboardPitchBendChannel = 0;
 
 #if defined(CSQT_QTHTML)
 public: CsoundHtmlView *csoundHtmlView;
@@ -795,17 +797,22 @@ private:
 	QAction *pasteAct;
 	QAction *duplicateAct;
 	QAction *toggleLockedWidgetAct;
-    // Panel-only alignment shortcuts (configurable, edit mode).
+    // Panel-only alignment and z-level shortcuts (configurable, edit mode).
     QAction *alignLeftAct = nullptr;
     QAction *alignRightAct = nullptr;
     QAction *alignTopAct = nullptr;
     QAction *alignBottomAct = nullptr;
+    QAction *sendToBackAct = nullptr;
+    QAction *sendBackwardAct = nullptr;
+    QAction *bringForwardAct = nullptr;
+    QAction *sendToFrontAct = nullptr;
 	QAction *toggleWidgetNameOverlayAct = nullptr;
 	QAction *toggleWidgetKeyboardShortcutsOverlayAct = nullptr;
 	QAction *resetWidgetZoomAct = nullptr;
 	QAction *toggleWidgetToolbarAct = nullptr;
 	QAction *widgetPropertiesAct = nullptr;
 	QAction *presetManagerAct = nullptr;
+	QAction *resetWidgetsAct = nullptr;
 	QAction *newWidgetAct = nullptr;
 	QAction *evaluateAct;
 	QAction *selectInstrOpcodeAct;

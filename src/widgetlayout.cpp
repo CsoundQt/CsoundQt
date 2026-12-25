@@ -1721,7 +1721,7 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     pasteAct = new QAction(tr("Paste"), this);
     //  pasteAct->setShortcut(tr("Ctrl+V"));
     connect(pasteAct, SIGNAL(triggered()), this, SLOT(paste()));
-    duplicateAct = new QAction(tr("Duplicate"), this);
+    duplicateAct = new QAction(QIcon(iconThemePrefix() + "edit-copy.svg"), tr("Duplicate"), this);
     connect(duplicateAct, SIGNAL(triggered()), this, SLOT(duplicate()));
     clearAct = new QAction(tr("Clear all widgets"), this);
     connect(clearAct, SIGNAL(triggered()), this, SLOT(clearWidgets()));
@@ -1747,22 +1747,23 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     connect(alignBottomAct, SIGNAL(triggered()), this, SLOT(alignBottom()));
 
     sendToBackAct = new QAction(QIcon(iconPrefix + "object-order-back.svg"),
-                                tr("Send to back"), this);
+                                tr("Lower to Bottom"), this);
     connect(sendToBackAct, SIGNAL(triggered()), this, SLOT(sendToBack()));
 
+    sendBackwardAct = new QAction(QIcon(iconPrefix + "object-order-lower.svg"),
+                                  tr("Lower"), this);
+    connect(sendBackwardAct, SIGNAL(triggered()), this, SLOT(sendBackward()));
+
+    bringForwardAct = new QAction(QIcon(iconPrefix + "object-order-raise.svg"),
+                                  tr("Raise"), this);
+    connect(bringForwardAct, SIGNAL(triggered()), this, SLOT(bringForward()));
+
     sendToFrontAct = new QAction(QIcon(iconPrefix + "object-order-front.svg"),
-                                 tr("Send to Front"), this);
+                                 tr("Raise to Top"), this);
     connect(sendToFrontAct, SIGNAL(triggered()), this, SLOT(sendToFront()));
 
-    // Page Up / Page Down change the stacking order while editing. Kept as
-    // widget-context shortcuts so they do not interfere with scrolling outside
-    // edit mode.
-    sendToFrontAct->setShortcut(QKeySequence(Qt::Key_PageUp));
-    sendToFrontAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    addAction(sendToFrontAct);
-    sendToBackAct->setShortcut(QKeySequence(Qt::Key_PageDown));
-    sendToBackAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    addAction(sendToBackAct);
+    // The keyboard shortcuts for these actions are owned and configured by
+    // CsoundQt (panel-scoped actions registered on the active WidgetLayout).
 
     // Ctrl+arrows move the selection to the nearest widget in that direction;
     // Ctrl+Shift+arrows jump in the same way but add the new widget to the
@@ -1805,6 +1806,8 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     // Disabled until edit mode or a focused widget activates them.
     sendToFrontAct->setEnabled(false);
     sendToBackAct->setEnabled(false);
+    bringForwardAct->setEnabled(false);
+    sendBackwardAct->setEnabled(false);
     selectLeftAct->setEnabled(false);
     selectRightAct->setEnabled(false);
     selectUpAct->setEnabled(false);
@@ -1812,11 +1815,15 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     for (QAction *act : selectAddActs)
         act->setEnabled(false);
 
-    distributeHorizontalAct = new QAction(tr("Distribute Horizontally"), this);
+    distributeHorizontalAct = new QAction(
+                QIcon(iconPrefix + "distribute-horizontal.svg"),
+                tr("Distribute Horizontally"), this);
     connect(distributeHorizontalAct, SIGNAL(triggered()),
             this, SLOT(distributeHorizontal()));
 
-    distributeVerticalAct = new QAction(tr("Distribute Vertically"), this);
+    distributeVerticalAct = new QAction(
+                QIcon(iconPrefix + "distribute-vertical.svg"),
+                tr("Distribute Vertically"), this);
     connect(distributeVerticalAct, SIGNAL(triggered()),
             this, SLOT(distributeVertical()));
 
@@ -1829,6 +1836,11 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
                                          tr("Center Vertically"), this);
     connect(alignCenterVerticalAct, SIGNAL(triggered()),
             this, SLOT(alignCenterVertical()));
+
+    alignCenterHorizontalAct->setEnabled(false);
+    alignCenterVerticalAct->setEnabled(false);
+    distributeHorizontalAct->setEnabled(false);
+    distributeVerticalAct->setEnabled(false);
 
     setFocusPolicy(Qt::StrongFocus);
 
@@ -4310,6 +4322,51 @@ void WidgetLayout::raiseNameOverlay()
         m_namePeekOverlay->raise();
 }
 
+void WidgetLayout::raiseSelectedFrames()
+{
+    for (FrameWidget *frame : editWidgets) {
+        if (frame != nullptr)
+            frame->raise();
+    }
+    for (FrameWidget *frame : editWidgets) {
+        if (frame != nullptr && frame->isSelected())
+            frame->raise();
+    }
+    raiseNameOverlay();
+}
+
+void WidgetLayout::setContextShortcutSource(QAction *contextAction,
+                                            QAction *shortcutAction)
+{
+    if (contextAction == nullptr)
+        return;
+    if (shortcutAction == nullptr)
+        m_contextShortcutSources.remove(contextAction);
+    else
+        m_contextShortcutSources.insert(contextAction, shortcutAction);
+}
+
+QAction *WidgetLayout::contextShortcutSource(QAction *contextAction) const
+{
+    const auto it = m_contextShortcutSources.constFind(contextAction);
+    return it == m_contextShortcutSources.constEnd() ? nullptr : it.value().data();
+}
+
+void WidgetLayout::updateEditSelectionActions()
+{
+    const int selected = getSelectedWidgets().size();
+    const bool centerEnabled = m_editMode && selected > 1;
+    const bool distributeEnabled = m_editMode && selected > 2;
+    if (alignCenterHorizontalAct != nullptr)
+        alignCenterHorizontalAct->setEnabled(centerEnabled);
+    if (alignCenterVerticalAct != nullptr)
+        alignCenterVerticalAct->setEnabled(centerEnabled);
+    if (distributeHorizontalAct != nullptr)
+        distributeHorizontalAct->setEnabled(distributeEnabled);
+    if (distributeVerticalAct != nullptr)
+        distributeVerticalAct->setEnabled(distributeEnabled);
+}
+
 void WidgetLayout::setPeekNameOverlayVisible(bool visible)
 {
     if (visible && window() != QApplication::activeWindow())
@@ -4918,8 +4975,13 @@ void WidgetLayout::refreshThemeIcons()
     setIcon(alignBottomAct, u"align-vertical-bottom.svg"_s);
     setIcon(alignCenterHorizontalAct, u"align-horizontal-center.svg"_s);
     setIcon(alignCenterVerticalAct, u"align-vertical-center.svg"_s);
+    setIcon(distributeHorizontalAct, u"distribute-horizontal.svg"_s);
+    setIcon(distributeVerticalAct, u"distribute-vertical.svg"_s);
     setIcon(sendToBackAct, u"object-order-back.svg"_s);
+    setIcon(sendBackwardAct, u"object-order-lower.svg"_s);
+    setIcon(bringForwardAct, u"object-order-raise.svg"_s);
     setIcon(sendToFrontAct, u"object-order-front.svg"_s);
+    setIcon(duplicateAct, u"edit-copy.svg"_s);
     updateCreateActionIcons();
     if (m_createOverlay != nullptr)
         m_createOverlay->updateIcons();
@@ -6754,8 +6816,66 @@ void WidgetLayout::sendToBack()
     for (QuteWidget *w : m_widgets) w->raise();
     for (FrameWidget *f : editWidgets) f->raise();
     widgetsMutex.unlock();
-    raiseNameOverlay();
+    raiseSelectedFrames();
 
+    markHistory();
+    setModified(true);
+}
+
+void WidgetLayout::sendBackward()
+{
+    if (!m_editMode)
+        return;
+
+    bool changed = false;
+    widgetsMutex.lock();
+    const int count = qMin(m_widgets.size(), editWidgets.size());
+    // Move selected widgets one position toward the bottom, preserving their
+    // relative order. Selected neighbours stay together as a block.
+    for (int i = 1; i < count; ++i) {
+        if (editWidgets[i]->isSelected() && !editWidgets[i - 1]->isSelected()) {
+            m_widgets.swapItemsAt(i, i - 1);
+            editWidgets.swapItemsAt(i, i - 1);
+            changed = true;
+        }
+    }
+    if (changed) {
+        for (QuteWidget *w : m_widgets) w->raise();
+        for (FrameWidget *f : editWidgets) f->raise();
+    }
+    widgetsMutex.unlock();
+    if (!changed)
+        return;
+    raiseSelectedFrames();
+    markHistory();
+    setModified(true);
+}
+
+void WidgetLayout::bringForward()
+{
+    if (!m_editMode)
+        return;
+
+    bool changed = false;
+    widgetsMutex.lock();
+    const int count = qMin(m_widgets.size(), editWidgets.size());
+    // Move selected widgets one position toward the front, preserving their
+    // relative order. Selected neighbours stay together as a block.
+    for (int i = count - 2; i >= 0; --i) {
+        if (editWidgets[i]->isSelected() && !editWidgets[i + 1]->isSelected()) {
+            m_widgets.swapItemsAt(i, i + 1);
+            editWidgets.swapItemsAt(i, i + 1);
+            changed = true;
+        }
+    }
+    if (changed) {
+        for (QuteWidget *w : m_widgets) w->raise();
+        for (FrameWidget *f : editWidgets) f->raise();
+    }
+    widgetsMutex.unlock();
+    if (!changed)
+        return;
+    raiseSelectedFrames();
     markHistory();
     setModified(true);
 }
@@ -6791,7 +6911,7 @@ void WidgetLayout::sendToFront()
     for (QuteWidget *w : m_widgets) w->raise();
     for (FrameWidget *f : editWidgets) f->raise();
     widgetsMutex.unlock();
-    raiseNameOverlay();
+    raiseSelectedFrames();
 
     markHistory();
     setModified(true);
@@ -8293,6 +8413,8 @@ void WidgetLayout::selectThroughWidgets(QPoint globalPos)
     QVector<int> stack;
     const int count = qMin(editWidgets.size(), m_widgets.size());
     for (int i = count - 1; i >= 0; --i) {
+        if (!m_widgets[i]->editFrameVisible())
+            continue;
         const QRect r(m_widgets[i]->x(), m_widgets[i]->y(),
                       m_widgets[i]->width(), m_widgets[i]->height());
         if (r.contains(pos)) {
@@ -10185,6 +10307,7 @@ bool WidgetLayout::replaceWidgetWithXml(QuteWidget *widget,
     for (FrameWidget *f : editWidgets)
         f->raise();
     widgetsMutex.unlock();
+    raiseSelectedFrames();
     if (m_namePeekOverlay != nullptr && m_namePeekOverlay->isVisible())
         updateNameOverlay(true);
     markHistory();
@@ -10442,10 +10565,13 @@ void WidgetLayout::setEditMode(bool active)
     if (changed)
         emit editModeChanged(active);
     // These shortcuts are only meaningful while editing; disabling them outside
-    // edit mode keeps Page Up/Down free for scrolling the panel.
+    // edit mode keeps Page Up/Down free for scrolling or focused widgets.
     sendToFrontAct->setEnabled(active);
     sendToBackAct->setEnabled(active);
+    bringForwardAct->setEnabled(active);
+    sendBackwardAct->setEnabled(active);
     updateSelectActionsEnabled();
+    updateEditSelectionActions();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(active && !getSelectedWidgets().isEmpty());
     updateNameOverlay(true);
@@ -11272,6 +11398,8 @@ void WidgetLayout::widgetSelected(QuteWidget *widget)
         syncKeyboardPositionFromSelection();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(m_editMode && !getSelectedWidgets().isEmpty());
+    updateEditSelectionActions();
+    raiseSelectedFrames();
     emit widgetSelectedSignal(widget);
 }
 
@@ -11281,5 +11409,7 @@ void WidgetLayout::widgetUnselected(QuteWidget *widget)
         syncKeyboardPositionFromSelection();
     if (toggleLockedAct != nullptr)
         toggleLockedAct->setEnabled(m_editMode && !getSelectedWidgets().isEmpty());
+    updateEditSelectionActions();
+    raiseSelectedFrames();
     emit widgetUnselectedSignal(widget);
 }

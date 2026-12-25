@@ -10,6 +10,9 @@ Item {
     property int initialVelocity: 64
     property int initialOctave: 5
     property bool initialClickPositionVelocity: false
+    property bool darkMode: false
+
+    signal pitchBend(int channel, int value)
 
     property int channel: channelSpinBox.value
     property int velocity: velocitySpinBox.value
@@ -76,6 +79,72 @@ Item {
 
         // Keep the controls left-aligned when the window is widened.
         Item { Layout.fillWidth: true }
+
+        RowLayout {
+            spacing: 4
+            Label {
+                text: qsTr("Bend")
+            }
+            Slider {
+                id: pitchBendSlider
+                Layout.preferredWidth: 140
+                Layout.maximumWidth: 140
+                Layout.preferredHeight: 28
+                from: -8192
+                to: 8191
+                value: 0
+                stepSize: 1
+                snapMode: Slider.SnapAlways
+                live: true
+                Keys.forwardTo: controls
+                onValueChanged: controls.pitchBend(controls.channel,
+                                                    Math.round(value))
+                onPressedChanged: {
+                    if (pressed) {
+                        returnToCenter.stop()
+                    } else {
+                        returnToCenter.restart()
+                    }
+                }
+                background: Rectangle {
+                    x: pitchBendSlider.leftPadding
+                    y: pitchBendSlider.topPadding
+                       + pitchBendSlider.availableHeight / 2 - height / 2
+                    width: pitchBendSlider.availableWidth
+                    height: 4
+                    radius: 2
+                    color: controls.darkMode ? "#43484d" : "#c7c7c7"
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 2
+                        height: 12
+                        radius: 1
+                        color: controls.darkMode ? "#8a9096" : "#777777"
+                    }
+                }
+                handle: Rectangle {
+                    x: pitchBendSlider.leftPadding
+                       + pitchBendSlider.visualPosition
+                         * (pitchBendSlider.availableWidth - width)
+                    y: pitchBendSlider.topPadding
+                       + pitchBendSlider.availableHeight / 2 - height / 2
+                    width: 14
+                    height: 14
+                    radius: 7
+                    color: pitchBendSlider.pressed ? "#ff9a2e" : "#f57c00"
+                    border.width: 1
+                    border.color: controls.darkMode ? "#181a1c" : "#5a2c00"
+                }
+                NumberAnimation {
+                    id: returnToCenter
+                    target: pitchBendSlider
+                    property: "value"
+                    to: 0
+                    duration: 120
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
 
         CheckBox {
             id: clickPositionVelocityCheckBox

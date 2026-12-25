@@ -262,6 +262,11 @@ public:
 	void setWidgetNameOverlayVisible(bool show);
 	// Draw only keyboard shortcuts on top of widgets, hiding names/channels.
 	void setWidgetKeyboardShortcutsOverlayVisible(bool show);
+	// The context menu uses layout-local QActions for icons and text. Map them
+	// to the application's configurable shortcut actions so the menu can show
+	// the currently assigned shortcuts.
+	void setContextShortcutSource(QAction *contextAction, QAction *shortcutAction);
+	QAction *contextShortcutSource(QAction *contextAction) const;
 	bool widgetKeyboardShortcutsOverlayVisible() const {
 		return m_showKeyboardShortcutsOverlay;
 	}
@@ -492,6 +497,8 @@ public:
 	QAction *zoomOutAct = nullptr;
 	QAction *zoomResetAct = nullptr;
 	QAction *sendToBackAct;
+    QAction *sendBackwardAct;
+    QAction *bringForwardAct;
     QAction *sendToFrontAct;
 	// Directional jump (Ctrl+arrows; edit selection or focused widget)
 	QAction *selectLeftAct;
@@ -670,6 +677,8 @@ public slots:
 	void alignTop();
 	void alignBottom();
 	void sendToBack();
+    void sendBackward();
+    void bringForward();
     void sendToFront();
 	void distributeHorizontal();
 	void distributeVertical();
@@ -766,6 +775,12 @@ private:
 	void updateNameOverlay(bool rebuild);
 	void updateNameOverlayWidget(QuteWidget *widget);
 	void raiseNameOverlay();
+	// Keep edit frames in panel order, then raise selected frames above
+	// unselected ones so clicks inside a selected widget reach it first.
+	void raiseSelectedFrames();
+	// Enable multi-selection actions only when enough widgets are selected.
+	void updateEditSelectionActions();
+	QHash<QAction *, QPointer<QAction>> m_contextShortcutSources;
 	// Reflect the effective panel magnification in the widget toolbar.
 	void updateZoomLabel();
 	bool zoomFromWheel(QWheelEvent *event);

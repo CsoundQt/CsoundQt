@@ -9,7 +9,11 @@
         <file>themes/breeze-dark/align-vertical-top.svg</file>
         <file>themes/breeze-dark/browse-next.svg</file>
         <file>themes/breeze-dark/browse-prev.svg</file>
+        <file>themes/breeze-dark/comment.svg</file>
         <file>themes/breeze-dark/devel.svg</file>
+        <file>themes/breeze-dark/distribute-horizontal.svg</file>
+        <file>themes/breeze-dark/dialog-ok-apply.svg</file>
+        <file>themes/breeze-dark/distribute-vertical.svg</file>
         <file>themes/breeze-dark/edit-close.svg</file>
         <file>themes/breeze-dark/edit-copy.svg</file>
         <file>themes/breeze-dark/edit-cut.svg</file>
@@ -17,10 +21,13 @@
         <file>themes/breeze-dark/edit-new.svg</file>
         <file>themes/breeze-dark/edit-paste.svg</file>
         <file>themes/breeze-dark/edit-redo.svg</file>
+        <file>themes/breeze-dark/edit-reset.svg</file>
         <file>themes/breeze-dark/edit-undo.svg</file>
         <file>themes/breeze-dark/editor.svg</file>
         <file>themes/breeze-dark/floppy.svg</file>
+        <file>themes/breeze-dark/go-previous-skip.svg</file>
         <file>themes/breeze-dark/folder.svg</file>
+        <file>themes/breeze-dark/format-border-style.svg</file>
         <file>themes/breeze-dark/hearing.svg</file>
         <file>themes/breeze-dark/home.svg</file>
         <file>themes/breeze-dark/info.svg</file>
@@ -30,6 +37,8 @@
         <file>themes/breeze-dark/media-stop.svg</file>
         <file>themes/breeze-dark/midi-keyboard.svg</file>
         <file>themes/breeze-dark/object-order-back.svg</file>
+        <file>themes/breeze-dark/object-order-lower.svg</file>
+        <file>themes/breeze-dark/object-order-raise.svg</file>
         <file>themes/breeze-dark/object-order-front.svg</file>
         <file>themes/breeze-dark/presets.svg</file>
         <file>themes/breeze-dark/zoom-in.svg</file>
@@ -42,6 +51,9 @@
         <file>themes/breeze-dark/scratchpad.svg</file>
         <file>themes/breeze-dark/settings.svg</file>
         <file>themes/breeze-dark/terminal.svg</file>
+        <file>themes/breeze-dark/twinkle.svg</file>
+        <file>themes/breeze-dark/view-fullscreen.svg</file>
+        <file>themes/breeze-dark/view-history.svg</file>
         <file>themes/breeze-dark/widgets.svg</file>
         <file>themes/breeze-dark/widgets/button.svg</file>
         <file>themes/breeze-dark/widgets/checkbox.svg</file>
@@ -75,7 +87,11 @@
         <file>themes/breeze/align-vertical-top.svg</file>
         <file>themes/breeze/browse-next.svg</file>
         <file>themes/breeze/browse-prev.svg</file>
+        <file>themes/breeze/comment.svg</file>
         <file>themes/breeze/devel.svg</file>
+        <file>themes/breeze/distribute-horizontal.svg</file>
+        <file>themes/breeze/dialog-ok-apply.svg</file>
+        <file>themes/breeze/distribute-vertical.svg</file>
         <file>themes/breeze/edit-close.svg</file>
         <file>themes/breeze/edit-copy.svg</file>
         <file>themes/breeze/edit-cut.svg</file>
@@ -83,10 +99,13 @@
         <file>themes/breeze/edit-new.svg</file>
         <file>themes/breeze/edit-paste.svg</file>
         <file>themes/breeze/edit-redo.svg</file>
+        <file>themes/breeze/edit-reset.svg</file>
         <file>themes/breeze/edit-undo.svg</file>
         <file>themes/breeze/editor.svg</file>
         <file>themes/breeze/floppy.svg</file>
+        <file>themes/breeze/go-previous-skip.svg</file>
         <file>themes/breeze/folder.svg</file>
+        <file>themes/breeze/format-border-style.svg</file>
         <file>themes/breeze/hearing.svg</file>
         <file>themes/breeze/home.svg</file>
         <file>themes/breeze/info.svg</file>
@@ -96,6 +115,8 @@
         <file>themes/breeze/media-stop.svg</file>
         <file>themes/breeze/midi-keyboard.svg</file>
         <file>themes/breeze/object-order-back.svg</file>
+        <file>themes/breeze/object-order-lower.svg</file>
+        <file>themes/breeze/object-order-raise.svg</file>
         <file>themes/breeze/object-order-front.svg</file>
         <file>themes/breeze/presets.svg</file>
         <file>themes/breeze/zoom-in.svg</file>
@@ -108,6 +129,9 @@
         <file>themes/breeze/scratchpad.svg</file>
         <file>themes/breeze/settings.svg</file>
         <file>themes/breeze/terminal.svg</file>
+        <file>themes/breeze/twinkle.svg</file>
+        <file>themes/breeze/view-fullscreen.svg</file>
+        <file>themes/breeze/view-history.svg</file>
         <file>themes/breeze/widgets.svg</file>
         <file>themes/breeze/widgets/button.svg</file>
         <file>themes/breeze/widgets/checkbox.svg</file>

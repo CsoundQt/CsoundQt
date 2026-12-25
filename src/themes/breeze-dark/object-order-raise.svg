@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs id="defs3051">
+    <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
+    </style>
+  </defs>
+  <g style="fill:#f2f2f2;fill-opacity:1;stroke:none" class="ColorScheme-Text">
+    <rect x="2" y="8" width="12" height="4"/>
+    <rect x="2" y="14" width="12" height="4"/>
+    <rect x="2" y="20" width="12" height="4"/>
+    <rect x="22" y="12" width="4" height="12"/>
+    <rect x="20" y="14" width="2" height="2"/>
+    <rect x="26" y="14" width="2" height="2"/>
+    <rect x="18" y="16" width="2" height="2"/>
+    <rect x="28" y="16" width="2" height="2"/>
+  </g>
+</svg>

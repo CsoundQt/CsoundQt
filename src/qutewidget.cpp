@@ -40,6 +40,19 @@ using namespace Qt::StringLiterals;
 
 namespace WidgetUi {
 
+QString activeIconThemePrefix()
+{
+    const QVariant stored = qApp->property("iconTheme");
+    if (stored.isValid()) {
+        const QString name = stored.toString();
+        if (name == u"breeze"_s || name == u"breeze-dark"_s)
+            return u":/themes/%1/"_s.arg(name);
+    }
+    const QColor window = qApp->palette().color(QPalette::Window);
+    return window.lightness() < 128 ? u":/themes/breeze-dark/"_s
+                                   : u":/themes/breeze/"_s;
+}
+
 QColor colorFromProperty(const QVariant &value, const QColor &fallback)
 {
 	QColor color = value.value<QColor>();
@@ -1524,6 +1537,31 @@ void QuteWidget::popUpMenu(QPoint pos)
     WidgetLayout *layout = static_cast<WidgetLayout *>(this->parentWidget());
 	QList<QuteWidget *> selection = layout ? layout->getSelectedWidgets()
 										   : QList<QuteWidget *>();
+	// Right-clicking inside an already selected widget must not change the
+	// selection. This also covers a selected widget that is partly covered by
+	// another one: the frame on top receives the event, so route the menu to
+	// the selected widget whose rectangle contains the pointer.
+	if (layout != nullptr && layout->isEditMode()) {
+		const QPoint layoutPos = layout->mapFromGlobal(pos);
+		QuteWidget *selectedUnderCursor = nullptr;
+		for (int i = selection.size() - 1; i >= 0; --i) {
+			QuteWidget *candidate = selection.at(i);
+			if (candidate->geometry().contains(layoutPos)) {
+				selectedUnderCursor = candidate;
+				break;
+			}
+		}
+		if (selectedUnderCursor != nullptr && selectedUnderCursor != this) {
+			selectedUnderCursor->popUpMenu(pos);
+			return;
+		}
+		// On an unselected widget, make it the selection so per-widget
+		// stacking, locking and style actions are available directly.
+		if (selectedUnderCursor == nullptr && !selection.contains(this)) {
+			layout->selectWidget(this);
+			selection = layout->getSelectedWidgets();
+		}
+	}
 	const bool multipleSelected = selection.size() > 1;
 	// Apply Style only makes sense when every selected widget has this type.
 	bool sameTypeSelection = true;
@@ -1534,12 +1572,17 @@ void QuteWidget::popUpMenu(QPoint pos)
 		}
 	}
 
+	const QString iconPrefix = WidgetUi::activeIconThemePrefix();
+	propertiesAct->setIcon(QIcon(iconPrefix + u"settings.svg"_s));
 	menu.addAction(propertiesAct);
 	addContextMenuActions(menu);
-	QAction *highlightChannelsAct = menu.addAction(tr("Highlight Widget Channels"));
+	QAction *highlightChannelsAct = menu.addAction(
+	            QIcon(iconPrefix + u"twinkle.svg"_s),
+	            tr("Highlight Widget Channels"));
 	connect(highlightChannelsAct, &QAction::triggered, layout,
 	        [layout, this]() { layout->highlightWidgetChannels(this); });
 	if (!multipleSelected) {
+		copyStyleAct->setIcon(QIcon(iconPrefix + u"format-border-style.svg"_s));
 		menu.addAction(copyStyleAct);
 	}
 	if (hasCopiedStyle(getWidgetTypeID())
@@ -1557,11 +1600,29 @@ void QuteWidget::popUpMenu(QPoint pos)
 	QList<QAction *> actionList = getParentActionList();
 
 	for (int i = 0; i < actionList.size(); i++) {
-        auto action = actionList[i];
-        if(action == nullptr)
+        QAction *action = actionList[i];
+        if (action == nullptr) {
             menu.addSeparator();
-        else
+            continue;
+        }
+        QAction *shortcutSource = layout != nullptr
+                ? layout->contextShortcutSource(action) : nullptr;
+        const QKeySequence shortcut = shortcutSource != nullptr
+                ? shortcutSource->shortcut() : action->shortcut();
+        if (shortcut.isEmpty()) {
             menu.addAction(action);
+            continue;
+        }
+        // The layout-local action supplies icon/text/state; the menu action is
+        // a proxy so it can display the configured shortcut without
+        // duplicating the active shortcut registration.
+        QAction *proxy = menu.addAction(action->icon(), action->text());
+        proxy->setEnabled(action->isEnabled());
+        proxy->setCheckable(action->isCheckable());
+        proxy->setChecked(action->isChecked());
+        proxy->setShortcut(shortcut);
+        proxy->setShortcutVisibleInContextMenu(true);
+        connect(proxy, &QAction::triggered, action, &QAction::trigger);
 	}
 
     layout->setCurrentPosition(layout->mapFromGlobal(pos));
@@ -2112,6 +2173,8 @@ QList<QAction *> QuteWidget::getParentActionList()
 	actionList.append(layout->alignCenterVerticalAct);
     actionList.append(nullptr);
     actionList.append(layout->sendToBackAct);
+    actionList.append(layout->sendBackwardAct);
+    actionList.append(layout->bringForwardAct);
     actionList.append(layout->sendToFrontAct);
     actionList.append(nullptr);
     actionList.append(layout->distributeHorizontalAct);

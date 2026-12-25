@@ -2414,7 +2414,9 @@ void CsoundQt::setWidgetEditMode(bool active)
         Notification::showTransient(context, tr("Edit mode disabled while playing"), 2000);
         return;
     }
-    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct,
+                             sendToBackAct, sendBackwardAct, bringForwardAct,
+                             sendToFrontAct}) {
         if (action != nullptr)
             action->setEnabled(active);
     }
@@ -2620,7 +2622,9 @@ void CsoundQt::syncWidgetEditAction()
     if (activeWidgetWindow() != nullptr) {
         editAct->setEnabled(false);
         editAct->setChecked(false);
-        for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+        for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct,
+                                 sendToBackAct, sendBackwardAct, bringForwardAct,
+                                 sendToFrontAct}) {
             if (action != nullptr)
                 action->setEnabled(false);
         }
@@ -2636,7 +2640,9 @@ void CsoundQt::syncWidgetEditAction()
         editAct->setChecked(layout->isEditMode());
     }
     const bool editActive = layout != nullptr && layout->isEditMode() && canEdit;
-    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct}) {
+    for (QAction *action : {alignLeftAct, alignRightAct, alignTopAct, alignBottomAct,
+                             sendToBackAct, sendBackwardAct, bringForwardAct,
+                             sendToFrontAct}) {
         if (action != nullptr)
             action->setEnabled(editActive);
     }
@@ -6945,12 +6951,16 @@ void CsoundQt::showVirtualKeyboard(bool show)
         connect(rootObject, SIGNAL(genNote(QVariant,QVariant,QVariant,QVariant)),
                 this, SLOT(virtualMidiIn(QVariant,QVariant,QVariant,QVariant)));
         connect(rootObject, SIGNAL(newCCvalue(int,int,int)), this, SLOT(virtualCCIn(int,int,int)));
+        connect(rootObject, SIGNAL(newPitchBend(int,int)), this, SLOT(virtualPitchBendIn(int,int)));
         connect(rootObject, SIGNAL(keyboardSettingsChanged(int,int,int,int,bool)),
                 this, SLOT(virtualKeyboardSettingsChanged(int,int,int,int,bool)));
         m_virtualKeyboard->setVisible(true);
         connect(m_virtualKeyboard, SIGNAL(destroyed(QObject*)),
                 this, SLOT(virtualKeyboardActOff(QObject*)));
     } else if (!m_virtualKeyboardPointer.isNull()) { // check if object still existing (i.e not on exit)
+        // Leave the bend at center if the keyboard is closed while held.
+        if (m_virtualKeyboardPitchBendChannel > 0)
+            virtualPitchBendIn(m_virtualKeyboardPitchBendChannel, 0);
         m_virtualKeyboard->setVisible(false);
         m_virtualKeyboard->close();
     }
@@ -6999,6 +7009,10 @@ void CsoundQt::virtualKeyboardActOff(QObject *parent)
     (void) parent;
 
     //qDebug()<<"VirtualKeyboard destroyed";
+    if (m_virtualKeyboardPitchBendChannel > 0) {
+        virtualPitchBendIn(m_virtualKeyboardPitchBendChannel, 0);
+        m_virtualKeyboardPitchBendChannel = 0;
+    }
     if (!m_virtualKeyboardPointer.isNull()) {
         // check if object still existing (i.e application not exiting)
         if (showVirtualKeyboardAct->isChecked()) {
@@ -7060,6 +7074,25 @@ void CsoundQt::virtualCCIn(int channel, int cc, int value)
     message.push_back(value);
     if (DocumentPage *page = virtualMidiTargetPage())
         page->queueVirtualMidiIn(message);
+}
+
+void CsoundQt::virtualPitchBendIn(int channel, int value)
+{
+    channel = qBound(1, channel, 16);
+    value = qBound(-8192, value, 8191);
+    if (value != 0)
+        m_virtualKeyboardPitchBendChannel = channel;
+    // MIDI pitch bend is a 14-bit unsigned value centered at 8192:
+    // data byte 1 is the low 7 bits, data byte 2 the high 7 bits.
+    const int bend = value + 8192;
+    std::vector<unsigned char> message;
+    message.push_back(static_cast<unsigned char>(0xE0 | (channel - 1)));
+    message.push_back(static_cast<unsigned char>(bend & 0x7F));
+    message.push_back(static_cast<unsigned char>((bend >> 7) & 0x7F));
+    if (DocumentPage *page = virtualMidiTargetPage())
+        page->queueVirtualMidiIn(message);
+    if (value == 0 && m_virtualKeyboardPitchBendChannel == channel)
+        m_virtualKeyboardPitchBendChannel = 0;
 }
 
 DocumentPage *CsoundQt::virtualMidiTargetPage() const
@@ -8511,7 +8544,18 @@ void CsoundQt::setColors(QString themeMode)
     setIcon(showWidgetsAct, "widgets.svg");
     setIcon(toggleWidgetNameOverlayAct, "widgets/widget-name-overlay.svg");
     setIcon(toggleWidgetKeyboardShortcutsOverlayAct, "widgets/widget-name-overlay.svg");
+    setIcon(increaseFontAction, "zoom-in.svg");
+    setIcon(decreaseFontAction, "zoom-out.svg");
+    setIcon(resetWidgetZoomAct, "zoom-original.svg");
+    setIcon(widgetPropertiesAct, "settings.svg");
+    setIcon(presetManagerAct, "presets.svg");
+    setIcon(resetWidgetsAct, "edit-reset.svg");
+    setIcon(viewFullScreenAct, "view-fullscreen.svg");
     setIcon(showInspectorAct, "edit-find.svg");
+    setIcon(renderHistoryAct, "view-history.svg");
+    setIcon(checkSyntaxAct, "dialog-ok-apply.svg");
+    setIcon(goBackAct, "go-previous-skip.svg");
+    setIcon(commentAct, "comment.svg");
     setIcon(showHelpAct, "info.svg");
     setIcon(showConsoleAct, "terminal.svg");
     setIcon(showScratchPadAct, "scratchpad.svg");
@@ -8671,6 +8715,10 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     alignRightAct->setShortcut(tr("Ctrl+Alt+Right"));
     alignTopAct->setShortcut(tr("Ctrl+Alt+Up"));
     alignBottomAct->setShortcut(tr("Ctrl+Alt+Down"));
+    sendToBackAct->setShortcut(QKeySequence(Qt::Key_PageDown));
+    sendBackwardAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageDown));
+    bringForwardAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_PageUp));
+    sendToFrontAct->setShortcut(QKeySequence(Qt::Key_PageUp));
     resetWidgetZoomAct->setShortcut(tr("Ctrl+Alt+0"));
     newWidgetAct->setShortcut(tr("N"));
     inToGetAct->setShortcut(tr(""));
@@ -9544,14 +9592,14 @@ void CsoundQt::createActions()
     connect(toggleLockedWidgetAct, &QAction::triggered,
             this, &CsoundQt::toggleLockedWidgets);
 
-    // Alignment shortcuts. The widget panel's context menu keeps its own
-    // actions (with icons); these exist so the keys are configurable like the
-    // other panel commands, and so they act on the focused panel rather than on
-    // a particular page.
-    const auto makeAlignAction = [this](const QString &text,
-                                        const char *objectName,
-                                        const QString &key,
-                                        void (WidgetLayout::*method)()) {
+    // Alignment and z-level shortcuts. The widget panel's context menu keeps
+    // its own actions (with icons); these exist so the keys are configurable
+    // like the other panel commands, and so they act on the focused panel
+    // rather than on a particular page.
+    const auto makeWidgetPanelAction = [this](const QString &text,
+                                              const char *objectName,
+                                              const QString &key,
+                                              void (WidgetLayout::*method)()) {
         auto *action = new QAction(text, this);
         action->setObjectName(QString::fromLatin1(objectName));
         action->setProperty("shortcutKey", key);
@@ -9565,15 +9613,27 @@ void CsoundQt::createActions()
         });
         return action;
     };
-    alignLeftAct = makeAlignAction(tr("Align Left"), "alignWidgetsLeftAct",
-                                   u"Align Left"_s, &WidgetLayout::alignLeft);
-    alignRightAct = makeAlignAction(tr("Align Right"), "alignWidgetsRightAct",
-                                    u"Align Right"_s, &WidgetLayout::alignRight);
-    alignTopAct = makeAlignAction(tr("Align Top"), "alignWidgetsTopAct",
-                                  u"Align Top"_s, &WidgetLayout::alignTop);
-    alignBottomAct = makeAlignAction(tr("Align Bottom"), "alignWidgetsBottomAct",
-                                     u"Align Bottom"_s,
-                                     &WidgetLayout::alignBottom);
+    alignLeftAct = makeWidgetPanelAction(tr("Align Left"), "alignWidgetsLeftAct",
+                                         u"Align Left"_s, &WidgetLayout::alignLeft);
+    alignRightAct = makeWidgetPanelAction(tr("Align Right"), "alignWidgetsRightAct",
+                                          u"Align Right"_s, &WidgetLayout::alignRight);
+    alignTopAct = makeWidgetPanelAction(tr("Align Top"), "alignWidgetsTopAct",
+                                        u"Align Top"_s, &WidgetLayout::alignTop);
+    alignBottomAct = makeWidgetPanelAction(tr("Align Bottom"), "alignWidgetsBottomAct",
+                                           u"Align Bottom"_s,
+                                           &WidgetLayout::alignBottom);
+    sendToBackAct = makeWidgetPanelAction(tr("Lower to Bottom"), "lowerToBottomAct",
+                                          u"Lower to Bottom"_s,
+                                          &WidgetLayout::sendToBack);
+    sendBackwardAct = makeWidgetPanelAction(tr("Lower"), "lowerAct",
+                                            u"Lower"_s,
+                                            &WidgetLayout::sendBackward);
+    bringForwardAct = makeWidgetPanelAction(tr("Raise"), "raiseAct",
+                                            u"Raise"_s,
+                                            &WidgetLayout::bringForward);
+    sendToFrontAct = makeWidgetPanelAction(tr("Raise to Top"), "raiseToTopAct",
+                                           u"Raise to Top"_s,
+                                           &WidgetLayout::sendToFront);
 
     resetWidgetZoomAct = new QAction(tr("Reset Zoom"), this);
     resetWidgetZoomAct->setObjectName(u"resetWidgetZoomAct"_s);
@@ -9864,6 +9924,10 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(alignRightAct);
     m_keyActions.append(alignTopAct);
     m_keyActions.append(alignBottomAct);
+    m_keyActions.append(sendToBackAct);
+    m_keyActions.append(sendBackwardAct);
+    m_keyActions.append(bringForwardAct);
+    m_keyActions.append(sendToFrontAct);
     m_keyActions.append(resetWidgetZoomAct);
     m_keyActions.append(toggleWidgetNameOverlayAct);
     m_keyActions.append(toggleWidgetKeyboardShortcutsOverlayAct);
@@ -10029,7 +10093,20 @@ void CsoundQt::connectActions()
         registerWidgetPanelAction(alignRightAct);
         registerWidgetPanelAction(alignTopAct);
         registerWidgetPanelAction(alignBottomAct);
+        registerWidgetPanelAction(sendToBackAct);
+        registerWidgetPanelAction(sendBackwardAct);
+        registerWidgetPanelAction(bringForwardAct);
+        registerWidgetPanelAction(sendToFrontAct);
         registerWidgetPanelAction(newWidgetAct);
+        layout->setContextShortcutSource(layout->alignLeftAct, alignLeftAct);
+        layout->setContextShortcutSource(layout->alignRightAct, alignRightAct);
+        layout->setContextShortcutSource(layout->alignTopAct, alignTopAct);
+        layout->setContextShortcutSource(layout->alignBottomAct, alignBottomAct);
+        layout->setContextShortcutSource(layout->sendToBackAct, sendToBackAct);
+        layout->setContextShortcutSource(layout->sendBackwardAct, sendBackwardAct);
+        layout->setContextShortcutSource(layout->bringForwardAct, bringForwardAct);
+        layout->setContextShortcutSource(layout->sendToFrontAct, sendToFrontAct);
+        layout->setContextShortcutSource(layout->duplicateAct, duplicateAct);
         layout->setToggleLockedAction(toggleLockedWidgetAct);
         layout->setEditModeAction(editAct);
         layout->setDockWidgetsAction(toggleWidgetsDockAct);
@@ -10309,7 +10386,7 @@ void CsoundQt::createMenus()
     widgetsMenu->addSeparator();
     widgetsMenu->addAction(widgetPropertiesAct);
     widgetsMenu->addAction(presetManagerAct);
-    QAction *resetWidgetsAct =
+    resetWidgetsAct =
             widgetsMenu->addAction(tr("Reset Widgets to Original State"));
     resetWidgetsAct->setStatusTip(
                 tr("Restore the widget values the document was opened with"));

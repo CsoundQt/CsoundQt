@@ -4,7 +4,7 @@ import QtQuick.Layouts 1.15
 
 Rectangle {
     id: main
-    width: 600
+    width: 700
     height: 180
     color: windowColor
 
@@ -23,6 +23,7 @@ Rectangle {
 
     signal genNote(variant on, variant note, variant channel, variant velocity);
     signal newCCvalue(int channel, int cc, int value)
+    signal newPitchBend(int channel, int value)
     signal keyboardSettingsChanged(int layout, int channel, int velocity,
                                    int octave, bool clickPositionVelocity)
 
@@ -126,6 +127,10 @@ Rectangle {
                 initialVelocity: main.initialVelocity
                 initialOctave: main.initialOctave
                 initialClickPositionVelocity: main.initialClickPositionVelocity
+                darkMode: windowColor.hslLightness < 0.5
+                onPitchBend: function(channel, value) {
+                    main.newPitchBend(channel, value)
+                }
                 Keys.forwardTo: keyboard;
             }
 
