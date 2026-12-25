@@ -97,7 +97,8 @@ i 99 0 3600
 </CsScore>
 </CsoundSynthesizer>
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>502</x>
@@ -108,6 +109,9 @@ i 99 0 3600
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>216</x>
@@ -118,6 +122,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -145,22 +150,24 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>100.00000000</minimum>
   <maximum>5000.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>495.95959600</value>
+  <step>0.00000000</step>
+  <value>895.76000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dc8730</color>
   <textcolor>#492d10</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -177,6 +184,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -204,22 +212,24 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>0.42424200</value>
+  <step>0.00000000</step>
+  <value>0.79920000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dc8730</color>
   <textcolor>#492d10</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -236,6 +246,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -263,6 +274,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -288,16 +300,15 @@ i 99 0 3600
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>1</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
   <bordercolor>#adbdc2</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>2</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>fatt</objectName>
@@ -309,6 +320,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -320,7 +332,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -336,6 +347,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>fdec</objectName>
@@ -347,6 +359,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -358,7 +371,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -374,6 +386,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>fsus</objectName>
@@ -385,6 +398,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -396,7 +410,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -412,6 +425,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>frel</objectName>
@@ -423,6 +437,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -434,7 +449,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -450,6 +464,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -461,6 +476,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -488,6 +504,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -515,6 +532,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -542,6 +560,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -569,6 +588,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -596,6 +616,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -623,6 +644,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -648,16 +670,15 @@ i 99 0 3600
     <stringvalue/>
    </bsbDropdownItem>
   </bsbDropdownItemList>
-  <selectedIndex>0</selectedIndex>
+  <selectedIndex>2</selectedIndex>
   <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <flatStyle>true</flatStyle>
   <bgcolor>#eff0f1</bgcolor>
   <foreground>#34393a</foreground>
   <bordercolor>#adbdc2</bordercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>2</borderRadius>
-  <randomizable group="0">false</randomizable>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>aatt</objectName>
@@ -669,6 +690,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -680,7 +702,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -696,6 +717,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>adec</objectName>
@@ -707,6 +729,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -718,7 +741,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -734,6 +756,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>asus</objectName>
@@ -745,6 +768,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -756,7 +780,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -772,6 +795,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>arel</objectName>
@@ -783,6 +807,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 17</description>
@@ -794,7 +819,6 @@ i 99 0 3600
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
@@ -810,6 +834,7 @@ i 99 0 3600
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -821,6 +846,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -848,6 +874,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -875,6 +902,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -902,6 +930,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -929,6 +958,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -956,6 +986,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -967,9 +998,10 @@ i 99 0 3600
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>10</fontsize>
+  <fontsize>13.3333</fontsize>
   <font/>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#cbceff</color>
   <pressedColor>#9a9cc1</pressedColor>
   <borderColor>#9a9cc1</borderColor>
@@ -978,6 +1010,7 @@ i 99 0 3600
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut/>
   <pressTime>50</pressTime>
  </bsbObject>
@@ -991,22 +1024,24 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>110.00000000</minimum>
   <maximum>880.00000000</maximum>
   <exponent>1.00000000</exponent>
-  <value>382.04100000</value>
+  <step>0.00000000</step>
+  <value>459.04100000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dc8730</color>
   <textcolor>#492d10</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -1023,22 +1058,24 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.57575800</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dc8730</color>
   <textcolor>#492d10</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -1055,6 +1092,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1082,6 +1120,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1112,22 +1151,24 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <minimum>0.00000000</minimum>
   <maximum>4.00000000</maximum>
   <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>4.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <randomizable group="0">false</randomizable>
   <color>#dc8730</color>
   <textcolor>#492d10</textcolor>
   <backgroundColor>#4a2600</backgroundColor>
   <usebackground>false</usebackground>
   <border>0</border>
+  <padding>0</padding>
   <borderColor>#492d10</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
@@ -1144,6 +1185,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -1171,13 +1213,13 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <borderColor>#adadad</borderColor>
@@ -1199,6 +1241,7 @@ i 99 0 3600
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>

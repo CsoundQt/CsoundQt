@@ -7,19 +7,19 @@
 0dbfs = 32768
 ; Example by Iain McCurdy
 
-ksmps = 32 ;no audio so sr and nchnls omitted
+ksmps = 32  ; no audio so sr and nchnls omitted
 
-seed 0; random number generators seeded by system clock
+seed(0)  ; random number generators seeded by system clock
 
-  instr 1
-; read value in from p-field
-kchn    =         p4
-knum    random    48,72.99  ; note numbers chosen randomly across a 2 octaves
-kvel    random    40, 115   ; velocities are chosen randomly
-kdur    random    0.2, 1    ; note durations chosen randomly from 0.2 to 1
-kpause  random    0, 0.4    ; pauses betw. notes chosen randomly from 0 to 0.4
-        moscil    kchn, knum, kvel, kdur, kpause ; send a stream of midi notes
-  endin
+instr 1
+  ; read value in from p-field
+  chn:k   = p4
+  num:k   = random(48, 72.99)        ; note numbers chosen randomly across a 2 octaves
+  vel:k   = random(40, 115)          ; velocities are chosen randomly
+  dur:k   = random(0.2, 1)           ; note durations chosen randomly from 0.2 to 1
+  pause:k = random(0, 0.4)           ; pauses betw. notes chosen randomly from 0 to 0.4
+  moscil(chn, num, vel, dur, pause)  ; send a stream of midi notes
+endin
 
 </CsInstruments>
 <CsScore>

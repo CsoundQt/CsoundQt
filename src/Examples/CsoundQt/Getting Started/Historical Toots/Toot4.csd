@@ -1,51 +1,39 @@
 <CsoundSynthesizer>
 <CsOptions>
+-odac
 </CsOptions>
 <CsInstruments>
-; Adapted from Richard Boulanger's toots
-sr = 44100
-ksmps = 128
-nchnls = 2
-0dbfs = 1
+// toot04-modern.csd - Chorusing
+// from An Instrument Design TOOTorial by Dr. Richard Boulanger
+// MODERN STYLE (Csound 7)
 
-instr 4
-	iamp = ampdbfs(p4)         ; convert dB FS to linear amp
-	iscale = iamp * .333       ; scale the amp at initialization
-	inote = cpspch(p5)         ; convert octave.pitch to cps
-	
-	k1 linen iscale, p6, p3, p7  ; p4=amp
-	
-	a3 oscil k1, inote*.996, 1   ; p5=freq
-	a2 oscil k1, inote*1.004, 1  ; p6=attack time
-	a1 oscil k1, inote, 1        ; p7=release time
-	
-	a1 = a1+a2+a3
-	outs a1, a1
+instr Chorus
+  amp:i     = db(p4) / 3       // dBFS to linear, shared by 3 oscillators
+  freq:i    = cpspch(p5)            // octave.pitch-class to Hz
+  attack:i  = p6
+  release:i = p7
 
+  env:a   = linen(amp, attack, p3, release)
+  mid:a   = poscil(env, freq)
+  above:a = poscil(env, freq * 1.004)
+  below:a = poscil(env, freq * 0.996)
+  outall(mid + above + below)
 endin
+
 </CsInstruments>
 <CsScore>
-; number  time   size  GEN  p1
-f   1         0       4096	10	 1	; use GEN10 to compute a sine wave
+//  instrument  start  dur  dBFS  pitch  attack  release
+i   "Chorus"    0      1    -15   8.04   0.1     0.7
+i   "Chorus"    1      1    -20   8.02   0.07    0.6
+i   "Chorus"    2      1    -15   8.00   0.05    0.5
+i   "Chorus"    3      1    -20   8.02   0.05    0.4
+i   "Chorus"    4      1    -5    8.04   0.1     0.5
+i   "Chorus"    5      1    -10   8.04   0.05    0.5
+i   "Chorus"    6      2    -0.5  8.04   0.03    1
 
-;ins strt dur  amp   freq      attack    release
-i4   0    1    -20   8.04      0.1       0.7
-
-i4   1    1    -15   8.02      0.07      0.6
-
-i4   2    1    -20   8.00      0.05      0.5
-
-i4   3    1    -30   8.02      0.05      0.4
-
-i4   4    1    -15   8.04      0.1       0.5
-
-i4   5    1    -10   8.04      0.05      0.5
-
-i4   6    2    -10   8.04      0.03      1.
-e ; indicates the end of the score
 </CsScore>
 </CsoundSynthesizer>
-<bsbPanel>
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>514</x>
@@ -54,11 +42,11 @@ e ; indicates the end of the score
  <height>431</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>7</r>
-  <g>95</g>
-  <b>162</b>
- </bgcolor>
+ <bgcolor mode="background">#075fa2</bgcolor>
+ <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>14</x>
@@ -66,27 +54,26 @@ e ; indicates the end of the score
   <width>100</width>
   <height>29</height>
   <uuid>{a6fa6d02-14cc-4f0c-b2c3-5e3da73375d3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
+  <description/>
   <label>Toot 4</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -95,27 +82,26 @@ e ; indicates the end of the score
   <width>365</width>
   <height>114</height>
   <uuid>{80a23d3c-a09d-4c5a-a02f-838a51099125}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
+  <description/>
   <label>Next we'll animate the basic sound by mixing it with two slightly de-tuned copies of itself. We'll employ Csound's cpspch value converter which will allow us to specify the pitches by octave and pitch-class rather than by frequency, and we'll use the ampdbfs converter to specify loudness in dB FS rather than linearly.</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
@@ -124,16 +110,29 @@ e ; indicates the end of the score
   <width>292</width>
   <height>96</height>
   <uuid>{2075a23a-bf65-471c-a1c4-f675ed4b806c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
+  <description/>
+  <objectName2/>
   <value>-255.00000000</value>
   <type>scope</type>
+  <source>output</source>
   <zoomx>2.00000000</zoomx>
   <zoomy>1.00000000</zoomy>
   <dispx>1.00000000</dispx>
   <dispy>1.00000000</dispy>
   <mode>0.00000000</mode>
+  <triggermode>NoTrigger</triggermode>
+  <antialias>true</antialias>
+  <bgcolor>#161616</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#c4c4c4</gridcolor>
+  <showoverlay>true</showoverlay>
+  <showruler>false</showruler>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -142,26 +141,25 @@ e ; indicates the end of the score
   <width>365</width>
   <height>102</height>
   <uuid>{94118d9a-d6aa-485c-81ac-b5148a74545b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
+  <description/>
   <label>Since we are adding the outputs of three oscillators, each with the same amplitude envelope, we'll scale the amplitude before we mix them. Both iscale and inote are arbitrary names to make the design a bit easier to read. Each is an i-rate variable, evaluated when the instrument is initialized.</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>12</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>241</r>
-   <g>241</g>
-   <b>241</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>255</r>
-   <g>255</g>
-   <b>255</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#f1f1f1</color>
+  <bgcolor mode="nobackground">#ffffff</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

@@ -6,15 +6,15 @@
 <CsInstruments>
 0dbfs = 32768
 
-ksmps = 32 ;no audio so sr and nchnls irrelevant
+ksmps = 32  ; no audio so sr and nchnls irrelevant
 
-  instr 1
-; read values in from p-fields
-kchn    =       p4
-knum    =       p5
-kvel    =       p6
-        midion  kchn, knum, kvel ; send a midi note
-  endin
+instr 1
+  ; read values in from p-fields
+  chn:k = p4
+  num:k = p5
+  vel:k = p6
+  midion(chn, num, vel)  ; send a midi note
+endin
 
 </CsInstruments>
 <CsScore>

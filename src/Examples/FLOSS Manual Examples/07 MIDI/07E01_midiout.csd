@@ -5,17 +5,18 @@
 </CsOptions>
 <CsInstruments>
 0dbfs = 32768
-ksmps = 32 ;no audio so sr and nchnls irrelevant
+ksmps = 32  ; no audio so sr and nchnls irrelevant
 
-  instr 1
-; arguments for midiout are read from p-fields
-istatus   init      p4
-ichan     init      p5
-idata1    init      p6
-idata2    init      p7
-          midiout   istatus, ichan, idata1, idata2; send raw midi data
-          turnoff   ; turn instrument off to prevent reiterations of midiout
-  endin
+instr 1
+  ; arguments for midiout are read from p-fields
+  status:i = init(p4)
+  chan:i   = init(p5)
+  data1:i  = init(p6)
+  data2:i  = init(p7)
+  midiout(status, chan, data1, data2)  ; send raw midi data
+  ; turn instrument off to prevent reiterations of midiout
+  turnoff()
+endin
 
 </CsInstruments>
 <CsScore>

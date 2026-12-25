@@ -28,7 +28,8 @@ schedule(Sense, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1013</x>
@@ -39,6 +40,9 @@ schedule(Sense, 0, -1)
  <uuid/>
  <bgcolor mode="background">#2f536f</bgcolor>
  <foreground>#f0f0f0</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>17</x>
@@ -49,6 +53,7 @@ schedule(Sense, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -79,6 +84,7 @@ The **sensekey** opcode can receive keyboard input when the widget panel is focu
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -96,7 +102,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <textformat>markdown</textformat>
   <locked>true</locked>
   <color>#f9f9f9</color>
-  <bgcolor mode="background">#3d6d91</bgcolor>
+  <bgcolor mode="background">#7286a3</bgcolor>
   <bordercolor>#43779f</bordercolor>
   <bordermode>false</bordermode>
   <borderradius>5</borderradius>
@@ -112,6 +118,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -120,7 +127,8 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <fontsize>16</fontsize>
   <color>#2f536f</color>
   <bgcolor mode="background">#eaf5ff</bgcolor>
-  <value>106.00000000</value>
+  <value>100.00000000</value>
+  <step>1.00000000</step>
   <resolution>1.00000000</resolution>
   <minimum>-999999999999.00000000</minimum>
   <maximum>999999999999.00000000</maximum>
@@ -129,7 +137,6 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <borderradius>5</borderradius>
   <borderwidth>0</borderwidth>
   <padding>4</padding>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -142,6 +149,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -169,6 +177,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -180,17 +189,19 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
   <color>#dde8f1</color>
   <pressedColor>#202020</pressedColor>
   <borderColor>#4b88b3</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor>#dde8f1</pressedTextColor>
-  <borderWidth>2</borderWidth>
+  <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut>Q</keyboardShortcut>
   <pressTime>100</pressTime>
  </bsbObject>
@@ -204,6 +215,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -215,17 +227,19 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
   <color>#dde8f1</color>
   <pressedColor>#202020</pressedColor>
   <borderColor>#4b88b3</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor>#dde8f1</pressedTextColor>
-  <borderWidth>2</borderWidth>
+  <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut>W</keyboardShortcut>
   <pressTime>100</pressTime>
  </bsbObject>
@@ -239,6 +253,7 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -250,17 +265,19 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>24</fontsize>
+  <fontsize>32</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>large</shadow>
   <color>#dde8f1</color>
   <pressedColor>#202020</pressedColor>
   <borderColor>#4b88b3</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor>#dde8f1</pressedTextColor>
-  <borderWidth>2</borderWidth>
+  <borderWidth>0</borderWidth>
   <borderRadius>5</borderRadius>
   <baseline>0</baseline>
+  <halign>center</halign>
   <keyboardShortcut>E</keyboardShortcut>
   <pressTime>100</pressTime>
  </bsbObject>
@@ -274,13 +291,13 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#f3f3f3</color>
   <borderColor>#adadad</borderColor>
@@ -295,13 +312,14 @@ Button and checkbox widgets can have assigned keyboard shortcuts. These have pri
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>265</x>
-  <y>540</y>
+  <y>544</y>
   <width>42</width>
   <height>27</height>
   <uuid>{5c1f1303-9067-4b78-893d-ddc79c9c59cb}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>

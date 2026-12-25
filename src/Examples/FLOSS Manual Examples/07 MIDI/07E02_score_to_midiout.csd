@@ -5,24 +5,26 @@
 </CsOptions>
 <CsInstruments>
 0dbfs = 32768
-ksmps = 32 ;no audio so sr and nchnls omitted
+ksmps = 32  ; no audio so sr and nchnls omitted
 
-  instr 1
-;arguments for midiout are read from p-fields
-istatus   init      p4
-ichan     init      p5
-idata1    init      p6
-idata2    init      p7
-kskip     init      0
- if kskip=0 then
-   midiout   istatus, ichan, idata1, idata2; send raw midi data (note on)
-kskip     =         1; ensure that the note on will only be executed once
- endif
-krelease  release; normally output is zero, on final k pass output is 1
- if krelease=1 then; i.e. if we are on the final k pass...
-       midiout   istatus, ichan, idata1, 0; send raw midi data (note off)
- endif
-  endin
+instr 1
+  ; arguments for midiout are read from p-fields
+  status:i = init(p4)
+  chan:i   = init(p5)
+  data1:i  = init(p6)
+  data2:i  = init(p7)
+  skip:k   = init(0)
+  if skip = 0 then
+    midiout(status, chan, data1, data2)  ; send raw midi data (note on)
+    ; ensure that the note on will only be executed once
+    skip = 1
+  endif
+  ; normally output is zero, on final k pass output is 1
+  krelease = release()
+  if krelease = 1 then               ; i.e. if we are on the final k pass...
+    midiout(status, chan, data1, 0)  ; send raw midi data (note off)
+  endif
+endin
 
 </CsInstruments>
 <CsScore>

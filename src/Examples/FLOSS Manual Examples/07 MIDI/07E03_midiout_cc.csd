@@ -5,33 +5,33 @@
 </CsOptions>
 <CsInstruments>
 0dbfs = 32768
-ksmps = 32 ; no audio so sr and nchnls irrelevant
+ksmps = 32  ; no audio so sr and nchnls irrelevant
 
-  instr 1
-; play a midi note
-; read in values from p-fields
-ichan     init      p4
-inote     init      p5
-iveloc    init      p6
-kskip     init      0 ; 'skip' flag ensures that note-on is executed just once
- if kskip=0 then
-          midiout   144, ichan, inote, iveloc; send raw midi data (note on)
-kskip     =         1   ; flip flag to prevent repeating the above line
- endif
-krelease  release       ; normally zero, on final k pass this will output 1
- if krelease=1 then     ; if we are on the final k pass...
-          midiout   144, ichan, inote, 0  ; send a note off
- endif
+instr 1
+  ; play a midi note
+  ; read in values from p-fields
+  chan:i  = init(p4)
+  note:i  = init(p5)
+  veloc:i = init(p6)
+  skip:k  = init(0)  ; 'skip' flag ensures that note-on is executed just once
+  if skip = 0 then
+    midiout(144, chan, note, veloc)  ; send raw midi data (note on)
+    skip = 1                         ; flip flag to prevent repeating the above line
+  endif
+  krelease = release()           ; normally zero, on final k pass this will output 1
+  if krelease = 1 then           ; if we are on the final k pass...
+    midiout(144, chan, note, 0)  ; send a note off
+  endif
 
-; send continuous controller data
-iCCnum    =         p7
-kCCval    line      0, p3, 127.1  ; continuous controller data function
-kCCval    =         int(kCCval)   ; convert data function to integers
-ktrig     changed   kCCval      ; generate a trigger each time kCCval changes
- if ktrig=1 then                  ; if kCCval has changed...
-          midiout   176, ichan, iCCnum, kCCval  ; ...send a controller message
- endif
-  endin
+  ; send continuous controller data
+  cCnum:i = p7
+  cCval:k = line(0, p3, 127.1)        ; continuous controller data function
+  cCval   = int(cCval)                ; convert data function to integers
+  trig:k  = changed(cCval)            ; generate a trigger each time kCCval changes
+  if trig = 1 then                    ; if kCCval has changed...
+    midiout(176, chan, cCnum, cCval)  ; ...send a controller message
+  endif
+endin
 
 </CsInstruments>
 <CsScore>
