@@ -255,7 +255,7 @@ static void applyVUMeterCreationDefaults(QuteWidget *widget, bool darkPanel)
         return;
     widget->setProperty("CSQT_minimum", -90.0);
     widget->setProperty("CSQT_maximum", 0.0);
-    widget->setProperty("CSQT_mode", "contiguous");
+    widget->setProperty("CSQT_mode", "continuous");
     widget->setProperty("CSQT_ledsize", 6.0);
     widget->setProperty("CSQT_rulermode", "compact");
     widget->setProperty("CSQT_bgcolormode", true);

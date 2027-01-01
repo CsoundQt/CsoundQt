@@ -41,7 +41,7 @@ public:
 	explicit VUMeterWidget(QWidget *parent = nullptr);
 
 	enum RulerMode { RulerHide, RulerFull, RulerCompact };
-	enum MeterMode { Contiguous, Led };
+	enum MeterMode { Continuous, Led };
 
 	void setValue(double db) {
 		if (m_value == db) return;
@@ -159,7 +159,7 @@ private:
 	double m_max = 0.0;
 	double m_exponent = 0.5;   // skew of the dB scale (0.5 spreads the top)
 	RulerMode m_rulerMode = RulerFull;
-	MeterMode m_mode = Contiguous;
+	MeterMode m_mode = Continuous;
 	double m_ledSize = 6.0;    // LED segment pitch in panel points
 	bool m_bodyVertical = true;
 	QColor m_rulerColor = QColor(170, 170, 170);

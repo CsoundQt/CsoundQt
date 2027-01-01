@@ -172,7 +172,7 @@ void VUMeterWidget::paintLed(QPainter &p, bool vertical) const
 		}
 		QColor color = offColor;
 		if (i < lit) {
-			// Match the contiguous gradient: colours are anchored to dB values
+			// Match the continuous gradient: colours are anchored to dB values
 			// through the same exponent-skewed mapping.
 			const double centerDb = ValueMapping{m_min, m_max, m_exponent}
 			        .toValue((i + 0.5) / count);
@@ -456,7 +456,7 @@ static VUMeterWidget::RulerMode rulerModeFromString(const QString &mode)
 static VUMeterWidget::MeterMode meterModeFromString(const QString &mode)
 {
 	return mode.trimmed().compare(u"led"_s, Qt::CaseInsensitive) == 0
-	        ? VUMeterWidget::Led : VUMeterWidget::Contiguous;
+	        ? VUMeterWidget::Led : VUMeterWidget::Continuous;
 }
 
 QuteVUMeter::QuteVUMeter(QWidget *parent) : QuteWidget(parent)
@@ -466,7 +466,7 @@ QuteVUMeter::QuteVUMeter(QWidget *parent) : QuteWidget(parent)
 
 	setProperty("CSQT_minimum", -90.0);
 	setProperty("CSQT_maximum", 0.0);
-	setProperty("CSQT_mode", "contiguous");
+	setProperty("CSQT_mode", "continuous");
 	setProperty("CSQT_ledsize", 6.0);
 	setProperty("CSQT_rulermode", "compact");
 	setProperty("CSQT_rulercolor", QColor(90, 90, 90).name());
@@ -732,7 +732,7 @@ void QuteVUMeter::createPropertiesDialog()
 	layout->addWidget(modeLabel, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 
 	modeComboBox = new QComboBox(dialog);
-	modeComboBox->addItem(tr("Contiguous"), u"contiguous"_s);
+	modeComboBox->addItem(tr("Continuous"), u"continuous"_s);
 	modeComboBox->addItem(tr("LED"), u"led"_s);
 	{
 		const int modeIndex = modeComboBox->findData(property("CSQT_mode").toString());
@@ -796,7 +796,7 @@ void QuteVUMeter::createPropertiesDialog()
 	bgColorCheckBox = new QCheckBox(tr("On"), dialog);
 	bgColorCheckBox->setChecked(property("CSQT_bgcolormode").toBool());
 	layout->addWidget(bgColorCheckBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
-	// The "On" checkbox controls background visibility in contiguous mode and
+	// The "On" checkbox controls background visibility in continuous mode and
 	// border visibility in LED mode; updateModeControls() applies both below.
 
 	label = new QLabel("Border color", dialog);
