@@ -23,6 +23,7 @@
 
 #include <QDir>
 #include <algorithm>
+#include <cmath>
 //#include <QOperatingSystemVersion> // not present before Qt 5.9
 #include <QAbstractSpinBox>
 #include <QComboBox>
@@ -36,13 +37,16 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QHideEvent>
 #include <QShowEvent>
 #include <QSysInfo>
 #include <QStandardItemModel>
 #include <QTextEdit>
 #include <QTimer>
+#include <QTemporaryFile>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWhatsThis>
@@ -58,6 +62,8 @@
 #include "editorthemes.h"
 #include "externallauncher.h"
 #include "keyboardshortcuts.h"
+#include <csound.hpp>
+#include <csPerfThread.hpp>
 using namespace Qt::StringLiterals;
 
 
@@ -224,12 +230,342 @@ static ChannelReferenceHighlightMode channelReferenceHighlightModeFromIndex(int 
 	return ChannelReferenceHighlightMode::NotPerforming;
 }
 
+// A compact horizontal LED meter used by the Audio settings input test.
+// It has no ruler: the level is shown as N lit segments across -90..0 dB,
+// with the same colour progression as the VU meter widget.
+class LevelLedMeter : public QWidget
+{
+public:
+    explicit LevelLedMeter(QWidget *parent = nullptr)
+        : QWidget(parent)
+    {
+        setFixedHeight(10);
+        setMinimumWidth(100);
+        setFocusPolicy(Qt::NoFocus);
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+    void setLevelDb(double db)
+    {
+        if (!std::isfinite(db))
+            db = MinDb;
+        const double clamped = qBound(MinDb, db, MaxDb);
+        const int lit = qBound(0, qRound((clamped - MinDb)
+                                         / ((MaxDb - MinDb) / SegmentCount)),
+                               SegmentCount);
+        if (lit == m_litSegments)
+            return;
+        m_litSegments = lit;
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        Q_UNUSED(event);
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        p.fillRect(rect(), QColor(18, 22, 25));
+
+        const double segmentWidth = double(width()) / SegmentCount;
+        const int gap = width() >= SegmentCount * 3 ? 1 : 0;
+        for (int i = 0; i < SegmentCount; ++i) {
+            const int x0 = qRound(i * segmentWidth);
+            const int x1 = qRound((i + 1) * segmentWidth) - gap;
+            if (x1 <= x0)
+                continue;
+            const QRect segment(x0, 1, x1 - x0, qMax(1, height() - 2));
+            if (i < m_litSegments) {
+                const double centerDb = MinDb
+                        + (i + 0.5) * (MaxDb - MinDb) / SegmentCount;
+                p.fillRect(segment, colorForDb(centerDb));
+            } else {
+                p.fillRect(segment, QColor(31, 37, 42));
+            }
+        }
+    }
+
+private:
+    static QColor colorForDb(double db)
+    {
+        struct Stop { double db; QColor color; };
+        static const Stop stops[] = {
+            {-90.0, QColor(40, 50, 56)},
+            {-60.0, QColor(55, 71, 79)},
+            {-48.0, QColor(23, 107, 80)},
+            {-36.0, QColor(32, 164, 100)},
+            {-24.0, QColor(101, 200, 74)},
+            {-18.0, QColor(185, 217, 43)},
+            {-12.0, QColor(240, 210, 47)},
+            {-6.0,  QColor(245, 165, 35)},
+            {-2.0,  QColor(230, 60, 53)},
+            {0.0,   QColor(255, 23, 68)}
+        };
+        const int count = int(sizeof(stops) / sizeof(stops[0]));
+        if (db <= stops[0].db)
+            return stops[0].color;
+        for (int i = 1; i < count; ++i) {
+            if (db <= stops[i].db) {
+                const double span = stops[i].db - stops[i - 1].db;
+                const double t = span > 0.0
+                        ? (db - stops[i - 1].db) / span : 0.0;
+                auto mix = [t](int a, int b) {
+                    return qRound(a + (b - a) * t);
+                };
+                return QColor(mix(stops[i - 1].color.red(), stops[i].color.red()),
+                              mix(stops[i - 1].color.green(), stops[i].color.green()),
+                              mix(stops[i - 1].color.blue(), stops[i].color.blue()));
+            }
+        }
+        return stops[count - 1].color;
+    }
+
+    static constexpr int SegmentCount = 20;
+    static constexpr double MinDb = -90.0;
+    static constexpr double MaxDb = 0.0;
+    int m_litSegments = 0;
+};
+
+// Lightweight internal Csound performance used only to monitor the first two
+// input channels while the Audio tab is open. It follows the realtime audio
+// options built by the dialog but never touches documents or widgets.
+class AudioInputTest
+{
+public:
+    AudioInputTest() = default;
+    ~AudioInputTest() { stop(); }
+
+    bool start(const CsoundOptions &baseOptions, QString *errorMessage = nullptr)
+    {
+        stop();
+
+        auto *tempFile = new QTemporaryFile(
+                    QDir::tempPath() + u"/csoundqt-input-test-XXXXXX.csd"_s);
+        if (!tempFile->open()) {
+            if (errorMessage != nullptr)
+                *errorMessage = tempFile->errorString();
+            delete tempFile;
+            return false;
+        }
+        tempFile->write(inputTestCsd());
+        tempFile->flush();
+        tempFile->close();
+
+        CsoundOptions options(baseOptions);
+        options.rt = true;
+        options.fileName1 = tempFile->fileName();
+        options.fileName2.clear();
+        options.docName = u"csoundqt-input-test"_s;
+        options.documentDir.clear();
+        options.csdSetsDbfs32768 = false;
+        options.checkSyntaxOnly = false;
+        options.useCsoundMidi = false;
+        if (options.channelsSetupMethod == ChannelsSetupMethod::Orchestra) {
+            // The test CSD has no user orchestra to take counts from; use the
+            // selected devices, keeping at least stereo for the meters/test.
+            options.channelsSetupMethod = ChannelsSetupMethod::Override;
+            options.numChannels = qMax(2, options.deviceNumChannels);
+            options.numInputChannels = qMax(2, options.deviceNumInputChannels);
+        }
+
+        CSOUND *csound = csoundCreate(nullptr, nullptr);
+        if (csound == nullptr) {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                        "AudioInputTest",
+                        "Could not create a Csound instance.");
+            delete tempFile;
+            return false;
+        }
+        csoundCreateMessageBuffer(csound, 0);
+
+        const QStringList flags = options.generateCmdLineFlagsList();
+        char **argv = static_cast<char **>(
+                    calloc(size_t(flags.size() + 8), sizeof(char *)));
+        int argc = 0;
+        int result = CSOUND_ERROR;
+        if (argv != nullptr) {
+            argc = options.generateCmdLine(argv);
+            result = csoundCompile(csound, argc,
+                                   const_cast<const char **>(argv));
+            for (int i = 0; i < argc; ++i)
+                free(argv[i]);
+            free(argv);
+        } else {
+            if (errorMessage != nullptr)
+                *errorMessage = QCoreApplication::translate(
+                    "AudioInputTest", "Out of memory.");
+        }
+        QString messages = drainMessages(csound);
+        if (result == CSOUND_SUCCESS) {
+            if (csoundStart(csound) != CSOUND_SUCCESS) {
+                result = CSOUND_ERROR;
+                messages = drainMessages(csound);
+                if (messages.isEmpty())
+                    messages = QCoreApplication::translate(
+                        "AudioInputTest",
+                        "Csound could not start the input test.");
+            } else {
+                drainMessages(csound);
+            }
+        }
+        if (result != CSOUND_SUCCESS) {
+            if (errorMessage != nullptr)
+                *errorMessage = messages;
+            csoundDestroyMessageBuffer(csound);
+            csoundDestroy(csound);
+            delete tempFile;
+            return false;
+        }
+
+        m_csound = csound;
+        m_tempFile = tempFile;
+        m_thread = new CsoundPerformanceThread(m_csound);
+        m_thread->Play();
+        return true;
+    }
+
+    void stop()
+    {
+        if (m_thread != nullptr) {
+            m_thread->Stop();
+            m_thread->Join();
+            delete m_thread;
+            m_thread = nullptr;
+        }
+        if (m_csound != nullptr) {
+            csoundDestroyMessageBuffer(m_csound);
+            csoundDestroy(m_csound);
+            m_csound = nullptr;
+        }
+        delete m_tempFile;
+        m_tempFile = nullptr;
+    }
+
+    bool isRunning() const
+    {
+        return m_thread != nullptr && m_thread->GetStatus() == 0;
+    }
+
+    void setOutputTest(bool enabled)
+    {
+        if (m_csound != nullptr)
+            csoundSetControlChannel(m_csound, "csqt_output_test",
+                                    enabled ? 1.0 : 0.0);
+    }
+
+    void readLevels(double *channel1, double *channel2) const
+    {
+        double first = -120.0;
+        double second = -120.0;
+        if (m_csound != nullptr) {
+            int32_t err = 0;
+            cs_float value = csoundGetControlChannel(
+                        m_csound, "csqt_input_db_1", &err);
+            if (err == CSOUND_SUCCESS)
+                first = double(value);
+            err = 0;
+            value = csoundGetControlChannel(
+                        m_csound, "csqt_input_db_2", &err);
+            if (err == CSOUND_SUCCESS)
+                second = double(value);
+        }
+        if (channel1 != nullptr)
+            *channel1 = first;
+        if (channel2 != nullptr)
+            *channel2 = second;
+    }
+
+private:
+    static QString drainMessages(CSOUND *csound)
+    {
+        QStringList messages;
+        while (csound != nullptr && csoundGetMessageCnt(csound) > 0) {
+            const char *message = csoundGetFirstMessage(csound);
+            if (message != nullptr)
+                messages.append(QString::fromLocal8Bit(message).trimmed());
+            csoundPopFirstMessage(csound);
+        }
+        return messages.join('\n'_L1);
+    }
+
+    static QByteArray inputTestCsd()
+    {
+        return QByteArrayLiteral(
+R"(<CsoundSynthesizer>
+<CsInstruments>
+sr = 48000
+ksmps = 64
+nchnls = 2
+nchnls_i = 2
+0dbfs = 1
+instr 1
+  ktrig = metro(30)
+  a1 = 0
+  a2 = 0
+  if nchnls_i > 0 then
+    a1 inch 1
+  endif
+  if nchnls_i > 1 then
+    a2 inch 2
+  endif
+  k1 maxk a1, ktrig, 1
+  k1 = lagud(k1, 0.0, 0.1)
+  k2 maxk a2, ktrig, 1
+  k2 = lagud(k2, 0.0, 0.1)
+  if ktrig == 1 then
+    chnset dbamp(max(k1, 1e-9)), "csqt_input_db_1"
+    if nchnls_i > 1 then
+      chnset dbamp(max(k2, 1e-9)), "csqt_input_db_2"
+    endif
+  endif
+endin
+instr 2
+  kOn chnget "csqt_output_test"
+  kPrev init 0
+  if kOn != 0 && kPrev == 0 then
+    schedulek(3, 0, -1)
+  elseif kOn == 0 && kPrev != 0 then
+    turnoff2 3, 0, 1
+  endif
+  kPrev = kOn
+endin
+instr 3
+  aenv = cossegr(0, 0.4, 1, 0.4, 0)
+  asig = oscili(ampdb(-12), 440)
+  outall(asig * aenv)
+endin
+
+schedule 1, 0, -1
+schedule 2, 0, -1
+</CsInstruments>
+</CsoundSynthesizer>
+)");
+    }
+
+    CSOUND *m_csound = nullptr;
+    CsoundPerformanceThread *m_thread = nullptr;
+    QTemporaryFile *m_tempFile = nullptr;
+};
+
 ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *configlists,
 						   const QVector<QAction *> &keyActions,
 						   const QHash<QAction *, QKeySequence> &defaultShortcuts)
 	: QDialog(parent), m_parent(parent), m_options(options), m_configlists(configlists)
 {
 	setupUi(this);
+    setupInputMeters();
+    m_inputTest = new AudioInputTest;
+    m_inputTestTimer = new QTimer(this);
+    m_inputTestTimer->setInterval(33);
+    connect(m_inputTestTimer, &QTimer::timeout,
+            this, &ConfigDialog::updateInputMeters);
+    m_inputTestRestartTimer = new QTimer(this);
+    m_inputTestRestartTimer->setSingleShot(true);
+    m_inputTestRestartTimer->setInterval(250);
+    connect(m_inputTestRestartTimer, &QTimer::timeout,
+            this, &ConfigDialog::startInputTest);
     // don't expand over screen, leave some room for panels
     setMaximumSize(  QGuiApplication::primaryScreen()->geometry().width()  * 0.9,
                    QGuiApplication::primaryScreen()->geometry().height() * 0.9);
@@ -739,12 +1075,50 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
         if (m_tabOrderApplied)
             scheduleReadingOrderTabOrder();
     });
+    // Restart the live input test when any of the audio parameters changes.
+    auto restartInputTest = [this]() { scheduleInputTestRestart(); };
+    connect(RtModuleComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, restartInputTest);
+    connect(samplerateComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, restartInputTest);
+    connect(channelsSetupMethod, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, restartInputTest);
+    connect(ksmpsComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, restartInputTest);
+    connect(RtInputLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(RtOutputLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(JackNameLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(numInputChannelsSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, restartInputTest);
+    connect(numChannelsSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, restartInputTest);
+    connect(ksmpsSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, restartInputTest);
+    connect(ksmpsOrchestraCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(limiterCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(limiterSpinBox, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, restartInputTest);
+    connect(BufferSizeLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(BufferSizeCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(HwBufferSizeLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(HwBufferSizeCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(RtOverrideCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(AdditionalFlagsLineEdit, &QLineEdit::textChanged, this, restartInputTest);
+    connect(AdditionalFlagsCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(multicoreCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(numThreadsSpinBox, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, restartInputTest);
+    connect(realtimeCheckBox, &QCheckBox::toggled, this, restartInputTest);
+    connect(sampleAccurateCheckBox, &QCheckBox::toggled, this, restartInputTest);
     // Right-clicking any setting should offer its What's This? text.
     qApp->installEventFilter(this);
 }
 
 ConfigDialog::~ConfigDialog()
 {
+    stopInputTest();
+    delete m_inputTest;
+    m_inputTest = nullptr;
 }
 
 void ConfigDialog::showEvent(QShowEvent *event)
@@ -755,6 +1129,128 @@ void ConfigDialog::showEvent(QShowEvent *event)
         // Let the layout run before reading widget geometry.
         scheduleReadingOrderTabOrder();
     }
+    m_inputTestEnabled = true;
+    startInputTest();
+}
+
+void ConfigDialog::hideEvent(QHideEvent *event)
+{
+    m_inputTestEnabled = false;
+    stopInputTest();
+    QDialog::hideEvent(event);
+}
+
+void ConfigDialog::setupInputMeters()
+{
+    auto *container = new QWidget(this);
+    container->setObjectName("inputLevelMeters"_L1);
+    container->setToolTip(tr("Input level of the first two input channels (dB)"));
+    auto *layout = new QVBoxLayout(container);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(2);
+    m_inputMeter1 = new LevelLedMeter(container);
+    m_inputMeter2 = new LevelLedMeter(container);
+    m_inputMeter1->setToolTip(tr("Input channel 1 level (dB)"));
+    m_inputMeter2->setToolTip(tr("Input channel 2 level (dB)"));
+    layout->addWidget(m_inputMeter1);
+    layout->addWidget(m_inputMeter2);
+    container->setFixedSize(120, 22);
+    gridLayout_19->addWidget(container, 4, 6, 1, 1, Qt::AlignVCenter);
+    m_outputTestButton = new QPushButton(tr("Test"), this);
+    m_outputTestButton->setCheckable(true);
+    m_outputTestButton->setFixedSize(120, 22);
+    m_outputTestButton->setToolTip(
+                tr("Play a 440 Hz sine tone at -12 dB on all output channels"));
+    gridLayout_19->addWidget(m_outputTestButton, 5, 6, 1, 1, Qt::AlignVCenter);
+    connect(m_outputTestButton, &QPushButton::toggled,
+            this, &ConfigDialog::setOutputTestEnabled);
+}
+
+void ConfigDialog::scheduleInputTestRestart()
+{
+    if (!m_inputTestEnabled)
+        return;
+    // Release the audio device immediately. Waiting until the debounce expires
+    // would start the new backend right after stopping the old one, which can
+    // race with the old backend releasing the hardware (e.g. PipeWire -> ALSA).
+    if (m_inputTestTimer != nullptr)
+        m_inputTestTimer->stop();
+    if (m_inputTest != nullptr)
+        m_inputTest->stop();
+    if (m_inputMeter1 != nullptr)
+        m_inputMeter1->setLevelDb(-120.0);
+    if (m_inputMeter2 != nullptr)
+        m_inputMeter2->setLevelDb(-120.0);
+    if (m_inputTestRestartTimer != nullptr)
+        m_inputTestRestartTimer->start();
+}
+
+void ConfigDialog::startInputTest()
+{
+    if (m_inputTestTimer != nullptr)
+        m_inputTestTimer->stop();
+    if (m_inputTestRestartTimer != nullptr)
+        m_inputTestRestartTimer->stop();
+    if (m_inputTest != nullptr)
+        m_inputTest->stop();
+    if (m_inputMeter1 != nullptr)
+        m_inputMeter1->setLevelDb(-120.0);
+    if (m_inputMeter2 != nullptr)
+        m_inputMeter2->setLevelDb(-120.0);
+
+    if (!m_inputTestEnabled)
+        return;
+
+    CsoundOptions options(static_cast<const CsoundOptions &>(*m_options));
+    applyAudioOptions(options);
+    QString error;
+    if (!m_inputTest->start(options, &error)) {
+        if (!error.isEmpty())
+            qDebug() << "Audio input test could not start:" << error;
+        return;
+    }
+    if (m_outputTestButton != nullptr && m_outputTestButton->isChecked())
+        m_inputTest->setOutputTest(true);
+    if (m_inputTestTimer != nullptr)
+        m_inputTestTimer->start();
+}
+
+void ConfigDialog::stopInputTest()
+{
+    if (m_inputTestRestartTimer != nullptr)
+        m_inputTestRestartTimer->stop();
+    if (m_inputTestTimer != nullptr)
+        m_inputTestTimer->stop();
+    if (m_inputTest != nullptr)
+        m_inputTest->stop();
+    if (m_inputMeter1 != nullptr)
+        m_inputMeter1->setLevelDb(-120.0);
+    if (m_inputMeter2 != nullptr)
+        m_inputMeter2->setLevelDb(-120.0);
+}
+
+void ConfigDialog::updateInputMeters()
+{
+    if (m_inputTest == nullptr || !m_inputTest->isRunning()) {
+        if (m_inputMeter1 != nullptr)
+            m_inputMeter1->setLevelDb(-120.0);
+        if (m_inputMeter2 != nullptr)
+            m_inputMeter2->setLevelDb(-120.0);
+        return;
+    }
+    double channel1 = -120.0;
+    double channel2 = -120.0;
+    m_inputTest->readLevels(&channel1, &channel2);
+    if (m_inputMeter1 != nullptr)
+        m_inputMeter1->setLevelDb(channel1);
+    if (m_inputMeter2 != nullptr)
+        m_inputMeter2->setLevelDb(channel2);
+}
+
+void ConfigDialog::setOutputTestEnabled(bool enabled)
+{
+    if (m_inputTest != nullptr)
+        m_inputTest->setOutputTest(enabled);
 }
 
 void ConfigDialog::scheduleReadingOrderTabOrder()
@@ -1040,6 +1536,54 @@ void ConfigDialog::accept()
 	QDialog::accept();
 }
 
+void ConfigDialog::applyAudioOptions(CsoundOptions &options)
+{
+    options.bufferSize = BufferSizeLineEdit->text().toInt();
+    options.bufferSizeActive = BufferSizeCheckBox->isChecked();
+    options.HwBufferSize = HwBufferSizeLineEdit->text().toInt();
+    options.HwBufferSizeActive = HwBufferSizeCheckBox->isChecked();
+    options.realtimeFlag = realtimeCheckBox->isChecked();
+    options.useLimiter = limiterCheckBox->isEnabled() && limiterCheckBox->isChecked();
+    options.limitValue = limiterSpinBox->value();
+    options.multicore = multicoreCheckBox->isChecked();
+    options.numThreads = numThreadsSpinBox->value();
+    options.additionalFlags = AdditionalFlagsLineEdit->text();
+    options.additionalFlagsActive = AdditionalFlagsCheckBox->isChecked();
+    options.messageVersion = messageVersionCheckBox->isChecked();
+    options.messageInfo = messageInfoCheckBox->isChecked();
+    options.messageEvents = messageEventsCheckBox->isChecked();
+    options.messageBenchmarks = messageBenchmarksCheckBox->isChecked();
+    options.rtOverrideOptions = RtOverrideCheckBox->isChecked();
+    options.rtAudioModule = RtModuleComboBox->itemData(
+                RtModuleComboBox->currentIndex()).toString();
+    options.rtInputDevice = m_configlists->audioDeviceIdForDisplay(
+                options.rtAudioModule, false, RtInputLineEdit->text());
+    options.rtOutputDevice = m_configlists->audioDeviceIdForDisplay(
+                options.rtAudioModule, true, RtOutputLineEdit->text());
+    options.rtJackName = JackNameLineEdit->text();
+    options.samplerate = samplerateComboBox->currentData().toInt();
+    options.channelsSetupMethod = static_cast<ChannelsSetupMethod>(
+                channelsSetupMethod->currentData().toInt());
+    const int selectedOutputChannels = selectedDeviceChannels(true);
+    const int selectedInputChannels = selectedDeviceChannels(false);
+    options.deviceNumChannels = selectedOutputChannels >= 0 ? selectedOutputChannels : 2;
+    options.deviceNumInputChannels = selectedInputChannels >= 0 ? selectedInputChannels : 2;
+    if (options.channelsSetupMethod == ChannelsSetupMethod::Override) {
+        m_overrideOutputChannels = numChannelsSpinBox->value();
+        m_overrideInputChannels = numInputChannelsSpinBox->value();
+        options.numChannels = m_overrideOutputChannels;
+        options.numInputChannels = m_overrideInputChannels;
+    }
+    if (ConfigLists::isFixedKsmpsModule(options.rtAudioModule)) {
+        options.ksmps = ksmpsComboBox->currentData().toInt();
+        options.ksmpsUseOrchestra = false;
+    } else if (ConfigLists::isSelectableKsmpsModule(options.rtAudioModule)) {
+        options.ksmps = ksmpsSpinBox->value();
+        options.ksmpsUseOrchestra = ksmpsOrchestraCheckBox->isChecked();
+    }
+    options.sampleAccurateFlag = sampleAccurateCheckBox->isChecked();
+}
+
 void ConfigDialog::apply()
 {
 	m_options->font = fontComboBox->currentText();
@@ -1140,53 +1684,7 @@ void ConfigDialog::apply()
 	}
 	if (m_options->consoleBufferSize < 0)
 		m_options->consoleBufferSize = 0;
-	m_options->bufferSize = BufferSizeLineEdit->text().toInt();
-	m_options->bufferSizeActive = BufferSizeCheckBox->isChecked();
-	m_options->HwBufferSize = HwBufferSizeLineEdit->text().toInt();
-	m_options->HwBufferSizeActive = HwBufferSizeCheckBox->isChecked();
-    // m_options->dither = DitherCheckBox->isChecked();
-    m_options->realtimeFlag = realtimeCheckBox->isChecked(); // this was empty after = ?
-    // m_options->newParser = newParserCheckBox->isChecked() ? 1 : 0;
-    m_options->useLimiter = limiterCheckBox->isEnabled() && limiterCheckBox->isChecked();
-    m_options->limitValue = limiterSpinBox->value();
-	m_options->multicore = multicoreCheckBox->isChecked();
-	m_options->numThreads = numThreadsSpinBox->value();
-	m_options->additionalFlags = AdditionalFlagsLineEdit->text();
-	m_options->additionalFlagsActive = AdditionalFlagsCheckBox->isChecked();
-	m_options->messageVersion = messageVersionCheckBox->isChecked();
-	m_options->messageInfo = messageInfoCheckBox->isChecked();
-	m_options->messageEvents = messageEventsCheckBox->isChecked();
-	m_options->messageBenchmarks = messageBenchmarksCheckBox->isChecked();
-	m_options->rtOverrideOptions = RtOverrideCheckBox->isChecked();
-    m_options->rtAudioModule = RtModuleComboBox->itemData(
-                RtModuleComboBox->currentIndex()).toString();
-	m_options->rtInputDevice = m_configlists->audioDeviceIdForDisplay(
-	            m_options->rtAudioModule, false, RtInputLineEdit->text());
-	m_options->rtOutputDevice = m_configlists->audioDeviceIdForDisplay(
-	            m_options->rtAudioModule, true, RtOutputLineEdit->text());
-	m_options->rtJackName = JackNameLineEdit->text();
-    m_options->samplerate = samplerateComboBox->currentData().toInt();
-    m_options->channelsSetupMethod = static_cast<ChannelsSetupMethod>(
-                channelsSetupMethod->currentData().toInt());
-    const int selectedOutputChannels = selectedDeviceChannels(true);
-    const int selectedInputChannels = selectedDeviceChannels(false);
-    m_options->deviceNumChannels = selectedOutputChannels >= 0 ? selectedOutputChannels : 2;
-    m_options->deviceNumInputChannels = selectedInputChannels >= 0 ? selectedInputChannels : 2;
-    if (m_options->channelsSetupMethod == ChannelsSetupMethod::Override) {
-        m_overrideOutputChannels = numChannelsSpinBox->value();
-        m_overrideInputChannels = numInputChannelsSpinBox->value();
-        m_options->numChannels = m_overrideOutputChannels;
-        m_options->numInputChannels = m_overrideInputChannels;
-    }
-    if (ConfigLists::isFixedKsmpsModule(m_options->rtAudioModule)) {
-        m_options->ksmps = ksmpsComboBox->currentData().toInt();
-        m_options->ksmpsUseOrchestra = false;
-    } else if (ConfigLists::isSelectableKsmpsModule(m_options->rtAudioModule)) {
-        m_options->ksmps = ksmpsSpinBox->value();
-        m_options->ksmpsUseOrchestra = ksmpsOrchestraCheckBox->isChecked();
-    }
-    m_options->realtimeFlag = realtimeCheckBox->isChecked();
-    m_options->sampleAccurateFlag = sampleAccurateCheckBox->isChecked();
+	applyAudioOptions(*m_options);
 
 	m_options->simultaneousRun = simultaneousCheckBox->isChecked();
 	m_options->quitOnLastTabClosed = quitOnLastTabClosedCheckBox->isChecked();
@@ -1635,6 +2133,13 @@ void ConfigDialog::selectDefaultAudioDeviceIfNeeded(bool isOutput)
 		return; // explicit No Input / No Output
 	if (text.contains('*'_L1))
 		return; // expert regex
+	// ALSA's "adc"/"dac" tokens use the system default PCM. This is generally
+	// the right choice (and keeps working under PipeWire/PulseAudio), whereas
+	// the first enumerated "hw:" device is often held exclusively by the
+	// sound server. Explicit hardware choices are still preserved below.
+	if (module == "alsa"_L1
+	        && text == (isOutput ? u"dac"_s : u"adc"_s))
+		return;
 
 	static const QStringList inputSpecial = {
 		u"adc:null"_s, u"adc:system:capture_"_s, u"adc:.*:capture_.*"_s

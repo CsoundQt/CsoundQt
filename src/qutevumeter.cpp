@@ -37,6 +37,53 @@
 #include <QLineEdit>
 using namespace Qt::StringLiterals;
 
+namespace {
+
+struct MeterColorStop {
+	double db;
+	QColor color;
+};
+
+const QVector<MeterColorStop> &meterColorStops()
+{
+	static const QVector<MeterColorStop> stops = {
+		{-90.0, QColor(40, 50, 56)},
+		{-60.0, QColor(55, 71, 79)},
+		{-48.0, QColor(23, 107, 80)},
+		{-36.0, QColor(32, 164, 100)},
+		{-24.0, QColor(101, 200, 74)},
+		{-18.0, QColor(185, 217, 43)},
+		{-12.0, QColor(240, 210, 47)},
+		{-6.0,  QColor(245, 165, 35)},
+		{-2.0,  QColor(230, 60, 53)},
+		{0.0,   QColor(255, 23, 68)},
+		{12.1,  QColor(255, 0, 170)}
+	};
+	return stops;
+}
+
+QColor meterColorForDb(double db)
+{
+	const QVector<MeterColorStop> &stops = meterColorStops();
+	if (db <= stops.first().db)
+		return stops.first().color;
+	for (int i = 1; i < stops.size(); ++i) {
+		if (db <= stops[i].db) {
+			const double span = stops[i].db - stops[i - 1].db;
+			const double t = span > 0.0 ? (db - stops[i - 1].db) / span : 0.0;
+			auto mix = [t](int a, int b) {
+				return qRound(a + (b - a) * t);
+			};
+			return QColor(mix(stops[i - 1].color.red(), stops[i].color.red()),
+			              mix(stops[i - 1].color.green(), stops[i].color.green()),
+			              mix(stops[i - 1].color.blue(), stops[i].color.blue()));
+		}
+	}
+	return stops.last().color;
+}
+
+} // namespace
+
 // ------------------------------------------------------ VUMeterWidget
 
 static WidgetRuler::Mode toWidgetRulerMode(VUMeterWidget::RulerMode mode)
@@ -66,6 +113,100 @@ double VUMeterWidget::fractionForDb(double db) const
 	return ValueMapping{ m_min, m_max, m_exponent }.toPosition(db);
 }
 
+int VUMeterWidget::ledSegmentCount() const
+{
+	const int length = isVertical() ? height() : width();
+	const int pitch = qMax(1, WidgetUi::pointsToPixels(this, m_ledSize));
+	return qBound(1, length / pitch, 4096);
+}
+
+int VUMeterWidget::ledLitSegmentsForCount(int count) const
+{
+	if (count <= 0)
+		return 0;
+	return qBound(0, qRound(fractionForDb(m_value) * count), count);
+}
+
+int VUMeterWidget::ledLitSegments() const
+{
+	return ledLitSegmentsForCount(ledSegmentCount());
+}
+
+void VUMeterWidget::paintLed(QPainter &p, bool vertical) const
+{
+	const QRect fullRect = rect();
+	if (fullRect.isEmpty())
+		return;
+	// In LED mode the background colour always fills the strip; the "On"
+	// checkbox controls the outer border instead.
+	p.fillRect(fullRect, m_bgColor);
+
+	const int length = vertical ? fullRect.height() : fullRect.width();
+	const int targetPitch = qMax(1, WidgetUi::pointsToPixels(this, m_ledSize));
+	const int count = qBound(1, length / targetPitch, 4096);
+	const double pitch = double(length) / count;
+	// The separator is one panel point (1 pixel at zoom 1.0), independent of
+	// the configured LED size, and scales with panel zoom.
+	const int gap = qMax(1, WidgetUi::pointsToPixels(this, 1.0));
+	const bool enabled = isEnabled();
+	const int lit = enabled ? ledLitSegmentsForCount(count) : 0;
+	// Follow the configured background colour for the unlit LED bodies too,
+	// keeping a slightly darker tone so the separators stay visible.
+	const QColor offColor = WidgetUi::blendColors(
+	            m_bgColor, QColor(31, 37, 42), 0.55);
+
+	for (int i = 0; i < count; ++i) {
+		const int edge0 = qRound(i * pitch);
+		const int edge1 = qRound((i + 1) * pitch);
+		int segLength = edge1 - edge0 - gap;
+		if (segLength < 1)
+			segLength = qMax(1, edge1 - edge0);
+		QRect segment;
+		if (vertical) {
+			const int bottom = fullRect.top() + fullRect.height();
+			segment = QRect(fullRect.left(), bottom - edge0 - segLength,
+			                fullRect.width(), segLength);
+		} else {
+			segment = QRect(fullRect.left() + edge0, fullRect.top(),
+			                segLength, fullRect.height());
+		}
+		QColor color = offColor;
+		if (i < lit) {
+			// Match the contiguous gradient: colours are anchored to dB values
+			// through the same exponent-skewed mapping.
+			const double centerDb = ValueMapping{m_min, m_max, m_exponent}
+			        .toValue((i + 0.5) / count);
+			color = meterColorForDb(centerDb);
+		}
+		p.fillRect(segment, color);
+	}
+
+	if (!enabled)
+		QuteWidget::paintDisabledOverlay(p, fullRect);
+
+	if (m_drawBackground) {
+		p.setPen(m_borderColor);
+		p.setBrush(Qt::NoBrush);
+		p.drawRect(fullRect.adjusted(0, 0, -1, -1));
+	}
+
+	if (enabled && m_cursorVisible && m_cursor >= m_min && m_cursor <= m_max) {
+		const double f = fractionForDb(m_cursor);
+		p.setPen(QPen(m_cursorColor, m_cursorWidth));
+		if (vertical) {
+			const int y = fullRect.top()
+			        + qRound((1.0 - f) * qMax(0, fullRect.height() - 1));
+			p.drawLine(QPointF(fullRect.left(), y),
+			           QPointF(fullRect.right(), y));
+		} else {
+			const int x = fullRect.left()
+			        + qRound(f * qMax(0, fullRect.width() - 1));
+			p.drawLine(QPointF(x, fullRect.top()),
+			           QPointF(x, fullRect.bottom()));
+		}
+	}
+}
+
 int VUMeterWidget::quantizedFillPixels() const
 {
 	if (!m_rulerGeometry.valid)
@@ -88,7 +229,7 @@ int VUMeterWidget::quantizedCursorPosition() const
 
 void VUMeterWidget::updateDynamicArea()
 {
-	if (!m_rulerGeometry.valid) {
+	if (m_mode == Led || !m_rulerGeometry.valid) {
 		update();
 		return;
 	}
@@ -202,6 +343,10 @@ void VUMeterWidget::paintEvent(QPaintEvent * /*event*/)
 	p.setRenderHint(QPainter::Antialiasing, false);
 
 	const bool vertical = isVertical();
+	if (m_mode == Led) {
+		paintLed(p, vertical);
+		return;
+	}
 	const QRectF full = rect();
 	const qreal scale = WidgetUi::widgetScale(this);
 	const qreal dpr = devicePixelRatioF();
@@ -308,6 +453,12 @@ static VUMeterWidget::RulerMode rulerModeFromString(const QString &mode)
 	return VUMeterWidget::RulerFull;
 }
 
+static VUMeterWidget::MeterMode meterModeFromString(const QString &mode)
+{
+	return mode.trimmed().compare(u"led"_s, Qt::CaseInsensitive) == 0
+	        ? VUMeterWidget::Led : VUMeterWidget::Contiguous;
+}
+
 QuteVUMeter::QuteVUMeter(QWidget *parent) : QuteWidget(parent)
 {
 	auto w = new VUMeterWidget(this);
@@ -315,6 +466,8 @@ QuteVUMeter::QuteVUMeter(QWidget *parent) : QuteWidget(parent)
 
 	setProperty("CSQT_minimum", -90.0);
 	setProperty("CSQT_maximum", 0.0);
+	setProperty("CSQT_mode", "contiguous");
+	setProperty("CSQT_ledsize", 6.0);
 	setProperty("CSQT_rulermode", "compact");
 	setProperty("CSQT_rulercolor", QColor(90, 90, 90).name());
 	setProperty("CSQT_exponent", 0.5);
@@ -375,6 +528,8 @@ QMargins QuteVUMeter::bodyMargins(const QSize &body) const
 	if (body.isEmpty()) {
 		return QMargins();
 	}
+	if (meterModeFromString(property("CSQT_mode").toString()) == VUMeterWidget::Led)
+		return QMargins();
 	const bool vertical = body.height() >= body.width();
 	const double minimum = property("CSQT_minimum").toDouble();
 	const double maximum = property("CSQT_maximum").toDouble();
@@ -420,6 +575,9 @@ void QuteVUMeter::applyInternalProperties()
 	QuteWidget::applyInternalProperties();
 	auto w = static_cast<VUMeterWidget *>(m_widget);
 	w->setRange(property("CSQT_minimum").toDouble(), property("CSQT_maximum").toDouble());
+	w->setMode(meterModeFromString(property("CSQT_mode").toString()));
+	const double ledSize = property("CSQT_ledsize").toDouble();
+	w->setLedSize(ledSize > 0.0 ? ledSize : 6.0);
 	QString rulerMode = property("CSQT_rulermode").toString().trimmed();
 	if (rulerMode.isEmpty() && property("CSQT_showruler").isValid()) {
 		// Legacy boolean property.
@@ -444,6 +602,16 @@ void QuteVUMeter::applyInternalProperties()
 bool QuteVUMeter::applyProperty(const QString &name)
 {
 	auto w = static_cast<VUMeterWidget *>(m_widget);
+	if (name == "CSQT_mode") {
+		w->setMode(meterModeFromString(property("CSQT_mode").toString()));
+		applyGeometryFromProperties();
+		return true;
+	}
+	if (name == "CSQT_ledsize") {
+		const double ledSize = property("CSQT_ledsize").toDouble();
+		w->setLedSize(ledSize > 0.0 ? ledSize : 6.0);
+		return true;
+	}
 	if (name == "CSQT_minimum" || name == "CSQT_maximum") {
 		w->setRange(property("CSQT_minimum").toDouble(), property("CSQT_maximum").toDouble());
 		// The label widths (and with them the reserved space) follow the range.
@@ -501,6 +669,8 @@ QString QuteVUMeter::getWidgetXmlText()
 #endif
 	s.writeTextElement("minimum", QString::number(property("CSQT_minimum").toDouble(), 'f', 8));
 	s.writeTextElement("maximum", QString::number(property("CSQT_maximum").toDouble(), 'f', 8));
+	s.writeTextElement("mode", property("CSQT_mode").toString());
+	s.writeTextElement("ledsize", WidgetUi::formatPoints(property("CSQT_ledsize").toDouble()));
 	s.writeTextElement("objectName2", m_channel2);
 	s.writeTextElement("rulermode", property("CSQT_rulermode").toString());
 	s.writeTextElement("rulercolor", property("CSQT_rulercolor").toString());
@@ -558,11 +728,32 @@ void QuteVUMeter::createPropertiesDialog()
 	layout->addWidget(maxSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
-	// Row 3 is the common channel row.
-	row = 4;
+	QLabel *modeLabel = new QLabel(tr("Mode ="), dialog);
+	layout->addWidget(modeLabel, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 
-	label = new QLabel(tr("Ruler ="), dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+	modeComboBox = new QComboBox(dialog);
+	modeComboBox->addItem(tr("Contiguous"), u"contiguous"_s);
+	modeComboBox->addItem(tr("LED"), u"led"_s);
+	{
+		const int modeIndex = modeComboBox->findData(property("CSQT_mode").toString());
+		modeComboBox->setCurrentIndex(modeIndex >= 0 ? modeIndex : 0);
+	}
+	layout->addWidget(modeComboBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+
+	QLabel *ledSizeLabel = new QLabel(tr("LED size ="), dialog);
+	layout->addWidget(ledSizeLabel, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+
+	ledSizeSpinBox = WidgetUi::createPointSpinBox(dialog, 1.0, 100.0, 0.5);
+	const double ledSize = property("CSQT_ledsize").toDouble();
+	ledSizeSpinBox->setValue(ledSize > 0.0 ? ledSize : 6.0);
+	ledSizeSpinBox->setToolTip(
+	            tr("LED segment size in points. The number of segments follows "
+	               "from the meter size."));
+	layout->addWidget(ledSizeSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
+	++row;
+
+	QLabel *rulerLabel = new QLabel(tr("Ruler ="), dialog);
+	layout->addWidget(rulerLabel, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 
 	rulerComboBox = new QComboBox(dialog);
 	rulerComboBox->addItem(tr("Hide"), u"hide"_s);
@@ -574,8 +765,8 @@ void QuteVUMeter::createPropertiesDialog()
 	}
 	layout->addWidget(rulerComboBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
 
-	label = new QLabel("Exponent =", dialog);
-	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
+	QLabel *exponentLabel = new QLabel("Exponent =", dialog);
+	layout->addWidget(exponentLabel, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 
 	exponentSpinBox = new QDoubleSpinBox(dialog);
 	exponentSpinBox->setDecimals(3);
@@ -587,8 +778,8 @@ void QuteVUMeter::createPropertiesDialog()
 	layout->addWidget(exponentSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
-	label = new QLabel("Ruler color", dialog);
-	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+	QLabel *rulerColorLabel = new QLabel("Ruler color", dialog);
+	layout->addWidget(rulerColorLabel, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 
 	rulerColorButton = new SelectColorButton(dialog);
 	rulerColorButton->setColor(QColor(property("CSQT_rulercolor").toString()));
@@ -605,8 +796,8 @@ void QuteVUMeter::createPropertiesDialog()
 	bgColorCheckBox = new QCheckBox(tr("On"), dialog);
 	bgColorCheckBox->setChecked(property("CSQT_bgcolormode").toBool());
 	layout->addWidget(bgColorCheckBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
-	connect(bgColorCheckBox, SIGNAL(toggled(bool)), bgColorButton, SLOT(setEnabled(bool)));
-	bgColorButton->setEnabled(bgColorCheckBox->isChecked());
+	// The "On" checkbox controls background visibility in contiguous mode and
+	// border visibility in LED mode; updateModeControls() applies both below.
 
 	label = new QLabel("Border color", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
@@ -643,6 +834,31 @@ void QuteVUMeter::createPropertiesDialog()
 	layout->addWidget(cursorWidthSpinBox, row, 3, Qt::AlignLeft | Qt::AlignVCenter);
 	++row;
 
+	auto updateModeControls = [this, ledSizeLabel, rulerLabel,
+	                           rulerColorLabel](const QString &mode) {
+		const bool led = mode.compare(u"led"_s, Qt::CaseInsensitive) == 0;
+		ledSizeSpinBox->setEnabled(led);
+		ledSizeLabel->setEnabled(led);
+		rulerComboBox->setEnabled(!led);
+		rulerLabel->setEnabled(!led);
+		rulerColorButton->setEnabled(!led);
+		rulerColorLabel->setEnabled(!led);
+		bgColorCheckBox->setToolTip(led
+		        ? tr("Draw the LED meter border")
+		        : tr("Draw the background colour"));
+		bgColorButton->setEnabled(led ? true : bgColorCheckBox->isChecked());
+		borderColorButton->setEnabled(led ? bgColorCheckBox->isChecked() : true);
+	};
+	connect(modeComboBox, &QComboBox::currentIndexChanged, dialog,
+	        [this, updateModeControls](int) {
+		updateModeControls(modeComboBox->currentData().toString());
+	});
+	connect(bgColorCheckBox, &QCheckBox::toggled, dialog,
+	        [this, updateModeControls](bool) {
+		updateModeControls(modeComboBox->currentData().toString());
+	});
+	updateModeControls(modeComboBox->currentData().toString());
+
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.unlock();
 #endif
@@ -655,6 +871,8 @@ void QuteVUMeter::applyProperties()
 #endif
 	setProperty("CSQT_minimum", minSpinBox->value());
 	setProperty("CSQT_maximum", maxSpinBox->value());
+	setProperty("CSQT_mode", modeComboBox->currentData().toString());
+	setProperty("CSQT_ledsize", ledSizeSpinBox->value());
 	setProperty("CSQT_rulermode", rulerComboBox->currentData().toString());
 	setProperty("CSQT_rulercolor", rulerColorButton->getColor().name());
 	setProperty("CSQT_exponent", exponentSpinBox->value());

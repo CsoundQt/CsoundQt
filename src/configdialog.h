@@ -28,9 +28,14 @@
 
 class CsoundQt;
 class Options;
+class CsoundOptions;
 class QAction;
 class QPlainTextEdit;
+class QTimer;
+class QPushButton;
 class KeyboardShortcutsWidget;
+class LevelLedMeter;
+class AudioInputTest;
 
 // Editor for the template used when creating a new csd file. Kept as a
 // separate dialog so that the Settings dialog does not need a Template tab.
@@ -68,11 +73,13 @@ public slots:
 
 protected:
 	void showEvent(QShowEvent *event) override;
+	void hideEvent(QHideEvent *event) override;
 	bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
 	CsoundQt* m_parent;
 	bool m_tabOrderApplied = false;
+	bool m_inputTestEnabled = false;
 	bool m_tabOrderUpdatePending = false;
 	void scheduleReadingOrderTabOrder();
 	void applyReadingOrderTabOrder();
@@ -83,6 +90,12 @@ private:
 	QHash<QString, QList<AudioDeviceInfo>> m_audioDeviceCache;
 	int m_overrideOutputChannels = 2;
 	int m_overrideInputChannels = 2;
+	QTimer *m_inputTestTimer = nullptr;
+	QTimer *m_inputTestRestartTimer = nullptr;
+	AudioInputTest *m_inputTest = nullptr;
+	LevelLedMeter *m_inputMeter1 = nullptr;
+	LevelLedMeter *m_inputMeter2 = nullptr;
+	QPushButton *m_outputTestButton = nullptr;
 	void browseFile(QString &destination);
 	void browseSaveFile(QString &destination);
 	void browseDir(QString &destination);
@@ -126,6 +139,13 @@ private slots:
 	void updateKsmpsControls();
 	void selectDefaultAudioDeviceIfNeeded(bool isOutput);
 	int selectedDeviceChannels(bool isOutput);
+	void applyAudioOptions(CsoundOptions &options);
+	void setupInputMeters();
+	void scheduleInputTestRestart();
+	void startInputTest();
+	void stopInputTest();
+	void updateInputMeters();
+	void setOutputTestEnabled(bool enabled);
 	void populateInternalMidiInterfaces();
 	void populateCsoundMidiDevices();
 	void updateMidiDeviceLists();

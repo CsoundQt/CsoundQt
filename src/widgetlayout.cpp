@@ -255,6 +255,8 @@ static void applyVUMeterCreationDefaults(QuteWidget *widget, bool darkPanel)
         return;
     widget->setProperty("CSQT_minimum", -90.0);
     widget->setProperty("CSQT_maximum", 0.0);
+    widget->setProperty("CSQT_mode", "contiguous");
+    widget->setProperty("CSQT_ledsize", 6.0);
     widget->setProperty("CSQT_rulermode", "compact");
     widget->setProperty("CSQT_bgcolormode", true);
     widget->setProperty("CSQT_bgcolor", QColor("#202020"));
@@ -3625,6 +3627,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
                  || nodeName == "linewidth"
                  || nodeName == "pointradius"
                  || nodeName == "cursorwidth"
+                 || nodeName == "ledsize"
                  || nodeName == "pointsize"
                  || nodeName == "tabHPadding"
                  || nodeName == "tabVPadding"

@@ -11,6 +11,12 @@
     <height>680</height>
    </rect>
   </property>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Fixed" vsizetype="Preferred">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
+  </property>
   <property name="minimumSize">
    <size>
     <width>24</width>
@@ -58,7 +64,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>709</width>
+        <width>839</width>
         <height>638</height>
        </rect>
       </property>
@@ -90,7 +96,7 @@
           <string/>
          </property>
          <property name="currentIndex">
-          <number>1</number>
+          <number>0</number>
          </property>
          <widget class="QWidget" name="tab_audio">
           <attribute name="title">
@@ -110,7 +116,13 @@
              </property>
              <layout class="QGridLayout" name="gridLayout_21">
               <item row="0" column="0" colspan="3">
-               <layout class="QGridLayout" name="gridLayout_19">
+               <layout class="QGridLayout" name="gridLayout_19" columnstretch="0,0,0,0,0,0,0" columnminimumwidth="100,0,0,0,0,0,0">
+                <property name="sizeConstraint">
+                 <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
+                </property>
+                <property name="horizontalSpacing">
+                 <number>4</number>
+                </property>
                 <property name="verticalSpacing">
                  <number>6</number>
                 </property>
@@ -133,58 +145,64 @@
                   </property>
                  </widget>
                 </item>
-                <item row="4" column="6">
-                 <spacer name="horizontalSpacer_4">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
+                <item row="4" column="2" colspan="2">
+                 <widget class="QToolButton" name="audioInputToolButton">
+                  <property name="toolTip">
+                   <string>Browse a list of input devices</string>
                   </property>
-                  <property name="sizeType">
-                   <enum>QSizePolicy::Policy::Expanding</enum>
+                  <property name="text">
+                   <string>▾</string>
                   </property>
-                  <property name="sizeHint" stdset="0">
+                  <property name="arrowType">
+                   <enum>Qt::ArrowType::DownArrow</enum>
+                  </property>
+                 </widget>
+                </item>
+                <item row="3" column="5">
+                 <widget class="QComboBox" name="channelsSetupMethod">
+                  <property name="maximumSize">
                    <size>
-                    <width>10</width>
-                    <height>20</height>
+                    <width>100</width>
+                    <height>16777215</height>
                    </size>
                   </property>
-                 </spacer>
+                  <property name="toolTip">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set I/O channels (&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i&lt;/span&gt;/&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls&lt;/span&gt;).&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended)&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                  <property name="whatsThis">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set Input/Output channels &lt;br/&gt;&lt;br/&gt;This corresponds to csound's variables &lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i &lt;/span&gt;and&lt;span style=&quot; font-style:italic;&quot;&gt; nchnls&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended). Csound detects the number of channels for each device and uses that value&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually. You can set any value manually, csound might reject a connection to the device.&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra (nchnls, nchnls_i). Is these are not defined, csound uses its own fallback. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                 </widget>
                 </item>
-                <item row="5" column="0">
-                 <widget class="QLabel" name="outputDeviceLabel">
+                <item row="4" column="1">
+                 <widget class="QLineEdit" name="RtInputLineEdit">
                   <property name="sizePolicy">
-                   <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
                     <horstretch>0</horstretch>
                     <verstretch>0</verstretch>
                    </sizepolicy>
                   </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>280</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>400</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
                   <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for output. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for input. Use the button to select one of the audio devices available&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                   </property>
-                  <property name="text">
-                   <string>Output Device</string>
-                  </property>
-                  <property name="alignment">
-                   <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+                  <property name="whatsThis">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for input. Use the button to select one of the audio devices available&lt;br/&gt;&lt;br/&gt;In some platforms the audio device determines the samplerate&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                   </property>
                  </widget>
                 </item>
-                <item row="1" column="4">
-                 <spacer name="verticalSpacer_8">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Vertical</enum>
-                  </property>
-                  <property name="sizeType">
-                   <enum>QSizePolicy::Policy::Fixed</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                   <size>
-                    <width>10</width>
-                    <height>10</height>
-                   </size>
-                  </property>
-                 </spacer>
-                </item>
-                <item row="5" column="2">
+                <item row="5" column="2" colspan="2">
                  <widget class="QToolButton" name="audioOutputToolButton">
                   <property name="toolTip">
                    <string>Select from a list of output devices</string>
@@ -199,15 +217,21 @@
                 </item>
                 <item row="5" column="1">
                  <widget class="QLineEdit" name="RtOutputLineEdit">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
                   <property name="minimumSize">
                    <size>
-                    <width>300</width>
+                    <width>280</width>
                     <height>0</height>
                    </size>
                   </property>
                   <property name="maximumSize">
                    <size>
-                    <width>480</width>
+                    <width>400</width>
                     <height>16777215</height>
                    </size>
                   </property>
@@ -216,34 +240,6 @@
                   </property>
                   <property name="whatsThis">
                    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for output. Use the button to select one of the audio devices available&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;In some platforms the audio device determines the samplerate.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="0" column="0" colspan="2">
-                 <widget class="QPushButton" name="testAudioSetupButton">
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>160</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Test the current audio/midi setup</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Test the current audio/midi setup&lt;br/&gt;&lt;br/&gt;This opens a dedicated window to check incomming audio and output test signals to any output. &lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="styleSheet">
-                   <string notr="true"/>
-                  </property>
-                  <property name="text">
-                   <string>▶  Test Audio Setup</string>
                   </property>
                  </widget>
                 </item>
@@ -266,7 +262,47 @@
                   </property>
                  </widget>
                 </item>
-                <item row="3" column="1">
+                <item row="4" column="5">
+                 <widget class="QSpinBox" name="numInputChannelsSpinBox">
+                  <property name="enabled">
+                   <bool>false</bool>
+                  </property>
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>40</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>Number of input channels (corresponds nchnls_i). To disable audio input, select the Disabled input device.</string>
+                  </property>
+                  <property name="frame">
+                   <bool>true</bool>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                  </property>
+                  <property name="buttonSymbols">
+                   <enum>QAbstractSpinBox::ButtonSymbols::UpDownArrows</enum>
+                  </property>
+                  <property name="showGroupSeparator" stdset="0">
+                   <bool>false</bool>
+                  </property>
+                 </widget>
+                </item>
+                <item row="3" column="1" colspan="3">
                  <layout class="QHBoxLayout" name="samplerateLayout">
                   <property name="spacing">
                    <number>0</number>
@@ -283,7 +319,7 @@
                   <property name="bottomMargin">
                    <number>0</number>
                   </property>
-                  <item>
+                  <item alignment="Qt::AlignmentFlag::AlignLeft">
                    <widget class="QComboBox" name="samplerateComboBox">
                     <property name="enabled">
                      <bool>true</bool>
@@ -311,7 +347,7 @@
                     </property>
                    </widget>
                   </item>
-                  <item>
+                  <item alignment="Qt::AlignmentFlag::AlignLeft">
                    <widget class="QLineEdit" name="samplerateValueLineEdit">
                     <property name="sizePolicy">
                      <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -349,79 +385,19 @@
                    </widget>
                   </item>
                   <item>
-                   <spacer name="samplerateSpacer">
+                   <spacer name="horizontalSpacer">
                     <property name="orientation">
                      <enum>Qt::Orientation::Horizontal</enum>
                     </property>
                     <property name="sizeHint" stdset="0">
                      <size>
-                      <width>0</width>
+                      <width>40</width>
                       <height>20</height>
                      </size>
                     </property>
                    </spacer>
                   </item>
                  </layout>
-                </item>
-                <item row="2" column="1" colspan="3">
-                 <widget class="QComboBox" name="RtModuleComboBox">
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="minimumSize">
-                   <size>
-                    <width>120</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>120</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Backend used for realtime audio&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="4" column="2">
-                 <widget class="QToolButton" name="audioInputToolButton">
-                  <property name="toolTip">
-                   <string>Browse a list of input devices</string>
-                  </property>
-                  <property name="text">
-                   <string>▾</string>
-                  </property>
-                  <property name="arrowType">
-                   <enum>Qt::ArrowType::DownArrow</enum>
-                  </property>
-                 </widget>
-                </item>
-                <item row="4" column="1">
-                 <widget class="QLineEdit" name="RtInputLineEdit">
-                  <property name="minimumSize">
-                   <size>
-                    <width>300</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>480</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for input. Use the button to select one of the audio devices available&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for input. Use the button to select one of the audio devices available&lt;br/&gt;&lt;br/&gt;In some platforms the audio device determines the samplerate&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                 </widget>
                 </item>
                 <item row="4" column="0">
                  <widget class="QLabel" name="inputDeviceLabel">
@@ -448,20 +424,133 @@
                   </property>
                  </widget>
                 </item>
+                <item row="5" column="5">
+                 <widget class="QSpinBox" name="numChannelsSpinBox">
+                  <property name="enabled">
+                   <bool>false</bool>
+                  </property>
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>40</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>60</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>Number of output channels (corresponds nchnls). To disable audio output, select the Disabled output device.</string>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                  </property>
+                 </widget>
+                </item>
                 <item row="6" column="0">
                  <widget class="QLabel" name="ksmpsLabel">
                   <property name="toolTip">
                    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of audio samples processed per block (ksmps).&lt;br/&gt;&lt;br/&gt;• Smaller vector (e.g. 16 or 32): Lower latency, more CPU overhead.&lt;br/&gt;• Larger vector (e.g. 128 or 256): More efficient processing, potentially higher latency.&lt;br/&gt;• 64 samples: common balance between latency / CPU efficiency.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                   </property>
                   <property name="text">
-                   <string>Samples per cycle</string>
+                   <string>Samples / cycle</string>
                   </property>
                   <property name="alignment">
                    <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
                   </property>
                  </widget>
                 </item>
-                <item row="6" column="1" colspan="4">
+                <item row="2" column="1" colspan="3">
+                 <widget class="QComboBox" name="RtModuleComboBox">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="minimumSize">
+                   <size>
+                    <width>120</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="maximumSize">
+                   <size>
+                    <width>120</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="toolTip">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Backend used for realtime audio&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="5" column="0">
+                 <widget class="QLabel" name="outputDeviceLabel">
+                  <property name="sizePolicy">
+                   <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
+                    <horstretch>0</horstretch>
+                    <verstretch>0</verstretch>
+                   </sizepolicy>
+                  </property>
+                  <property name="toolTip">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Audio device used for output. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                  <property name="text">
+                   <string>Output Device</string>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignVCenter</set>
+                  </property>
+                 </widget>
+                </item>
+                <item row="4" column="6">
+                 <spacer name="horizontalSpacer_4">
+                  <property name="minimumSize">
+                   <size>
+                    <width>280</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Horizontal</enum>
+                  </property>
+                  <property name="sizeType">
+                   <enum>QSizePolicy::Policy::Expanding</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>10</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item row="2" column="5" colspan="2">
+                 <widget class="QLabel" name="label_8">
+                  <property name="toolTip">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set I/O channels (&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i&lt;/span&gt;/&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls&lt;/span&gt;). &lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended)&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                  <property name="whatsThis">
+                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set Input/Output channels &lt;br/&gt;&lt;br/&gt;This corresponds to csound's variables &lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i &lt;/span&gt;and&lt;span style=&quot; font-style:italic;&quot;&gt; nchnls&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended). Csound detects the number of channels for each device and uses that value&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually. You can set any value manually, csound might reject a connection to the device.&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra (nchnls, nchnls_i). Is these are not defined, csound uses its own fallback. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                  </property>
+                  <property name="text">
+                   <string>Channels</string>
+                  </property>
+                  <property name="alignment">
+                   <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft</set>
+                  </property>
+                 </widget>
+                </item>
+                <item row="6" column="1" colspan="5">
                  <layout class="QHBoxLayout" name="ksmpsLayout">
                   <property name="spacing">
                    <number>6</number>
@@ -520,117 +609,26 @@
                   </item>
                  </layout>
                 </item>
-                <item row="3" column="4">
-                 <widget class="QComboBox" name="channelsSetupMethod">
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set I/O channels (&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i&lt;/span&gt;/&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls&lt;/span&gt;).&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended)&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set Input/Output channels &lt;br/&gt;&lt;br/&gt;This corresponds to csound's variables &lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i &lt;/span&gt;and&lt;span style=&quot; font-style:italic;&quot;&gt; nchnls&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended). Csound detects the number of channels for each device and uses that value&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually. You can set any value manually, csound might reject a connection to the device.&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra (nchnls, nchnls_i). Is these are not defined, csound uses its own fallback. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="2" column="4">
-                 <widget class="QLabel" name="label_8">
-                  <property name="toolTip">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set I/O channels (&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i&lt;/span&gt;/&lt;span style=&quot; font-style:italic;&quot;&gt;nchnls&lt;/span&gt;). &lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended)&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="whatsThis">
-                   <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Set Input/Output channels &lt;br/&gt;&lt;br/&gt;This corresponds to csound's variables &lt;span style=&quot; font-style:italic;&quot;&gt;nchnls_i &lt;/span&gt;and&lt;span style=&quot; font-style:italic;&quot;&gt; nchnls&lt;/span&gt;&lt;/p&gt;&lt;p&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Device&lt;/span&gt;: use the device's channel count (recommended). Csound detects the number of channels for each device and uses that value&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Override&lt;/span&gt;: set channels manually. You can set any value manually, csound might reject a connection to the device.&lt;br/&gt;• &lt;span style=&quot; font-weight:700;&quot;&gt;Orchestra&lt;/span&gt;: use values defined the orchestra (nchnls, nchnls_i). Is these are not defined, csound uses its own fallback. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-                  </property>
-                  <property name="text">
-                   <string>Channels</string>
-                  </property>
-                  <property name="alignment">
-                   <set>Qt::AlignmentFlag::AlignBottom|Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft</set>
-                  </property>
-                 </widget>
-                </item>
                 <item row="4" column="4">
-                 <widget class="QSpinBox" name="numInputChannelsSpinBox">
-                  <property name="enabled">
-                   <bool>false</bool>
+                 <spacer name="horizontalSpacer_23">
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Horizontal</enum>
                   </property>
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
+                  <property name="sizeType">
+                   <enum>QSizePolicy::Policy::Fixed</enum>
                   </property>
-                  <property name="minimumSize">
+                  <property name="sizeHint" stdset="0">
                    <size>
-                    <width>30</width>
-                    <height>0</height>
+                    <width>4</width>
+                    <height>20</height>
                    </size>
                   </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>60</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Number of input channels (corresponds nchnls_i). To disable audio input, select the Disabled input device.</string>
-                  </property>
-                  <property name="frame">
-                   <bool>true</bool>
-                  </property>
-                  <property name="buttonSymbols">
-                   <enum>QAbstractSpinBox::ButtonSymbols::UpDownArrows</enum>
-                  </property>
-                  <property name="showGroupSeparator" stdset="0">
-                   <bool>false</bool>
-                  </property>
-                 </widget>
-                </item>
-                <item row="5" column="4">
-                 <widget class="QSpinBox" name="numChannelsSpinBox">
-                  <property name="enabled">
-                   <bool>false</bool>
-                  </property>
-                  <property name="sizePolicy">
-                   <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                    <horstretch>0</horstretch>
-                    <verstretch>0</verstretch>
-                   </sizepolicy>
-                  </property>
-                  <property name="minimumSize">
-                   <size>
-                    <width>40</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                  <property name="maximumSize">
-                   <size>
-                    <width>60</width>
-                    <height>16777215</height>
-                   </size>
-                  </property>
-                  <property name="toolTip">
-                   <string>Number of output channels (corresponds nchnls). To disable audio output, select the Disabled output device.</string>
-                  </property>
-                 </widget>
+                 </spacer>
                 </item>
                </layout>
               </item>
              </layout>
             </widget>
-           </item>
-           <item>
-            <spacer name="verticalSpacer_7">
-             <property name="orientation">
-              <enum>Qt::Orientation::Vertical</enum>
-             </property>
-             <property name="sizeType">
-              <enum>QSizePolicy::Policy::Minimum</enum>
-             </property>
-             <property name="sizeHint" stdset="0">
-              <size>
-               <width>20</width>
-               <height>12</height>
-              </size>
-             </property>
-            </spacer>
            </item>
            <item>
             <widget class="QGroupBox" name="groupBox_15">
@@ -660,11 +658,34 @@
                <number>6</number>
               </property>
               <item row="2" column="0" colspan="4">
-               <layout class="QGridLayout" name="midilayout">
+               <layout class="QGridLayout" name="midilayout" columnminimumwidth="100,0,0,0">
                 <property name="spacing">
                  <number>6</number>
                 </property>
-                <item row="7" column="2" colspan="2">
+                <item row="9" column="3">
+                 <spacer name="horizontalSpacer_14">
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Vertical</enum>
+                  </property>
+                  <property name="sizeType">
+                   <enum>QSizePolicy::Policy::Fixed</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>24</width>
+                    <height>0</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item row="7" column="0">
+                 <widget class="QLabel" name="label_14">
+                  <property name="text">
+                   <string>MIDI Driver</string>
+                  </property>
+                 </widget>
+                </item>
+                <item row="7" column="1" colspan="2">
                  <widget class="QComboBox" name="RtMidiModuleComboBox">
                   <property name="sizePolicy">
                    <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
@@ -683,7 +704,7 @@
                   </property>
                  </widget>
                 </item>
-                <item row="3" column="1" colspan="2">
+                <item row="3" column="0" colspan="3">
                  <widget class="QCheckBox" name="internalMidiCheckBox">
                   <property name="minimumSize">
                    <size>
@@ -702,7 +723,7 @@
                   </property>
                  </widget>
                 </item>
-                <item row="4" column="1">
+                <item row="4" column="0">
                  <widget class="QLabel" name="label_37">
                   <property name="minimumSize">
                    <size>
@@ -724,30 +745,7 @@
                   </property>
                  </widget>
                 </item>
-                <item row="7" column="1">
-                 <widget class="QLabel" name="label_14">
-                  <property name="text">
-                   <string>MIDI Driver</string>
-                  </property>
-                 </widget>
-                </item>
-                <item row="9" column="4">
-                 <spacer name="horizontalSpacer_14">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Vertical</enum>
-                  </property>
-                  <property name="sizeType">
-                   <enum>QSizePolicy::Policy::Fixed</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                   <size>
-                    <width>24</width>
-                    <height>0</height>
-                   </size>
-                  </property>
-                 </spacer>
-                </item>
-                <item row="6" column="1">
+                <item row="6" column="0">
                  <widget class="QLabel" name="label_38">
                   <property name="enabled">
                    <bool>false</bool>
@@ -766,7 +764,20 @@
                   </property>
                  </widget>
                 </item>
-                <item row="6" column="2" colspan="2">
+                <item row="4" column="3">
+                 <spacer name="horizontalSpacer_5">
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>40</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item row="6" column="1" colspan="2">
                  <widget class="QComboBox" name="midiOutInterfaceComboBox">
                   <property name="enabled">
                    <bool>false</bool>
@@ -779,7 +790,7 @@
                   </property>
                   <property name="minimumSize">
                    <size>
-                    <width>300</width>
+                    <width>280</width>
                     <height>0</height>
                    </size>
                   </property>
@@ -794,7 +805,7 @@
                   </property>
                  </widget>
                 </item>
-                <item row="4" column="2" colspan="2">
+                <item row="4" column="1" colspan="2">
                  <widget class="QComboBox" name="midiInterfaceComboBox">
                   <property name="enabled">
                    <bool>false</bool>
@@ -807,7 +818,7 @@
                   </property>
                   <property name="minimumSize">
                    <size>
-                    <width>300</width>
+                    <width>280</width>
                     <height>0</height>
                    </size>
                   </property>
@@ -821,19 +832,6 @@
                    <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;MIDI input. With Internal MIDI enabled this is the RtMidi input interface used for widgets; otherwise it lists Csound's MIDI input devices. MIDI learn is only available with the internal MIDI input.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
                   </property>
                  </widget>
-                </item>
-                <item row="4" column="4">
-                 <spacer name="horizontalSpacer_5">
-                  <property name="orientation">
-                   <enum>Qt::Orientation::Horizontal</enum>
-                  </property>
-                  <property name="sizeHint" stdset="0">
-                   <size>
-                    <width>40</width>
-                    <height>20</height>
-                   </size>
-                  </property>
-                 </spacer>
                 </item>
                </layout>
               </item>
@@ -931,6 +929,40 @@
              </property>
             </spacer>
            </item>
+           <item>
+            <widget class="QPushButton" name="testAudioSetupButton">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>28</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>160</width>
+               <height>16777215</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Test the current audio/midi setup</string>
+             </property>
+             <property name="whatsThis">
+              <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Test the current audio/midi setup&lt;br/&gt;&lt;br/&gt;This opens a dedicated window to check incomming audio and output test signals to any output. &lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+             </property>
+             <property name="styleSheet">
+              <string notr="true"/>
+             </property>
+             <property name="text">
+              <string>Test Audio/MIDI Setup</string>
+             </property>
+            </widget>
+           </item>
           </layout>
          </widget>
          <widget class="QWidget" name="tab_14">
@@ -1007,7 +1039,7 @@
                 <item>
                  <widget class="QCheckBox" name="messageVersionCheckBox">
                   <property name="toolTip">
-                   <string>Print the Csound version. When unchecked, passes --suppress-version.</string>
+                   <string>Print the Csound version at the startup</string>
                   </property>
                   <property name="text">
                    <string>Version</string>
@@ -1017,7 +1049,7 @@
                 <item>
                  <widget class="QCheckBox" name="messageInfoCheckBox">
                   <property name="toolTip">
-                   <string>Add 8 to the -m message level (information messages).</string>
+                   <string>Show setup information at start of the performance (-m + 8).</string>
                   </property>
                   <property name="text">
                    <string>Info</string>
@@ -1027,7 +1059,7 @@
                 <item>
                  <widget class="QCheckBox" name="messageEventsCheckBox">
                   <property name="toolTip">
-                   <string>Add 7 to the -m message level (events).</string>
+                   <string>Print a message for each event (-m + 7)</string>
                   </property>
                   <property name="text">
                    <string>Events</string>
@@ -1037,7 +1069,7 @@
                 <item>
                  <widget class="QCheckBox" name="messageBenchmarksCheckBox">
                   <property name="toolTip">
-                   <string>Add 128 to the -m message level (benchmarks).</string>
+                   <string>Show benchmarks at the end of performance (-m +128)</string>
                   </property>
                   <property name="text">
                    <string>Benchmarks</string>

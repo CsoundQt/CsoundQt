@@ -30,6 +30,8 @@
 #include <QLinearGradient>
 #include <QPixmap>
 
+class QPainter;
+
 // The painted meter. Output only: it never emits a value, it just displays the
 // dB value it is given (from the widget's channel).
 class VUMeterWidget : public QWidget
@@ -39,9 +41,17 @@ public:
 	explicit VUMeterWidget(QWidget *parent = nullptr);
 
 	enum RulerMode { RulerHide, RulerFull, RulerCompact };
+	enum MeterMode { Contiguous, Led };
 
 	void setValue(double db) {
 		if (m_value == db) return;
+		if (m_mode == Led) {
+			const int oldLit = ledLitSegments();
+			m_value = db;
+			if (ledLitSegments() != oldLit)
+				update();
+			return;
+		}
 		if (!m_rulerGeometry.valid) {
 			m_value = db;
 			update();
@@ -52,6 +62,22 @@ public:
 		// Only repaint when the fill actually changes by at least one pixel.
 		if (quantizedFillPixels() != oldFill)
 			updateDynamicArea();
+	}
+	void setMode(MeterMode mode) {
+		if (m_mode == mode) return;
+		m_mode = mode;
+		invalidateRulerCache();
+		update();
+	}
+	MeterMode mode() const { return m_mode; }
+	// LED segment pitch in panel points; converted to pixels at paint time so
+	// it follows panel zoom.
+	void setLedSize(double points) {
+		points = points > 0.0 ? points : 1.0;
+		if (qFuzzyCompare(m_ledSize, points)) return;
+		m_ledSize = points;
+		invalidateRulerCache();
+		update();
 	}
 	void setRange(double minDb, double maxDb) {
 		if (m_min == minDb && m_max == maxDb) return;
@@ -84,6 +110,11 @@ public:
 	// Second (cursor) value, in the same dB space as the meter value.
 	void setCursor(double db) {
 		if (m_cursor == db) return;
+		if (m_mode == Led) {
+			m_cursor = db;
+			if (m_cursorVisible) update();
+			return;
+		}
 		if (!m_cursorVisible || !m_rulerGeometry.valid) {
 			m_cursor = db;
 			if (m_cursorVisible) update();
@@ -111,6 +142,10 @@ protected:
 private:
 	bool isVertical() const { return m_bodyVertical; }
 	double fractionForDb(double db) const;
+	int ledSegmentCount() const;
+	int ledLitSegments() const;
+	int ledLitSegmentsForCount(int count) const;
+	void paintLed(QPainter &p, bool vertical) const;
 	void rebuildRulerCache(const QRectF &full, bool vertical, qreal scale,
 	                       qreal devicePixelRatio);
 	void rebuildGradientCache(const QRectF &scaleRect, bool vertical,
@@ -124,6 +159,8 @@ private:
 	double m_max = 0.0;
 	double m_exponent = 0.5;   // skew of the dB scale (0.5 spreads the top)
 	RulerMode m_rulerMode = RulerFull;
+	MeterMode m_mode = Contiguous;
+	double m_ledSize = 6.0;    // LED segment pitch in panel points
 	bool m_bodyVertical = true;
 	QColor m_rulerColor = QColor(170, 170, 170);
 	QColor m_bgColor = QColor(20, 20, 20);
@@ -186,6 +223,8 @@ protected:
 private:
 	QSpinBox *minSpinBox = nullptr;
 	QSpinBox *maxSpinBox = nullptr;
+	QComboBox *modeComboBox = nullptr;
+	QDoubleSpinBox *ledSizeSpinBox = nullptr;
 	QComboBox *rulerComboBox = nullptr;
 	SelectColorButton *rulerColorButton = nullptr;
 	QDoubleSpinBox *exponentSpinBox = nullptr;

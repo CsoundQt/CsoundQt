@@ -1073,6 +1073,7 @@ QString QuteWidget::propertyDescription(const QString &name) const
         {u"fillMode"_s,         u"Slider mode: thumb only or fill up to thumb"_s},
         {u"backgroundMode"_s,   u"Behaviour when background is clicked"_s},
         {u"rulermode"_s,        u"Value ruler: hide, full or compact"_s},
+        {u"ledsize"_s,          u"LED segment size in points (VU meter LED mode)"_s},
         {u"rulerscale"_s,       u"Ruler scale: linear or db (VU-meter style)"_s},
         {u"rulercolor"_s,       u"Ruler tick and label colour"_s},
         {u"textformat"_s,       u"Label text format: plain or markdown"_s},
