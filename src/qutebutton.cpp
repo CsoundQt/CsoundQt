@@ -607,8 +607,8 @@ QHash<QString, QString> QuteButton::propertyDescriptions() const
 		                 "none, small, medium or large.")},
 		{u"property"_s, tr("For Property buttons: <widgetname>/<property> to set "
 		                   "while the button is pressed. Boolean properties only.")},
-		{u"keyboardShortcut"_s, tr("Letter, number, function key or Shift+letter "
-		                          "that presses this button during performance.")}
+		{u"keyboardShortcut"_s, tr("Letter, number, function key, Space or "
+		                          "Shift+letter that presses this button during performance.")}
 	};
 }
 

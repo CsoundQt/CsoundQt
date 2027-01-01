@@ -4059,11 +4059,22 @@ void WidgetLayout::restoreRuntimeState(const QHash<QString, RuntimeState> &state
             }
             continue;
         }
+        if (type == QuteWidgetType::LINEEDIT) {
+            // A line edit has a string value only. Restoring the numeric value
+            // here would replace its text and leave m_value2Changed set, making
+            // refreshWidgets() overwrite every live edit on the next GUI tick.
+            w->setValue(s.stringValue);
+            continue;
+        }
         if (!s.stringValue.isEmpty()) {
             w->setValue(s.stringValue);
         }
         w->setValue(s.value);
-        w->setValue2(s.value2);
+        if (type == QuteWidgetType::CONTROLLER
+                || type == QuteWidgetType::WAVEFORM
+                || type == QuteWidgetType::VUMETER) {
+            w->setValue2(s.value2);
+        }
     }
     widgetsMutex.unlock();
 }

@@ -656,6 +656,7 @@ void QuteText::refreshWidget()
 {
 	setText(m_stringValue);
 	m_valueChanged = false;
+	m_value2Changed = false;
 }
 
 bool QuteText::applyProperty(const QString &name)

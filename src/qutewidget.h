@@ -235,8 +235,8 @@ public:
 	void setWidgetFocus();
 	// The control that receives focus for this widget, or nullptr if none.
 	QWidget *focusableControl() const;
-	// Normalise a widget keyboard shortcut to one letter, number, function key
-	// or Shift+letter. Returns an empty string for anything else.
+	// Normalise a widget keyboard shortcut to one letter, number, function key,
+	// Space or Shift+letter. Returns an empty string for anything else.
 	static QString normalizeWidgetShortcut(const QString &text);
 	// Perform the widget's action for its keyboard shortcut (if it has one).
 	virtual void activateShortcut() {}

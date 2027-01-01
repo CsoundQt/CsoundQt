@@ -236,8 +236,8 @@ void linkDerivedColorButton(SelectColorButton *primary,
 // selection state are never copied.
 static QHash<int, QVariantMap> widgetStyleClipboard;
 
-// A single letter, number, function key or Shift+letter, shown as text and
-// captured by pressing the key. Everything else is rejected.
+// A single letter, number, function key, Space or Shift+letter, shown as text
+// and captured by pressing the key. Everything else is rejected.
 class ShortcutLineEdit : public QLineEdit
 {
 public:
@@ -273,7 +273,8 @@ QString QuteWidget::normalizeWidgetShortcut(const QString &text)
     const bool letter = key >= Qt::Key_A && key <= Qt::Key_Z;
     const bool number = key >= Qt::Key_0 && key <= Qt::Key_9;
     const bool functionKey = key >= Qt::Key_F1 && key <= Qt::Key_F35;
-    if (!(letter || number || functionKey))
+    const bool space = key == Qt::Key_Space;
+    if (!(letter || number || functionKey || space))
         return QString();
     const Qt::KeyboardModifiers modifiers = combo.keyboardModifiers();
     if (modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier)
@@ -1986,8 +1987,8 @@ void QuteWidget::createPropertiesDialog()
         identityLayout->addWidget(keyboardShortcutLineEdit, 2, 1, 1, 4,
                                   Qt::AlignLeft|Qt::AlignVCenter);
         setTip(label, keyboardShortcutLineEdit,
-               tr("Press a letter, number, function key or Shift+letter to "
-                  "press the button / toggle the checkbox during performance. "
+               tr("Press a letter, number, function key, Space or Shift+letter "
+                  "to press the button / toggle the checkbox during performance. "
                   "Escape or Backspace clears it."));
     }
 

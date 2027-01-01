@@ -3737,20 +3737,30 @@ bool CsoundQt::eventFilter(QObject *obj, QEvent *event)
     // Widget keyboard shortcuts belong to CsoundQt, not to the widget: they
     // work during performance only, and never while editing the panel.
     if (event->type() == QEvent::ShortcutOverride
-            || event->type() == QEvent::KeyPress) {
+            || event->type() == QEvent::KeyPress
+            || event->type() == QEvent::KeyRelease) {
         auto *keyEvent = static_cast<QKeyEvent *>(event);
-        if (!keyEvent->isAutoRepeat()) {
-            if (QuteWidget *target = widgetForKeyPress(keyEvent)) {
-                if (event->type() == QEvent::ShortcutOverride) {
-                    // Stop menu actions from claiming the same key, but let
-                    // the KeyPress reach us so the widget can be triggered.
-                    event->accept();
-                    return false;
-                }
-                target->activateShortcut();
+        if (QuteWidget *target = widgetForKeyPress(keyEvent)) {
+            if (event->type() == QEvent::ShortcutOverride) {
+                // Stop menu actions from claiming the same key, but let
+                // the KeyPress reach us so the widget can be triggered.
+                event->accept();
+                return false;
+            }
+            if (event->type() == QEvent::KeyRelease
+                    || keyEvent->isAutoRepeat()) {
+                // Consume the release and auto-repeats too. A focused button
+                // would otherwise treat its own Space release as a second
+                // click, toggling twice for one press.
                 event->accept();
                 return true;
             }
+            target->activateShortcut();
+            event->accept();
+            return true;
+        }
+        if (!keyEvent->isAutoRepeat()
+                && event->type() != QEvent::KeyRelease) {
             const int presetId = presetIdForKeyPress(keyEvent);
             if (presetId >= 0) {
                 if (event->type() == QEvent::ShortcutOverride) {
