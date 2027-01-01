@@ -72,17 +72,16 @@ giExp2 ftgen 0, 0, 129, -25, 0, 0.01, 128, 100.0   ; Table for exp slider
 
 
 instr 2  ; GUI
-  ktrig metro 10
-  if (ktrig == 1) then
-    gkplk  invalue "Pluck"
-    gkpick invalue "Pick"
-    gkrefl invalue "Refl"
-    kcps   invalue "Pitch"
+  if metro(20) == 1 then
+    gkplk  chnget "Pluck"
+    gkpick chnget "Pick"
+    gkrefl chnget "Refl"
+    kcps   chnget "Pitch"
     gkcps tablei kcps, giExp1, 1
-    outvalue "Pitch_Value", gkcps
-    koutgain invalue "Gain"
+    chnset  gkcps, "Pitch_Value"
+    koutgain chnget "Gain"
     gkoutgain tablei koutgain, giExp2, 1
-    outvalue "Gain_Value", gkoutgain
+    chnset  gkoutgain, "Gain_Value"
   endif
 endin
 
@@ -105,11 +104,12 @@ instr 3
 endin
 
 instr 4  ; Init
-  outvalue "Pluck", .98
-  outvalue "Pick", .1
-  outvalue "Refl", .6
-  outvalue "Pitch", 0.3213
-  outvalue "Gain", 0.4
+  chnset  .98, "Pluck"
+  chnset  .1, "Pick"
+  chnset  .6, "Refl"
+  chnset  0.3213, "Pitch"
+  chnset  0.4, "Gain"
+  turnoff
 endin
 </CsInstruments>
 <CsScore>
@@ -118,6 +118,8 @@ i 2 0 3600  ; GUI
 i 4 0 0.1   ; Init
 </CsScore>
 </CsoundSynthesizer>
+
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -127,11 +129,11 @@ i 4 0 0.1   ; Init
  <height>291</height>
  <visible>true</visible>
  <uuid/>
- <bgcolor mode="background">
-  <r>239</r>
-  <g>239</g>
-  <b>239</b>
- </bgcolor>
+ <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>1</x>
@@ -139,29 +141,23 @@ i 4 0 0.1   ; Init
   <width>511</width>
   <height>286</height>
   <uuid>{aa607456-d368-4d59-8497-d16d608404c3}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>wgpluck2</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>147</r>
-   <g>154</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>158</r>
-   <g>158</g>
-   <b>158</b>
-  </bordercolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#939aff</bgcolor>
+  <bordercolor>#9e9e9e</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
@@ -173,27 +169,26 @@ i 4 0 0.1   ; Init
   <width>220</width>
   <height>30</height>
   <uuid>{640b50b7-7200-4f81-8394-89d9843ae939}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Pluck Position (i-rate)</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Pluck</objectName>
@@ -202,29 +197,37 @@ i 4 0 0.1   ; Init
   <width>500</width>
   <height>20</height>
   <uuid>{5585fa6f-0f63-4ac3-bf1b-809c2b1d9134}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
-  <value>0.98000002</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.98000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
   <bordercolor>#aebcd2</bordercolor>
-  <rulercolor>#aebcd2</rulercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <thumbWidth>4</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
   <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Pluck</objectName>
@@ -233,27 +236,27 @@ i 4 0 0.1   ; Init
   <width>60</width>
   <height>30</height>
   <uuid>{b731b52e-e14a-476a-a583-f3b2bd885539}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.980</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -262,29 +265,23 @@ i 4 0 0.1   ; Init
   <width>488</width>
   <height>286</height>
   <uuid>{74928ed2-b701-4668-9a11-74763d317e9b}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>wgpluck2</label>
   <alignment>center</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>18</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="background">
-   <r>147</r>
-   <g>154</g>
-   <b>255</b>
-  </bgcolor>
-  <bordercolor>
-   <r>158</r>
-   <g>158</g>
-   <b>158</b>
-  </bordercolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="background">#939aff</bgcolor>
+  <bordercolor>#9e9e9e</bordercolor>
   <bordermode>border</bordermode>
   <borderradius>5</borderradius>
   <borderwidth>2</borderwidth>
@@ -296,28 +293,27 @@ i 4 0 0.1   ; Init
   <width>488</width>
   <height>263</height>
   <uuid>{d4bdb5ce-87d8-4c8c-9c64-40ec2eed6f5a}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>----------------------------------------------------------------------------------------------------------------------
 wgpluck2 is another physical model implementation of a plucked string based the Karplus-Strong algorithm. wgpluck takes as its model an electric guitar or electric bass guitar. Pluck position is a value in the range 0 to 1 representing the fractional position along the string's length at which the string is plucked. (0 and 1 represent the string being plucked at the bridge or the nut, .5 represents the string being pluck exactly halfway along its length. Pick-up position is a value in the range 0 to 1 representing the fractional location of the pick-up along the strings length. Pick-up position is variable at k-rate. Coefficient of reflection should be a value between 0 and 1 (but not actually 0 or 1) and represents the amount of damping that is applied to the string as it resonates. Pitch in CPS (cycles per second) controls the intended pitch. Use of damping causes a slight drop in pitch so retuning may be necessary. This example can also be triggered via MIDI. MIDI note number and velocity are interpreted appropriately.</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>14</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>65</r>
-   <g>65</g>
-   <b>65</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#414141</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>b7548</objectName>
@@ -326,29 +322,36 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>120</width>
   <height>30</height>
   <uuid>{04d44ebe-12eb-4bb0-a3f5-9e4fd3e7830e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>On / Off (MIDI)</text>
-  <image>/</image>
   <eventLine>i 3 0 -1</eventLine>
   <latch>true</latch>
+  <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
+  <fontsize>13.3333</fontsize>
+  <font/>
   <flatStyle>true</flatStyle>
-  <color>
-   <r>203</r>
-   <g>206</g>
-   <b>255</b>
-  </color>
+  <shadow>none</shadow>
+  <color>#cbceff</color>
   <pressedColor>#9a9cc1</pressedColor>
   <borderColor>#9a9cc1</borderColor>
   <textColor>#202020</textColor>
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -357,27 +360,26 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>220</width>
   <height>30</height>
   <uuid>{6e0c35ca-d489-456c-a3c8-7b02cf334c36}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Pick-up Position (k-rate)</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Pick</objectName>
@@ -386,29 +388,37 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>500</width>
   <height>20</height>
   <uuid>{28514f48-2718-4dab-b43c-78c3cc4fba09}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.10000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
   <bordercolor>#aebcd2</bordercolor>
-  <rulercolor>#aebcd2</rulercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <thumbWidth>4</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
   <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Pick</objectName>
@@ -417,27 +427,27 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>60</width>
   <height>30</height>
   <uuid>{1ad30bb1-9a2f-461a-bf9e-cc7cc6c9d678}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.100</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -446,27 +456,26 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>220</width>
   <height>30</height>
   <uuid>{b6d928a2-0d92-4eaa-b1e8-9f3091c5794c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Coefficient of Reflection</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Refl</objectName>
@@ -475,29 +484,37 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>500</width>
   <height>20</height>
   <uuid>{49a6777a-6ac7-430b-b827-547dc2686e49}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00100000</minimum>
   <maximum>0.99900000</maximum>
-  <value>0.60000002</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.60000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
   <bordercolor>#aebcd2</bordercolor>
-  <rulercolor>#aebcd2</rulercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <thumbWidth>4</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
   <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Refl</objectName>
@@ -506,27 +523,27 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>60</width>
   <height>30</height>
   <uuid>{fca8b154-9112-4b23-8054-469dafd66230}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.600</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -535,27 +552,26 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>220</width>
   <height>30</height>
   <uuid>{55089f0d-6978-4aca-b682-ae666b30683e}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Pitch in CPS</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Pitch</objectName>
@@ -564,29 +580,37 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>500</width>
   <height>20</height>
   <uuid>{3439fd43-d6bf-41ba-88ab-efcbcda0122c}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
   <value>0.32130000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
   <bordercolor>#aebcd2</bordercolor>
-  <rulercolor>#aebcd2</rulercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <thumbWidth>4</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
   <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Pitch_Value</objectName>
@@ -595,27 +619,27 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>60</width>
   <height>30</height>
   <uuid>{d78b9853-b96c-4bc2-a2d5-375b6a4869ae}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <label>100.057</label>
+  <description/>
+  <label>100.056</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -624,27 +648,26 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>220</width>
   <height>30</height>
   <uuid>{d8273459-fbc3-40c2-b202-003f954906f6}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>Output Gain</label>
   <alignment>left</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>10</fontsize>
-  <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>Gain</objectName>
@@ -653,29 +676,37 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>500</width>
   <height>20</height>
   <uuid>{ab819133-79c9-448f-a33b-8cbd65c8d6af}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <minimum>0.00000000</minimum>
   <maximum>1.00000000</maximum>
-  <value>0.40000001</value>
+  <exponent>1.00000000</exponent>
+  <step>0.00000000</step>
+  <value>0.40000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
   <bordercolor>#aebcd2</bordercolor>
-  <rulercolor>#aebcd2</rulercolor>
   <borderWidth>2</borderWidth>
   <borderRadius>3</borderRadius>
   <thumbWidth>4</thumbWidth>
   <thumbPadding>0</thumbPadding>
   <thumbRadius>2</thumbRadius>
   <fillMode>fill</fillMode>
+  <backgroundMode>jump</backgroundMode>
   <rulermode>hide</rulermode>
+  <rulerscale>linear</rulerscale>
+  <rulercolor>#aebcd2</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>Gain_Value</objectName>
@@ -684,26 +715,26 @@ wgpluck2 is another physical model implementation of a plucked string based the 
   <width>60</width>
   <height>30</height>
   <uuid>{22ea767e-1d44-46df-a57d-1b39aeeeaa04}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
+  <description/>
   <label>0.398</label>
   <alignment>right</alignment>
+  <valignment>top</valignment>
   <font>Liberation Sans</font>
   <fontsize>9</fontsize>
   <precision>3</precision>
-  <color>
-   <r>32</r>
-   <g>32</g>
-   <b>32</b>
-  </color>
-  <bgcolor mode="nobackground">
-   <r>224</r>
-   <g>224</g>
-   <b>224</b>
-  </bgcolor>
+  <format/>
+  <padding>5</padding>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
+  <bordercolor>#000000</bordercolor>
   <bordermode>noborder</bordermode>
   <borderradius>1</borderradius>
-  <borderwidth>1</borderwidth>
+  <borderwidth>0</borderwidth>
  </bsbObject>
 </bsbPanel>

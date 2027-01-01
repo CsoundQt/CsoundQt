@@ -22,15 +22,15 @@
 
 
 opcode nextpow2(num:i):(i)
-  xout(2^ceil(log(2*num)/log(2)))
+  xout(2^ceil(log(num)/log(2)))
 endop
 
 ; ---- measurement parameters ---------------------------------------
 sweepDur@global:i = 0.8   ; sweep length (s)
 ifade@global:i    = 0.01  ; fade in/out (s)
 
-; capture window: next power of two >= 2 s (required by the FFT)
-totalLen@global:i = nextpow2(sr)
+; capture window: next power of two >= 1 s (required by the FFT)
+totalLen@global:i = nextpow2(sweepDur * sr)
 totalDur@global:i = totalLen / sr
 
 ; ---- tables -------------------------------------------------------
@@ -38,7 +38,7 @@ totalDur@global:i = totalLen / sr
 tabref@global:i   = ftgen(0, 0, totalLen, 2, 0)
 tabinput@global:i = ftgen(0, 0, totalLen, 2, 0)
 
-prints("total length: %d\n", totalLen)
+prints(">>> total length: %d\n", totalLen)
 
 ; ------------------------------------------------------------------
 ; emit the sweep and store it as the reference
@@ -176,6 +176,7 @@ chnset 0, "latency"
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -187,6 +188,9 @@ chnset 0, "latency"
  <uuid/>
  <bgcolor mode="background">#f7f2e8</bgcolor>
  <foreground>#313131</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>21</x>
@@ -197,6 +201,7 @@ chnset 0, "latency"
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -224,6 +229,7 @@ chnset 0, "latency"
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -261,6 +267,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -288,6 +295,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -300,7 +308,6 @@ If you need to REDUCE the latency:
   <minimum>1</minimum>
   <maximum>32</maximum>
   <showArrows>true</showArrows>
-  <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
@@ -313,6 +320,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -325,7 +333,6 @@ If you need to REDUCE the latency:
   <minimum>1</minimum>
   <maximum>32</maximum>
   <showArrows>true</showArrows>
-  <randomizable group="0">false</randomizable>
   <value>1</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -338,6 +345,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -365,6 +373,7 @@ If you need to REDUCE the latency:
   <widgetName>start</widgetName>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -379,6 +388,7 @@ If you need to REDUCE the latency:
   <fontsize>18.6667</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#a8ff83</color>
   <pressedColor>#c3c3c3</pressedColor>
   <borderColor>#adadad</borderColor>
@@ -401,6 +411,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -425,6 +436,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -449,10 +461,11 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>48.8 ms</label>
+  <label>48.0 ms</label>
   <alignment>center</alignment>
   <valignment>center</valignment>
   <font>Noto Sans</font>
@@ -477,6 +490,7 @@ If you need to REDUCE the latency:
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
