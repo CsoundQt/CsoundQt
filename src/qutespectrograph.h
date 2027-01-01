@@ -197,7 +197,7 @@ public:
     QString getWidgetType() override;
     QuteWidgetType getWidgetTypeID() override;
 
-    void setCsoundUserData(CsoundUserData *ud) override;
+    void setCsoundRuntime(CsoundRuntime *runtime) override;
     void applyInternalProperties() override;
     bool applyProperty(const QString &name) override;
     void setWidgetEnabled(bool enabled) override;
@@ -265,7 +265,7 @@ private:
     // PVS frame cache. The raw frame is copied while holding Csound's channel
     // lock, then converted to magnitudes/frequencies outside the lock.
     QString m_activePvsName;
-    QVector<float> m_pvsFrameData;
+    PvsSnapshot m_pvsSnapshot;
     int m_pvsFftSize = 0;
     int m_pvsFormat = -1;
     quint32 m_pvsFrameCount = 0;

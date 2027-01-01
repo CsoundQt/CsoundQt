@@ -44,10 +44,10 @@
 
 #include "types.h"
 #include "csoundoptions.h"
+#include "csoundruntime.h"
 
 
 class ConsoleWidget;
-class QuteScope;
 class CsoundEngine;
 class WidgetLayout;
 class MidiHandler;
@@ -57,17 +57,6 @@ class QuteWidget;
 // This still necessary for 5.12 and Csound6
 
 #define CSQT_DESTROY_CSOUND
-
-
-// A named Csound audio channel (declared/set from the orchestra, e.g. with
-// "chnset asignal, \"name\"") that is monitored by one or more widgets. The
-// performance thread appends ksmps samples per cycle into the ring buffer;
-// widgets read it on the GUI thread.
-struct AudioChannelMonitor {
-	QByteArray nameUtf8;   // cached UTF-8 channel name (no allocation in the audio thread)
-	RingBuffer buffer;
-	int refCount = 0;      // number of widgets currently monitoring the channel
-};
 
 struct MouseChngetBinding {
 	int mouseIndex = -1;
@@ -98,6 +87,7 @@ struct CsoundUserData {
 	cs_float zerodBFS; //0dBFS value
 	int numChnls;
 	int sampleRate;
+	double a4; // A4 frequency reported by Csound at the start of the run
 	long outputBufferSize;
 	int msgRefreshTime; // In micro seconds
 
@@ -122,12 +112,12 @@ struct CsoundUserData {
 };
 
 
-class CsoundEngine : public QObject
+class CsoundEngine : public CsoundRuntime
 {
 	Q_OBJECT
 public:
 	CsoundEngine(ConfigLists *configlists);
-	~CsoundEngine();
+	~CsoundEngine() override;
 
 	static void outputValueCallback (CSOUND *csound,
 									 const char *channelName,
@@ -183,7 +173,7 @@ public:
 	void flushQueues(CSOUND *csound);
 	void queueMessage(QString message);
 
-	bool isRunning();
+	bool isRunning() override;
 	bool isRecording();
 	bool isPaused() {return m_paused; }
 	// Current score time in seconds (0 when not running). Used for the
@@ -195,13 +185,33 @@ public:
     CsoundUserData *getUserData();
     void clearConsoles(void);
 
+	// CsoundRuntime implementation (see csoundruntime.h). Widgets only see this
+	// narrow interface, never CSOUND* or the engine's internals.
+	int sampleRate() const override;
+	int ksmps() const override;
+	double tuningA4() const override;
+	int outputChannelCount() const override;
 	// Named audio channel monitoring (used by the scope widget). Acquire/release
 	// are called from the GUI thread; the performance thread fills the buffers.
 	// Monitor objects persist for the lifetime of the engine so widget-held
 	// pointers never dangle.
-	AudioChannelMonitor *acquireAudioMonitor(const QString &name);
-	void releaseAudioMonitor(AudioChannelMonitor *monitor);
+	AudioChannelMonitor *acquireAudioMonitor(const QString &name) override;
+	void releaseAudioMonitor(AudioChannelMonitor *monitor) override;
 	void resetAudioMonitors();
+	RingBuffer *outputAudioBuffer() override;
+	bool getTableSnapshot(int tableNum, QVector<cs_float> &out,
+	                      quintptr *identity = nullptr) override;
+	bool getPvsSnapshot(const QString &channel, PvsSnapshot &out) override;
+	bool setControlChannelValue(const QString &channel, double value) override;
+	bool evalCode(const QByteArray &code, EvalCallback callback,
+	              void *userdata) override;
+	// Register a callback invoked synchronously (possibly from a non-GUI thread)
+	// after the performance thread has stopped but before the Csound instance is
+	// reset/destroyed. Callers can use this to copy data (e.g. f-table contents)
+	// out of a performance before it disappears.
+	void addBeforeCleanupCallback(
+	        void *key, std::function<void(const StoppedCsoundView &)> callback) override;
+	void removeBeforeCleanupCallback(void *key) override;
 
 #ifdef CSQT_DEBUGGER
 	bool m_debugging;
@@ -237,19 +247,10 @@ public slots:
 	void keyPressForCsound(int key);  // For key press events from consoles and widget panel
 	void keyReleaseForCsound(int key);
 
-	void registerScope(QuteScope *scope);
-	//    void unregisterScope(QuteScope *scope);
-    void requestCsoundUserData(QuteWidget *widget);
+	void assignCsoundRuntime(QuteWidget *widget);
 	void logWidgetMessage(QString message, int role); // From widget layout, with an explicit console role
 
 	void evaluate(QString code);
-
-	// Register a callback invoked synchronously (possibly from a non-GUI thread)
-	// after the performance thread has stopped but before the Csound instance is
-	// reset/destroyed. Callers can use this to copy data (e.g. f-table contents)
-	// out of a performance before it disappears.
-	void addBeforeCleanupCallback(void *key, std::function<void(CSOUND *)> callback);
-	void removeBeforeCleanupCallback(void *key);
 
 public:
     QVector<ConsoleWidget *> consoles;  // Consoles registered for message printing
@@ -266,7 +267,7 @@ private:
 	void runBeforeCleanupCallbacks();
 
 	QReadWriteLock m_beforeCleanupLock;
-	QHash<void *, std::function<void(CSOUND *)> > m_beforeCleanupCallbacks;
+	QHash<void *, std::function<void(const StoppedCsoundView &)> > m_beforeCleanupCallbacks;
 
 	void setupChannels();
 	void setupCallbacks();
@@ -309,7 +310,6 @@ private slots:
 signals:
 	void errorLines(QList<QPair<int, QString> >);
 	void passMessages(QString msg);
-	void stopSignal(); // Sent when performance has stopped internally to inform others.playFromParent()
 	void breakpointReached();
 };
 

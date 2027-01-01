@@ -82,6 +82,10 @@ public:
 	QStringList languageCodes;
 
 	void refreshModules();
+	// Non-empty when the last refreshModules() call could not query Csound
+	// (the helper crashed or timed out). In that case the module lists fall
+	// back to just "null" / "none".
+	QString refreshModulesError;
 	// Realtime audio module names in order of preference for this platform,
 	// highest priority first. Matching is by Csound module name.
 	static QStringList audioModulePriorities();

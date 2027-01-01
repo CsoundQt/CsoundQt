@@ -81,32 +81,6 @@ QuteTableWidget::PlotType tablePlotTypeFromString(const QString &type)
 
 } // namespace
 
-
-enum CsoundEngineStatus {
-    Running=0,
-    UserDataNotSet,
-    CsoundInstanceNotSet,
-    EngineNotSet,
-    NotRunning
-};
-
-
-inline CsoundEngineStatus csoundEngineStatus(CsoundUserData *ud) {
-    if(ud == nullptr) {
-        return CsoundEngineStatus::UserDataNotSet;
-    }
-    if(ud->csound == nullptr) {
-        return CsoundEngineStatus::CsoundInstanceNotSet;
-    }
-    if(ud->csEngine == nullptr) {
-        return CsoundEngineStatus::EngineNotSet;
-    }
-    if(!ud->csEngine->isRunning()) {
-        return CsoundEngineStatus::NotRunning;
-    }
-    return CsoundEngineStatus::Running;
-}
-
 void QuteTableWidget::updatePanelFonts()
 {
 	gridFont.setPixelSize(WidgetUi::pointsToPixels(this, BundledFonts::rulerPixelSize()));
@@ -160,22 +134,15 @@ void QuteTableWidget::querySampleRate()
         m_sampleRateQueryActive = false;
         return;
     }
-    CsoundUserData *ud = m_ud;
     bool issued = false;
-    if (ud != nullptr && ud->perfThread != nullptr && ud->playMutex != nullptr
-            && ud->playMutex->tryLock(1)) {
-        // Do not query while Csound is being torn down or is not performing.
-        if (ud->perfThread->GetStatus() == 0) {
-            m_detectedSampleRate.store(0, std::memory_order_relaxed);
-            m_sampleRateReady.store(0, std::memory_order_relaxed);
-            const QByteArray code =
-                    u"return(ftsr(%1))"_s.arg(m_tabnum).toLatin1();
-            ud->perfThread->EvalCode(code.constData(),
+    if (m_runtime != nullptr) {
+        m_detectedSampleRate.store(0, std::memory_order_relaxed);
+        m_sampleRateReady.store(0, std::memory_order_relaxed);
+        const QByteArray code =
+                u"return(ftsr(%1))"_s.arg(m_tabnum).toLatin1();
+        issued = m_runtime->evalCode(code,
                                      &QuteTableWidget::sampleRateQueryCallback,
                                      this);
-            issued = true;
-        }
-        ud->playMutex->unlock();
     }
     if (issued) {
         QTimer::singleShot(tableSampleRatePollMs, this,
@@ -229,23 +196,18 @@ void QuteTableWidget::sampleRateQueryCallback(cs_float out, void *userdata)
     widget->m_sampleRateReady.store(1, std::memory_order_release);
 }
 
-void QuteTableWidget::persistTable(CSOUND *cs) {
+void QuteTableWidget::persistTable(const StoppedCsoundView &cs) {
     // Called by the engine on the stopping thread, while the Csound instance is
     // still alive. Copy the table so the display can survive the teardown.
     const int tabnum = m_snapshotTabnum.load(std::memory_order_relaxed);
-    if (cs == nullptr || tabnum <= 0) {
+    if (tabnum <= 0) {
         return;
     }
-    const int len = csoundTableLength(cs, tabnum);
-    cs_float *data = nullptr;
-    if (len > 0) {
-        csoundGetTable(cs, &data, tabnum);
-    }
-    if (len <= 0 || data == nullptr) {
+    QVector<cs_float> table;
+    if (!cs.getTableSnapshot(tabnum, table) || table.isEmpty()) {
         return;
     }
-    m_snapshot.resize(len);
-    memcpy(m_snapshot.data(), data, size_t(len) * sizeof(cs_float));
+    m_snapshot = table;
     m_hasSnapshot.store(true, std::memory_order_release);
 }
 
@@ -934,25 +896,20 @@ void QuteTableWidget::updatePath() {
         QDEBUG << "Not running or table number not set";
         return;
     }
+    if (m_runtime == nullptr) {
+        return;
+    }
 
-    //CS7 changes
-    int tabsize = csoundTableLength(m_ud->csound, m_tabnum);
-    if(tabsize <= 0) {
+    // Read a snapshot of the table: widgets never hold a pointer into
+    // Csound-owned memory.
+    if (!m_runtime->getTableSnapshot(m_tabnum, m_tableSnapshot)
+            || m_tableSnapshot.isEmpty()) {
         QDEBUG << "Table not found: " << m_tabnum;
         return;
     }
 
-    // data = new double[tabsize]();  // <--- no need to allocate memory, we get a pointer to the table
-    // old: csoundTableCopyOut(m_ud->csound, m_tabnum, data, 0);
-    cs_float *data = nullptr;
-    int result = csoundGetTable(m_ud->csound, &data, m_tabnum);
-    if (result <= 0 || data == nullptr) {
-        QDEBUG << "Table could not be read: " << m_tabnum;
-        return;
-    }
-
-    m_data = data;
-    buildPath(data, tabsize);
+    m_data = m_tableSnapshot.constData();
+    buildPath(m_tableSnapshot.constData(), m_tableSnapshot.size());
 }
 
 void QuteTableWidget::buildPath(const cs_float *data, int tabsize) {
@@ -1151,8 +1108,8 @@ void QuteTableWidget::updateData(int tabnum) {
 // -------------------------
 
 QuteTable::~QuteTable() {
-    if (m_registeredEngine) {
-        m_registeredEngine->removeBeforeCleanupCallback(m_widget);
+    if (m_registeredRuntime) {
+        m_registeredRuntime->removeBeforeCleanupCallback(m_widget);
     }
 }
 
@@ -1510,11 +1467,10 @@ void QuteTable::refreshWidget() {
     Q_ASSERT(m_valueChanged);
     QMutexLocker locker(&mutex);
     m_valueChanged = false;
-    auto status = csoundEngineStatus(m_csoundUserData);
-    m_csoundRunning = status == CsoundEngineStatus::Running;
+    m_csoundRunning = m_runtime && m_runtime->isRunning();
     auto w = static_cast<QuteTableWidget*>(m_widget);
     w->setRunningStatus(m_csoundRunning);
-    if(status != CsoundEngineStatus::Running) {
+    if(!m_csoundRunning) {
         return;
     }
     w->updateData(m_tabnum);
@@ -1563,49 +1519,37 @@ void QuteTable::onStop() {
     m_value = 0;
     m_valueChanged = true;
 
-    static_cast<QuteTableWidget*>(m_widget)->stop(m_csoundUserData);
+    static_cast<QuteTableWidget*>(m_widget)->stop();
     mutex.unlock();
     // this->applyInternalProperties();
     // this->blockSignals(false);
 }
 
-void QuteTable::setCsoundUserData(CsoundUserData *ud) {
-    if(ud == nullptr) {
-        qDebug()<<"CsoundUserData is null";
+void QuteTable::setCsoundRuntime(CsoundRuntime *runtime) {
+    if(runtime == nullptr) {
+        qDebug()<<"CsoundRuntime is null";
         return;
     }
-    m_csoundUserData = ud;
+    QuteWidget::setCsoundRuntime(runtime);
     auto w = static_cast<QuteTableWidget*>(m_widget);
     if(w == nullptr) {
         qDebug() << "widget is null";
         return;
     }
-    w->setUserData(ud);
-    if (ud->csEngine) {
-        connect(ud->csEngine, SIGNAL(stopSignal()), this, SLOT(onStop()), Qt::UniqueConnection);
-        // Copy the table out of Csound just before the instance is destroyed so
-        // the plot survives the stop.
-        if (m_registeredEngine != ud->csEngine) {
-            if (m_registeredEngine) {
-                m_registeredEngine->removeBeforeCleanupCallback(m_widget);
-            }
-            m_registeredEngine = ud->csEngine;
-            ud->csEngine->addBeforeCleanupCallback(m_widget, [w](CSOUND *cs) {
-                w->persistTable(cs);
-            });
+    w->setRuntime(runtime);
+    connect(runtime, SIGNAL(stopSignal()), this, SLOT(onStop()), Qt::UniqueConnection);
+    // Copy the table out of Csound just before the instance is destroyed so
+    // the plot survives the stop.
+    if (m_registeredRuntime != runtime) {
+        if (m_registeredRuntime) {
+            m_registeredRuntime->removeBeforeCleanupCallback(m_widget);
         }
+        m_registeredRuntime = runtime;
+        runtime->addBeforeCleanupCallback(m_widget, [w](const StoppedCsoundView &cs) {
+            w->persistTable(cs);
+        });
     }
 }
-
-/*
-void QuteTable::setWidgetGeometry(int x, int y, int width, int height) {
-
-    if(csoundEngineStatus(m_csoundUserData)==CsoundEngineStatus::Running) {
-        return;
-    }
-    QuteWidget::setWidgetGeometry(x,y,width, height);
-}
-*/
 
 void QuteTable::setTableNumber(int tabnum) {
     if(tabnum <= 0) {

@@ -170,7 +170,7 @@ public:
     QString getWidgetType() override;
     QuteWidgetType getWidgetTypeID() override;
 
-    void setCsoundUserData(CsoundUserData *ud) override;
+    void setCsoundRuntime(CsoundRuntime *runtime) override;
     void applyInternalProperties() override;
     bool applyProperty(const QString &name) override;
     void setWidgetEnabled(bool enabled) override;

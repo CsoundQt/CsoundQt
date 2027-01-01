@@ -171,8 +171,8 @@ double WaveformView::sampleRate() const
 	if (m_tableSampleRate > 0.0) {
 		return m_tableSampleRate;
 	}
-	if (m_ud != nullptr && m_ud->csound != nullptr) {
-		const cs_float sr = csoundGetSr(m_ud->csound);
+	if (m_runtime != nullptr) {
+		const double sr = double(m_runtime->sampleRate());
 		if (sr > 0.0) {
 			return sr;
 		}
@@ -219,6 +219,8 @@ void WaveformView::setTableNumber(int tabnum)
 	// A new table replaces the persisted copy from the previous run.
 	m_data = nullptr;
 	m_tabsize = 0;
+	m_liveIdentity = 0;
+	m_liveTable.clear();
 	m_snapshot.clear();
 	// The table may still be loading, so restart the settle delay and forget
 	// any properties detected for the previous table.
@@ -284,24 +286,20 @@ void WaveformView::applyChannels(int channels)
 
 void WaveformView::queryTableInfo()
 {
-	if (m_ud == nullptr || m_ud->perfThread == nullptr || m_ud->playMutex == nullptr) {
+	if (m_runtime == nullptr) {
 		return;
 	}
-	// Do not block the GUI thread while Csound is being torn down.
-	if (!m_ud->playMutex->tryLock(1)) {
-		return;
-	}
-	CsoundPerformanceThread *pt = m_ud->perfThread;
-	if (pt != nullptr && pt->GetStatus() == 0) {
-		const QByteArray channelCode =
-				u"return(ftchnls(%1))"_s.arg(m_tabnum).toLatin1();
-		const QByteArray sampleRateCode =
-				u"return(ftsr(%1))"_s.arg(m_tabnum).toLatin1();
-		m_tableInfoPending = true;
-		pt->EvalCode(channelCode.constData(), &WaveformView::channelQueryCallback, this);
-		pt->EvalCode(sampleRateCode.constData(), &WaveformView::sampleRateQueryCallback, this);
-	}
-	m_ud->playMutex->unlock();
+	const QByteArray channelCode =
+			u"return(ftchnls(%1))"_s.arg(m_tabnum).toLatin1();
+	const QByteArray sampleRateCode =
+			u"return(ftsr(%1))"_s.arg(m_tabnum).toLatin1();
+	// evalCode() fails without blocking the GUI thread while Csound is being
+	// torn down; the caller's retry timer will try again.
+	const bool channelIssued = m_runtime->evalCode(
+				channelCode, &WaveformView::channelQueryCallback, this);
+	const bool sampleRateIssued = m_runtime->evalCode(
+				sampleRateCode, &WaveformView::sampleRateQueryCallback, this);
+	m_tableInfoPending = channelIssued && sampleRateIssued;
 }
 
 void WaveformView::channelQueryCallback(cs_float out, void *userdata)
@@ -365,24 +363,19 @@ void WaveformView::setViewStart(int start)
 	horizontalScrollBar()->setValue(start);
 }
 
-void WaveformView::persistTable(CSOUND *cs)
+void WaveformView::persistTable(const StoppedCsoundView &cs)
 {
 	// Called by the engine on the stopping thread, while the Csound instance is
 	// still alive. Copy the table so the display can survive the teardown.
 	const int tabnum = m_snapshotTabnum.load(std::memory_order_relaxed);
-	if (cs == nullptr || tabnum <= 0) {
+	if (tabnum <= 0) {
 		return;
 	}
-	const int len = csoundTableLength(cs, tabnum);
-	cs_float *data = nullptr;
-	if (len > 0) {
-		csoundGetTable(cs, &data, tabnum);
-	}
-	if (len <= 0 || data == nullptr) {
+	QVector<cs_float> table;
+	if (!cs.getTableSnapshot(tabnum, table) || table.isEmpty()) {
 		return;
 	}
-	m_snapshot.resize(len);
-	memcpy(m_snapshot.data(), data, size_t(len) * sizeof(cs_float));
+	m_snapshot = table;
 }
 
 void WaveformView::showSnapshot()
@@ -525,7 +518,7 @@ void WaveformView::applyRequestedSelection()
 
 void WaveformView::refresh()
 {
-	if (!m_running || m_tabnum <= 0 || m_ud == nullptr || m_ud->csound == nullptr) {
+	if (!m_running || m_tabnum <= 0 || m_runtime == nullptr) {
 		// Not running (or no live table): keep showing the persisted snapshot.
 		showSnapshot();
 		return;
@@ -567,23 +560,23 @@ void WaveformView::refresh()
 			queryTableInfo();
 		}
 	}
-	const int len = csoundTableLength(m_ud->csound, m_tabnum);
-	cs_float *data = nullptr;
-	int result = 0;
-	if (len > 0) {
-		result = csoundGetTable(m_ud->csound, &data, m_tabnum);
-	}
-	if (len <= 0 || result <= 0 || data == nullptr) {
+	quintptr identity = 0;
+	if (!m_runtime->getTableSnapshot(m_tabnum, m_liveTable, &identity)
+			|| m_liveTable.isEmpty()) {
 		// Live table not ready yet: keep the persisted snapshot (if any).
 		showSnapshot();
 		return;
 	}
+	const int len = m_liveTable.size();
 	// Repainting scans the whole visible table, which is expensive. Only do it
 	// when the table changed or a redraw was explicitly requested; in-place
 	// table changes are redrawn by sending a negative value to the table
 	// channel.
-	const bool dataChanged = (m_data != data) || (m_tabsize != len);
-	m_data = data;
+	const bool dataChanged = (m_liveIdentity != identity)
+			|| (m_tabsize != len)
+			|| (m_data != m_liveTable.constData());
+	m_liveIdentity = identity;
+	m_data = m_liveTable.constData();
 	m_tabsize = len;
 	if (m_cursor >= frames()) {
 		m_cursor = qMax(0, frames() - 1);
@@ -1194,33 +1187,31 @@ QuteWaveform::QuteWaveform(QWidget *parent) : QuteWidget(parent)
 
 QuteWaveform::~QuteWaveform()
 {
-	if (m_registeredEngine) {
-		m_registeredEngine->removeBeforeCleanupCallback(m_widget);
+	if (m_registeredRuntime) {
+		m_registeredRuntime->removeBeforeCleanupCallback(m_widget);
 	}
 }
 
-void QuteWaveform::setCsoundUserData(CsoundUserData *ud)
+void QuteWaveform::setCsoundRuntime(CsoundRuntime *runtime)
 {
-	if (ud == nullptr) {
-		qDebug() << "CsoundUserData is null";
+	if (runtime == nullptr) {
+		qDebug() << "CsoundRuntime is null";
 		return;
 	}
-	m_csoundUserData = ud;
+	QuteWidget::setCsoundRuntime(runtime);
 	auto *view = static_cast<WaveformView *>(m_widget);
-	view->setUserData(ud);
-	if (ud->csEngine) {
-		connect(ud->csEngine, SIGNAL(stopSignal()), this, SLOT(onStop()), Qt::UniqueConnection);
-		// Copy the table out of Csound just before the instance is destroyed so
-		// the waveform survives the stop.
-		if (m_registeredEngine != ud->csEngine) {
-			if (m_registeredEngine) {
-				m_registeredEngine->removeBeforeCleanupCallback(m_widget);
-			}
-			m_registeredEngine = ud->csEngine;
-			ud->csEngine->addBeforeCleanupCallback(m_widget, [view](CSOUND *cs) {
-				view->persistTable(cs);
-			});
+	view->setRuntime(runtime);
+	connect(runtime, SIGNAL(stopSignal()), this, SLOT(onStop()), Qt::UniqueConnection);
+	// Copy the table out of Csound just before the instance is destroyed so
+	// the waveform survives the stop.
+	if (m_registeredRuntime != runtime) {
+		if (m_registeredRuntime) {
+			m_registeredRuntime->removeBeforeCleanupCallback(m_widget);
 		}
+		m_registeredRuntime = runtime;
+		runtime->addBeforeCleanupCallback(m_widget, [view](const StoppedCsoundView &cs) {
+			view->persistTable(cs);
+		});
 	}
 }
 
@@ -1306,9 +1297,8 @@ void QuteWaveform::notifySelectionChanged()
 {
 	const QString instrument = property("CSQT_selectionchangedinstr")
 			.toString().trimmed();
-	if (instrument.isEmpty() || m_csoundUserData == nullptr
-			|| m_csoundUserData->csEngine == nullptr
-			|| !m_csoundUserData->csEngine->isRunning())
+	if (instrument.isEmpty() || m_runtime == nullptr
+			|| !m_runtime->isRunning())
 		return;
 	auto *view = static_cast<WaveformView *>(m_widget);
 	if (view == nullptr || view->tableNumber() <= 0)
@@ -1330,9 +1320,9 @@ void QuteWaveform::notifySelectionChanged()
 	double duration = property("CSQT_selectionchangeddur").toDouble();
 	if (duration == selectionDurationCycle) {
 		// "1 cycle": resolve ksmps/sr for the running engine now.
-		const double sr = csoundGetSr(m_csoundUserData->csound);
+		const double sr = double(m_runtime->sampleRate());
 		duration = sr > 0.0
-				? double(csoundGetKsmps(m_csoundUserData->csound)) / sr
+				? double(m_runtime->ksmps()) / sr
 				: 0.0;
 	}
 	const QString event = u"i %1 0 %2 %3 %4 %5"_s
@@ -1384,8 +1374,7 @@ QStringList QuteWaveform::transitoryProperties() const
 void QuteWaveform::refreshWidget()
 {
 	auto *view = static_cast<WaveformView *>(m_widget);
-	const bool running = m_csoundUserData && m_csoundUserData->csound
-			&& m_csoundUserData->csEngine && m_csoundUserData->csEngine->isRunning();
+	const bool running = m_runtime && m_runtime->isRunning();
 	view->setRunning(running);
 	if (m_valueChanged) {
 		m_valueChanged = false;
@@ -1413,8 +1402,7 @@ void QuteWaveform::refreshWidget()
 void QuteWaveform::updateData()
 {
 	auto *view = static_cast<WaveformView *>(m_widget);
-	const bool running = m_csoundUserData && m_csoundUserData->csound
-			&& m_csoundUserData->csEngine && m_csoundUserData->csEngine->isRunning();
+	const bool running = m_runtime && m_runtime->isRunning();
 	view->setRunning(running);
 	// On a (re)start the channel value may be unchanged from the previous run,
 	// so no value-change event reaches the widget and the view (reset when the

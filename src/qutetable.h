@@ -24,7 +24,6 @@
 
 #include "qutewidget.h"
 #include "bundledfonts.h"
-#include "csoundengine.h"  // necessary for the CsoundUserData struct
 #include "selectcolorbutton.h"
 
 #include <QPointer>
@@ -39,7 +38,7 @@ public:
     QuteTableWidget(QWidget *parent = nullptr)
         : QWidget(parent)
         , m_tabnum(0)
-        , m_ud(nullptr)
+        , m_runtime(nullptr)
         , m_running(false)
         , m_data(nullptr)
         , m_tabsize(0)
@@ -56,8 +55,8 @@ public:
         updatePanelFonts();
     }
     virtual ~QuteTableWidget() override;
-    void setUserData(CsoundUserData *ud) {
-        mutex.lock(); m_ud = ud; mutex.unlock(); }
+    void setRuntime(CsoundRuntime *runtime) {
+        mutex.lock(); m_runtime = runtime; mutex.unlock(); }
     void updateData(int tabnum);
     // Axis/tick font, kept in step with the panel scale.
     void updatePanelFonts();
@@ -119,16 +118,15 @@ public:
     void showGrid(bool show) { m_showGrid = show; }
     void reset();
     void paintGrid(QPainter *painter);
-    void stop(CsoundUserData *ud) {
+    void stop() {
         mutex.lock();
-        m_ud = ud;
         reset();
         mutex.unlock();
     }
     // Called by the engine just before the Csound instance is destroyed, while
     // the table is still valid, to copy it so the plot can persist after the
     // performance stops.
-    void persistTable(CSOUND *cs);
+    void persistTable(const StoppedCsoundView &cs);
 
 protected:
     virtual void paintEvent(QPaintEvent *event) override;
@@ -174,7 +172,8 @@ private:
     static void sampleRateQueryCallback(cs_float out, void *userdata);
 
     int m_tabnum;
-    CsoundUserData *m_ud;
+    QPointer<CsoundRuntime> m_runtime;
+    QVector<cs_float> m_tableSnapshot;  // live table copy read from the runtime
     bool m_running;
     QColor m_color = QColor(255, 193, 3);
     QColor m_background = QColor(24, 24, 24);
@@ -187,7 +186,7 @@ private:
     bool m_sampleRateQueryActive = false;
     std::atomic<int> m_detectedSampleRate{0};
     std::atomic<int> m_sampleRateReady{0};
-    cs_float *m_data;
+    const cs_float *m_data;
     int m_tabsize;
     int m_margin;
     double m_maxy;
@@ -244,7 +243,7 @@ public:
     QStringList transitoryProperties() const override;
     QHash<QString, QString> propertyDescriptions() const override;
 
-    virtual void setCsoundUserData(CsoundUserData *ud);
+    void setCsoundRuntime(CsoundRuntime *runtime) override;
     virtual void setValue(double value);
     virtual void setValue(QString s);
     virtual void setColor(QColor color);
@@ -277,7 +276,7 @@ protected:
     QDoubleSpinBox *zoomSpinBox;
     QMutex mutex;
     bool m_csoundRunning;
-    QPointer<CsoundEngine> m_registeredEngine;  // engine the snapshot callback is registered with
+    QPointer<CsoundRuntime> m_registeredRuntime;  // runtime the snapshot callback is registered with
 
 };
 

@@ -28,8 +28,8 @@
 #include <QTimer>
 #include <QPainterPath>
 #include <cmath>
-#include "types.h"  //necessary for the userdata struct
-#include "csoundqt.h"  //necessary for the userdata struct
+#include "types.h"
+#include "csoundqt.h"
 #include "spinbox.h"
 
 using namespace Qt::StringLiterals;
@@ -436,9 +436,9 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
 	// Release the monitored audio channel when the widget is deleted at
 	// runtime (the engine is still alive here; only teardown skips this).
 	connect(this, &QuteWidget::deleteThisWidget, this, [this](QuteWidget *) {
-		if (m_monitor != nullptr && m_params != nullptr && m_params->ud != nullptr
-		        && m_params->ud->csEngine != nullptr) {
-			m_params->ud->csEngine->releaseAudioMonitor(m_monitor);
+		if (m_monitor != nullptr && m_params != nullptr
+		        && m_params->runtime != nullptr) {
+			m_params->runtime->releaseAudioMonitor(m_monitor);
 			m_monitor = nullptr;
 		}
 	});
@@ -447,8 +447,8 @@ QuteScope::QuteScope(QWidget *parent) : QuteWidget(parent)
 QuteScope::~QuteScope()
 {
 	// Note: the monitor is not released here. During document teardown the
-	// engine is destroyed before its widgets, so touching m_params->ud would be
-	// a use-after-free; the engine frees all monitors in its own destructor.
+	// engine is destroyed before its widgets; the runtime QPointer is already
+	// null then and the engine frees all monitors in its own destructor.
 	delete m_scopeData;
 	delete m_params;
 }
@@ -570,11 +570,11 @@ void QuteScope::updateRuler()
     auto *view = static_cast<ScopeWidget *>(m_widget);
     if (view == nullptr)
         return;
-    CsoundUserData *ud = m_params != nullptr ? m_params->ud : nullptr;
+    CsoundRuntime *runtime = m_params != nullptr ? m_params->runtime.data() : nullptr;
     const bool oscilloscope = property("CSQT_type").toString() == "scope";
     const bool show = property("CSQT_showruler").toBool();
     const double zoomY = zoomy();
-    if (!oscilloscope || !show || ud == nullptr || zoomY <= 0.0) {
+    if (!oscilloscope || !show || runtime == nullptr || zoomY <= 0.0) {
         view->setRuler(false, 0.0, 1.0, -1.0, QColor());
         m_params->leftInset = 0;
         m_params->bottomInset = 0;
@@ -588,7 +588,7 @@ void QuteScope::updateRuler()
     // only affects buffer indexing, not elapsed time per pixel.
     const qreal scale = qMax<qreal>(0.01, WidgetUi::unitScale(m_widget));
     const double framesPerPixel = qMax(1.0, zoomx()) / scale;
-    const double sampleRate = double(ud->sampleRate);
+    const double sampleRate = double(runtime->sampleRate());
     const double msPerPixel = sampleRate > 0.0
             ? 1000.0 * framesPerPixel / sampleRate : 0.0;
     view->setRuler(true, msPerPixel, 1.0 / zoomY, -1.0 / zoomY,
@@ -600,9 +600,11 @@ void QuteScope::updateRuler()
         m_label->move(m_params->leftInset + 8, 0);
 }
 
-void QuteScope::setUd(CsoundUserData *ud)
+void QuteScope::setCsoundRuntime(CsoundRuntime *runtime)
 {
-	m_params->ud = ud;
+	QuteWidget::setCsoundRuntime(runtime);
+	if (m_params != nullptr)
+		m_params->runtime = runtime;
 }
 
 void QuteScope::updateLabel()
@@ -922,33 +924,33 @@ void QuteScope::resizeEvent(QResizeEvent * event)
 
 void QuteScope::updateMonitor()
 {
-    CsoundUserData *ud = m_params->ud;
-    if (ud == nullptr || ud->csEngine == nullptr) {
+    CsoundRuntime *runtime = m_params->runtime.data();
+    if (runtime == nullptr) {
         return;
     }
     if (m_channel2 == m_activeMonitorName) {
         return;
     }
     if (m_monitor != nullptr) {
-        ud->csEngine->releaseAudioMonitor(m_monitor);
+        runtime->releaseAudioMonitor(m_monitor);
         m_monitor = nullptr;
     }
     m_activeMonitorName = m_channel2;
     if (!m_activeMonitorName.isEmpty()) {
-        m_monitor = ud->csEngine->acquireAudioMonitor(m_activeMonitorName);
+        m_monitor = runtime->acquireAudioMonitor(m_activeMonitorName);
     }
     updateLabel();
 }
 
 void QuteScope::updateData()
 {
-    CsoundUserData *ud = m_params->ud;
-    if (ud == nullptr) {
+    CsoundRuntime *runtime = m_params->runtime.data();
+    if (runtime == nullptr) {
         return;
     }
     updateMonitor();
-    RingBuffer *buffer = &ud->audioOutputBuffer;
-    int numChnls = ud->numChnls;
+    RingBuffer *buffer = runtime->outputAudioBuffer();
+    int numChnls = runtime->outputChannelCount();
     int channel = (int) m_value;
     if (m_monitor != nullptr) {
         // Display the monitored mono audio channel instead of the output.
@@ -1019,10 +1021,10 @@ void ScopeData::resize()
 void ScopeData::updateData(RingBuffer *buffer, int numChnls, int channel,
                            double zoomx, double zoomy, bool freeze)
 {
-	CsoundUserData *ud = m_params->ud;
+	CsoundRuntime *runtime = m_params->runtime.data();
 	int width = m_params->width;
 	int height = m_params->height;
-    if (ud == 0 || !ud->csEngine->isRunning() )
+    if (runtime == nullptr || !runtime->isRunning())
 		return;
 	if (freeze)
 		return;

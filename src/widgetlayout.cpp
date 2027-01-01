@@ -3449,19 +3449,19 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
         QuteScope *w = new QuteScope(this);
         widget = static_cast<QuteWidget *>(w);
         scopeWidgets.append(w);
-        emit registerScope(w);
+        emit requestCsoundRuntime(w);
     }
     else if (type == "BSBSpectrogram") {
         auto *w = new QuteSpectrogram(this);
         widget = static_cast<QuteWidget *>(w);
         spectrogramWidgets.append(w);
-        emit requestCsoundUserData(widget);
+        emit requestCsoundRuntime(widget);
     }
     else if (type == "BSBSpectrograph") {
         auto *w = new QuteSpectrograph(this);
         widget = static_cast<QuteWidget *>(w);
         spectrographWidgets.append(w);
-        emit requestCsoundUserData(widget);
+        emit requestCsoundRuntime(widget);
     }
     else if (type == "BSBConsole") {
         QuteConsole *w = new QuteConsole(this);
@@ -3471,7 +3471,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
     else if (type == "BSBTableDisplay") {
         auto w = new QuteTable(this);
         widget = static_cast<QuteWidget *>(w);
-        emit requestCsoundUserData(w);
+        emit requestCsoundRuntime(w);
     }
     else if (type == "BSBWaveform") {
         auto w = new QuteWaveform(this);
@@ -3479,7 +3479,7 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
         connect(widget, SIGNAL(queueEventSignal(QString)),
                 this, SLOT(queueEvent(QString)));
         waveformWidgets.append(w);
-        emit requestCsoundUserData(widget);
+        emit requestCsoundRuntime(widget);
     }
     else if (type == "BSBVUMeter") {
         widget = static_cast<QuteWidget *>(new QuteVUMeter(this));
@@ -8665,7 +8665,7 @@ QString WidgetLayout::createScope(qreal x, qreal y, qreal width, qreal height,
     widget->setProperty("CSQT_type", scopeType);
     widget->setProperty("CSQT_zoomx", zoom);
     widget->setProperty("CSQT_value", channels);
-    emit registerScope(widget);
+    emit requestCsoundRuntime(widget);
     scopeWidgets.append(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
@@ -8695,7 +8695,7 @@ QString WidgetLayout::createSpectrogram(qreal x, qreal y, qreal width, qreal hei
     widget->setProperty("CSQT_minamp", -90.0);
     widget->setProperty("CSQT_maxamp", 0.0);
     spectrogramWidgets.append(widget);
-    emit requestCsoundUserData(widget);
+    emit requestCsoundRuntime(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
     return widget->getUuid();
@@ -8726,7 +8726,7 @@ QString WidgetLayout::createSpectrograph(qreal x, qreal y, qreal width, qreal he
     widget->setProperty("CSQT_foreground", QColor("#40ff40"));
     widget->setProperty("CSQT_gridcolor", QColor("#ffff7f"));
     spectrographWidgets.append(widget);
-    emit requestCsoundUserData(widget);
+    emit requestCsoundRuntime(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
     return widget->getUuid();
@@ -8741,7 +8741,7 @@ QString WidgetLayout::createTableDisplay(qreal x, qreal y, qreal width, qreal he
     widget->setProperty("CSQT_height", height);
     widget->setProperty("CSQT_tableNumber", 0);
 
-    emit requestCsoundUserData(widget);
+    emit requestCsoundRuntime(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
     return widget->getUuid();
@@ -8759,7 +8759,7 @@ QString WidgetLayout::createWaveform(qreal x, qreal y, qreal width, qreal height
     const QString base = "wave" + QString::number(m_widgets.size());
     widget->setProperty("CSQT_objectName", base + "Table");
     widget->setProperty("CSQT_objectName2", base + "Cursor");
-    emit requestCsoundUserData(widget);
+    emit requestCsoundRuntime(widget);
     widget->applyInternalProperties();
     registerWidget(widget);
     waveformWidgets.append(widget);

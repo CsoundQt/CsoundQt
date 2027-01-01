@@ -382,9 +382,9 @@ QuteWidget(QWidget *parent):
 	m_enabled = true;
     m_description = "";
     m_widgetName = "";
-    // used by widgets which need access to the engine (TableDisplay, Waveform, etc.)
-    // TODO: adapt Scope to use this instead of implementing its own
-    m_csoundUserData = nullptr;
+    // Assigned by the engine when the widget is created; the QPointer clears
+    // itself if the engine is destroyed first during document teardown.
+    m_runtime = nullptr;
 
 	this->setMinimumSize(2,2);
 	this->setMouseTracking(true); // Necessary to pass mouse tracking to widget panel for _MouseX channels

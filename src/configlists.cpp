@@ -35,6 +35,7 @@
 #include <algorithm>
 
 #include "csound.h"
+#include "csoundhelper.h"
 #include "configlists.h"
 using namespace Qt::StringLiterals;
 
@@ -132,18 +133,31 @@ void ConfigLists::refreshModules()
 {
     rtMidiNames.clear();
 	rtAudioNames.clear();
-    CSOUND *csound = csoundCreate(nullptr, nullptr);
-	char *name, *type;
-	int n = 0;
+    refreshModulesError.clear();
 
-	while(!csoundGetModule(csound, n++, &name, &type)) {
-		if (strcmp(type, "audio") == 0) {
-			// PulseAudio is no longer supported, and the blocking PortAudio
-			// variant is never a useful choice.
-			if (strcmp(name, "pulse") != 0 && strcmp(name, "pa_bl") != 0)
-				rtAudioNames << name;
-		}
-	}
+    // Query Csound in a helper process: csoundGetModule() loads the available
+    // modules and opcode plugins, and a misbehaving plugin must not be able to
+    // take down the GUI.
+    const CsoundModulesResult result =
+            runCsoundModulesQuery(buildCsoundHelperEnvironment());
+    if (!result.helperOk) {
+        refreshModulesError = result.helperError.isEmpty()
+                ? QStringLiteral("unknown error") : result.helperError;
+        qWarning() << "Could not query Csound modules:" << refreshModulesError;
+    } else if (result.modules.isEmpty()) {
+        refreshModulesError = QStringLiteral("Csound reported no modules.");
+        qWarning() << "Could not query Csound modules:" << refreshModulesError;
+    }
+    for (const CsoundModuleEntry &module : result.modules) {
+        if (module.type == "audio"_L1) {
+            // PulseAudio is no longer supported, and the blocking PortAudio
+            // variant is never a useful choice.
+            if (module.name != "pulse"_L1 && module.name != "pa_bl"_L1)
+                rtAudioNames << module.name;
+        } else if (module.type == "midi"_L1) {
+            rtMidiNames << module.name;
+        }
+    }
 
 	rtAudioNames << "null"; // add also none (-+rtaudio=null)
 	// Present the modules in the platform's order of preference. Modules
@@ -163,20 +177,12 @@ void ConfigLists::refreshModules()
 	                 [&rank](const QString &a, const QString &b) {
 		return rank(a) < rank(b);
 	});
-	n = 0;
-
-	while(!csoundGetModule(csound, n++, &name, &type)) {
-		if (strcmp(type, "midi") == 0) {
-			rtMidiNames << name;
-		}
-	}
 
     if (rtAudioNames.contains("jack")) {
         rtMidiNames <<  "jack";
 	}
     rtMidiNames << "none";
     rtMidiNames.removeAll("virtual"_L1); // not supported by CsoundQt
-    csoundDestroy(csound);
     //test:
     qDebug() << Q_FUNC_INFO << rtAudioNames;
 

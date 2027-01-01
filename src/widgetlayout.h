@@ -1075,9 +1075,8 @@ signals:
 	void keyPressed(int key);
 	void keyReleased(int key);
 	void changed(); // Should be triggered whenever widgets change, to let main document know
-	void registerScope(QuteScope *scope);
 	void registerButton(QuteButton *button);
-    void requestCsoundUserData(QuteWidget *widget);
+    void requestCsoundRuntime(QuteWidget *widget);
     void queueEventSignal(QString eventLine);
 	void widgetSelectedSignal(QuteWidget *widget);
 	void widgetUnselectedSignal(QuteWidget *widget);

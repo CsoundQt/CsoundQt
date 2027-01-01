@@ -3197,8 +3197,16 @@ void CsoundQt::ensureAudioMidiDiscovery()
 
     // Csound's module list cannot change while the process is running, so it
     // is queried once for the session.
-    if (m_configlists.rtAudioNames.isEmpty())
+    if (m_configlists.rtAudioNames.isEmpty()) {
         m_configlists.refreshModules();
+        if (!m_configlists.refreshModulesError.isEmpty()) {
+            Notification::showTransient(
+                        this,
+                        tr("Could not query Csound audio/MIDI modules: %1")
+                            .arg(m_configlists.refreshModulesError.left(300)),
+                        8000);
+        }
+    }
 
     // Use the platform's preferred realtime audio module when there is no
     // saved choice or the saved module is not available in this Csound build.
@@ -5832,9 +5840,8 @@ void CsoundQt::updateRenderProgress()
         const double scoreTime = engine->scoreTime();
         it->scoreTime = qMax(it->scoreTime, scoreTime);
         it->fileSize = QFileInfo(it->outputPath).size();
-        if (engine->getUserData() != nullptr
-                && engine->getUserData()->sampleRate > 0) {
-            it->sampleRate = engine->getUserData()->sampleRate;
+        if (engine->currentSampleRate() > 0) {
+            it->sampleRate = engine->currentSampleRate();
         }
         if (it->duration > 0.0)
             it->percent = qBound(0, int(100.0 * scoreTime / it->duration), 99);
@@ -5882,9 +5889,8 @@ void CsoundQt::finishRenderStatus(DocumentPage *page)
     if (page != nullptr) {
         // A short render may end before a poll saw the sample rate.
         CsoundEngine *engine = page->getEngine();
-        if (state.sampleRate <= 0 && engine != nullptr
-                && engine->getUserData() != nullptr) {
-            state.sampleRate = engine->getUserData()->sampleRate;
+        if (state.sampleRate <= 0 && engine != nullptr) {
+            state.sampleRate = engine->currentSampleRate();
         }
         page->setWidgetDrawingEnabled(true);
         const int index = documentPages.indexOf(page);

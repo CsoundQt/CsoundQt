@@ -24,7 +24,6 @@
 #define QUTESCOPE_H
 
 #include "qutewidget.h"
-#include "csoundengine.h"  //necessary for the CsoundUserData struct
 
 class ScopeParams;
 class DataDisplay;
@@ -73,7 +72,7 @@ public:
 	// Refresh the ruler scale and visibility from the current properties.
 	void updateRuler();
 	//    void setChannel(int channel);
-	void setUd(CsoundUserData *ud);
+	void setCsoundRuntime(CsoundRuntime *runtime) override;
 
 	virtual void applyInternalProperties();
 	virtual bool applyProperty(const QString &name);
@@ -186,10 +185,10 @@ private:
 class ScopeParams
 {
 public:
-	ScopeParams(CsoundUserData *ud, QGraphicsScene *scene, ScopeWidget *widget,
+	ScopeParams(CsoundRuntime *runtime, QGraphicsScene *scene, ScopeWidget *widget,
 				QReadWriteLock *mutex, int width, int height)
 	{
-		this->ud = ud;
+		this->runtime = runtime;
 		this->scene = scene;
 		this->widget = widget;
 		this->mutex = mutex;
@@ -206,7 +205,7 @@ public:
 		this->height = height;
 	}
 
-	CsoundUserData *ud;
+	QPointer<CsoundRuntime> runtime;
 	QGraphicsScene *scene;
 	ScopeWidget *widget;
 	QReadWriteLock *mutex;

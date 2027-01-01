@@ -47,7 +47,12 @@ class WaveformView : public QAbstractScrollArea
 public:
 	explicit WaveformView(QWidget *parent = nullptr);
 
-	void setUserData(CsoundUserData *ud) { m_ud = ud; }
+	void setRuntime(CsoundRuntime *runtime) {
+		QPointer<CsoundRuntime> old = m_runtime;
+		m_runtime = runtime;
+		if (old != runtime)
+			m_liveIdentity = 0;
+	}
 	// The axes and labels are drawn with the view font; keep it in panel points
 	// and drop the cached base image when it changes.
 	void setPanelFont(const QFont &font) { setFont(font); invalidateBase(); }
@@ -110,7 +115,7 @@ public:
 	// Called by the engine just before the Csound instance is destroyed, while
 	// the table is still valid, to copy it so the waveform can persist after
 	// the performance stops.
-	void persistTable(CSOUND *cs);
+	void persistTable(const StoppedCsoundView &cs);
 	// Stop displaying live data, falling back to the persisted snapshot.
 	void reset();
 
@@ -173,10 +178,12 @@ private:
 	void rebuildBase();
 	void drawBase(QPainter &painter);
 
-	CsoundUserData *m_ud = nullptr;
+	QPointer<CsoundRuntime> m_runtime;
+	quintptr m_liveIdentity = 0;          // opaque table storage token from the runtime
+	QVector<cs_float> m_liveTable;        // live table copy read from the runtime
 	bool m_running = false;
 	int m_tabnum = 0;
-	cs_float *m_data = nullptr;
+	const cs_float *m_data = nullptr;
 	int m_tabsize = 0;    // raw number of cs_float values
 	int m_channelsProperty = 0; // requested channels, 0 = auto-detect
 	int m_channels = 1;   // effective interleaved channels used for drawing
@@ -242,7 +249,7 @@ public:
 	QString getWidgetType() override { return QString("BSBWaveform"); }
 	QuteWidgetType getWidgetTypeID() override { return QuteWidgetType::WAVEFORM; }
 
-	void setCsoundUserData(CsoundUserData *ud) override;
+	void setCsoundRuntime(CsoundRuntime *runtime) override;
 	void setValue(double value) override;   // table number
 	void setValue2(double value) override;  // cursor position (frames)
 	void setValue(QString s) override;
@@ -274,7 +281,7 @@ private:
 	// Red-border the instrument field when the entered name/number is not in
 	// the document scan (the value is still accepted).
 	void updateSelectionInstrumentValidity();
-	QPointer<CsoundEngine> m_registeredEngine;  // engine the snapshot callback is registered with
+	QPointer<CsoundRuntime> m_registeredRuntime;  // runtime the snapshot callback is registered with
 	QLineEdit *name2LineEdit = nullptr;
 	QLineEdit *selectionChangedInstrLineEdit = nullptr;
 	QComboBox *selectionChangedDurComboBox = nullptr;

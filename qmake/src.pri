@@ -30,6 +30,8 @@ HEADERS = "src/about.h" \
     "src/debuglog.h" \
     "src/editorthemes.h" \
     "src/csoundengine.h" \
+    "src/csoundhelper.h" \
+    "src/csoundruntime.h" \
     "src/csoundoptions.h" \
     "src/scoreduration.h" \
     "src/dockhelp.h" \
@@ -122,6 +124,7 @@ SOURCES = "src/about.cpp" \
     "src/debuglog.cpp" \
     "src/editorthemes.cpp" \
     "src/csoundengine.cpp" \
+    "src/csoundhelper.cpp" \
     "src/csoundoptions.cpp" \
     "src/scoreduration.cpp" \
     "src/dockhelp.cpp" \

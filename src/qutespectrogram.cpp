@@ -1056,18 +1056,18 @@ QString QuteSpectrogram::getWidgetXmlText()
     return xmlText;
 }
 
-void QuteSpectrogram::setCsoundUserData(CsoundUserData *ud)
+void QuteSpectrogram::setCsoundRuntime(CsoundRuntime *runtime)
 {
-    CsoundUserData *old = m_csoundUserData;
-    if (old == ud) {
+    CsoundRuntime *old = m_runtime;
+    if (old == runtime) {
         updateMonitor();
         syncViewSettings();
         return;
     }
 
-    QuteWidget::setCsoundUserData(ud);
-    if (m_monitor != nullptr && old != nullptr && old->csEngine != nullptr)
-        old->csEngine->releaseAudioMonitor(m_monitor);
+    QuteWidget::setCsoundRuntime(runtime);
+    if (m_monitor != nullptr && old != nullptr)
+        old->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
     m_activeMonitorName.clear();
     updateMonitor();
@@ -1076,7 +1076,7 @@ void QuteSpectrogram::setCsoundUserData(CsoundUserData *ud)
 
 void QuteSpectrogram::updateMonitor()
 {
-    if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr) {
+    if (m_runtime == nullptr) {
         releaseMonitor();
         m_activeMonitorName.clear();
         return;
@@ -1091,15 +1091,14 @@ void QuteSpectrogram::updateMonitor()
     releaseMonitor();
     m_activeMonitorName = name;
     if (!name.isEmpty())
-        m_monitor = m_csoundUserData->csEngine->acquireAudioMonitor(name);
+        m_monitor = m_runtime->acquireAudioMonitor(name);
     clearSpectrum();
 }
 
 void QuteSpectrogram::releaseMonitor()
 {
-    if (m_monitor != nullptr && m_csoundUserData != nullptr
-            && m_csoundUserData->csEngine != nullptr)
-        m_csoundUserData->csEngine->releaseAudioMonitor(m_monitor);
+    if (m_monitor != nullptr && m_runtime != nullptr)
+        m_runtime->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
 }
 
@@ -1274,15 +1273,15 @@ void QuteSpectrogram::setWidgetEnabled(bool enabled)
 
 double QuteSpectrogram::sampleRate() const
 {
-    if (m_csoundUserData != nullptr && m_csoundUserData->sampleRate > 0)
-        return double(m_csoundUserData->sampleRate);
+    if (m_runtime != nullptr && m_runtime->sampleRate() > 0)
+        return double(m_runtime->sampleRate());
     return 48000.0;
 }
 
 double QuteSpectrogram::tuningA4() const
 {
-    if (m_csoundUserData != nullptr && m_csoundUserData->csound != nullptr) {
-        const double a4 = double(csoundGetA4(m_csoundUserData->csound));
+    if (m_runtime != nullptr) {
+        const double a4 = m_runtime->tuningA4();
         if (std::isfinite(a4) && a4 > 0.0)
             return a4;
     }
@@ -1336,9 +1335,9 @@ void QuteSpectrogram::updateData()
 
     if (!isWidgetEnabled() || !isVisible())
         return;
-    if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr)
+    if (m_runtime == nullptr)
         return;
-    if (!m_csoundUserData->csEngine->isRunning())
+    if (!m_runtime->isRunning())
         return;
 
     updateMonitor();

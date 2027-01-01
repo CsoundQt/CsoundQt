@@ -56,6 +56,7 @@
 #endif
 #include "csoundqt.h"
 #include "csoundengine.h"
+#include "csoundhelper.h"
 #include "documentpage.h"
 #include "qutewidget.h"
 #include "widgetlayout.h"
@@ -1124,6 +1125,11 @@ int main(int argc, char *argv[])
 {
     if (printBuildInfoIfRequested(argc, argv))
         return 0;
+    // Hidden helper mode used by the GUI to run compile checks in a separate
+    // process. Must be handled before QApplication is created.
+    int helperExitCode = 0;
+    if (runCsoundHelperIfRequested(argc, argv, &helperExitCode))
+        return helperExitCode;
     StartupTiming::start();
     int result = 0;
 

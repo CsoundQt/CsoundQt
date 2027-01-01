@@ -1520,22 +1520,22 @@ QString QuteSpectrograph::getWidgetXmlText()
     return xmlText;
 }
 
-void QuteSpectrograph::setCsoundUserData(CsoundUserData *ud)
+void QuteSpectrograph::setCsoundRuntime(CsoundRuntime *runtime)
 {
-    CsoundUserData *old = m_csoundUserData;
-    if (old == ud) {
+    CsoundRuntime *old = m_runtime;
+    if (old == runtime) {
         updateMonitor();
         syncViewSettings();
         return;
     }
 
-    QuteWidget::setCsoundUserData(ud);
-    if (m_monitor != nullptr && old != nullptr && old->csEngine != nullptr)
-        old->csEngine->releaseAudioMonitor(m_monitor);
+    QuteWidget::setCsoundRuntime(runtime);
+    if (m_monitor != nullptr && old != nullptr)
+        old->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
     m_activeMonitorName.clear();
     m_activePvsName.clear();
-    m_pvsFrameData.clear();
+    m_pvsSnapshot.data.clear();
     m_pvsFftSize = 0;
     m_pvsFormat = -1;
     m_pvsFrameCount = 0;
@@ -1556,7 +1556,7 @@ void QuteSpectrograph::setCsoundUserData(CsoundUserData *ud)
 
 void QuteSpectrograph::updateMonitor()
 {
-    if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr) {
+    if (m_runtime == nullptr) {
         releaseMonitor();
         m_activeMonitorName.clear();
         m_activePvsName.clear();
@@ -1580,21 +1580,20 @@ void QuteSpectrograph::updateMonitor()
     releaseMonitor();
     m_activeMonitorName = name;
     if (!name.isEmpty())
-        m_monitor = m_csoundUserData->csEngine->acquireAudioMonitor(name);
+        m_monitor = m_runtime->acquireAudioMonitor(name);
     clearSpectrum();
 }
 
 void QuteSpectrograph::releaseMonitor()
 {
-    if (m_monitor != nullptr && m_csoundUserData != nullptr
-            && m_csoundUserData->csEngine != nullptr)
-        m_csoundUserData->csEngine->releaseAudioMonitor(m_monitor);
+    if (m_monitor != nullptr && m_runtime != nullptr)
+        m_runtime->releaseAudioMonitor(m_monitor);
     m_monitor = nullptr;
 }
 
 void QuteSpectrograph::updatePvsData()
 {
-    if (m_csoundUserData == nullptr || m_csoundUserData->csound == nullptr)
+    if (m_runtime == nullptr)
         return;
     const QString name = m_channel.trimmed();
     if (name.isEmpty()) {
@@ -1604,64 +1603,18 @@ void QuteSpectrograph::updatePvsData()
         }
         return;
     }
-
-    CSOUND *cs = m_csoundUserData->csound;
-    const QByteArray channel = name.toUtf8();
-    void *rawChannel = nullptr;
-    if (csoundGetChannelPtr(cs, &rawChannel, channel.constData(),
-                            CSOUND_PVS_CHANNEL | CSOUND_OUTPUT_CHANNEL)
-                != CSOUND_SUCCESS
-            || rawChannel == nullptr) {
+    if (!m_runtime->getPvsSnapshot(name, m_pvsSnapshot)) {
         if (m_pvsFrameValid) {
             m_pvsFrameValid = false;
             clearSpectrum();
         }
         return;
     }
-    auto *pvs = reinterpret_cast<PVSDAT *>(rawChannel);
-
-    // Read the frame metadata under the channel lock. The raw frame copy
-    // happens in a second locked step once our buffer has been sized, so no
-    // allocation occurs while Csound's channel spinlock is held.
-    csoundLockChannel(cs, channel.constData());
-    const int32_t format = csoundPvsDataFormat(pvs);
-    const int32_t fftSize = csoundPvsDataFFTSize(pvs);
-    const uint32_t frameCount = csoundPvsDataFramecount(pvs);
-    const bool supportedFormat = format == PVS_AMP_FREQ
-            || format == PVS_AMP_PHASE;
-    const bool ready = supportedFormat && fftSize >= 2
-            && fftSize <= (1 << 20)
-            && csoundGetPvsData(pvs) != nullptr;
-    csoundUnlockChannel(cs, channel.constData());
-
-    if (!ready) {
-        if (m_pvsFrameValid) {
-            m_pvsFrameValid = false;
-            clearSpectrum();
-        }
-        return;
-    }
+    const int32_t format = m_pvsSnapshot.format;
+    const int32_t fftSize = m_pvsSnapshot.fftSize;
+    const uint32_t frameCount = m_pvsSnapshot.frameCount;
     if (m_pvsFrameValid && frameCount == m_pvsFrameCount
             && fftSize == m_pvsFftSize && format == m_pvsFormat)
-        return;
-
-    const int frameValues = fftSize + 2;
-    if (m_pvsFrameData.size() < frameValues)
-        m_pvsFrameData.resize(frameValues);
-
-    bool copied = false;
-    csoundLockChannel(cs, channel.constData());
-    const auto *frame = csoundGetPvsData(pvs);
-    const bool stillMatches = frame != nullptr
-            && csoundPvsDataFFTSize(pvs) == fftSize
-            && csoundPvsDataFormat(pvs) == format;
-    if (stillMatches) {
-        for (int i = 0; i < frameValues; ++i)
-            m_pvsFrameData[i] = static_cast<float>(frame[i]);
-        copied = true;
-    }
-    csoundUnlockChannel(cs, channel.constData());
-    if (!copied)
         return;
 
     const int bins = fftSize / 2 + 1;
@@ -1675,12 +1628,13 @@ void QuteSpectrograph::updatePvsData()
     else
         frequencies.clear();
 
+    const QVector<float> &frameData = m_pvsSnapshot.data;
     for (int k = 0; k < bins; ++k) {
-        const double amplitude = double(m_pvsFrameData.at(2 * k));
+        const double amplitude = double(frameData.at(2 * k));
         magnitudes[k] = std::isfinite(amplitude)
                 ? std::abs(amplitude) : 0.0;
         if (useRealFrequencies)
-            frequencies[k] = double(m_pvsFrameData.at(2 * k + 1));
+            frequencies[k] = double(frameData.at(2 * k + 1));
     }
 
     m_pvsFftSize = fftSize;
@@ -1703,25 +1657,15 @@ void QuteSpectrograph::updatePvsData()
 
 void QuteSpectrograph::writePeakChannel(double value)
 {
-    if (m_peakChannel.isEmpty() || m_csoundUserData == nullptr
-            || m_csoundUserData->csound == nullptr)
+    if (m_peakChannel.isEmpty() || m_runtime == nullptr)
         return;
-    if (m_csoundUserData->csEngine != nullptr
-            && !m_csoundUserData->csEngine->isRunning())
+    if (!m_runtime->isRunning())
         return;
 
-    // Resolve the channel on every write. A new CSOUND instance is created for
-    // each run, so a cached pointer could refer to a destroyed instance.
-    cs_float *ptr = nullptr;
-    const QByteArray channel = m_peakChannel.toUtf8();
-    if (csoundGetChannelPtr(
-                m_csoundUserData->csound,
-                reinterpret_cast<void **>(&ptr),
-                channel.constData(),
-                CSOUND_INPUT_CHANNEL | CSOUND_CONTROL_CHANNEL) == 0
-            && ptr != nullptr) {
-        *ptr = cs_float(value);
-    }
+    // The runtime resolves the channel on every write. A new Csound instance
+    // is created for each run, so a cached pointer could refer to a destroyed
+    // instance.
+    m_runtime->setControlChannelValue(m_peakChannel, value);
 }
 
 void QuteSpectrograph::rebuildWindow()
@@ -1978,15 +1922,15 @@ void QuteSpectrograph::setWidgetEnabled(bool enabled)
 
 double QuteSpectrograph::sampleRate() const
 {
-    if (m_csoundUserData != nullptr && m_csoundUserData->sampleRate > 0)
-        return double(m_csoundUserData->sampleRate);
+    if (m_runtime != nullptr && m_runtime->sampleRate() > 0)
+        return double(m_runtime->sampleRate());
     return 48000.0;
 }
 
 double QuteSpectrograph::tuningA4() const
 {
-    if (m_csoundUserData != nullptr && m_csoundUserData->csound != nullptr) {
-        const double a4 = double(csoundGetA4(m_csoundUserData->csound));
+    if (m_runtime != nullptr) {
+        const double a4 = m_runtime->tuningA4();
         if (std::isfinite(a4) && a4 > 0.0)
             return a4;
     }
@@ -2042,9 +1986,9 @@ void QuteSpectrograph::updateData()
         return;
     m_updateCreditMs = std::fmod(m_updateCreditMs, periodMs);
 
-    if (m_csoundUserData == nullptr || m_csoundUserData->csEngine == nullptr)
+    if (m_runtime == nullptr)
         return;
-    if (!m_csoundUserData->csEngine->isRunning()) {
+    if (!m_runtime->isRunning()) {
         m_wasRunning = false;
         // Do not carry a press across a Csound stop/start: the next run must
         // see -1 on the peak channel until the mouse is pressed again.

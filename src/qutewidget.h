@@ -25,6 +25,7 @@
 
 #include <QtWidgets>
 #include <QtXml>
+#include <QPointer>
 
 class QPainter;
 class QuteWidget;
@@ -84,7 +85,7 @@ void linkDerivedColorButton(SelectColorButton *primary,
 #define CSQT_CURRENT_XML_VERSION "2"
 //#define USE_WIDGET_MUTEX
 
-#include "csoundengine.h"
+#include "csoundruntime.h"
 #include "widgetpropertyinfo.h"
 
 enum QuteWidgetType { UNKNOWN=0, SPINBOX=1, LINEEDIT, CHECKBOX, SLIDER, KNOB, SCROLLNUMBER,
@@ -243,25 +244,12 @@ public:
 	// covers it (used by the tab container to switch tabs).
 	virtual bool editModeClick(const QPoint &) { return false; }
 	void updateDialogWindow(int cc, int channel);
-    virtual void setCsoundUserData(CsoundUserData *ud) { m_csoundUserData = ud; }
+    virtual void setCsoundRuntime(CsoundRuntime *runtime) { m_runtime = runtime; }
+    // The narrow runtime interface the widget observes Csound through (null
+    // until assigned, and auto-cleared when the engine is destroyed).
+    CsoundRuntime *csoundRuntime() const { return m_runtime; }
     static bool isDarkTheme() {
         return qApp->palette().color(QPalette::Window).lightness() < 128;
-    }
-    cs_float getSr(cs_float defaultSr=0.0) {
-        if(m_csoundUserData == nullptr) {
-            QDEBUG << "csoundUserData: null";
-            return defaultSr;
-        }
-        auto engine = m_csoundUserData->csEngine;
-        if(engine == nullptr) {
-            QDEBUG << "engine null";
-            return defaultSr;
-        }
-        if(!engine->isRunning()) {
-            QDEBUG << "not running";
-            return defaultSr;
-        }
-        return csoundGetSr(engine->getCsound());
     }
 
 	// Whether the edit-mode selection frame for this widget is shown. Tab
@@ -313,7 +301,7 @@ protected:
 	bool m_locked; // Allow modification of widget (properties, alignment, etc.)
 	bool m_enabled; // Property CSQT_enabled; disabled widgets ignore input and updates
 	bool m_editFrameVisible = true;
-    CsoundUserData *m_csoundUserData;
+    QPointer<CsoundRuntime> m_runtime;
     QString m_description;
     QString m_uuid;
     QString m_widgetName; // Optional user defined unique name (unique within the document)
