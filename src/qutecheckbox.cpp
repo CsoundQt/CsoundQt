@@ -25,6 +25,7 @@
 #include "selectcolorbutton.h"
 
 #include <QPainter>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 // ---------------------------------------------------------------------------
@@ -479,7 +480,7 @@ void QuteCheckBox::createPropertiesDialog()
 	label->setText("Value");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    valueBox = new QDoubleSpinBox(dialog);
+    valueBox = new CompactDoubleSpinBox(dialog);
 	valueBox->setDecimals(5);
 	valueBox->setRange(-9999999.0, 9999999.0);
 	valueBox->setMaximumWidth(100);

@@ -35,6 +35,7 @@
 #include <QTimer>
 #include <QVariantAnimation>
 #include <cmath>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -723,7 +724,7 @@ void QuteButton::createPropertiesDialog()
 	            normalizedButtonType(property("CSQT_type").toString()));
 	typeComboBox->setCurrentIndex(currentType >= 0 ? currentType : 0);
 	typeComboBox->setMaximumWidth(90);
-	valueBox = new QDoubleSpinBox(behaviourGroup);
+	valueBox = new CompactDoubleSpinBox(behaviourGroup);
 	valueBox->setRange(-9999999.0, 9999999.0);
 	valueBox->setValue(m_value);
 	valueBox->setMaximumWidth(90);
@@ -766,8 +767,7 @@ void QuteButton::createPropertiesDialog()
 
 	latchCheckBox = new QCheckBox(tr("Latch"), behaviourGroup);
 	latchCheckBox->setChecked(property("CSQT_latch").toBool());
-	pressTimeSpinBox = new QSpinBox(behaviourGroup);
-	pressTimeSpinBox->unsetLocale();
+	pressTimeSpinBox = new CSpinBox(behaviourGroup);
 	pressTimeSpinBox->setRange(1, 2000);
 	pressTimeSpinBox->setSuffix(u" ms"_s);
 	pressTimeSpinBox->setFixedWidth(80);

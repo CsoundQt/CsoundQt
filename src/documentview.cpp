@@ -52,6 +52,7 @@
 
 #include <algorithm>
 #include <memory>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 
@@ -3458,8 +3459,7 @@ void DocumentView::gotoLineDialog()
     auto label = new QLabel(tr("Go To Line: "));
     layout->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    auto lineSpinBox = new QSpinBox(dialog);
-    lineSpinBox->unsetLocale(); // for chinease numbers to work
+    auto lineSpinBox = new CSpinBox(dialog);
     lineSpinBox->setRange(0, 99999999);
     layout->addWidget(lineSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
 

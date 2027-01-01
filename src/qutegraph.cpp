@@ -31,6 +31,7 @@
 
 #include <QColorDialog>
 #include <QTimer>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -520,7 +521,7 @@ void QuteGraph::createPropertiesDialog()
 
     label = new QLabel("Zoom X", dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	zoomxBox = new QDoubleSpinBox(dialog);
+	zoomxBox = new CompactDoubleSpinBox(dialog);
 	zoomxBox->setRange(0.1, 10.0);
 	zoomxBox->setDecimals(1);
 	zoomxBox->setSingleStep(0.1);
@@ -528,7 +529,7 @@ void QuteGraph::createPropertiesDialog()
 
     label = new QLabel("Zoom Y", dialog);
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	zoomyBox = new QDoubleSpinBox(dialog);
+	zoomyBox = new CompactDoubleSpinBox(dialog);
 	zoomyBox->setRange(0.1, 10.0);
 	zoomyBox->setDecimals(1);
 	zoomyBox->setSingleStep(0.1);
@@ -3056,7 +3057,7 @@ void QuteTable::createPropertiesDialog() {
                          "sample rate when it defines one, otherwise 1."));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    sampleRateSpinBox = new QDoubleSpinBox(dialog);
+    sampleRateSpinBox = new CompactDoubleSpinBox(dialog);
     sampleRateSpinBox->setDecimals(3);
     sampleRateSpinBox->setRange(0.0, 1000000.0);
     sampleRateSpinBox->setSingleStep(100.0);
@@ -3075,7 +3076,7 @@ void QuteTable::createPropertiesDialog() {
     rangeCheckBox->setChecked(range > 0.0);
     layout->addWidget(rangeCheckBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
-    rangeSpinBox = new QDoubleSpinBox(dialog);
+    rangeSpinBox = new CompactDoubleSpinBox(dialog);
     rangeSpinBox->setRange(0.1, 999999.0);
     rangeSpinBox->setSingleStep(0.1);
     rangeSpinBox->setToolTip("Sets the max. range to plot. Disable this to use autorange"
@@ -3138,7 +3139,7 @@ void QuteTable::createPropertiesDialog() {
                          "Ctrl+scroll to zoom horizontally and "
                          "Ctrl+Shift+scroll to zoom vertically."));
     layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-    zoomSpinBox = new QDoubleSpinBox(dialog);
+    zoomSpinBox = new CompactDoubleSpinBox(dialog);
     zoomSpinBox->setDecimals(2);
     zoomSpinBox->setRange(1.0, 1000000.0);
     zoomSpinBox->setSingleStep(0.25);

@@ -22,6 +22,7 @@
 */
 
 #include "qutewidget.h"
+#include "spinbox.h"
 #include "widgetlayout.h"
 #include "bundledfonts.h"
 #include "selectcolorbutton.h"
@@ -144,8 +145,7 @@ QString formatPoints(qreal points, int decimals)
 QDoubleSpinBox *createPointSpinBox(QWidget *parent, qreal minimum,
                                    qreal maximum, qreal step)
 {
-	auto *spinBox = new QDoubleSpinBox(parent);
-	spinBox->unsetLocale();
+	auto *spinBox = new CompactDoubleSpinBox(parent);
 	spinBox->setDecimals(2);
 	spinBox->setRange(minimum, maximum);
 	spinBox->setSingleStep(step);
@@ -1888,8 +1888,7 @@ void QuteWidget::createPropertiesDialog()
     label = new QLabel(tr("X"), geometryGroup);
     geometryLayout->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    xSpinBox = new QDoubleSpinBox(geometryGroup);
-    xSpinBox->unsetLocale();
+    xSpinBox = new CompactDoubleSpinBox(geometryGroup);
 	xSpinBox->setDecimals(2);
 	xSpinBox->setRange(0.0, 9999.0);
 		geometryLayout->addWidget(xSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
@@ -1900,8 +1899,7 @@ void QuteWidget::createPropertiesDialog()
     label = new QLabel(tr("Y"), geometryGroup);
     geometryLayout->addWidget(label, 0, 3, Qt::AlignRight|Qt::AlignVCenter);
 
-    ySpinBox = new QDoubleSpinBox(geometryGroup);
-    ySpinBox->unsetLocale();
+    ySpinBox = new CompactDoubleSpinBox(geometryGroup);
 	ySpinBox->setDecimals(2);
 	ySpinBox->setRange(0.0, 9999.0);
 		geometryLayout->addWidget(ySpinBox, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
@@ -1910,8 +1908,7 @@ void QuteWidget::createPropertiesDialog()
     label = new QLabel(squareSize ? tr("Size") : tr("Width"), geometryGroup);
     geometryLayout->addWidget(label, 1, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    wSpinBox = new QDoubleSpinBox(geometryGroup);
-    wSpinBox->unsetLocale();
+    wSpinBox = new CompactDoubleSpinBox(geometryGroup);
 	wSpinBox->setDecimals(2);
 	wSpinBox->setRange(0.0, 9999.0);
 		geometryLayout->addWidget(wSpinBox, 1, 1, Qt::AlignLeft|Qt::AlignVCenter);
@@ -1923,8 +1920,7 @@ void QuteWidget::createPropertiesDialog()
 		label = new QLabel(tr("Height"), geometryGroup);
 		geometryLayout->addWidget(label, 1, 3, Qt::AlignRight|Qt::AlignVCenter);
 
-		hSpinBox = new QDoubleSpinBox(geometryGroup);
-		hSpinBox->unsetLocale();
+		hSpinBox = new CompactDoubleSpinBox(geometryGroup);
 		hSpinBox->setDecimals(2);
 		hSpinBox->setRange(0.0, 9999.0);
 				geometryLayout->addWidget(hSpinBox, 1, 4, Qt::AlignLeft|Qt::AlignVCenter);
@@ -2010,8 +2006,7 @@ void QuteWidget::createPropertiesDialog()
         label = new QLabel(tr("CC"), midiGroup);
         midiLayout->addWidget(label, 0, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-        midiccSpinBox = new QSpinBox(midiGroup);
-        midiccSpinBox->unsetLocale();
+        midiccSpinBox = new CSpinBox(midiGroup);
 		midiccSpinBox->setRange(0,119);
         midiLayout->addWidget(midiccSpinBox, 0, 1, Qt::AlignLeft|Qt::AlignVCenter);
 
@@ -2020,8 +2015,7 @@ void QuteWidget::createPropertiesDialog()
         label = new QLabel(tr("Channel"), midiGroup);
         midiLayout->addWidget(label, 0, 3, Qt::AlignRight|Qt::AlignVCenter);
 
-        midichanSpinBox = new QSpinBox(midiGroup);
-        midichanSpinBox->unsetLocale();
+        midichanSpinBox = new CSpinBox(midiGroup);
 		midichanSpinBox->setRange(0,127);
         midiLayout->addWidget(midichanSpinBox, 0, 4, Qt::AlignLeft|Qt::AlignVCenter);
 

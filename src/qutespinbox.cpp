@@ -28,6 +28,7 @@
 #include <QLineEdit>
 #include <QStringBuilder>
 #include <cmath>
+#include "spinbox.h"
 
 // QAbstractSpinBox selects the whole value after each step (including clicks on
 // the arrow buttons), which hides the value while the arrows are used. Drop that
@@ -39,6 +40,7 @@ public:
 	explicit SpinBoxControl(QWidget *parent = nullptr)
 	    : QDoubleSpinBox(parent)
 	{
+		setSpinBoxLocale(this);
 		if (QLineEdit *edit = lineEdit())
 			edit->installEventFilter(this);
 	}
@@ -427,13 +429,13 @@ void QuteSpinBox::createPropertiesDialog()
 	valueLayout->addWidget(new QLabel(tr("Range"), valueGroup), 0, 0,
 	                       Qt::AlignRight|Qt::AlignVCenter);
 
-	minSpinBox = new QDoubleSpinBox(valueGroup);
+	minSpinBox = new CompactDoubleSpinBox(valueGroup);
 	minSpinBox->setDecimals(4);
 	minSpinBox->setRange(-9999999999.0, 9999999999.0);
 	minSpinBox->setFixedWidth(100);
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 
-	maxSpinBox = new QDoubleSpinBox(valueGroup);
+	maxSpinBox = new CompactDoubleSpinBox(valueGroup);
 	maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-999999999999.0, 999999999999.0);
 	maxSpinBox->setFixedWidth(100);
@@ -451,7 +453,7 @@ void QuteSpinBox::createPropertiesDialog()
 
 	valueLayout->addWidget(new QLabel(tr("Resolution"), valueGroup), 1, 0,
 	                       Qt::AlignRight|Qt::AlignVCenter);
-	resolutionSpinBox = new QDoubleSpinBox(valueGroup);
+	resolutionSpinBox = new CompactDoubleSpinBox(valueGroup);
 	resolutionSpinBox->setDecimals(6);
 	resolutionSpinBox->setRange(0,999999999999.0);
 	resolutionSpinBox->setMaximumWidth(100);

@@ -53,6 +53,7 @@
 
 #include "csoundqt.h"
 #include "configdialog.h"
+#include "spinbox.h"
 #include "options.h"
 #include "bundledfonts.h"
 #include "widgetstyle.h"
@@ -555,6 +556,8 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	: QDialog(parent), m_parent(parent), m_options(options), m_configlists(configlists)
 {
 	setupUi(this);
+    for (QAbstractSpinBox *spinBox : findChildren<QAbstractSpinBox *>())
+        setSpinBoxLocale(spinBox);
     setupInputMeters();
     m_inputTest = new AudioInputTest;
     m_inputTestTimer = new QTimer(this);

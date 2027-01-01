@@ -34,6 +34,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -1209,13 +1210,13 @@ void QuteSlider::createPropertiesDialog()
 	valueLayout->addWidget(new QLabel(tr("Range"), valueGroup), 0, 0,
 	                       Qt::AlignRight|Qt::AlignVCenter);
 
-	minSpinBox = new QDoubleSpinBox(valueGroup);
+	minSpinBox = new CompactDoubleSpinBox(valueGroup);
 	minSpinBox->setDecimals(4);
 	minSpinBox->setRange(-99999.0, 99999.0);
 	minSpinBox->setFixedWidth(100);
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 
-	maxSpinBox = new QDoubleSpinBox(valueGroup);
+	maxSpinBox = new CompactDoubleSpinBox(valueGroup);
 	maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-99999.0, 99999.0);
 	maxSpinBox->setFixedWidth(100);
@@ -1233,7 +1234,7 @@ void QuteSlider::createPropertiesDialog()
 
 	valueLayout->addWidget(new QLabel(tr("Exponent"), valueGroup), 1, 0,
 	                       Qt::AlignRight|Qt::AlignVCenter);
-	exponentSpinBox = new QDoubleSpinBox(valueGroup);
+	exponentSpinBox = new CompactDoubleSpinBox(valueGroup);
 	exponentSpinBox->setDecimals(3);
 	exponentSpinBox->setRange(0.001, 100.0);
 	exponentSpinBox->setSingleStep(0.1);
@@ -1248,7 +1249,7 @@ void QuteSlider::createPropertiesDialog()
 
 	valueLayout->addWidget(new QLabel(tr("Step"), valueGroup), 2, 0,
 	                       Qt::AlignRight|Qt::AlignVCenter);
-	stepSpinBox = new QDoubleSpinBox(valueGroup);
+	stepSpinBox = new CompactDoubleSpinBox(valueGroup);
 	stepSpinBox->setDecimals(5);
 	stepSpinBox->setRange(0.0, 99999.0);
 	stepSpinBox->setSingleStep(0.01);

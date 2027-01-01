@@ -38,6 +38,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -120,7 +121,7 @@ void OpcodeInsertBar::buildUi()
 
 	auto *linesLabel = new QLabel(tr("Lines"), this);
 	searchRow->addWidget(linesLabel);
-	m_linesSpin = new QSpinBox(this);
+	m_linesSpin = new CSpinBox(this);
 	m_linesSpin->setObjectName(u"opcodeInsertLinesSpinBox"_s);
 	m_linesSpin->setAccessibleName(tr("Lines"));
 	m_linesSpin->setToolTip(tr("Maximum number of lines shown"));

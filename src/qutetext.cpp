@@ -34,6 +34,7 @@
 #include <QTextOption>
 #include <QTimer>
 #include <math.h>
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -1087,8 +1088,7 @@ void QuteText::createPropertiesDialog()
         formatLineEdit->setMinimumWidth(160);
         QLabel *precisionLabel = new QLabel(tr("Precision"), dialog);
         labelPtrs["precision"] = precisionLabel;
-        precisionSpinBox = new QSpinBox(dialog);
-        precisionSpinBox->unsetLocale();
+        precisionSpinBox = new CSpinBox(dialog);
         precisionSpinBox->setValue(property("CSQT_precision").toInt());
         auto *formatRow = new QHBoxLayout;
         formatRow->setContentsMargins(0, 0, 0, 0);
@@ -1251,8 +1251,7 @@ void QuteText::createPropertiesDialog()
         label = new QLabel(tr("Precision"), dialog);
         layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
         labelPtrs["precision"] = label;
-        precisionSpinBox = new QSpinBox(dialog);
-        precisionSpinBox->unsetLocale();
+        precisionSpinBox = new CSpinBox(dialog);
         precisionSpinBox->setValue(property("CSQT_precision").toInt());
         layout->addWidget(precisionSpinBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
     }
@@ -2196,24 +2195,24 @@ void QuteScrollNumber::createPropertiesDialog()
 
 	// All value spin boxes share one width so the group reads as a unit.
 	const int valueFieldWidth = 140;
-	minSpinBox = new QDoubleSpinBox(dialog);
+	minSpinBox = new CompactDoubleSpinBox(dialog);
 	minSpinBox->setDecimals(4);
 	minSpinBox->setRange(-999999999999.0, 999999999999.0);
 	minSpinBox->setFixedWidth(valueFieldWidth);
 	minSpinBox->setToolTip(tr("Minimum value"));
-	maxSpinBox = new QDoubleSpinBox(dialog);
+	maxSpinBox = new CompactDoubleSpinBox(dialog);
 	maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-999999999999.0, 999999999999.0);
 	maxSpinBox->setFixedWidth(valueFieldWidth);
 	maxSpinBox->setToolTip(tr("Maximum value"));
-	stepSpinBox = new QDoubleSpinBox(dialog);
+	stepSpinBox = new CompactDoubleSpinBox(dialog);
 	stepSpinBox->setDecimals(6);
 	stepSpinBox->setRange(0.0, 99999.0);
 	stepSpinBox->setFixedWidth(valueFieldWidth);
 	stepSpinBox->setToolTip(tr("Value change per step. Values snap to multiples of "
 	                           "this step; 0 keeps the value continuous and uses "
 	                           "Resolution as the value change per pixel."));
-	resolutionSpinBox = new QDoubleSpinBox(dialog);
+	resolutionSpinBox = new CompactDoubleSpinBox(dialog);
 	resolutionSpinBox->setDecimals(6);
 	resolutionSpinBox->setRange(0.000001, 99999.0);
 	resolutionSpinBox->setFixedWidth(valueFieldWidth);
@@ -2302,8 +2301,6 @@ void QuteScrollNumber::createPropertiesDialog()
 	appearanceLayout->addWidget(alignment, 3, 3, 1, 3,
 	                            Qt::AlignLeft|Qt::AlignVCenter);
 
-	layout->addWidget(appearanceGroup, 4, 0, 1, -1);
-
 	// Prefix settings are grouped together; the shape controls are only
 	// enabled while the prefix is shown.
 	auto *prefixGroup = new QGroupBox(tr("Prefix"), dialog);
@@ -2324,8 +2321,7 @@ void QuteScrollNumber::createPropertiesDialog()
 				tr("Vertical offset of the triangle in points. Positive moves "
 				   "it up, negative moves it down. 0 centres it."));
 
-	prefixVSizeSpinBox = new QSpinBox(prefixGroup);
-	prefixVSizeSpinBox->unsetLocale();
+	prefixVSizeSpinBox = new CSpinBox(prefixGroup);
 	prefixVSizeSpinBox->setRange(1, 500);
 	prefixVSizeSpinBox->setSuffix(u" %"_s);
 	prefixVSizeSpinBox->setValue(property("CSQT_prefixVSize").toInt());
@@ -2334,8 +2330,7 @@ void QuteScrollNumber::createPropertiesDialog()
 	prefixVSizeLabel->setToolTip(
 				tr("Triangle height as a percentage of the font size."));
 
-	prefixHSizeSpinBox = new QSpinBox(prefixGroup);
-	prefixHSizeSpinBox->unsetLocale();
+	prefixHSizeSpinBox = new CSpinBox(prefixGroup);
 	prefixHSizeSpinBox->setRange(1, 500);
 	prefixHSizeSpinBox->setSuffix(u" %"_s);
 	prefixHSizeSpinBox->setValue(property("CSQT_prefixHSize").toInt());
@@ -2358,19 +2353,51 @@ void QuteScrollNumber::createPropertiesDialog()
 	connect(triangleCheckBox, &QCheckBox::toggled, this, updatePrefixControls);
 	updatePrefixControls(triangleCheckBox->isChecked());
 
-	int nextRow = 0;
-	layout->addWidget(geometryGroup, nextRow++, 0, 1, 4);
-	layout->addWidget(valueGroup, nextRow++, 0, 1, 4);
-	layout->addWidget(appearanceGroup, nextRow++, 0, 1, 4);
-	layout->addWidget(prefixGroup, nextRow++, 0, 1, 4);
+	// Keep controls top-aligned when a group in the same row is taller.
+	auto addBottomSpacer = [](QGroupBox *group) {
+		if (group == nullptr)
+			return;
+		QLayout *groupLayout = group->layout();
+		if (groupLayout == nullptr)
+			return;
+		auto *spacer = new QSpacerItem(0, 0, QSizePolicy::Minimum,
+		                               QSizePolicy::Expanding);
+		if (auto *grid = qobject_cast<QGridLayout *>(groupLayout)) {
+			grid->addItem(spacer, grid->rowCount(), 0, 1,
+			              qMax(1, grid->columnCount()));
+		} else if (auto *box = qobject_cast<QBoxLayout *>(groupLayout)) {
+			box->addItem(spacer);
+		} else {
+			delete spacer;
+		}
+	};
+	QGroupBox *groups[] = {geometryGroup, valueGroup, appearanceGroup,
+	                       prefixGroup, widgetGroup, midiGroup};
+	for (QGroupBox *group : groups)
+		addBottomSpacer(group);
+
+	// Arrange the groups in two columns:
+	//   Geometry   | Value
+	//   Appearance | Prefix
+	//   Widget     | MIDI
+	auto *columnsWidget = new QWidget(dialog);
+	auto *columnsLayout = new QGridLayout(columnsWidget);
+	columnsLayout->setContentsMargins(0, 0, 0, 0);
+	columnsLayout->setHorizontalSpacing(10);
+	columnsLayout->setVerticalSpacing(10);
+	columnsLayout->addWidget(geometryGroup, 0, 0);
+	columnsLayout->addWidget(valueGroup, 0, 1);
+	columnsLayout->addWidget(appearanceGroup, 1, 0);
+	columnsLayout->addWidget(prefixGroup, 1, 1);
 	if (widgetGroup != nullptr)
-		layout->addWidget(widgetGroup, nextRow++, 0, 1, 4);
-
+		columnsLayout->addWidget(widgetGroup, 2, 0);
 	if (midiGroup != nullptr)
-		layout->addWidget(midiGroup, nextRow++, 0, 1, 4);
-
+		columnsLayout->addWidget(midiGroup, 2, 1);
+	columnsLayout->setColumnStretch(0, 1);
+	columnsLayout->setColumnStretch(1, 1);
+	layout->addWidget(columnsWidget, 0, 0, 1, -1);
 	if (buttonBar != nullptr)
-		layout->addWidget(buttonBar, nextRow, 0, 1, 4);
+		layout->addWidget(buttonBar, 1, 0, 1, -1);
 
 #ifdef  USE_WIDGET_MUTEX
 	widgetLock.lockForRead();

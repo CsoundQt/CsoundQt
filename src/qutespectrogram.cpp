@@ -37,6 +37,7 @@
 #include <cmath>
 #include <complex>
 #include <cstring>
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -1475,7 +1476,7 @@ void QuteSpectrogram::createPropertiesDialog()
     label = new QLabel(tr("Update"), dialog);
     label->setToolTip(tr("Number of FFT updates per second (1 to 30)."));
     layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
-    m_updateFreqSpin = new QSpinBox(dialog);
+    m_updateFreqSpin = new CSpinBox(dialog);
     m_updateFreqSpin->setRange(1, 30);
     m_updateFreqSpin->setSuffix(tr(" Hz"));
     m_updateFreqSpin->setFixedWidth(comboWidth);
@@ -1497,7 +1498,7 @@ void QuteSpectrogram::createPropertiesDialog()
     m_betaLabel = new QLabel(tr("Kaiser Beta"), dialog);
     layout->addWidget(m_betaLabel, row, 2,
                       Qt::AlignRight | Qt::AlignVCenter);
-    m_betaSpin = new QDoubleSpinBox(dialog);
+    m_betaSpin = new CompactDoubleSpinBox(dialog);
     m_betaSpin->setRange(0.0, 20.0);
     m_betaSpin->setDecimals(2);
     m_betaSpin->setSingleStep(0.1);
@@ -1511,7 +1512,7 @@ void QuteSpectrogram::createPropertiesDialog()
                          "axis is scaled so the history fills the widget "
                          "width."));
     layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
-    m_historySpin = new QSpinBox(dialog);
+    m_historySpin = new CSpinBox(dialog);
     m_historySpin->setRange(1, 60);
     m_historySpin->setSuffix(tr(" s"));
     m_historySpin->setFixedWidth(comboWidth);
@@ -1541,14 +1542,14 @@ void QuteSpectrogram::createPropertiesDialog()
 
     const int maxFrequency = int(std::lround(sampleRate() * 0.5));
 
-    m_minFreqSpin = new QSpinBox(dialog);
+    m_minFreqSpin = new CSpinBox(dialog);
     m_minFreqSpin->setRange(0, maxFrequency);
     m_minFreqSpin->setSingleStep(10);
     m_minFreqSpin->setSuffix(tr(" Hz"));
     m_minFreqSpin->setFixedWidth(spinWidth);
     m_minFreqSpin->setToolTip(tr("Lowest displayed frequency."));
 
-    m_maxFreqSpin = new QSpinBox(dialog);
+    m_maxFreqSpin = new CSpinBox(dialog);
     m_maxFreqSpin->setRange(0, maxFrequency);
     m_maxFreqSpin->setSingleStep(10);
     m_maxFreqSpin->setSuffix(tr(" Hz"));
@@ -1559,7 +1560,7 @@ void QuteSpectrogram::createPropertiesDialog()
     addRangeRow(row, tr("Frequency Range"), m_minFreqSpin, m_maxFreqSpin);
     ++row;
 
-    m_minAmpSpin = new QSpinBox(dialog);
+    m_minAmpSpin = new CSpinBox(dialog);
     m_minAmpSpin->setRange(-200, 0);
     m_minAmpSpin->setSingleStep(3);
     m_minAmpSpin->setSuffix(tr(" dB"));
@@ -1567,7 +1568,7 @@ void QuteSpectrogram::createPropertiesDialog()
     m_minAmpSpin->setToolTip(tr("Amplitude mapped to the low end of the "
                                 "colormap, in dB."));
 
-    m_maxAmpSpin = new QSpinBox(dialog);
+    m_maxAmpSpin = new CSpinBox(dialog);
     m_maxAmpSpin->setRange(-200, 0);
     m_maxAmpSpin->setSingleStep(3);
     m_maxAmpSpin->setSuffix(tr(" dB"));

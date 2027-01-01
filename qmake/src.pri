@@ -66,6 +66,8 @@ HEADERS = "src/about.h" \
     "src/opcodesignaturesdialog.h" \
     "src/opentryparser.h" \
     "src/options.h" \
+    "src/pythonruntime.h" \
+    "src/spinbox.h" \
     "src/qutebutton.h" \
     "src/qutecheckbox.h" \
     "src/qutecombobox.h" \
@@ -154,6 +156,7 @@ SOURCES = "src/about.cpp" \
     "src/opcodesignaturesdialog.cpp" \
     "src/opentryparser.cpp" \
     "src/options.cpp" \
+    "src/pythonruntime.cpp" \
     "src/qutebutton.cpp" \
     "src/qutecheckbox.cpp" \
     "src/qutecombobox.cpp" \

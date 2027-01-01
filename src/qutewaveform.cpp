@@ -34,6 +34,7 @@
 #include <QWheelEvent>
 #include <cmath>
 #include <cstring>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -1685,8 +1686,7 @@ void QuteWaveform::createPropertiesDialog()
 
 	label = new QLabel("Table number", dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
-	tableSpinBox = new QSpinBox(dialog);
-	tableSpinBox->unsetLocale();
+	tableSpinBox = new CSpinBox(dialog);
 	tableSpinBox->setRange(0, 1000000);
 	tableSpinBox->setValue(int(m_value));
 	layout->addWidget(tableSpinBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
@@ -1695,8 +1695,7 @@ void QuteWaveform::createPropertiesDialog()
 
 	label = new QLabel("Channels", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
-	channelsSpinBox = new QSpinBox(dialog);
-	channelsSpinBox->unsetLocale();
+	channelsSpinBox = new CSpinBox(dialog);
 	channelsSpinBox->setRange(0, 64);
 	channelsSpinBox->setSpecialValueText(tr("Auto"));
 	channelsSpinBox->setToolTip(tr("Number of interleaved channels in the table.\n"
@@ -1778,8 +1777,7 @@ void QuteWaveform::createPropertiesDialog()
 	            tr("Adjust the amplitude range to the visible samples."));
 	layout->addWidget(autoRangeCheckBox, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
 
-	rangeSpinBox = new QDoubleSpinBox(dialog);
-	rangeSpinBox->unsetLocale();
+	rangeSpinBox = new CompactDoubleSpinBox(dialog);
 	rangeSpinBox->setRange(0.00001, 100.0);
 	rangeSpinBox->setDecimals(5);
 	rangeSpinBox->setValue(property("CSQT_range").toDouble() > 0.0

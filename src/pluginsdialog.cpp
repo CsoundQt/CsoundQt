@@ -2,6 +2,7 @@
 
 #include "csoundqt.h"
 #include "risset.h"
+#include "pythonruntime.h"
 #include "widgetstyle.h"
 
 #include <QAbstractButton>
@@ -53,42 +54,17 @@ namespace {
 
 QString uvInstallerUrl()
 {
-#ifdef Q_OS_WIN
-    return u"https://astral.sh/uv/install.ps1"_s;
-#else
-    return u"https://astral.sh/uv/install.sh"_s;
-#endif
+	return PythonRuntime::uvInstallerUrl();
 }
 
 QString uvInstallerSuffix()
 {
-#ifdef Q_OS_WIN
-    return u".ps1"_s;
-#else
-    return u".sh"_s;
-#endif
+	return PythonRuntime::uvInstallerSuffix();
 }
 
 QProcessEnvironment pluginEnvironment()
 {
-    QProcessEnvironment environment = Risset::processEnvironment();
-    environment.insert(u"UV_UNMANAGED_INSTALL"_s,
-                       Risset::pluginBinDir().absolutePath());
-    environment.insert(u"UV_TOOL_BIN_DIR"_s,
-                       Risset::pluginBinDir().absolutePath());
-    environment.insert(u"UV_TOOL_DIR"_s,
-                       Risset::pluginToolDir().absolutePath());
-    environment.insert(u"UV_PYTHON_INSTALL_DIR"_s,
-                       Risset::pluginPythonDir().absolutePath());
-    environment.insert(u"UV_NO_MODIFY_PATH"_s, u"1"_s);
-    environment.insert(u"UV_DISABLE_UPDATE"_s, u"1"_s);
-    environment.insert(u"UV_NO_PROGRESS"_s, u"1"_s);
-    environment.insert(u"UV_COLOR"_s, u"never"_s);
-    environment.insert(u"UV_LINK_MODE"_s, u"copy"_s);
-    // A user-wide Python environment must not leak into the interpreter uv
-    // manages for risset. The interpreter is selected explicitly below.
-    environment.remove(u"UV_PYTHON_PREFERENCE"_s);
-    return environment;
+	return PythonRuntime::environment();
 }
 
 QJsonObject parseJsonObject(const QByteArray &data)
@@ -183,103 +159,16 @@ QString withoutAnsiEscapes(QString text)
     return text;
 }
 
-struct PythonProbe
-{
-    bool ok = false;
-    bool ctypesOk = false;
-    QString version;
-    QString ctypesError;
-    QString output;
-};
+using PythonProbe = PythonRuntime::ProbeResult;
 
-// Runs the interpreter itself, before risset is installed. The exit status only
-// says whether the interpreter starts and the probe script runs. A broken
-// ctypes/libffi is reported separately: risset 4.1.3+ does not need ctypes
-// when CsoundQt supplies LIBCSOUND_VERSION.
 PythonProbe probePython(const QString &path)
 {
-    PythonProbe result;
-    if (path.isEmpty() || !QFileInfo::exists(path)) {
-        result.output = QCoreApplication::translate(
-                    "PluginsDialog", "Interpreter not found: %1").arg(path);
-        return result;
-    }
-
-    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
-    environment.remove(u"PYTHONHOME"_s);
-    environment.remove(u"PYTHONPATH"_s);
-
-    const QString code = uR"PY(
-import sys
-print("VERSION:" + sys.version.split()[0])
-try:
-    import ctypes
-    ctypes.CFUNCTYPE(None)(lambda: None)
-    print("CTYPES:ok")
-except BaseException as exc:
-    print("CTYPES:failed:" + repr(exc))
-)PY"_s;
-
-    QProcess process;
-    process.setProcessChannelMode(QProcess::MergedChannels);
-    process.setProcessEnvironment(environment);
-    process.start(path, {u"-c"_s, code});
-    if (!process.waitForStarted(3000)) {
-        result.output = QCoreApplication::translate(
-                    "PluginsDialog", "Could not start %1: %2")
-                .arg(path, process.errorString());
-        return result;
-    }
-    if (!process.waitForFinished(15000)) {
-        process.kill();
-        process.waitForFinished(1000);
-        result.output = QCoreApplication::translate(
-                    "PluginsDialog", "Timed out while probing %1.").arg(path);
-        return result;
-    }
-
-    result.output = withoutAnsiEscapes(
-                QString::fromLocal8Bit(process.readAllStandardOutput())).trimmed();
-    const QStringList lines = result.output.split('\n'_L1, Qt::SkipEmptyParts);
-    for (const QString &line : lines) {
-        const QString trimmed = line.trimmed();
-        if (trimmed.startsWith(u"VERSION:"_s)) {
-            result.version = trimmed.mid(8).trimmed();
-        } else if (trimmed == u"CTYPES:ok"_s) {
-            result.ctypesOk = true;
-        } else if (trimmed.startsWith(u"CTYPES:failed:"_s)) {
-            result.ctypesError = trimmed.mid(14).trimmed();
-        }
-    }
-    result.ok = process.exitStatus() == QProcess::NormalExit
-            && process.exitCode() == 0;
-    if (!result.ok && result.output.isEmpty()) {
-        result.output = QCoreApplication::translate(
-                    "PluginsDialog", "Process exited with code %1.")
-                .arg(process.exitCode());
-    }
-    return result;
+    return PythonRuntime::probePython(path);
 }
 
-// uv python find prints the interpreter path on stdout. Warnings may be mixed
-// in, so pick the last existing absolute path.
 QString pythonPathFromUvOutput(const QString &output)
 {
-    const QStringList lines = output.split('\n'_L1, Qt::SkipEmptyParts);
-    for (auto it = lines.crbegin(); it != lines.crend(); ++it) {
-        QString line = it->trimmed();
-        if (line.startsWith('"'_L1) && line.endsWith('"'_L1)
-                && line.size() >= 2)
-            line = line.mid(1, line.size() - 2);
-        if (line.isEmpty()
-                || line.startsWith(u"warning"_s, Qt::CaseInsensitive)
-                || line.startsWith(u"error"_s, Qt::CaseInsensitive))
-            continue;
-        const QFileInfo info(line);
-        if (info.isAbsolute() && info.exists() && info.isFile())
-            return info.absoluteFilePath();
-    }
-    return {};
+    return PythonRuntime::pythonPathFromUvOutput(output);
 }
 
 bool hasVersionUpgrade(const QString &available, const QString &installed)
@@ -2274,17 +2163,7 @@ void PluginsDialog::upgradeRisset()
 
 QString PluginsDialog::findUv() const
 {
-    const QString suffix = Risset::executableSuffix();
-    const QStringList candidates = {
-        Risset::pluginBinDir().filePath(u"uv"_s + suffix),
-        QDir::home().filePath(u".local/bin/uv"_s + suffix),
-        QDir::home().filePath(u".cargo/bin/uv"_s + suffix)
-    };
-    for (const QString &candidate : candidates) {
-        if (QFileInfo::exists(candidate))
-            return candidate;
-    }
-    return QStandardPaths::findExecutable(u"uv"_s);
+    return PythonRuntime::findUv();
 }
 
 void PluginsDialog::runProcess(

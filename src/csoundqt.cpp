@@ -96,6 +96,7 @@
 #include "livecodeeditor.h"
 
 #include "risset.h"
+#include "pythonruntime.h"
 
 #ifdef CSQT_QTHTML
 #include "csoundhtmlview.h"
@@ -129,6 +130,10 @@
 #endif
 
 using namespace Qt::StringLiterals;
+
+static QString migrateGraphWidgetsOnLoad(const QString &fileName,
+                                         const QString &text,
+                                         bool *changed, QString *error);
 
 // Minimal standalone Csound player for render-history auditioning. It uses the
 // current realtime audio options and diskin2 to play one finished sound file.
@@ -2524,8 +2529,27 @@ WidgetWindow *CsoundQt::openWidgetWindow(const QString &fileName, bool readOnly,
     QString text = decoder(file.readAll());
     text.replace("\r\n", "\n");
     text.replace('\r'_L1, '\n'_L1);
-    return openWidgetWindowFromText(fileName, text, readOnly, autoPlay,
-                                    false, readOnly);
+    bool graphMigrated = false;
+    QString graphMigrationError;
+    text = migrateGraphWidgetsOnLoad(fileName, text,
+                                     &graphMigrated, &graphMigrationError);
+    WidgetWindow *window = openWidgetWindowFromText(
+                fileName, text, readOnly, autoPlay, false, readOnly);
+    if (window != nullptr) {
+        if (graphMigrated) {
+            Notification::showTransient(
+                        window,
+                        tr("Deprecated Graph widgets were migrated to "
+                           "TablePlot, Spectrograph or Scope widgets. "
+                           "Save the document to keep the changes."), 7000);
+        } else if (!graphMigrationError.isEmpty()) {
+            Notification::showTransient(
+                        window,
+                        tr("Could not migrate deprecated Graph widgets: %1")
+                            .arg(graphMigrationError.left(300)), 10000);
+        }
+    }
+    return window;
 }
 
 WidgetWindow *CsoundQt::openWidgetWindowFromText(const QString &fileName,
@@ -11796,6 +11820,38 @@ void changeNewLines(QByteArray &line) {
     }
 }
 
+// Migrate the deprecated Graph widget when opening a CSD that still uses it.
+// The conversion is done in memory; the file is only updated when the user
+// saves the document. Failures are non-fatal: the original document loads.
+static QString migrateGraphWidgetsOnLoad(const QString &fileName,
+                                         const QString &text,
+                                         bool *changed, QString *error)
+{
+    if (changed != nullptr)
+        *changed = false;
+    if (error != nullptr)
+        error->clear();
+    static const QRegularExpression graphWidget(
+                uR"(<bsbObject\b[^>]*\btype\s*=\s*["']BSBGraph["'])"_s);
+    if (!graphWidget.match(text).hasMatch())
+        return text;
+    QString migrated;
+    QString migrationError;
+    if (!PythonRuntime::migrateGraphCsd(text, &migrated, &migrationError)) {
+        if (error != nullptr)
+            *error = migrationError;
+        qWarning() << "Graph widget migration failed for" << fileName
+                   << ":" << migrationError;
+        return text;
+    }
+    if (migrated != text) {
+        if (changed != nullptr)
+            *changed = true;
+        return migrated;
+    }
+    return text;
+}
+
 // Stable key for matching an open document to a file path. Resource paths are
 // kept as-is; normal files use the canonical path when available so symlinks
 // and relative/absolute spellings do not create duplicate opens.
@@ -11915,6 +11971,11 @@ int CsoundQt::loadFile(QString fileName, bool runNow, bool activate, int insertA
     }
     text = lines.join("");
 
+    bool graphMigrated = false;
+    QString graphMigrationError;
+    text = migrateGraphWidgetsOnLoad(fileName, text,
+                                     &graphMigrated, &graphMigrationError);
+
     if (fileName == ":/default.csd") {
         fileName = QString("");
     }
@@ -11948,9 +12009,29 @@ int CsoundQt::loadFile(QString fileName, bool runNow, bool activate, int insertA
     if (fileName.startsWith(examplePath) && !examplePath.isEmpty()) {
         documentPages[newPageIndex]->readOnly = true;
     }
+    if (graphMigrated && !documentPages[newPageIndex]->readOnly) {
+        if (DocumentView *view = documentPages[newPageIndex]->getView())
+            view->setModified(true);
+        updateTabText(newPageIndex);
+    }
 
     if (showWaitCursor)
         QApplication::restoreOverrideCursor();
+
+    if (activate) {
+        if (graphMigrated) {
+            Notification::showTransient(
+                        this,
+                        tr("Deprecated Graph widgets were migrated to "
+                           "TablePlot, Spectrograph or Scope widgets. "
+                           "Save the document to keep the changes."), 7000);
+        } else if (!graphMigrationError.isEmpty()) {
+            Notification::showTransient(
+                        this,
+                        tr("Could not migrate deprecated Graph widgets: %1")
+                            .arg(graphMigrationError.left(300)), 10000);
+        }
+    }
 
     // Watch for external changes (skip internal/example files)
     if (!fileName.isEmpty() && !fileName.startsWith(":/") && QFile::exists(fileName)) {

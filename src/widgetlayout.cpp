@@ -63,6 +63,7 @@
 #include "presetsdialog.h"
 #include "dockpanelutils.h"
 #include "qutewidget.h"
+#include "spinbox.h"
 #include "bundledfonts.h"
 #include "notification.h"
 #include "widgetstyle.h"
@@ -6548,7 +6549,7 @@ void WidgetLayout::propertiesDialog()
     label = new QLabel(tr("Zoom"));
     label->setAlignment(Qt::AlignRight|Qt::AlignVCenter);
     layout->addWidget(label, 2, 0, Qt::AlignRight|Qt::AlignVCenter);
-    zoomSpin = new QDoubleSpinBox(dialog);
+    zoomSpin = new CompactDoubleSpinBox(dialog);
     zoomSpin->setRange(25.0, 400.0);
     zoomSpin->setSingleStep(10.0);
     zoomSpin->setDecimals(0);

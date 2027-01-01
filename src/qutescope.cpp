@@ -30,6 +30,7 @@
 #include <cmath>
 #include "types.h"  //necessary for the userdata struct
 #include "csoundqt.h"  //necessary for the userdata struct
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -759,12 +760,12 @@ void QuteScope::createPropertiesDialog()
 	++row;
 	label = new QLabel("Zoom X");
 	layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
-	zoomxBox = new QDoubleSpinBox(dialog);
+	zoomxBox = new CompactDoubleSpinBox(dialog);
 	zoomxBox->setRange(1, 20);
 	layout->addWidget(zoomxBox, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
 	label = new QLabel("Zoom Y");
 	layout->addWidget(label, row, 2, Qt::AlignRight|Qt::AlignVCenter);
-	zoomyBox = new QDoubleSpinBox(dialog);
+	zoomyBox = new CompactDoubleSpinBox(dialog);
 	zoomyBox->setRange(1, 20);
 	layout->addWidget(zoomyBox, row, 3, Qt::AlignLeft|Qt::AlignVCenter);
 	++row;

@@ -24,6 +24,7 @@
 #include "widgetlayout.h"
 
 #include <math.h> //for isnan
+#include "spinbox.h"
 
 using namespace Qt::StringLiterals;
 
@@ -378,14 +379,14 @@ void QuteMeter::createPropertiesDialog()
     label->setText(tr("X Range"));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    m_xMinBox = new QDoubleSpinBox(dialog);
+    m_xMinBox = new CompactDoubleSpinBox(dialog);
     m_xMinBox->setDecimals(4);
     m_xMinBox->setRange(-999999999.0, 999999999.0);
     m_xMinBox->setMaximumWidth(100);
     m_xMinBox->setValue(property("CSQT_xMin").toDouble());
     m_xMinBox->setToolTip(tr("Minimum X value"));
 
-    m_xMaxBox = new QDoubleSpinBox(dialog);
+    m_xMaxBox = new CompactDoubleSpinBox(dialog);
     m_xMaxBox->setDecimals(4);
     m_xMaxBox->setRange(-999999999.0, 999999999.0);
     m_xMaxBox->setMaximumWidth(100);
@@ -407,14 +408,14 @@ void QuteMeter::createPropertiesDialog()
     label->setText(tr("Y Range"));
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    m_yMinBox = new QDoubleSpinBox(dialog);
+    m_yMinBox = new CompactDoubleSpinBox(dialog);
     m_yMinBox->setDecimals(4);
     m_yMinBox->setRange(-999999999.0, 999999999.0);
     m_yMinBox->setMaximumWidth(100);
     m_yMinBox->setValue(property("CSQT_yMin").toDouble());
     m_yMinBox->setToolTip(tr("Minimum Y value"));
 
-    m_yMaxBox = new QDoubleSpinBox(dialog);
+    m_yMaxBox = new CompactDoubleSpinBox(dialog);
     m_yMaxBox->setDecimals(4);
     m_yMaxBox->setRange(-999999999.0, 999999999.0);
     m_yMaxBox->setMaximumWidth(100);
@@ -435,7 +436,7 @@ void QuteMeter::createPropertiesDialog()
     label = new QLabel("Exponent =", dialog);
     layout->addWidget(label, row, 0, Qt::AlignRight|Qt::AlignVCenter);
 
-    exponentSpinBox = new QDoubleSpinBox(dialog);
+    exponentSpinBox = new CompactDoubleSpinBox(dialog);
     exponentSpinBox->setDecimals(3);
     exponentSpinBox->setRange(0.001, 100.0);
     exponentSpinBox->setSingleStep(0.1);

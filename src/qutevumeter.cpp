@@ -35,6 +35,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QLineEdit>
+#include "spinbox.h"
 using namespace Qt::StringLiterals;
 
 namespace {
@@ -712,7 +713,7 @@ void QuteVUMeter::createPropertiesDialog()
 	QLabel *label = new QLabel("Min (dB) =", dialog);
 	layout->addWidget(label, row, 0, Qt::AlignRight | Qt::AlignVCenter);
 
-	minSpinBox = new QSpinBox(dialog);
+	minSpinBox = new CSpinBox(dialog);
 	minSpinBox->setRange(-200, 200);
 	minSpinBox->setValue(qRound(property("CSQT_minimum").toDouble()));
 	minSpinBox->setFixedWidth(80);
@@ -721,7 +722,7 @@ void QuteVUMeter::createPropertiesDialog()
 	label = new QLabel("Max (dB) =", dialog);
 	layout->addWidget(label, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 
-	maxSpinBox = new QSpinBox(dialog);
+	maxSpinBox = new CSpinBox(dialog);
 	maxSpinBox->setRange(-200, 200);
 	maxSpinBox->setValue(qRound(property("CSQT_maximum").toDouble()));
 	maxSpinBox->setFixedWidth(80);
@@ -768,7 +769,7 @@ void QuteVUMeter::createPropertiesDialog()
 	QLabel *exponentLabel = new QLabel("Exponent =", dialog);
 	layout->addWidget(exponentLabel, row, 2, Qt::AlignRight | Qt::AlignVCenter);
 
-	exponentSpinBox = new QDoubleSpinBox(dialog);
+	exponentSpinBox = new CompactDoubleSpinBox(dialog);
 	exponentSpinBox->setDecimals(3);
 	exponentSpinBox->setRange(0.10, 4.00);
 	exponentSpinBox->setSingleStep(0.05);
