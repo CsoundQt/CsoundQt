@@ -284,9 +284,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>phaspeed1</objectName>
   <x>551</x>
-  <y>126</y>
+  <y>132</y>
   <width>339</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{2e02eb2b-d5df-4c0f-a804-1f02c8793592}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -299,6 +299,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>phaspeed1</objectName>
@@ -334,9 +347,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>phaspeed2</objectName>
   <x>550</x>
-  <y>154</y>
+  <y>160</y>
   <width>339</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{ccea15fb-2d06-4f1a-ba79-a11e881c1ac6}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -349,6 +362,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>phaspeed2</objectName>
@@ -570,9 +596,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>crossamp</objectName>
   <x>74</x>
-  <y>293</y>
+  <y>299</y>
   <width>275</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{0d59f168-a4ec-4fae-8dac-a8e71b799f30}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -585,6 +611,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>crossamp</objectName>
@@ -713,9 +752,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>morphfreq</objectName>
   <x>79</x>
-  <y>559</y>
+  <y>565</y>
   <width>275</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{69d2e2c4-fd06-4522-beba-f80dcb6e3454}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -728,6 +767,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>morphfreq</objectName>
@@ -923,9 +975,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>filtdepth</objectName>
   <x>73</x>
-  <y>362</y>
+  <y>368</y>
   <width>275</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{dac15923-90a6-42a3-ad56-5dbd0943441c}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -938,6 +990,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>filtdepth</objectName>
@@ -1066,9 +1131,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vocdepth</objectName>
   <x>71</x>
-  <y>429</y>
+  <y>435</y>
   <width>275</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{f21a4bb9-8efd-4893-9aec-0f61190df1bf}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1081,6 +1146,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>vocdepth</objectName>
@@ -1209,9 +1287,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>morphamp</objectName>
   <x>79</x>
-  <y>497</y>
+  <y>503</y>
   <width>275</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{16fe1b07-104d-4d48-a58b-d73395aaec87}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1224,6 +1302,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>morphamp</objectName>
@@ -1546,9 +1637,9 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>fqnewval1</objectName>
   <x>518</x>
-  <y>542</y>
+  <y>547</y>
   <width>170</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{32cf9b48-6de5-4d37-9fcb-ea555f6e1371}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1561,6 +1652,19 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>fqnewval1</objectName>
@@ -1596,9 +1700,9 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>fqnewval2</objectName>
   <x>728</x>
-  <y>541</y>
+  <y>547</y>
   <width>171</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{7188a16f-e72b-4d38-a20f-e1374dc759ba}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1611,6 +1715,19 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>fqnewval2</objectName>
@@ -2055,9 +2172,9 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vol</objectName>
   <x>373</x>
-  <y>642</y>
+  <y>649</y>
   <width>293</width>
-  <height>31</height>
+  <height>16</height>
   <uuid>{ebcfb63c-0632-4c78-b7e1-150fc2f8747f}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -2070,6 +2187,19 @@ Set Frequency for new Random Positions in File 1 and File 2</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

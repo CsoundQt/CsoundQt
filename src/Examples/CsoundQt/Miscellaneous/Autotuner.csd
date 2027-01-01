@@ -347,9 +347,9 @@ e 3600
  <bsbObject type="BSBHSlider" version="2">
   <objectName>level</objectName>
   <x>35</x>
-  <y>265</y>
+  <y>271</y>
   <width>323</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{fc437687-d391-4e3d-86ef-2e34f89b8295}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -362,6 +362,19 @@ e 3600
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#434343</bgcolor>
+  <foreground>#daeff3</foreground>
+  <fillcolor>#828282</fillcolor>
+  <bordercolor>#a1a1a1</bordercolor>
+  <rulercolor>#a1a1a1</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>enable</objectName>

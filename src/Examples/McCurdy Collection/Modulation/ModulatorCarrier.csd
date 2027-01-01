@@ -55,7 +55,7 @@ instr 2
   ; Define the carrier waveform (note how its frequency is modulated (through addition) by
   ; the audio output of the modulator waveform)
   carrier:a = oscili(carAmp2, (basefreq2 * carRatio) + modulator, sine)
-  dispfft(carrier, 0.1, 2048)
+  chnset(carrier, "carrier")
   ; Send the audio output of the carrier waveform *only* to the outputs
   out(carrier, carrier)
 
@@ -622,8 +622,8 @@ Deviation</label>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
+ <bsbObject type="BSBSpectrograph" version="2">
+  <objectName>carrier</objectName>
   <x>7</x>
   <y>403</y>
   <width>502</width>
@@ -635,15 +635,26 @@ Deviation</label>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>3.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <all>true</all>
+  <fftsize>2048</fftsize>
+  <updatefreq>10</updatefreq>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>0</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <decimate>true</decimate>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
+  <gausspower>false</gausspower>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#ffff7f</gridcolor>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

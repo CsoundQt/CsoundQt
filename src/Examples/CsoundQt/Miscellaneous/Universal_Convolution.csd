@@ -798,9 +798,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>startabs</objectName>
   <x>31</x>
-  <y>397</y>
+  <y>403</y>
   <width>156</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{71469a99-1292-40c0-8709-97538dc3fd29}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -813,13 +813,26 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>irlen</objectName>
   <x>201</x>
-  <y>396</y>
+  <y>402</y>
   <width>156</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{dd3fe5d5-9446-4332-82bf-f5108f9d4a7d}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -832,6 +845,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>start</objectName>
@@ -929,9 +955,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>wdmix</objectName>
   <x>110</x>
-  <y>521</y>
+  <y>527</y>
   <width>282</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{fa18f494-a9df-4ad5-ae0a-4723109db6fc}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -944,6 +970,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -1072,9 +1111,9 @@ e
  <bsbObject type="BSBHSlider" version="2">
   <objectName>gaindb</objectName>
   <x>99</x>
-  <y>566</y>
+  <y>575</y>
   <width>201</width>
-  <height>34</height>
+  <height>16</height>
   <uuid>{1eef7045-2e40-475c-9543-8bbb1b26235d}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1087,6 +1126,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>gaindb</objectName>

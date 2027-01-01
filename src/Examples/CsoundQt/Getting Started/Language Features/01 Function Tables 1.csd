@@ -46,7 +46,18 @@ instr 1
   env:a = madsr(0.1, 0.1, 1, 0.3)
   wavetablePlayer:a = oscili(p4, cpspch(p5), p6)
   out(wavetablePlayer*env, wavetablePlayer*env)
+  chnset p6, "plot1"
+  chnset p6, "tabnum"
 endin
+
+instr gui
+  tabnum:k = chnget("tabnum")
+  if changed(tabnum) == 1 then
+    chnset tabnum, "plot1"
+  endif
+endin
+
+schedule(gui, 0, -1)
 
 </CsInstruments>
 
@@ -125,7 +136,8 @@ e
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>1013</x>
@@ -136,47 +148,45 @@ e
  <uuid/>
  <bgcolor mode="background">#ffffff</bgcolor>
  <foreground>#202020</foreground>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
-  <x>7</x>
-  <y>61</y>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
+ <bsbObject type="BSBTableDisplay" version="2">
+  <objectName>plot1</objectName>
+  <x>5</x>
+  <y>127</y>
   <width>393</width>
   <height>192</height>
   <uuid>{2b94b9d8-9c17-4f6c-84f3-ceed3cb1f77f}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>auto</modex>
-  <modey>auto</modey>
-  <showSelector>true</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
+  <foreground>#ffc103</foreground>
+  <background>#000000</background>
+  <gridcolor>#48a0a0a0</gridcolor>
+  <axiscolor>#bebebe</axiscolor>
+  <samplerate>1</samplerate>
+  <range>0.00</range>
+  <linewidth>1</linewidth>
+  <plottype>line</plottype>
+  <pointradius>0</pointradius>
+  <zoom>1.000000</zoom>
  </bsbObject>
  <bsbObject type="BSBScope" version="2">
   <objectName/>
-  <x>8</x>
-  <y>300</y>
+  <x>5</x>
+  <y>357</y>
   <width>392</width>
   <height>136</height>
   <uuid>{95ae72b5-8d91-48ee-9b31-9a558fa60d6e}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description>Output waveform, including overlapping notes</description>
@@ -201,26 +211,80 @@ e
   <objectName/>
   <x>6</x>
   <y>5</y>
-  <width>254</width>
-  <height>53</height>
+  <width>378</width>
+  <height>66</height>
   <uuid>{aff020c4-672c-4c00-8937-59ec577b32c5}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <label>In this graph, one can see the result of the  generated F-Table values.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>14</fontsize>
   <padding>5</padding>
   <locked>false</locked>
   <color>#000000</color>
   <bgcolor mode="nobackground">#ffffff</bgcolor>
   <bordercolor>#000000</bordercolor>
-  <bordermode>noborder</bordermode>
+  <bordermode>false</bordermode>
+  <borderradius>1</borderradius>
+  <borderwidth>0</borderwidth>
+ </bsbObject>
+ <bsbObject type="BSBSpinBox" version="2">
+  <objectName>tabnum</objectName>
+  <x>102</x>
+  <y>77</y>
+  <width>49</width>
+  <height>41</height>
+  <uuid>{112ccc06-3a8d-4265-a296-61e1b7872ab9}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>0</midicc>
+  <description/>
+  <alignment>left</alignment>
+  <font>Noto Sans</font>
+  <fontsize>16</fontsize>
+  <color>#303030</color>
+  <bgcolor mode="background">#eff0f1</bgcolor>
+  <resolution>1.00000000</resolution>
+  <minimum>1</minimum>
+  <maximum>3</maximum>
+  <showArrows>true</showArrows>
+  <value>2</value>
+ </bsbObject>
+ <bsbObject type="BSBLabel" version="2">
+  <objectName/>
+  <x>6</x>
+  <y>78</y>
+  <width>92</width>
+  <height>40</height>
+  <uuid>{05218c9f-8a29-4925-8d92-f8331e3fe218}</uuid>
+  <widgetName/>
+  <visible>true</visible>
+  <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
+  <midichan>0</midichan>
+  <midicc>-3</midicc>
+  <description/>
+  <label>Table Number</label>
+  <alignment>right</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>13</fontsize>
+  <padding>5</padding>
+  <locked>false</locked>
+  <color>#202020</color>
+  <bgcolor mode="nobackground">#31363b</bgcolor>
+  <bordercolor>#000000</bordercolor>
+  <bordermode>false</bordermode>
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>

@@ -262,9 +262,9 @@ i 1 0 1; plays the whole soundfile
  <bsbObject type="BSBHSlider" version="2">
   <objectName>wdmix</objectName>
   <x>67</x>
-  <y>253</y>
+  <y>259</y>
   <width>282</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{70d19d35-4ef8-49be-834d-610194e347bb}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -277,6 +277,19 @@ i 1 0 1; plays the whole soundfile
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -522,9 +535,9 @@ i 1 0 1; plays the whole soundfile
  <bsbObject type="BSBHSlider" version="2">
   <objectName>gaindb</objectName>
   <x>258</x>
-  <y>313</y>
+  <y>317</y>
   <width>176</width>
-  <height>24</height>
+  <height>16</height>
   <uuid>{4d42ff3b-ba28-463f-aaf0-ef8905f4facc}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -537,6 +550,19 @@ i 1 0 1; plays the whole soundfile
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

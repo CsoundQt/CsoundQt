@@ -7001,32 +7001,29 @@ e
   <borderradius>6</borderradius>
   <borderwidth>1</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
-  <objectName/>
+ <bsbObject type="BSBTableDisplay" version="2">
+  <objectName>dispSHAPE</objectName>
   <x>265</x>
   <y>201</y>
   <width>101</width>
   <height>72</height>
   <uuid>{2d5e0e62-a83e-4aae-9142-15280207bdd2}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <value>0</value>
-  <objectName2>dispSHAPE</objectName2>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>true</showSelector>
+  <foreground>#ffc103</foreground>
+  <background>#181818</background>
+  <gridcolor>#48a0a0a0</gridcolor>
   <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
+  <samplerate>1</samplerate>
+  <range>0.00</range>
+  <linewidth>1</linewidth>
+  <plottype>line</plottype>
+  <pointradius>0</pointradius>
+  <zoom>1.000000</zoom>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -21308,32 +21305,29 @@ e
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
+ <bsbObject type="BSBTableDisplay" version="2">
   <objectName>disptab</objectName>
   <x>1159</x>
   <y>79</y>
   <width>252</width>
   <height>134</height>
   <uuid>{df7371bb-57ed-442d-9cb0-b69bbd6fc3ae}</uuid>
+  <widgetName/>
   <visible>true</visible>
+  <enabled>true</enabled>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>true</showSelector>
+  <foreground>#ffc103</foreground>
+  <background>#181818</background>
+  <gridcolor>#48a0a0a0</gridcolor>
   <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
+  <samplerate>1</samplerate>
+  <range>0.00</range>
+  <linewidth>1</linewidth>
+  <plottype>line</plottype>
+  <pointradius>0</pointradius>
+  <zoom>1.000000</zoom>
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>IM1_SW</objectName>

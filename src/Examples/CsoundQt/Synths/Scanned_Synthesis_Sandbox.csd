@@ -108,9 +108,8 @@ instr preset_call, 1
   ; subinstr to be able to play from MIDI
   ascanned subinstr "sound", iamp, ip1, ip2, ip3, ip4, ip5, ifreq, ifileindex
   out(ascanned, ascanned)
-  dispfft ascanned, 0.1, 1024  ; , 0, 0
+  chnset ascanned, "graph"  ; , 0, 0
   if eventcycles() == 100 then
-    outvalue "graph/findfft", "ascanned"
   endif
 endin
 
@@ -866,7 +865,8 @@ MA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTENMA0=
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -876,6 +876,10 @@ MA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTENMA0=
  <visible>true</visible>
  <uuid/>
  <bgcolor mode="background">#efefef</bgcolor>
+ <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>6</x>
@@ -886,77 +890,93 @@ MA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTANMA0wDTENMA0=
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <label>Scanned synthesis sandbox for experiments
 
-Press Live Events for tweaking different parameteres
+---------------------
 
-You can also choose preset from widget and press "On/Off"  button to hear the sound.
+Choose preset from widget and press "On/Off" to hear the sound.
 
 Or play using MIDI keyboard or Virtual MIDI keyboard
 
-See csd for comments about different parameters.
+Have fun! 
 
-Have fun!
+tarmo
 
-			tarmo</label>
+
+-------------------
+
+Change preset by the spinbox below or (Virtual) Midi controller Channel 1, CC 1 (mostly modulator wheel).
+
+New presets apply to new notes, no infulence during playing time.</label>
   <alignment>left</alignment>
   <valignment>top</valignment>
-  <font>Liberation Sans</font>
+  <font>Noto Sans</font>
   <fontsize>14</fontsize>
   <padding>5</padding>
+  <textformat>markdown</textformat>
   <locked>false</locked>
-  <color>#676767</color>
-  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <color>#303030</color>
+  <bgcolor mode="background">#b8ffd0</bgcolor>
+  <bordercolor>#a0afa7</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>5</borderradius>
+  <borderwidth>2</borderwidth>
  </bsbObject>
- <bsbObject type="BSBSpinBox" version="2">
+ <bsbObject type="BSBScrollNumber" version="2">
   <objectName>preset</objectName>
-  <x>78</x>
-  <y>368</y>
-  <width>54</width>
-  <height>25</height>
+  <x>106</x>
+  <y>271</y>
+  <width>55</width>
+  <height>50</height>
   <uuid>{8bab02d9-3429-4e68-bbc2-c5636353bc1f}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <alignment>left</alignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <font>Noto Sans</font>
+  <fontsize>16</fontsize>
   <color>#202020</color>
   <bgcolor mode="background">#e0e0e0</bgcolor>
-  <resolution>1.00000000</resolution>
-  <minimum>1</minimum>
-  <maximum>30</maximum>
-  <randomizable group="0">false</randomizable>
-  <value>2</value>
+  <value>5.00000000</value>
+  <step>1.00000000</step>
+  <resolution>0.10000000</resolution>
+  <minimum>1.00000000</minimum>
+  <maximum>30.00000000</maximum>
+  <bordercolor>#aebdc2</bordercolor>
+  <bordermode>true</bordermode>
+  <borderradius>7</borderradius>
+  <borderwidth>2</borderwidth>
+  <padding>4</padding>
+  <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
-  <x>13</x>
-  <y>367</y>
+  <x>42</x>
+  <y>286</y>
   <width>58</width>
   <height>25</height>
   <uuid>{f99002b6-bed6-4f13-bb57-b9b80b2c9da0}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Preset: </label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
+  <label>Preset:</label>
+  <alignment>right</alignment>
+  <valignment>center</valignment>
+  <font>Noto Sans</font>
+  <fontsize>12</fontsize>
+  <bold>true</bold>
   <padding>5</padding>
   <locked>false</locked>
   <color>#464646</color>
@@ -968,14 +988,15 @@ Have fun!
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>button3</objectName>
-  <x>146</x>
-  <y>366</y>
-  <width>100</width>
-  <height>30</height>
+  <x>170</x>
+  <y>270</y>
+  <width>142</width>
+  <height>50</height>
   <uuid>{b7ed5a76-2c06-4e35-988e-630c6e7c38d8}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -983,14 +1004,14 @@ Have fun!
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
   <text>Note On/Off</text>
-  <image>/</image>
   <eventLine>i1 0 -1  -10  8.00 0 0</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
-  <latched>false</latched>
-  <fontsize>10</fontsize>
-  <font/>
+  <latched>true</latched>
+  <fontsize>16</fontsize>
+  <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>medium</shadow>
   <color>#cbceff</color>
   <pressedColor>#9a9cc1</pressedColor>
   <borderColor>#9a9cc1</borderColor>
@@ -998,91 +1019,44 @@ Have fun!
   <pressedTextColor/>
   <borderWidth>2</borderWidth>
   <borderRadius>5</borderRadius>
+  <baseline>0</baseline>
+  <halign>center</halign>
+  <keyboardShortcut/>
+  <pressTime>50</pressTime>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
+ <bsbObject type="BSBSpectrograph" version="2">
   <objectName>graph</objectName>
-  <x>14</x>
-  <y>401</y>
-  <width>369</width>
-  <height>193</height>
+  <x>7</x>
+  <y>330</y>
+  <width>476</width>
+  <height>239</height>
   <uuid>{9d6c9171-d93b-4630-8cd4-ee4992293e89}</uuid>
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>true</showSelector>
-  <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>8</x>
-  <y>271</y>
-  <width>480</width>
-  <height>86</height>
-  <uuid>{be249736-2965-4218-b915-49f2cad28998}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Change preset by the spinbox below or (Virtual) Midi controller Channel 1, CC 1 (mostly modulator wheel).
-
-New presets apply to new notes, no infulence during playing time.</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#303030</color>
-  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
- </bsbObject>
- <bsbObject type="BSBLabel" version="2">
-  <objectName/>
-  <x>394</x>
-  <y>398</y>
-  <width>99</width>
-  <height>179</height>
-  <uuid>{6a631529-6fa3-4414-8c12-4d6cd39b1320}</uuid>
-  <widgetName/>
-  <visible>true</visible>
-  <enabled>true</enabled>
-  <midichan>0</midichan>
-  <midicc>-3</midicc>
-  <description/>
-  <label>Have a look at the FFT display (last one in menu)</label>
-  <alignment>left</alignment>
-  <valignment>top</valignment>
-  <font>Liberation Sans</font>
-  <fontsize>10</fontsize>
-  <padding>5</padding>
-  <locked>false</locked>
-  <color>#4c4c4c</color>
-  <bgcolor mode="nobackground">#e0e0e0</bgcolor>
-  <bordercolor>#000000</bordercolor>
-  <bordermode>false</bordermode>
-  <borderradius>1</borderradius>
-  <borderwidth>0</borderwidth>
+  <fftsize>1024</fftsize>
+  <updatefreq>10</updatefreq>
+  <windowtype>hann</windowtype>
+  <beta>8.6</beta>
+  <minfreq>0</minfreq>
+  <maxfreq>0</maxfreq>
+  <minamp>-90</minamp>
+  <maxamp>0</maxamp>
+  <rendermode>fill</rendermode>
+  <source>audio</source>
+  <userealfreqs>true</userealfreqs>
+  <decimate>true</decimate>
+  <pointsize>3</pointsize>
+  <pointopacity>0.95</pointopacity>
+  <gausswidth>25</gausswidth>
+  <gausspower>false</gausspower>
+  <peakchannel/>
+  <bgcolor>#101010</bgcolor>
+  <foreground>#40ff40</foreground>
+  <gridcolor>#76763b</gridcolor>
  </bsbObject>
 </bsbPanel>

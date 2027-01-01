@@ -123,9 +123,9 @@ f 0 3600
  <bsbObject type="BSBHSlider" version="2">
   <objectName>freq</objectName>
   <x>25</x>
-  <y>70</y>
+  <y>72</y>
   <width>180</width>
-  <height>20</height>
+  <height>16</height>
   <uuid>{6a07f97c-5c18-46b2-8515-bdd1d252fce1}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -137,6 +137,19 @@ f 0 3600
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

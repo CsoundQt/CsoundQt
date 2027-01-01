@@ -1236,9 +1236,9 @@ i "init" 0 1
  <bsbObject type="BSBHSlider" version="2">
   <objectName>vol</objectName>
   <x>314</x>
-  <y>769</y>
+  <y>775</y>
   <width>250</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{ac58723d-0e06-4f05-bd62-b9647a2947b0}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -1250,6 +1250,19 @@ i "init" 0 1
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -4295,9 +4308,9 @@ The SECOND VALUE lets you choose between three cases:
  <bsbObject type="BSBHSlider" version="2">
   <objectName>wdmix</objectName>
   <x>52</x>
-  <y>642</y>
+  <y>648</y>
   <width>160</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{05f629ba-fed7-41ac-9efd-f1614cf08fa9}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -4309,6 +4322,19 @@ The SECOND VALUE lets you choose between three cases:
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -4400,9 +4426,9 @@ The SECOND VALUE lets you choose between three cases:
  <bsbObject type="BSBHSlider" version="2">
   <objectName>roomsize</objectName>
   <x>51</x>
-  <y>694</y>
+  <y>701</y>
   <width>161</width>
-  <height>30</height>
+  <height>16</height>
   <uuid>{c92bd11e-57a8-4b00-a2f0-5172e2382e8f}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -4414,6 +4440,19 @@ The SECOND VALUE lets you choose between three cases:
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -4505,9 +4544,9 @@ The SECOND VALUE lets you choose between three cases:
  <bsbObject type="BSBHSlider" version="2">
   <objectName>hfdamp</objectName>
   <x>46</x>
-  <y>753</y>
+  <y>760</y>
   <width>160</width>
-  <height>31</height>
+  <height>16</height>
   <uuid>{6f8db5c1-b0b6-4740-ae4c-b32b0d6b2b9c}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -4519,6 +4558,19 @@ The SECOND VALUE lets you choose between three cases:
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

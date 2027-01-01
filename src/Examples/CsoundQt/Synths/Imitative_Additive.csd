@@ -406,7 +406,7 @@ newfile:
   if knewtable == 1 then
     reinit newfile
     chnset(Showname,   "showname")
-    chnset(-kthissamp, "showtab")
+    chnset(kthissamp, "showtab")
   endif
 
 
@@ -1844,7 +1844,7 @@ L = Live Input,
   <borderradius>1</borderradius>
   <borderwidth>0</borderwidth>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
+ <bsbObject type="BSBTableDisplay" version="2">
   <objectName>showtab</objectName>
   <x>272</x>
   <y>109</y>
@@ -1857,23 +1857,16 @@ L = Live Input,
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>lin</modex>
-  <modey>lin</modey>
-  <showSelector>true</showSelector>
+  <foreground>#ffc103</foreground>
+  <background>#000000</background>
+  <gridcolor>#48a0a0a0</gridcolor>
   <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
+  <samplerate>1</samplerate>
+  <range>0.00</range>
+  <linewidth>1</linewidth>
+  <plottype>line</plottype>
+  <pointradius>0</pointradius>
+  <zoom>1.000000</zoom>
  </bsbObject>
  <bsbObject type="BSBDisplay" version="2">
   <objectName>showname</objectName>

@@ -92,7 +92,8 @@ schedule(Main, 0, -1)
 
 
 
-<bsbPanel>
+
+<bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
  <x>0</x>
@@ -103,6 +104,9 @@ schedule(Main, 0, -1)
  <uuid/>
  <bgcolor mode="background">#aebfd1</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>15</x>
@@ -113,6 +117,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -140,6 +145,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -167,13 +173,13 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <selected>false</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#c0d4e7</color>
   <borderColor>#6c7782</borderColor>
@@ -195,6 +201,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -222,6 +229,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -229,11 +237,10 @@ schedule(Main, 0, -1)
   <maximum>4.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>1.10000000</value>
+  <value>1.08000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#c9f8ee</bgcolor>
   <foreground>#115e59</foreground>
@@ -249,6 +256,7 @@ schedule(Main, 0, -1)
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>pitch</objectName>
@@ -260,6 +268,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -267,11 +276,10 @@ schedule(Main, 0, -1)
   <maximum>24.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>7.20000000</value>
+  <value>-1.92000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#c9f8ee</bgcolor>
   <foreground>#115e59</foreground>
@@ -287,6 +295,7 @@ schedule(Main, 0, -1)
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>db</objectName>
@@ -298,6 +307,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description>Slider variation 5</description>
@@ -305,11 +315,10 @@ schedule(Main, 0, -1)
   <maximum>12.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>0.00000000</step>
-  <value>3.18000000</value>
+  <value>6.24000000</value>
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <bgcolor>#c9f8ee</bgcolor>
   <foreground>#115e59</foreground>
@@ -325,6 +334,7 @@ schedule(Main, 0, -1)
   <rulermode>hide</rulermode>
   <rulerscale>linear</rulerscale>
   <rulercolor>#0f766e</rulercolor>
+  <bodySize>true</bodySize>
  </bsbObject>
  <bsbObject type="BSBCheckBox" version="2">
   <objectName>lock</objectName>
@@ -336,13 +346,13 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
   <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#c0d4e7</color>
   <borderColor>#6c7782</borderColor>
@@ -364,6 +374,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -391,6 +402,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -418,6 +430,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -429,9 +442,10 @@ schedule(Main, 0, -1)
   <latch>false</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
   <latched>false</latched>
-  <fontsize>12</fontsize>
+  <fontsize>16</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
+  <shadow>none</shadow>
   <color>#c0d4e7</color>
   <pressedColor>#31363b</pressedColor>
   <borderColor>#83919e</borderColor>
@@ -454,6 +468,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -481,6 +496,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -508,6 +524,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -535,12 +552,13 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <value>101</value>
   <objectName2>wavecursor</objectName2>
-  <cursor>144297</cursor>
+  <cursor>187343</cursor>
   <color>#50c8ff</color>
   <bgcolor>#181818</bgcolor>
   <cursorcolor>#ff9600</cursorcolor>
@@ -565,6 +583,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -574,7 +593,8 @@ schedule(Main, 0, -1)
   <color>#34393a</color>
   <bgcolor mode="background">#eff0f1</bgcolor>
   <value>1.10000000</value>
-  <resolution>0.10000000</resolution>
+  <step>0.10000000</step>
+  <resolution>1.00000000</resolution>
   <minimum>-9999999.00000000</minimum>
   <maximum>9999999.00000000</maximum>
   <bordercolor>#a2afb4</bordercolor>
@@ -586,7 +606,6 @@ schedule(Main, 0, -1)
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
@@ -599,6 +618,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -607,8 +627,9 @@ schedule(Main, 0, -1)
   <fontsize>12</fontsize>
   <color>#34393a</color>
   <bgcolor mode="background">#eff0f1</bgcolor>
-  <value>7.20000000</value>
-  <resolution>0.10000000</resolution>
+  <value>-1.90000000</value>
+  <step>0.10000000</step>
+  <resolution>1.00000000</resolution>
   <minimum>-9999999.00000000</minimum>
   <maximum>9999999.00000000</maximum>
   <bordercolor>#a2afb4</bordercolor>
@@ -620,7 +641,6 @@ schedule(Main, 0, -1)
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
@@ -633,6 +653,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -641,8 +662,9 @@ schedule(Main, 0, -1)
   <fontsize>12</fontsize>
   <color>#34393a</color>
   <bgcolor mode="background">#eff0f1</bgcolor>
-  <value>3.18000000</value>
-  <resolution>0.10000000</resolution>
+  <value>6.20000000</value>
+  <step>0.10000000</step>
+  <resolution>1.00000000</resolution>
   <minimum>-9999999.00000000</minimum>
   <maximum>9999999.00000000</maximum>
   <bordercolor>#a2afb4</bordercolor>
@@ -654,7 +676,6 @@ schedule(Main, 0, -1)
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
@@ -667,6 +688,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -675,8 +697,9 @@ schedule(Main, 0, -1)
   <fontsize>14</fontsize>
   <color>#34393a</color>
   <bgcolor mode="background">#eff0f1</bgcolor>
-  <value>0.96099800</value>
-  <resolution>0.10000000</resolution>
+  <value>3.40000000</value>
+  <step>0.10000000</step>
+  <resolution>1.00000000</resolution>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
   <bordercolor>#a2afb4</bordercolor>
@@ -688,7 +711,6 @@ schedule(Main, 0, -1)
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBScrollNumber" version="2">
@@ -701,6 +723,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -709,8 +732,9 @@ schedule(Main, 0, -1)
   <fontsize>14</fontsize>
   <color>#34393a</color>
   <bgcolor mode="background">#eff0f1</bgcolor>
-  <value>4.63501100</value>
-  <resolution>0.10000000</resolution>
+  <value>5.90000000</value>
+  <step>0.10000000</step>
+  <resolution>1.00000000</resolution>
   <minimum>0.00000000</minimum>
   <maximum>100.00000000</maximum>
   <bordercolor>#a2afb4</bordercolor>
@@ -722,7 +746,6 @@ schedule(Main, 0, -1)
   <prefixBaseline>-1</prefixBaseline>
   <prefixVSize>80</prefixVSize>
   <prefixHSize>68</prefixHSize>
-  <randomizable group="0">false</randomizable>
   <mouseControl act=""/>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
@@ -735,6 +758,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -763,6 +787,7 @@ schedule(Main, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>

@@ -22,6 +22,7 @@ schedule(1, 0, -1)
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -33,6 +34,9 @@ schedule(1, 0, -1)
  <uuid/>
  <bgcolor mode="background">#eff0f1</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
   <x>10</x>
@@ -43,6 +47,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -70,6 +75,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -97,6 +103,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -106,11 +113,10 @@ schedule(1, 0, -1)
   <color>#232323</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
   <resolution>10.00000000</resolution>
-  <minimum>-1e+10</minimum>
-  <maximum>1e+12</maximum>
+  <minimum>10</minimum>
+  <maximum>24000</maximum>
   <showArrows>true</showArrows>
-  <randomizable group="0">false</randomizable>
-  <value>1010</value>
+  <value>960</value>
  </bsbObject>
  <bsbObject type="BSBSpinBox" version="2">
   <objectName>amp</objectName>
@@ -122,6 +128,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
@@ -131,11 +138,10 @@ schedule(1, 0, -1)
   <color>#232323</color>
   <bgcolor mode="background">#dcdcdc</bgcolor>
   <resolution>0.10000000</resolution>
-  <minimum>-1e+10</minimum>
-  <maximum>1e+12</maximum>
+  <minimum>0</minimum>
+  <maximum>2</maximum>
   <showArrows>true</showArrows>
-  <randomizable group="0">false</randomizable>
-  <value>0.4</value>
+  <value>0.5</value>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -147,6 +153,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -174,6 +181,7 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -201,13 +209,13 @@ schedule(1, 0, -1)
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
   <description/>
-  <selected>false</selected>
+  <selected>true</selected>
   <label/>
   <pressedValue>1</pressedValue>
-  <randomizable group="0">false</randomizable>
   <flatStyle>true</flatStyle>
   <color>#e5ebf8</color>
   <borderColor>#a2aec7</borderColor>

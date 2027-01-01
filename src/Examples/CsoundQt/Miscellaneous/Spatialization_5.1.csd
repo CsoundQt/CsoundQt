@@ -1662,9 +1662,9 @@ e
  </bsbObject>
  <bsbObject type="BSBVSlider" version="2">
   <objectName>gain</objectName>
-  <x>330</x>
+  <x>332</x>
   <y>167</y>
-  <width>20</width>
+  <width>16</width>
   <height>100</height>
   <uuid>{386b9630-1125-4a99-b2f9-d9416fdba5b9}</uuid>
   <visible>true</visible>
@@ -1677,6 +1677,19 @@ e
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

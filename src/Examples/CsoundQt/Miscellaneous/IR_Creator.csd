@@ -488,9 +488,9 @@ schedule("Run",0,-1)
  <bsbObject type="BSBHSlider" version="2">
   <objectName>voldb</objectName>
   <x>448</x>
-  <y>222</y>
+  <y>230</y>
   <width>129</width>
-  <height>33</height>
+  <height>16</height>
   <uuid>{562d5625-5f10-47cf-8cfd-c4ca8feb2cba}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -503,6 +503,19 @@ schedule("Run",0,-1)
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
@@ -538,9 +551,9 @@ schedule("Run",0,-1)
  <bsbObject type="BSBHSlider" version="2">
   <objectName>wdmix</objectName>
   <x>447</x>
-  <y>261</y>
+  <y>269</y>
   <width>129</width>
-  <height>33</height>
+  <height>16</height>
   <uuid>{9ab09a6f-0459-4efd-aa47-79f8fdc500f9}</uuid>
   <visible>true</visible>
   <midichan>0</midichan>
@@ -553,6 +566,19 @@ schedule("Run",0,-1)
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

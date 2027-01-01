@@ -23,9 +23,6 @@ gi1 = ftgen(0, 0, 1024, 2, 0)
 gi2 = ftgen(0, 0, 512, 2, 0)
 
 
-chn_k "plot1", "w"
-chn_k "plot2", "w"
-
 instr 10
   ktab1 = init(gi1)
   ktab2 = init(gi2)
@@ -162,6 +159,7 @@ schedule 20, 0, 100
 
 
 
+
 <bsbPanel units="pt">
  <label>Widgets</label>
  <objectName/>
@@ -173,6 +171,9 @@ schedule 20, 0, 100
  <uuid/>
  <bgcolor mode="background">#f0f0f0</bgcolor>
  <foreground>#202020</foreground>
+ <zoom>100</zoom>
+ <contextMenuInPerformance>true</contextMenuInPerformance>
+ <mouseChngetSupport>detect</mouseChngetSupport>
  <bsbObject type="BSBTableDisplay" version="2">
   <objectName>plot2</objectName>
   <x>375</x>
@@ -183,6 +184,7 @@ schedule 20, 0, 100
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -206,6 +208,7 @@ schedule 20, 0, 100
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -239,13 +242,14 @@ This widget allows to visualize the contents of a table in real-time. To set the
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
   <foreground>#ffc103</foreground>
   <background>#181818</background>
   <gridcolor>#48a0a0a0</gridcolor>
-  <samplerate>1500</samplerate>
+  <samplerate>3000</samplerate>
   <range>0.00</range>
   <linewidth>1</linewidth>
   <plottype>line</plottype>
@@ -262,6 +266,7 @@ This widget allows to visualize the contents of a table in real-time. To set the
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -286,6 +291,7 @@ This widget allows to visualize the contents of a table in real-time. To set the
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -309,6 +315,7 @@ This widget allows to visualize the contents of a table in real-time. To set the
   <widgetName/>
   <visible>true</visible>
   <enabled>true</enabled>
+  <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
@@ -324,6 +331,7 @@ Tableplots also define useful *methods*:
   <font>Noto Sans</font>
   <fontsize>13</fontsize>
   <padding>4</padding>
+  <locked>false</locked>
   <color>#202020</color>
   <bgcolor mode="nobackground">#eff0f1</bgcolor>
   <bordermode>noborder</bordermode>

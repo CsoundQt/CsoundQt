@@ -1002,9 +1002,9 @@ Then, press the Start button.</label>
  <bsbObject type="BSBHSlider" version="2">
   <objectName>speed</objectName>
   <x>514</x>
-  <y>222</y>
+  <y>227</y>
   <width>259</width>
-  <height>27</height>
+  <height>16</height>
   <uuid>{05335d5c-63bc-43c9-80fb-d041d424167b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1019,6 +1019,19 @@ Then, press the Start button.</label>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
   <randomizable group="0">false</randomizable>
+  <flatStyle>true</flatStyle>
+  <bgcolor>#f0f0f0</bgcolor>
+  <foreground>#34393a</foreground>
+  <fillcolor>#dfdfdf</fillcolor>
+  <bordercolor>#aebcd2</bordercolor>
+  <rulercolor>#aebcd2</rulercolor>
+  <borderWidth>2</borderWidth>
+  <borderRadius>3</borderRadius>
+  <thumbWidth>4</thumbWidth>
+  <thumbPadding>0</thumbPadding>
+  <thumbRadius>2</thumbRadius>
+  <fillMode>fill</fillMode>
+  <rulermode>hide</rulermode>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>

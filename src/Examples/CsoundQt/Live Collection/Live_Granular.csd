@@ -151,7 +151,7 @@ instr 1  ; master instrument
   kwinshape chnget "winshape"
   ; 5=Gauss, 6=Kaiser, 7=Rectangle, 8=Sync
   event_i "i", 10, 0, -1, i(kwinshape)+1
-  chnset -(kwinshape+1), "ftab"  ; graph widget shows selected window shape
+  chnset (kwinshape+1), "ftab"  ; graph widget shows selected window shape
 
   ;;triggers i 10 at the beginning and whenever the grain envelope has changed
   kchanged changed kwinshape  ; sends 1 if the windowshape has changed
@@ -512,9 +512,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>ingaindb</objectName>
   <x>120</x>
-  <y>199</y>
+  <y>204</y>
   <width>260</width>
-  <height>26</height>
+  <height>16</height>
   <uuid>{64de8264-0345-4faf-b16c-4af284a95268}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -530,7 +530,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -719,9 +719,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>outgaindb</objectName>
   <x>625</x>
-  <y>164</y>
+  <y>168</y>
   <width>155</width>
-  <height>24</height>
+  <height>16</height>
   <uuid>{2735c656-a8f6-429d-acc3-2fe0db7e078a}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -737,7 +737,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -811,9 +811,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>transp</objectName>
   <x>18</x>
-  <y>586</y>
+  <y>594</y>
   <width>222</width>
-  <height>32</height>
+  <height>16</height>
   <uuid>{2a0c5abd-8f05-4f19-8c6e-5ceb8d4572dc}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -829,7 +829,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -876,9 +876,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>grainsize</objectName>
   <x>31</x>
-  <y>506</y>
+  <y>511</y>
   <width>177</width>
-  <height>26</height>
+  <height>16</height>
   <uuid>{8b59f109-6fc3-4138-bb2e-93113fe13a40}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -894,7 +894,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -914,9 +914,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>grainrate</objectName>
   <x>21</x>
-  <y>418</y>
+  <y>422</y>
   <width>252</width>
-  <height>25</height>
+  <height>16</height>
   <uuid>{5df30f9c-f3dd-4ac9-8088-9cf169cd31f5}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -932,7 +932,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -979,9 +979,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>dist</objectName>
   <x>369</x>
-  <y>420</y>
+  <y>424</y>
   <width>152</width>
-  <height>25</height>
+  <height>16</height>
   <uuid>{a142fe2c-da20-4aa8-a13b-0432a4cb6352}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -997,7 +997,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1044,9 +1044,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>posrand</objectName>
   <x>239</x>
-  <y>509</y>
+  <y>515</y>
   <width>265</width>
-  <height>29</height>
+  <height>16</height>
   <uuid>{bd0a56e7-6873-484a-be88-67c57c0a66f4}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1062,7 +1062,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1082,9 +1082,9 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
  <bsbObject type="BSBHSlider" version="2">
   <objectName>centrand</objectName>
   <x>275</x>
-  <y>589</y>
+  <y>595</y>
   <width>306</width>
-  <height>28</height>
+  <height>16</height>
   <uuid>{d2da0179-913a-4308-8b92-65f69293814b}</uuid>
   <widgetName/>
   <visible>true</visible>
@@ -1100,7 +1100,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <mode>lin</mode>
   <mouseControl act="jump">continuous</mouseControl>
   <resolution>-1.00000000</resolution>
-  <flatStyle>false</flatStyle>
+  <flatStyle>true</flatStyle>
   <bgcolor>#f0f0f0</bgcolor>
   <foreground>#34393a</foreground>
   <fillcolor>#dfdfdf</fillcolor>
@@ -1295,7 +1295,7 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <borderWidth>2</borderWidth>
   <borderRadius>0</borderRadius>
  </bsbObject>
- <bsbObject type="BSBGraph" version="2">
+ <bsbObject type="BSBTableDisplay" version="2">
   <objectName>ftab</objectName>
   <x>620</x>
   <y>476</y>
@@ -1308,23 +1308,16 @@ If you want to reduce the delay of the granulated output, set giMaxGrLen in the 
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <value>0</value>
-  <objectName2/>
-  <zoomx>1.00000000</zoomx>
-  <zoomx>1.00000000</zoomx>
-  <zoomy>1.00000000</zoomy>
-  <dispx>1.00000000</dispx>
-  <dispy>1.00000000</dispy>
-  <modex>auto</modex>
-  <modey>auto</modey>
-  <showSelector>true</showSelector>
+  <foreground>#ffc103</foreground>
+  <background>#000000</background>
+  <gridcolor>#48a0a0a0</gridcolor>
   <showGrid>true</showGrid>
-  <showTableInfo>true</showTableInfo>
-  <showScrollbars>true</showScrollbars>
-  <enableTables>true</enableTables>
-  <enableDisplays>true</enableDisplays>
-  <all>true</all>
-  <bgcolor>#000000</bgcolor>
+  <samplerate>1</samplerate>
+  <range>0.00</range>
+  <linewidth>1</linewidth>
+  <plottype>line</plottype>
+  <pointradius>0</pointradius>
+  <zoom>1.000000</zoom>
  </bsbObject>
  <bsbObject type="BSBLabel" version="2">
   <objectName/>
