@@ -37,7 +37,6 @@
 #include "widgetlayout.h"
 #include "console.h"
 #include "qutescope.h"  // Needed for passing the ud to the scope for display data
-#include "qutegraph.h"  // Needed for passing the ud to the graph for display data
 #include "midihandler.h"
 #include <QRegularExpression>
 
@@ -275,34 +274,6 @@ void CsoundEngine::sendMidiOut(QVector<unsigned char> &message)
 }
 
 
-void CsoundEngine::makeGraphCallback(CSOUND *csound, WINDAT *windat, const char * /*name*/)
-{
-    CsoundUserData *ud = (CsoundUserData *) csoundGetHostData(csound);
-    // Csound reuses windat, so it is not guaranteed to be unique
-    // name seems not to be used.
-    ud->wl->appendCurve(windat);
-}
-
-void CsoundEngine::drawGraphCallback(CSOUND *csound, WINDAT *windat)
-{
-    CsoundUserData *udata = (CsoundUserData *) csoundGetHostData(csound);
-    // This callback paints data on curves
-    udata->wl->updateCurve(windat);
-}
-
-void CsoundEngine::killGraphCallback(CSOUND *csound, WINDAT *windat)
-{
-    // When is this callback called??
-    CsoundUserData *udata = (CsoundUserData *) csoundGetHostData(csound);
-    udata->wl->killCurve(windat);
-}
-
-int CsoundEngine::exitGraphCallback(CSOUND *csound)
-{
-    CsoundUserData *udata = (CsoundUserData *) csoundGetHostData(csound);
-    return udata->wl->killCurves(csound);
-}
-
 int CsoundEngine::keyEventCallback(void *userData,
                                    void *p,
                                    unsigned int type)
@@ -517,11 +488,9 @@ void CsoundEngine::setWidgetLayout(WidgetLayout *wl)
 	connect(wl, SIGNAL(keyReleased(int)),
 			this, SLOT(keyReleaseForCsound(int)));
 
-    // Register scopes and graphs to pass them the engine's user data
+    // Register scopes to pass them the engine's user data
     connect(wl, SIGNAL(registerScope(QuteScope*)),
             this,SLOT(registerScope(QuteScope*)));
-    connect(wl, SIGNAL(registerGraph(QuteGraph*)),
-            this,SLOT(registerGraph(QuteGraph*)));
     connect(wl, SIGNAL(requestCsoundUserData(QuteWidget*)),
             this, SLOT(requestCsoundUserData(QuteWidget*)));
     connect(this, SIGNAL(passMessages(QString)), wl, SLOT(appendMessage(QString)), Qt::UniqueConnection);
@@ -693,11 +662,6 @@ void CsoundEngine::fillAudioChannelMonitors(CsoundUserData *ud)
                                       1.0 / ud->zerodBFS);
     }
     m_audioMonitorsMutex.unlock();
-}
-
-void CsoundEngine::registerGraph(QuteGraph *graph)
-{
-    graph->setUd(ud);
 }
 
 void CsoundEngine::configureMouseChnget(const QString &source)
@@ -1047,11 +1011,6 @@ int CsoundEngine::runCsound()
         csoundSetOption(ud->csound, const_cast<char *>("-Q0"));
     }
 #endif
-    csoundSetIsGraphable(ud->csound, true);
-    csoundSetMakeGraphCallback(ud->csound, &CsoundEngine::makeGraphCallback);
-    csoundSetDrawGraphCallback(ud->csound, &CsoundEngine::drawGraphCallback);
-    csoundSetKillGraphCallback(ud->csound, &CsoundEngine::killGraphCallback);
-    csoundSetExitGraphCallback(ud->csound, &CsoundEngine::exitGraphCallback);
     if (!m_options.fileName1.endsWith(".html", Qt::CaseInsensitive)) {
         char const **argv;// since there was change in Csound API
         argv = (const char **) calloc(33, sizeof(char*));
@@ -1188,11 +1147,6 @@ void CsoundEngine::cleanupCsound()
         return;
     }
     QMutexLocker locker(&csoundMutex);
-    csoundSetIsGraphable(ud->csound, 0);
-    csoundSetMakeGraphCallback(ud->csound, nullptr);
-    csoundSetDrawGraphCallback(ud->csound, nullptr);
-    csoundSetKillGraphCallback(ud->csound, nullptr);
-    csoundSetExitGraphCallback(ud->csound, nullptr);    
     csoundRemoveKeyboardCallback(ud->csound, &CsoundEngine::keyEventCallback);
 #ifdef CSQT_DEBUGGER
     if(m_debugging) {
@@ -1495,8 +1449,6 @@ void CsoundEngine::flushQueues(CSOUND *csound)
         emit passMessages(messageQueue.takeFirst());
     }
     m_messageMutex.unlock();
-    if (ud->wl != nullptr)
-        ud->wl->flushGraphBuffer();
 }
 
 void CsoundEngine::queueMessage(QString message)

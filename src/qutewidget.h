@@ -82,14 +82,13 @@ void linkDerivedColorButton(SelectColorButton *primary,
 } // namespace WidgetUi
 
 #define CSQT_CURRENT_XML_VERSION "2"
-#define CSQT_CURVE_BUFFER_SIZE 256
 //#define USE_WIDGET_MUTEX
 
 #include "csoundengine.h"
 #include "widgetpropertyinfo.h"
 
 enum QuteWidgetType { UNKNOWN=0, SPINBOX=1, LINEEDIT, CHECKBOX, SLIDER, KNOB, SCROLLNUMBER,
-                      BUTTON, DROPDOWN, CONTROLLER, GRAPH, SCOPE, CONSOLE,
+                      BUTTON, DROPDOWN, CONTROLLER, SCOPE, CONSOLE,
                       TABLEDISPLAY, LABEL, DISPLAY, WAVEFORM, VUMETER,
                       SPECTROGRAM, SPECTROGRAPH, IMAGE, TEXTBROWSER, TABCONTAINER };
 

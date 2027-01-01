@@ -78,7 +78,7 @@
 #include "qutecombobox.h"
 #include "qutemeter.h"
 #include "quteconsole.h"
-#include "qutegraph.h"
+#include "qutetable.h"
 #include "quteimage.h"
 #include "baseview.h"
 #include "qutescope.h"
@@ -359,7 +359,6 @@ bool acceptsFocusIndicator(QuteWidgetType type)
     case SCOPE:
     case SPECTROGRAM:
     case SPECTROGRAPH:
-    case GRAPH:
     case TABLEDISPLAY:
     case LINEEDIT:
     case WAVEFORM:
@@ -1592,9 +1591,6 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         midiQueue[i].resize(3);
     }
 
-    curveUpdateBuffer.resize(CSQT_CURVE_BUFFER_SIZE);
-    curveUpdateBufferCount = 0;
-
     createSliderAct = new QAction(tr("Slider"),this);
     connect(createSliderAct, SIGNAL(triggered()), this, SLOT(createNewSlider()));
     createLabelAct = new QAction(tr("Label"),this);
@@ -1628,9 +1624,6 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
 
     createConsoleAct = new QAction(tr("Console"),this);
     connect(createConsoleAct, SIGNAL(triggered()), this, SLOT(createNewConsole()));
-
-    createGraphAct = new QAction(tr("Graph"),this);
-    connect(createGraphAct, SIGNAL(triggered()), this, SLOT(createNewGraph()));
 
     createScopeAct = new QAction(tr("Scope"),this);
     connect(createScopeAct, SIGNAL(triggered()), this, SLOT(createNewScope()));
@@ -1676,7 +1669,6 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
         {createMenuAct, u"menu"_s},
         {createMeterAct, u"controller"_s},
         {createConsoleAct, u"console"_s},
-        {createGraphAct, u"graph"_s},
         {createScopeAct, u"scope"_s},
         {createSpectrogramAct, u"spectrogram"_s},
         {createSpectrographAct, u"spectrograph"_s},
@@ -1703,7 +1695,6 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     createScrollNumberAct->setShortcut(QKeySequence(Qt::Key_U));
     createMeterAct->setShortcut(QKeySequence(Qt::Key_C));
     createScopeAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_S));
-    createGraphAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_G));
     createSpectrogramAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_F));
     createSpectrographAct->setShortcut(QKeySequence(Qt::SHIFT | Qt::Key_R));
     createTableDisplayAct->setShortcut(QKeySequence(Qt::Key_T));
@@ -1908,7 +1899,6 @@ WidgetLayout::WidgetLayout(QWidget* parent) : QWidget(parent)
     m_widgetNameToType["BSBButton"] = QuteWidgetType::BUTTON;
     m_widgetNameToType["BSBDropDown"] = QuteWidgetType::DROPDOWN;
     m_widgetNameToType["BSBController"] = QuteWidgetType::CONTROLLER;
-    m_widgetNameToType["BSBGraph"] = QuteWidgetType::GRAPH;
     m_widgetNameToType["BSBScope"] = QuteWidgetType::SCOPE;
     m_widgetNameToType["BSBSpectrogram"] = QuteWidgetType::SPECTROGRAM;
     m_widgetNameToType["BSBSpectrograph"] = QuteWidgetType::SPECTROGRAPH;
@@ -2060,7 +2050,6 @@ WidgetLayout::~WidgetLayout()
     layoutMutex.lock();
     closing = 1;
     layoutMutex.unlock();
-    clearGraphs();  // To free memory from curves.
     pruneRetiredWidgets();
     delete m_channelSnapshot.loadRelaxed();
     m_channelSnapshot.storeRelaxed(nullptr);
@@ -3456,18 +3445,6 @@ int WidgetLayout::newXmlWidget(QDomNode mainnode, bool offset, bool newId,
         auto w = new QuteMeter(this);
         widget = static_cast<QuteWidget *>(w);
     }
-    else if (type == "BSBGraph") {
-        QuteGraph *w = new QuteGraph(this);
-        widget = static_cast<QuteWidget *>(w);
-        connect(w, SIGNAL(requestUpdateCurve(Curve*)),
-                this, SLOT(processUpdateCurve(Curve*)));
-        for (int i = 0; i < curves.size(); i++) {
-            w->addCurve(curves[i]);
-        }
-        graphWidgets.append(w);
-        emit requestCsoundUserData(widget);
-        emit registerGraph(w);
-    }
     else if (type == "BSBScope") {
         QuteScope *w = new QuteScope(this);
         widget = static_cast<QuteWidget *>(w);
@@ -4226,7 +4203,6 @@ void WidgetLayout::flush()
 void WidgetLayout::engineStopped()
 {
     m_performanceRunning = false;
-    flushGraphBuffer();
     // No performance is running now, so retired widgets and snapshots can be
     // freed safely (the realtime input callbacks are no longer invoked).
     pruneRetiredWidgets();
@@ -4627,196 +4603,6 @@ void WidgetLayout::setZoomResetAction(QAction *action)
     updateZoomLabel();
 }
 
-void WidgetLayout::appendCurve(WINDAT *windat)
-{
-    // Called from the Csound callback, creates a curve and queues it for processing
-    // Csound itself deletes the WINDAT structures, that's why we retain a copy of
-    // the data for when Csound stops
-    // It would be nice if Csound used a single windat for every f-table, but it reuses them...
-    //  for (int i = 0; i < curves.size(); i++) {
-    //    // Check if windat is already handled by one of the existing curves
-    //    if (windat == curves[i]->getOriginal()) {
-    //      return;
-    //    }
-    //  }
-    for (int i = 0; i < curves.size(); i++) {
-        // Check if caption is already present to replace curve rather than create a new one.
-        if (curves[i]->get_caption() == windat->caption) {
-            windat->windid = (uintptr_t) curves[i];
-            return;
-        }
-    }
-    if (curves.size() > CSQT_CURVE_BUFFER_MAX) {
-        qDebug() << "WidgetLayout::appendCurve curve size exceeded. Curve discarded!";
-        return;
-    }
-    windat->caption[CAPSIZE - 1] = 0; // Just in case...
-    Polarity polarity;
-    switch (windat->polarity) {
-    case NEGPOL:
-        polarity = POLARITY_NEGPOL;
-        break;
-    case POSPOL:
-        polarity = POLARITY_POSPOL;
-        break;
-    case BIPOL:
-        polarity = POLARITY_BIPOL;
-        break;
-    default:
-        polarity = POLARITY_NOPOL;
-    }
-    int indexInBuffer = -1;
-    //This is not working... makes fft graphs ge ignored...
-    //  for (int i = 0; i < newCurveBuffer.size(); i++) {
-    //    if (strcmp(newCurveBuffer[i]->getOriginal()->caption,windat->caption) && strlen(newCurveBuffer[i]->getOriginal()->caption) > 0) {
-    //      indexInBuffer = i;
-    //      break;
-    //    }
-    //  }
-    if (indexInBuffer < 0) {
-        auto curve = new Curve(windat->fdata,
-                               (size_t)windat->npts,
-                               windat->caption,
-                               polarity,
-                               windat->max,
-                               windat->min,
-                               windat->absmax,
-                               windat->oabsmax,
-                               windat->danflag,
-                               windat);  //FIXME delete these when starting a new run
-        windat->windid = (uintptr_t) curve;
-        newCurveBuffer.append(curve);
-        // qDebug() << "WidgetLayout::appendCurve " << curve << "__--__" << windat;
-    }
-    else {
-        qDebug() << "WidgetLayout::appendCurve reusing curve buffer " << indexInBuffer;
-        newCurveBuffer[indexInBuffer]->set_data(windat->fdata);
-        newCurveBuffer[indexInBuffer]->setOriginal(windat);
-    }
-}
-
-void WidgetLayout::killCurve(WINDAT *windat)
-{
-    qDebug() << "WidgetLayout::killCurve()";
-    Curve *curve = (Curve *) getCurveById(windat->windid);
-    curve->setOriginal(nullptr);
-}
-
-void WidgetLayout::newCurve(Curve* curve)
-{
-    // qDebug() << "WidgetPanel::newCurve" << curve << curve->get_caption();
-    //  FIXME check if curve is a new curve for a old ftable
-    //  for (int i = 0; i < curves.size(); i++) {
-    //    if (curves[i]->get_caption() == curve->get_caption()) {
-    //      return;
-    //    }
-    //  }
-
-    curves.append(curve);
-    for (int i = 0; i < graphWidgets.size(); i++) {
-        graphWidgets[i]->addCurve(curve);
-    }
-}
-
-void WidgetLayout::setCurveData(Curve *curve)
-{
-    //  qDebug() << "WidgetPanel::setCurveData" <<curve;
-    for (int i = 0; i < graphWidgets.size(); i++) {
-        if (graphWidgets[i]->isWidgetEnabled())
-            graphWidgets[i]->setCurveData(curve);
-    }
-}
-
-//void WidgetLayout::passWidgetClipboard(QString text)
-//{
-//  m_clipboard = text;
-//}
-
-uintptr_t WidgetLayout::getCurveById(uintptr_t id)
-{
-    //  qDebug() << "WidgetLayout::getCurveById ";
-    foreach (Curve *thisCurve, curves) {
-        // qDebug() << "WidgetLayout::getCurveById " << (uintptr_t)thisCurve << "id" << id;
-        if ((uintptr_t) thisCurve == id)
-            return (uintptr_t) thisCurve;
-    }
-    return 0;
-}
-
-void WidgetLayout::updateCurve(WINDAT *windat)
-{
-    //  qDebug() << "WidgetLayout::updateCurve(WINDAT *windat) " << windat->windid;
-    if (curveUpdateBufferCount+1 < CSQT_CURVE_BUFFER_SIZE) {
-        curveUpdateBufferCount++;
-        curveUpdateBuffer[curveUpdateBufferCount] = *windat;
-    }
-}
-
-void WidgetLayout::processUpdateCurve(Curve *curve) {
-    WINDAT *orig = curve->getOriginal();
-    this->updateCurve(orig);
-}
-
-
-int WidgetLayout::killCurves(CSOUND * /*csound*/)
-{
-    //  qDebug() << "qutecsound::killCurves";
-    // TODO this is a great idea, to copy data from the tables at the end of run,
-    // but the API is not working as expected
-    //  for (int i = 0; i < curves.size(); i++) {
-    //    WINDAT * windat = curves[i]->getOriginal();
-    //    if (windat->npts > 0 && windat->windid == (uintptr_t)curves[i]) { // Check for sanity of pointer
-    //      curves[i]->set_size(windat->npts);      // number of points
-    //      curves[i]->set_data(windat->fdata);
-    //      curves[i]->set_caption(QString(windat->caption)); // title of curve
-    //      //    curves[i]->set_polarity(windat->polarity); // polarity
-    //      curves[i]->set_max(windat->max);        // curve max
-    //      curves[i]->set_min(windat->min);        // curve min
-    //      curves[i]->set_absmax(windat->absmax);     // abs max of above
-    //      //    curves[i]->set_y_scale(windat->y_scale);    // Y axis scaling factor
-    //      curves[i]->setOriginal(0);
-    //    }
-    //  }
-
-    // Curves are freed not when Csound finishes, but when Csound is run again,
-    // to have them available even if Csound is stopped.
-    return 0;
-}
-
-void WidgetLayout::clearGraphs()
-{
-    flushGraphBuffer();
-    bool updating = m_updating;
-    m_updating = false;
-    QMutexLocker locker(&layoutMutex);
-    for (int i = 0; i < graphWidgets.size(); i++) {
-        graphWidgets[i]->clearCurves();
-    }
-    while (curves.size() > 0) {
-        Curve * c = curves.takeFirst();
-        delete c;
-    }
-    m_updating = updating;
-}
-
-void WidgetLayout::flushGraphBuffer()
-{
-    bool updating = m_updating;
-    m_updating = false;
-    if(!layoutMutex.tryLock(200)) {
-        QDEBUG << "Could not acquire lock, not flushing...";
-        m_updating = updating;
-        return;
-    }
-    while (newCurveBuffer.size() > 0) {
-        Curve * c = newCurveBuffer.takeFirst();
-        delete c;
-    }
-    curveUpdateBufferCount = 0;
-    layoutMutex.unlock();
-    m_updating = updating;
-}
-
 void WidgetLayout::refreshWidgets()
 {
     while (midiReadCounter != midiWriteCounter) {
@@ -4999,9 +4785,8 @@ void WidgetLayout::ensureCreateOverlay()
         QList<QAction *> overlayActions;
         for (QAction *action : createWidgetActionList()) {
             // The console is only available through the palette and context
-            // menu; the graph widget is deprecated in favour of the table
-            // display and spectrograph, so keep it out of the toolbar too.
-            if (action == createConsoleAct || action == createGraphAct)
+            // menu, so keep it out of the toolbar too.
+            if (action == createConsoleAct)
                 continue;
             overlayActions.append(action);
         }
@@ -5160,8 +4945,7 @@ QSize WidgetLayout::defaultWidgetSize(QAction *action) const
         return QSize(60, 25);
     if (action == createVUMeterAct)
         return QSize(32, 140);
-    if (action == createGraphAct || action == createScopeAct
-            || action == createTableDisplayAct)
+    if (action == createScopeAct || action == createTableDisplayAct)
         return QSize(350, 150);
     if (action == createSpectrogramAct)
         return QSize(500, 300);
@@ -5265,7 +5049,6 @@ QList<QAction *> WidgetLayout::createWidgetActionList() const
         createScopeAct,
         createSpectrogramAct,
         createSpectrographAct,
-        createGraphAct,
         createTableDisplayAct,
         createWaveformAct,
         createLineEditAct,
@@ -6191,28 +5974,6 @@ QString WidgetLayout::createNewConsole(int x, int y, QString channel)
     return uuid;
 }
 
-QString WidgetLayout::createNewGraph(int x, int y, QString channel)
-{
-    QString uuid;
-    bool dialog;
-    const qreal posx = WidgetUi::pixelsToPoints(this, x >= 0 ? x : currentPosition.x());
-    const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
-    deselectAll();
-    if (channel.isEmpty()) {
-        channel = "graph" + QString::number(m_widgets.size());
-        dialog = true;
-    } else {
-        dialog = false;
-    }
-    uuid = createGraph(posx, posy, 350, 150);
-    widgetChanged();
-    if (dialog && getOpenProperties()) {
-        m_widgets.last()->openProperties();
-    }
-    markHistory();
-    return uuid;
-}
-
 QString WidgetLayout::createNewTableDisplay(int x, int y, QString channel)
 {
     QString uuid;
@@ -6221,7 +5982,7 @@ QString WidgetLayout::createNewTableDisplay(int x, int y, QString channel)
     const qreal posy = WidgetUi::pixelsToPoints(this, y >= 0 ? y : currentPosition.y());
     deselectAll();
     if (channel.isEmpty()) {
-        channel = "graph" + QString::number(m_widgets.size());
+        channel = "table" + QString::number(m_widgets.size());
         dialog = true;
     } else {
         dialog = false;
@@ -6456,7 +6217,6 @@ void WidgetLayout::clearWidgetLayout()
     }
     editWidgets.clear();
     consoleWidgets.clear();
-    graphWidgets.clear();
     scopeWidgets.clear();
     spectrogramWidgets.clear();
     spectrographWidgets.clear();
@@ -7193,13 +6953,6 @@ void WidgetLayout::keyPressEvent(QKeyEvent *event)
         case Qt::Key_T:
             if (noMods) {
                 this->createNewTableDisplay(newPos.x(), newPos.y());
-                event->accept();
-                return;
-            }
-            break;
-        case Qt::Key_G:
-            if (plainKey && (event->modifiers() & Qt::ShiftModifier)) {
-                this->createNewGraph(newPos.x(), newPos.y());
                 event->accept();
                 return;
             }
@@ -8901,25 +8654,6 @@ QString WidgetLayout::createConsole(qreal x, qreal y, qreal width, qreal height)
     return widget->getUuid();
 }
 
-QString WidgetLayout::createGraph(qreal x, qreal y, qreal width, qreal height)
-{
-    QuteGraph *widget = new QuteGraph(this);
-    widget->setProperty("CSQT_x", x);
-    widget->setProperty("CSQT_y", y);
-    widget->setProperty("CSQT_width", width);
-    widget->setProperty("CSQT_height", height);
-    widget->setProperty("CSQT_zoomx", 1.0);
-    for (int i = 0; i < curves.size(); i++) {
-        widget->addCurve(curves[i]);
-    }
-    graphWidgets.append(widget);
-    emit requestCsoundUserData(widget);
-    emit registerGraph(widget);
-    widget->applyInternalProperties();
-    registerWidget(widget);
-    return widget->getUuid();
-}
-
 QString WidgetLayout::createScope(qreal x, qreal y, qreal width, qreal height,
                                   const QString &scopeType, double zoom, int channels)
 {
@@ -10594,12 +10328,8 @@ void WidgetLayout::setDrawingEnabled(bool enabled)
     if (!enabled) {
         return;
     }
-    // Bring pending values and the latest graph data back on screen.
+    // Bring pending values back on screen.
     refreshWidgets();
-    QMutexLocker locker(&layoutMutex);
-    for (Curve *curve : curves) {
-        setCurveData(curve);
-    }
     update();
 }
 
@@ -10815,9 +10545,6 @@ void WidgetLayout::deleteWidget(QuteWidget *widget)
     if (index >= 0) {
         consoleWidgets.remove(index);
     }
-    index = graphWidgets.indexOf(dynamic_cast<QuteGraph *>(widget));
-    if (index >= 0)
-        graphWidgets.remove(index);
     index = scopeWidgets.indexOf(dynamic_cast<QuteScope *>(widget));
     if (index >= 0)
         scopeWidgets.remove(index);
@@ -11341,37 +11068,6 @@ void WidgetLayout::updateData()
     if (!layoutMutex.tryLock(1)) {
         updateTimer.singleShot(msec, this, SLOT(updateData()));
         return;
-    }
-    while (!newCurveBuffer.isEmpty()) {
-        Curve * curve = newCurveBuffer.takeFirst();
-        newCurve(curve);  // Register new curve
-    }
-    // Check for graph updates after creating new curves.
-    // Csound calls the draw callback once per display update and reuses the
-    // data buffer, so every queued WINDAT for a curve points at the same latest
-    // data. The buffer is a stack drained newest-first, so keep only the first
-    // (newest) entry per curve instead of redrawing once per queued update.
-    QSet<uintptr_t> updatedCurves;
-    while (curveUpdateBufferCount > 0) {
-        WINDAT * curveData = &curveUpdateBuffer[curveUpdateBufferCount--];
-        if (updatedCurves.contains(curveData->windid)) {
-            continue;
-        }
-        updatedCurves.insert(curveData->windid);
-        Curve *curve = (Curve *) getCurveById(curveData->windid);
-        if (curve != nullptr) {
-            curve->set_size(curveData->npts);    // number of points
-            curve->set_data(curveData->fdata);
-            curve->set_caption(curveData->caption);
-            curve->set_max(curveData->max);
-            curve->set_min(curveData->min);
-            curve->set_absmax(curveData->absmax);
-            // Y axis scaling factor
-            // curve->set_y_scale(windat->y_scale);
-            if (renderFrames)
-                setCurveData(curve);
-        }
-        // delete curveData; //FIXME don't do this deleting here...
     }
     if (renderFrames) {
         for (int i = 0; i < scopeWidgets.size(); i++) {

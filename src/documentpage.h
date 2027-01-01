@@ -167,7 +167,6 @@ public:
 	QString createNewMenu(int x = -1, int y = -1, QString channel = QString());
 	QString createNewMeter(int x = -1, int y = -1, QString channel = QString());
 	QString createNewConsole(int x = -1, int y = -1, QString channel = QString());
-	QString createNewGraph(int x = -1, int y = -1, QString channel = QString());
 	QString createNewScope(int x = -1, int y = -1, QString channel = QString());
 	int lineCount(bool countExtras = false);
 	int characterCount(bool countExtras = false);

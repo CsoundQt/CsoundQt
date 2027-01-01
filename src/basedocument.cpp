@@ -386,7 +386,6 @@ int BaseDocument::play(CsoundOptions *options)
     if (!m_csEngine->isRunning()) {
 		foreach (WidgetLayout *wl, m_widgetLayouts) {
 			wl->flush();   // Flush accumulated values
-			wl->clearGraphs();
 		}
 	}
     m_status = PlayStopStatus::Ok;

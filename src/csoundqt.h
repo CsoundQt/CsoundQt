@@ -69,7 +69,6 @@ class ConfigLists;
 class DocumentPage;
 class DocumentView;
 class UtilitiesDialog;
-class Curve;
 class EventDispatcher;
 class CsoundEngine;
 class MidiHandler;
@@ -146,7 +145,6 @@ public:
 	QString createNewMenu(int x = -1, int y = -1, QString channel = QString(), int index = -1);
 	QString createNewMeter(int x = -1, int y = -1, QString channel = QString(), int index = -1);
 	QString createNewConsole(int x = -1, int y = -1, QString channel = QString(), int index = -1);
-	QString createNewGraph(int x = -1, int y = -1, QString channel = QString(), int index = -1);
 	QString createNewScope(int x = -1, int y = -1, QString channel = QString(), int index = -1);
 	//    int popKeyPressEvent(); // return ASCII code of key press event for Csound or -1 if no event
 	//    int popKeyReleaseEvent(); // return ASCII code of key release event for Csound -1 if no

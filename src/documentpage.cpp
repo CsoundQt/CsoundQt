@@ -21,10 +21,6 @@
 	02111-1307 USA
 */
 
-#include <cwindow.h>
-#include <csound.hpp>  // TODO These two are necessary for the WINDAT struct. Can they be moved?
-
-
 #include "documentpage.h"
 #include "documentview.h"
 #include "scanservice.h"
@@ -682,12 +678,6 @@ QString DocumentPage::createNewConsole(int x, int y, QString channel)
 {
 	//FIXME allow multiple
 	return m_widgetLayouts[0]->createNewConsole(x, y, channel);
-}
-
-QString DocumentPage::createNewGraph(int x, int y, QString channel)
-{
-	//FIXME allow multiple
-	return m_widgetLayouts[0]->createNewGraph(x, y, channel);
 }
 
 QString DocumentPage::createNewScope(int x, int y, QString channel)

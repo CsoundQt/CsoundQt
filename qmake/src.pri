@@ -32,7 +32,6 @@ HEADERS = "src/about.h" \
     "src/csoundengine.h" \
     "src/csoundoptions.h" \
     "src/scoreduration.h" \
-    "src/curve.h" \
     "src/dockhelp.h" \
     "src/dockpanelutils.h" \
     "src/litehtmlview.h" \
@@ -73,13 +72,13 @@ HEADERS = "src/about.h" \
     "src/qutecombobox.h" \
     "src/quteconsole.h" \
     "src/csoundqt.h" \
-    "src/qutegraph.h" \
     "src/quteimage.h" \
     "src/quteknob.h" \
     "src/qutemeter.h" \
     "src/qutescope.h" \
     "src/qutespectrogram.h" \
     "src/qutespectrograph.h" \
+    "src/qutetable.h" \
     "src/qutewaveform.h" \
     "src/qutevumeter.h" \
     "src/quteslider.h" \
@@ -125,7 +124,6 @@ SOURCES = "src/about.cpp" \
     "src/csoundengine.cpp" \
     "src/csoundoptions.cpp" \
     "src/scoreduration.cpp" \
-    "src/curve.cpp" \
     "src/dockhelp.cpp" \
     "src/litehtmlview.cpp" \
     "src/litehtmlcontainer.cpp" \
@@ -162,13 +160,13 @@ SOURCES = "src/about.cpp" \
     "src/qutecombobox.cpp" \
     "src/quteconsole.cpp" \
     "src/csoundqt.cpp" \
-    "src/qutegraph.cpp" \
     "src/quteimage.cpp" \
     "src/quteknob.cpp" \
     "src/qutemeter.cpp" \
     "src/qutescope.cpp" \
     "src/qutespectrogram.cpp" \
     "src/qutespectrograph.cpp" \
+    "src/qutetable.cpp" \
     "src/spectrum.cpp" \
     "src/qutewaveform.cpp" \
     "src/qutevumeter.cpp" \

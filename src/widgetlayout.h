@@ -29,7 +29,6 @@
 #include <atomic>
 
 #define CSQT_MAX_EVENTS 4096
-#define CSQT_CURVE_BUFFER_MAX 4096
 
 enum class MouseChngetSupport {
 	DetectAtStart = 0,
@@ -38,7 +37,6 @@ enum class MouseChngetSupport {
 };
 
 #include "qutewidget.h"
-#include "curve.h"
 #include "embeddedfiles.h"
 #include "widgetpreset.h"
 #include "widgettooltipmode.h"
@@ -83,7 +81,6 @@ private:
 };
 
 class QuteConsole;
-class QuteGraph;
 class WidgetCreateOverlay;
 class QMimeData;
 class QuteScope;
@@ -362,7 +359,7 @@ public:
 	int midiReadCounter;
 
 	// Notifiations
-	void engineStopped(); // To let the widgets know engine has stopped (to free unused curve buffers)
+	void engineStopped(); // To let the widgets know engine has stopped
 
 	// Preset methods. Presets are addressed by a stable internal id; the
 	// user-visible index is their 0-based position in the explicit preset order.
@@ -430,17 +427,6 @@ public:
 	// restored id; a conflicting name/id gets a fresh one.
 	int restorePreset(int position, const WidgetPreset &preset);
 
-	// Curves from API
-	void appendCurve(WINDAT *windat);
-	void killCurve(WINDAT *windat);
-	void newCurve(Curve* curve);
-	void setCurveData(Curve *curve);
-	uintptr_t getCurveById(uintptr_t id);
-	void updateCurve(WINDAT *windat);
-	int killCurves(CSOUND *csound);
-	void clearGraphs(); // This also frees the memory allocated by curves.
-	void flushGraphBuffer();
-
 	void refreshWidgets();
 	bool isModified();
 	//    void passWidgetClipboard(QString text);
@@ -475,7 +461,6 @@ public:
 	QAction *createMenuAct;
 	QAction *createMeterAct;
 	QAction *createConsoleAct;
-	QAction *createGraphAct;
 	QAction *createScopeAct;
     QAction *createSpectrogramAct;
     QAction *createSpectrographAct;
@@ -559,7 +544,6 @@ public slots:
 	QString createNewMenu(int x = -1, int y = -1, QString channel = QString());
 	QString createNewMeter(int x = -1, int y = -1, QString channel = QString());
 	QString createNewConsole(int x = -1, int y = -1, QString channel = QString());
-	QString createNewGraph(int x = -1, int y = -1, QString channel = QString());
 	QString createNewScope(int x = -1, int y = -1, QString channel = QString());
     QString createNewSpectrogram(int x = -1, int y = -1, QString channel = QString());
     QString createNewSpectrograph(int x = -1, int y = -1, QString channel = QString());
@@ -703,7 +687,6 @@ public slots:
 	void newValue(QPair<QString, QString> channelValue);
 	void queueEvent(QString eventLine);
 
-    void processUpdateCurve(Curve *curve);
 	// Messages
 	void appendMessage(QString message);
 	void appendMessage(QString message, int role);
@@ -841,12 +824,7 @@ private:
 
 	QMutex widgetsMutex;
 	QMutex layoutMutex;
-	QList<Curve *> newCurveBuffer;  // To store curves from Csound for widget panel Graph widgets
-	QVector<WINDAT> curveUpdateBuffer; // FIXME move these buffers to documentpage to avoid duplication when having multiple panels
-	int curveUpdateBufferCount;
-	QList<Curve *> curves;
-	
-	
+
 	QTimer updateTimer;
 
 	unsigned long m_ksmpscount;  // Ksmps counter for Csound engine (Really needed here?)
@@ -986,7 +964,6 @@ private:
 	// They are pointers to widgets already in widgets vector
 	// TODO check where these are accessed for problems
 	QVector<QuteConsole *> consoleWidgets;
-	QVector<QuteGraph *> graphWidgets;
 	QVector<QuteScope *> scopeWidgets;
 	QVector<QuteSpectrogram *> spectrogramWidgets;
 	QVector<QuteSpectrograph *> spectrographWidgets;
@@ -1041,7 +1018,6 @@ private:
 	QString createMenu(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &items, int selectedIndex);
 	QString createMeter(qreal x, qreal y, qreal width, qreal height, const QString &channel, const QString &channel2, const QColor &color, const QString &meterType, double xValue, double yValue, qreal pointSize);
 	QString createConsole(qreal x, qreal y, qreal width, qreal height);
-	QString createGraph(qreal x, qreal y, qreal width, qreal height);
 	QString createScope(qreal x, qreal y, qreal width, qreal height, const QString &scopeType, double zoom, int channels);
     QString createSpectrogram(qreal x, qreal y, qreal width, qreal height,
                               const QString &channel = QString());
@@ -1100,7 +1076,6 @@ signals:
 	void keyReleased(int key);
 	void changed(); // Should be triggered whenever widgets change, to let main document know
 	void registerScope(QuteScope *scope);
-	void registerGraph(QuteGraph *graph);
 	void registerButton(QuteButton *button);
     void requestCsoundUserData(QuteWidget *widget);
     void queueEventSignal(QString eventLine);

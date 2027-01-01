@@ -72,7 +72,7 @@ void analyze(const QVector<double> &samples,
 // analyze(); `nyquist` is the Nyquist frequency in Hz. The search is limited to
 // `windowHz` around the click. `step` is the number of FFT bins per displayed
 // pixel: when several bins share a pixel column only the loudest bin of that
-// column is a candidate, matching the Graph widget's peak selection.
+// column is a candidate.
 //
 // Returns the bin index, or -1 if the spectrum is empty.
 int nearestPeakIndex(const QVector<double> &spectrumDb,
@@ -90,7 +90,7 @@ int nearestPeakIndexLinear(const QVector<double> &magnitudes,
 QString formatFrequency(double hz, double klimit = 10000.0);
 
 // Note name and cent deviation for a frequency, e.g. "4A+3". `a4` is the
-// reference frequency. This matches the Graph widget's marker spelling.
+// reference frequency.
 QString noteLabel(double hz, double a4 = 440.0);
 
 } // namespace Spectrum

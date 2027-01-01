@@ -532,8 +532,8 @@ QString noteLabel(double hz, double a4)
     if (hz <= 10.0 || !std::isfinite(a4) || a4 <= 0.0)
         return u"LOW"_s;
 
-    // Same note spelling as the Graph widget's marker, but round to the
-    // nearest semitone first so floating-point noise cannot produce "-0".
+    // Round to the nearest semitone first so floating-point noise cannot
+    // produce "-0".
     const double midinote = 12.0 * std::log2(hz / a4) + 69.0;
     const int semitone = int(std::lround(midinote));
     int cents = int(std::lround((midinote - semitone) * 100.0));

@@ -13298,17 +13298,6 @@ QString CsoundQt::createNewConsole(int x , int y , QString channel, int index)
     return QString();
 }
 
-QString CsoundQt::createNewGraph(int x , int y , QString channel, int index)
-{
-    if (index == -1) {
-        index = curPage;
-    }
-    if (index < documentTabs->count() && index >= 0) {
-        return documentPages[index]->createNewGraph(x,y,channel);
-    }
-    return QString();
-}
-
 QString CsoundQt::createNewScope(int x , int y , QString channel, int index)
 {
     if (index == -1) {

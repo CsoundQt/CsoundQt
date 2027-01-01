@@ -382,8 +382,8 @@ QuteWidget(QWidget *parent):
 	m_enabled = true;
     m_description = "";
     m_widgetName = "";
-    // used by all widgets which need access to the api (TableDisplay)
-    // TODO: adapt Scope and Graph to use this instead of implementing their own
+    // used by widgets which need access to the engine (TableDisplay, Waveform, etc.)
+    // TODO: adapt Scope to use this instead of implementing its own
     m_csoundUserData = nullptr;
 
 	this->setMinimumSize(2,2);

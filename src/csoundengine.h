@@ -35,9 +35,7 @@
 
 #include <csound.hpp>
 #include <csPerfThread.hpp>
-#include <cwindow.h> // Necessary for WINDAT struct
 #include <csound_circular_buffer.h> // necessary for csoundCreateCircularBuffer and similar
-#include <csound_graph_display.h> // necessary for WINDAT declaration
 
 
 #ifdef CSQT_DEBUGGER
@@ -50,8 +48,6 @@
 
 class ConsoleWidget;
 class QuteScope;
-class QuteGraph;
-class Curve;
 class CsoundEngine;
 class WidgetLayout;
 class MidiHandler;
@@ -153,10 +149,6 @@ public:
 	void queueVirtualMidiIn(std::vector<unsigned char> &message);
 	void sendMidiOut(QVector<unsigned char> &message);
 
-	static void makeGraphCallback(CSOUND *csound, WINDAT *windat, const char *name);
-	static void drawGraphCallback(CSOUND *csound, WINDAT *windat);
-	static void killGraphCallback(CSOUND *csound, WINDAT *windat);
-	static int exitGraphCallback(CSOUND *csound);
 	static int keyEventCallback(void *userData,
 								void *p,
 								unsigned int type);
@@ -247,7 +239,6 @@ public slots:
 
 	void registerScope(QuteScope *scope);
 	//    void unregisterScope(QuteScope *scope);
-	void registerGraph(QuteGraph *scope);
     void requestCsoundUserData(QuteWidget *widget);
 	void logWidgetMessage(QString message, int role); // From widget layout, with an explicit console role
 

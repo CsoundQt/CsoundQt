@@ -989,7 +989,7 @@ void SpectrographView::paintEvent(QPaintEvent *event)
             const double binsPerPixel = (maxBin - minBin)
                     / double(std::max(1, plotW - 1));
             // When several bins share a pixel column, keep the loudest bin of
-            // that column, like the Graph widget's spectrum. The point keeps
+            // that column. The point keeps
             // the bin's frequency, so line/fill connect bin centres instead of
             // producing a staircase.
             const int step = std::max(1, int(std::lround(binsPerPixel)));

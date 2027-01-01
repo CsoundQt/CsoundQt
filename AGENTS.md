@@ -17,8 +17,8 @@
 
 ## Known stale Qt5 leftovers to clean up
 
-- `src/types.h` (~line 112) and `src/qutegraph.cpp` (~line 1516): `QT_VERSION >= 5.14`
-  guards for `ENDL`/`SKIP_EMPTY_PARTS` can be removed.
+- `src/types.h` (~line 112): `QT_VERSION >= 5.14` guard for
+  `ENDL`/`SKIP_EMPTY_PARTS` can be removed.
 
 ## Building this working copy
 
