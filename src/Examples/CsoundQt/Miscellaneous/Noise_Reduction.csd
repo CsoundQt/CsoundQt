@@ -25,81 +25,42 @@ Workflow:
 
 */
 
-gifft  = 1024
-gihop  = 256
-giBins = gifft / 2 + 1
+fft@global:i  = 1024
+hop@global:i  = 256
+bins@global:i = fft / 2 + 1
 
 ; Averaged noise profile, one value per FFT bin
-ginoise@global:k[] init giBins
+ginoise@global:k[] init bins
 
-gkprofile init 0                     ; 1 when a noise profile is available
+profile@global:k = init(0)  ; 1 when a noise profile is available
 
 
 ; Upper median (second largest) of five k-rate values. It rejects isolated
 ; one-bin gain spikes (musical noise) while keeping two-bin-wide peaks, which
 ; preserves narrow high-frequency speech harmonics better than a true median.
-opcode UpperMedian5, k, kkkkk
-  ka, kb, kc, kd, ke xin
-  kt = 0
-  if ka > kb then
-    kt = ka
-    ka = kb
-    kb = kt
-  endif
-  if kd > ke then
-    kt = kd
-    kd = ke
-    ke = kt
-  endif
-  if kc > ke then
-    kt = kc
-    kc = ke
-    ke = kt
-  endif
-  if kc > kd then
-    kt = kc
-    kc = kd
-    kd = kt
-  endif
-  if kb > ke then
-    kt = kb
-    kb = ke
-    ke = kt
-  endif
-  if ka > kd then
-    kt = ka
-    ka = kd
-    kd = kt
-  endif
-  if ka > kc then
-    kt = ka
-    ka = kc
-    kc = kt
-  endif
-  if kb > kd then
-    kt = kb
-    kb = kd
-    kd = kt
-  endif
-  if kb > kc then
-    kt = kb
-    kb = kc
-    kc = kt
-  endif
-  xout kd
+; The first four values are reduced to their top two; merging the fifth gives
+; the overall top two, and the second of those is returned.
+opcode UpperMedian5(a:k, b:k, c:k, d:k, e:k):k
+  k1    = max(a, b)  ; winners of the two pairs
+  k2    = min(a, b)  ; their runners-up
+  k3    = max(c, d)
+  k4    = min(c, d)
+  kmax  = max(k1, k3)  ; largest of the first four
+  sec:k = max(max(k2, k4), min(k1, k3))
+  xout(max(sec, min(kmax, e)))  ; insert the fifth value into the top two
 endop
 
 
 ; Watch the file browser and reload when the selected file changes.
 instr Main
-  chnset 0, "play"
+  chnset(0, "play")
   sndfile:S = chnget("_Browse1")
 
   if eventcycles() > 1 && changed(sndfile) == 1 then
-    turnoff2(Play, 0, 1)
+    turnoff2(Play,           0, 1)
     turnoff2(CaptureProfile, 0, 0)
-    chnset k(0), "play"
-    schedulek LoadFile, 0, 0.001
+    chnset(k(0), "play")
+    schedulek(LoadFile, 0, 0.001)
   endif
 endin
 
@@ -112,11 +73,11 @@ instr LoadFile
     sndfile = "noisy-p232_023.flac"
   endif
   itab:i = ftgen(0, 0, 0, -1, sndfile, 0, 0, 1)
-  gkprofile = 0
+  profile = 0
   chnset(itab, "wave")
   chnset(0, "waveCursor")
-  outvalue "wave/selection", ""
-  outvalue "status", "Loaded file. Start playback, then Shift-drag over a noise-only region."
+  outvalue("wave/selection", "")
+  chnset("Loaded file. Start playback, then Shift-drag over a noise-only region.", "status")
   turnoff
 endin
 
@@ -124,85 +85,77 @@ endin
 ; The waveform widget calls this instrument when a selection is committed.
 ; p4 is the table, p5 and p6 are the selection start and end in seconds.
 instr SelectionChanged
-  itab, istart, iend = passign(4)
+  tab:i, start:i, end:i = passign(4)
 
   turnoff2i(CaptureProfile, 0, 0)
-  if itab > 0 && iend > istart then
-    schedule CaptureProfile, 0, -1, itab, istart, iend
+  if tab > 0 && end > start then
+    schedule CaptureProfile, 0, -1, tab, start, end
   else
-    gkprofile = 0
+    profile = 0
     chnset("Selection cleared. Noise reduction disabled.", "status")
   endif
-  turnoff
+  turnoff()
 endin
 
 
 ; Analyze the selected region of the table and average the PVS power of all
 ; its frames. Smooth the profile across frequency to avoid isolated noisy bins.
 instr CaptureProfile
-  itab   = p4
-  istart = p5
-  iend   = p6
-  idur   = max(iend - istart, 0.001)
-  ikr    = sr / max(ksmps, 1)
+  tab:i = p4
+  start:i = p5
+  end:i = p6
+  dur:i = max(end - start, 0.001)
+  ikr = sr / max(ksmps, 1)
 
-  kcap[] init gifft + 2   ; interleaved PVS amplitudes and frequencies
-  kacc[] init giBins      ; power accumulator
-  ksm[] init giBins       ; smoothed profile copy
+  cap:k[] = init(fft + 2)  ; interleaved PVS amplitudes and frequencies
+  acc:k[] = init(bins)     ; power accumulator
+  sm:k[]  = init(bins)     ; smoothed profile copy
 
-  gkprofile = 0
-  fsrc pvstanal 1, 1, 1, itab, 0, 0, istart, gifft, gihop
-  kframes init 0
-  kprev init -1
-  kcnt init 0
+  profile = 0
+  fsrc = pvstanal(1, 1, 1, tab, 0, 0, start, fft, hop)
+  frames:k = init(0)
+  prev:k = init(-1)
+  cnt:k = init(0)
 
-  if kcnt == 0 then
-    Sstatus = sprintfk("Capturing noise profile from %.2f s to %.2f s...", istart, iend)
-    chnsetks Sstatus, "status"
-    outvaluek "status", Sstatus
+  if cnt == 0 then
+    status:S = sprintfk("Capturing noise profile from %.2f s to %.2f s...", start, end)
+    chnsetks(status, "status")
   endif
 
-  kframe pvs2array kcap, fsrc
-  if kframe != kprev then
-    ki = 0
-    while ki < giBins do
-      kamp = kcap[2 * ki]
-      kacc[ki] += kamp * kamp
-      ki += 1
+  frame:k = pvs2array(cap, fsrc)
+  if frame != prev then
+    for i:k in [0 ... bins - 1] do
+      amp:k = cap[2 * i]
+      acc[i] += amp * amp
     od
-    kprev = kframe
-    kframes += 1
+    prev = frame
+    frames += 1
   endif
 
-  kcnt += 1
-  if kcnt >= idur * ikr then
-    if kframes > 0 then
-      kc = kframes
-      ki = 0
-      while ki < giBins do
-        ginoise[ki] = kacc[ki] / kc
-        ksm[ki] = ginoise[ki]
-        ki += 1
+  cnt += 1
+  if cnt >= dur * ikr then
+    if frames > 0 then
+      c:k = frames
+      for i:k in [0 ... bins-1] do
+        ginoise[i] = acc[i] / c
+        sm[i] = ginoise[i]
       od
       ; five-bin frequency smoothing of the noise power profile
-      ki = 0
-      while ki < giBins do
-        k0 = max(ki - 2, 0)
-        k1 = max(ki - 1, 0)
-        k2 = min(ki + 1, giBins - 1)
-        k3 = min(ki + 2, giBins - 1)
-        ginoise[ki] = (ksm[k0] + 4 * ksm[k1] + 6 * ksm[ki] + 4 * ksm[k2] + ksm[k3]) / 16
-        ki += 1
+
+      for i:k in [0 ... bins-1] do
+        k0 = max(i - 2, 0)
+        k1 = max(i - 1, 0)
+        k2 = min(i + 1, bins - 1)
+        k3 = min(i + 2, bins - 1)
+        ginoise[i] = (sm[k0] + 4 * sm[k1] + 6 * sm[i] + 4 * sm[k2] + sm[k3]) / 16
       od
-      gkprofile = 1
-      Sstatus = sprintfk("Noise profile ready: %.2f s (%d frames). Play and turn Reduction.", idur, kc)
-      chnsetks Sstatus, "status"
-      outvaluek "status", Sstatus
+      profile = 1
+      status  = sprintfk("Noise profile ready: %.2f s (%d frames). Play and turn Reduction.", dur, c)
+      chnsetks(status, "status")
     else
-      chnsetks "Selection is too short to capture a noise profile.", "status"
-      outvaluek "status", "Selection is too short to capture a noise profile."
+      chnsetks(  "Selection is too short to capture a noise profile.", "status")
     endif
-    turnoff
+    turnoff()
   endif
 endin
 
@@ -214,98 +167,99 @@ endin
 ; knob (0..100) scales the attenuation in dB towards a -40 dB maximum floor;
 ; 0 is bypass.
 instr Play
+
   itab:i = chnget("wave")
   if itab <= 0 then
-    turnoff
+    turnoff()
   endif
 
-  itabsr = ftsr(itab)
-  idur   = ftlen(itab) / max(itabsr, 1)
+  tabsr:i = ftsr(itab)
+  dur:i   = ftlen(itab) / max(tabsr, 1)
 
-  fsrc pvstanal 1, 1, 1, itab, 0, 1, 0, gifft, gihop
+  fsrc = pvstanal(1, 1, 1, itab, 0, 1, 0, fft, hop)
 
-  kamount = chnget:k("reduction") / 100
-  kamount = min(max(kamount, 0), 1)
+  amount:k = chnget:k("reduction") / 100
+  amount   = min(max(amount, 0), 1)
 
-  karr[] init gifft + 2   ; interleaved amplitudes and frequencies
-  kg[] init giBins        ; raw Wiener gains
-  kmed[] init giBins      ; gains upper-median filtered across five bins
-  kgsm[] init giBins      ; gains smoothed across neighbouring bins
-  kprevG[] init giBins    ; previous output gain per bin (time smoothing)
-  kprevY[] init giBins    ; previous enhanced power per bin (DD estimator)
-  kframe pvs2array karr, fsrc
-  if changed(kframe) == 1 then
-    if gkprofile == 1 then
+  arr:k[] = init(fft + 2)  ; interleaved amplitudes and frequencies
+  g:k[] = init(bins)       ; raw Wiener gains
+  med:k[] = init(bins)     ; gains upper-median filtered across five bins
+  gsm:k[] = init(bins)     ; gains smoothed across neighbouring bins
+  prevG:k[] = init(bins)   ; previous output gain per bin (time smoothing)
+  prevY:k[] = init(bins)   ; previous enhanced power per bin (DD estimator)
+  frame:k = pvs2array(arr, fsrc)
+  if changed(frame) == 1 then
+    if profile == 1 then
       ; Decision-directed Wiener gain estimate (slightly over-subtracted).
-      ki = 0
-      while ki < giBins do
-        kx     = karr[2 * ki]
-        kn     = max(ginoise[ki] * 1.1, 1e-12)
-        kgamma = (kx * kx) / kn
-        kxi    = 0.99 * (kprevY[ki] / kn) + 0.01 * max(kgamma - 1, 0)
-        kg[ki] = kxi / (1 + kxi)
-        ki += 1
+      i:k = 0
+      while i < bins do
+        x:k = arr[2 * i]
+        n:k = max(ginoise[i] * 1.1, 1e-12)
+        gamma:k = (x * x) / n
+        xi:k = 0.99 * (prevY[i] / n) + 0.01 * max(gamma - 1, 0)
+        g[i] = xi / (1 + xi)
+        i += 1
       od
 
       ; Upper-median filter over five bins removes isolated narrow-band gain
       ; spikes while keeping 2-bin-wide speech peaks.
-      ki = 0
-      while ki < giBins do
-        k0 = max(ki - 2, 0)
-        k1 = max(ki - 1, 0)
-        k2 = min(ki + 1, giBins - 1)
-        k3 = min(ki + 2, giBins - 1)
-        kmed[ki] = UpperMedian5(kg[k0], kg[k1], kg[ki], kg[k2], kg[k3])
-        ki += 1
+      i = 0
+      while i < bins do
+        k0 = max(i - 2, 0)
+        k1 = max(i - 1, 0)
+        k2 = min(i + 1, bins - 1)
+        k3 = min(i + 2, bins - 1)
+        med[i] = UpperMedian5(g[k0], g[k1], g[i], g[k2], g[k3])
+        i += 1
       od
 
       ; Smooth the gain over three neighbouring bins.
-      ki = 0
-      while ki < giBins do
-        k0 = max(ki - 1, 0)
-        k1 = min(ki + 1, giBins - 1)
-        kgsm[ki] = 0.25 * kmed[k0] + 0.5 * kmed[ki] + 0.25 * kmed[k1]
-        ki += 1
+      i = 0
+      while i < bins do
+        k0 = max(i - 1, 0)
+        k1 = min(i + 1, bins - 1)
+        gsm[i] = 0.25 * med[k0] + 0.5 * med[i] + 0.25 * med[k1]
+        i += 1
       od
 
       ; Light temporal gain smoothing, then apply the Reduction amount. The
       ; DD state uses the pre-temporal gain so speech onsets are not delayed.
-      ki = 0
-      while ki < giBins do
-        kx     = karr[2 * ki]
-        kg_now = kgsm[ki]
-        kgain  = 0.6 * kg_now + 0.4 * kprevG[ki]
-        kprevG[ki] = kgain
-        kblend = pow(max(kgain, 0.01), kamount)
-        karr[2 * ki] = kx * kblend
-        kprevY[ki] = (kx * kg_now) * (kx * kg_now)
-        ki += 1
+      i = 0
+      while i < bins do
+        x = arr[2 * i]
+        g_now:k = gsm[i]
+        gain:k = 0.6 * g_now + 0.4 * prevG[i]
+        prevG[i] = gain
+        blend:k = pow(max(gain, 0.01), amount)
+        arr[2 * i] = x * blend
+        prevY[i] = (x * g_now) * (x * g_now)
+        i += 1
       od
     else
       ; No profile: clear the estimator state and leave the signal untouched.
-      ki = 0
-      while ki < giBins do
-        kprevG[ki] = 0
-        kprevY[ki] = 0
-        ki += 1
+      i = 0
+      while i < bins do
+        prevG[i] = 0
+        prevY[i] = 0
+        i += 1
       od
     endif
   endif
 
-  fout pvsfromarray karr, gihop, gifft, 1
-  aout pvsynth fout
+  fsig pvsfromarray arr, hop, fft, 1
+  aout = pvsynth(fsig)
 
-  aenv linsegr 0, 0.02, 1, 0.05, 0
-  out(aout * aenv, aout * aenv)
+  env:a = linsegr(0, 0.02, 1, 0.05, 0)
+  outall(aout * env)
 
   ; move the waveform cursor along with the looping playback
-  kpos init 0
-  kpos += ksmps / sr
-  if kpos >= idur then
-    kpos = kpos % idur
+  pos:k = init(0)
+  pos += ksmps / sr
+  if pos >= dur then
+    pos = pos % dur
   endif
   if metro(30) == 1 then
-    chnset(kpos * itabsr, "waveCursor")
+    chnset(pos * tabsr, "waveCursor")
   endif
 endin
 
@@ -314,10 +268,11 @@ schedule "Main", 0, -1
 schedule "LoadFile", 0, 0.001
 
 </CsInstruments>
-<CsScore>
-
-</CsScore>
 </CsoundSynthesizer>
+
+
+
+
 
 
 
@@ -392,7 +347,7 @@ The profile stores the average noise power of the selected region, bin by bin. P
   <description/>
   <type>value</type>
   <pressedValue>1.00000000</pressedValue>
-  <stringvalue>/home/em/Downloads/noisy_testset_wav/p232_021.wav</stringvalue>
+  <stringvalue>noisy-p232_021.flac</stringvalue>
   <text>Browse Soundfile</text>
   <eventLine/>
   <latch>false</latch>
@@ -458,7 +413,7 @@ The profile stores the average noise power of the selected region, bin by bin. P
   <description>Shift+drag to select a noise profile; click to set the cursor; Ctrl+drag to pan; wheel to zoom.</description>
   <value>101</value>
   <objectName2>waveCursor</objectName2>
-  <cursor>92816</cursor>
+  <cursor>216016</cursor>
   <color>#2aa7e0</color>
   <bgcolor>#15191d</bgcolor>
   <cursorcolor>#ff9600</cursorcolor>
@@ -475,8 +430,8 @@ The profile stores the average noise power of the selected region, bin by bin. P
  </bsbObject>
  <bsbObject type="BSBButton" version="2">
   <objectName>play</objectName>
-  <x>20</x>
-  <y>460</y>
+  <x>17</x>
+  <y>472</y>
   <width>134</width>
   <height>54</height>
   <uuid>{b7a10000-0000-4000-8000-000000000005}</uuid>
@@ -486,27 +441,27 @@ The profile stores the average noise power of the selected region, bin by bin. P
   <presetinclude>true</presetinclude>
   <midichan>0</midichan>
   <midicc>0</midicc>
-  <description>Start or stop looping playback of the loaded soundfile.</description>
+  <description/>
   <type>event</type>
   <pressedValue>1.00000000</pressedValue>
   <stringvalue/>
-  <text>Play / Stop</text>
-  <pressedText>Stop</pressedText>
+  <text>Play / Stop
+(space)</text>
   <eventLine>i "Play" 0 -1</eventLine>
   <latch>true</latch>
   <momentaryMidiButton>false</momentaryMidiButton>
-  <latched>false</latched>
-  <fontsize>13.33</fontsize>
+  <latched>true</latched>
+  <fontsize>13</fontsize>
   <font>Noto Sans</font>
   <flatStyle>true</flatStyle>
-  <shadow>none</shadow>
-  <color>#214231</color>
-  <pressedColor>#5c9375</pressedColor>
-  <borderColor>#8bddb0</borderColor>
-  <textColor>#ffffff</textColor>
-  <pressedTextColor>#000000</pressedTextColor>
+  <shadow>medium</shadow>
+  <color>#f5f53a</color>
+  <pressedColor>#caca4d</pressedColor>
+  <borderColor>#83919e</borderColor>
+  <textColor>#31363b</textColor>
+  <pressedTextColor>#30353a</pressedTextColor>
   <borderWidth>2</borderWidth>
-  <borderRadius>6</borderRadius>
+  <borderRadius>5</borderRadius>
   <baseline>0</baseline>
   <halign>center</halign>
   <keyboardShortcut>Space</keyboardShortcut>
@@ -515,7 +470,7 @@ The profile stores the average noise power of the selected region, bin by bin. P
  <bsbObject type="BSBKnob" version="2">
   <objectName>reduction</objectName>
   <x>180</x>
-  <y>448</y>
+  <y>453</y>
   <width>96</width>
   <height>96</height>
   <uuid>{b7a10000-0000-4000-8000-000000000006}</uuid>
@@ -530,17 +485,17 @@ The profile stores the average noise power of the selected region, bin by bin. P
   <maximum>100.00000000</maximum>
   <exponent>1.00000000</exponent>
   <step>1.00000000</step>
-  <value>71.00000000</value>
+  <value>28.00000000</value>
   <mode>lin</mode>
   <mouseControl act="">continuous</mouseControl>
   <resolution>0.01000000</resolution>
-  <color>#f57c00</color>
+  <color>#e5e536</color>
   <textcolor>#202020</textcolor>
-  <backgroundColor>#efe4d6</backgroundColor>
-  <usebackground>false</usebackground>
-  <border>0</border>
+  <backgroundColor>#5f5f16</backgroundColor>
+  <usebackground>true</usebackground>
+  <border>1.5</border>
   <padding>0</padding>
-  <borderColor>#512900</borderColor>
+  <borderColor>#5f5f16</borderColor>
   <showvalue>true</showvalue>
   <flatstyle>true</flatstyle>
   <format>int</format>
@@ -577,7 +532,7 @@ The profile stores the average noise power of the selected region, bin by bin. P
  <bsbObject type="BSBDisplay" version="2">
   <objectName>status</objectName>
   <x>324</x>
-  <y>456</y>
+  <y>467</y>
   <width>558</width>
   <height>62</height>
   <uuid>{b7a10000-0000-4000-8000-000000000008}</uuid>
@@ -588,11 +543,11 @@ The profile stores the average noise power of the selected region, bin by bin. P
   <midichan>0</midichan>
   <midicc>-3</midicc>
   <description/>
-  <label>Loaded file. Start playback, then Shift-drag over a noise-only region.</label>
+  <label>Noise profile ready: 0.56 s (105 frames). Play and turn Reduction.</label>
   <alignment>left</alignment>
-  <valignment>center</valignment>
+  <valignment>top</valignment>
   <font>Noto Sans</font>
-  <fontsize>12</fontsize>
+  <fontsize>13</fontsize>
   <precision>3</precision>
   <format/>
   <padding>8</padding>
