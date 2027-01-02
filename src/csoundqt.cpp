@@ -2275,6 +2275,24 @@ void CsoundQt::moveLineDown()
         view->moveLineDown();
 }
 
+void CsoundQt::toggleFold()
+{
+    if (DocumentView *view = activeEditorView())
+        view->toggleFold();
+}
+
+void CsoundQt::foldAll()
+{
+    if (DocumentView *view = activeEditorView())
+        view->foldAll();
+}
+
+void CsoundQt::unfoldAll()
+{
+    if (DocumentView *view = activeEditorView())
+        view->unfoldAll();
+}
+
 void CsoundQt::scrollDown()
 {
     if (DocumentView *view = activeEditorView())
@@ -8269,6 +8287,7 @@ void CsoundQt::setCurrentOptionsForPage(DocumentPage *p)
     p->setConsoleBufferSize(m_options->consoleBufferSize);
     p->showLineNumbers(m_options->showLineNumberArea);
     p->setAutoCloseBlocks(m_options->autoCloseBlocks);
+    p->setFoldingEnabled(m_options->codeFoldingEnabled);
     p->setLineNumberContrast(m_options->lineNumberContrast);
     p->setEditorPadding(m_options->editorPadding);
     p->setQuickHelpOnHover(m_options->quickHelpOnHover);
@@ -8292,6 +8311,7 @@ void CsoundQt::applyCodePadAppearance()
     pad->setFont(padFont);
     pad->setTheme(m_options->highlightingTheme);
     pad->setAutoCloseBlocks(m_options->autoCloseBlocks);
+    pad->setFoldingEnabled(m_options->codeFoldingEnabled);
     const QTextCharFormat defaultFormat = pad->getDefaultFormat();
     pad->setColors(defaultFormat.foreground().color(),
                    defaultFormat.background().color());
@@ -8832,6 +8852,9 @@ void CsoundQt::setDefaultKeyboardShortcuts()
     duplicateLineAct->setShortcut(tr("Ctrl+Shift+D"));
     moveLineUpAct->setShortcut(tr("Ctrl+Shift+Up"));
     moveLineDownAct->setShortcut(tr("Ctrl+Shift+Down"));
+    toggleFoldAct->setShortcut(tr("Ctrl+Shift+["));
+    foldAllAct->setShortcut(tr("Ctrl+Shift+Alt+["));
+    unfoldAllAct->setShortcut(tr("Ctrl+Shift+Alt+]"));
     scrollDownAct->setShortcut(tr("Ctrl+Down"));
     scrollUpAct->setShortcut(tr("Ctrl+Up"));
     gotoLineAct->setShortcut(tr("Ctrl+L"));
@@ -9557,6 +9580,18 @@ void CsoundQt::createActions()
     moveLineDownAct->setStatusTip(tr("Swap the current line with the one below it"));
     moveLineDownAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
 
+    toggleFoldAct = new QAction(tr("Toggle Fold"), this);
+    toggleFoldAct->setStatusTip(tr("Fold or unfold the instrument, opcode or if block at the cursor"));
+    toggleFoldAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
+    foldAllAct = new QAction(tr("Fold All"), this);
+    foldAllAct->setStatusTip(tr("Fold all instrument, opcode and long if blocks"));
+    foldAllAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
+    unfoldAllAct = new QAction(tr("Unfold All"), this);
+    unfoldAllAct->setStatusTip(tr("Unfold all folded blocks"));
+    unfoldAllAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+
     scrollDownAct = new QAction(tr("Scroll down"), this);
     scrollDownAct->setStatusTip(tr("Scroll the editor view down by one line"));
     scrollDownAct->setShortcutContext(Qt::WidgetWithChildrenShortcut);
@@ -10035,6 +10070,9 @@ void CsoundQt::setKeyboardShortcutsList()
     m_keyActions.append(duplicateLineAct);
     m_keyActions.append(moveLineUpAct);
     m_keyActions.append(moveLineDownAct);
+    m_keyActions.append(toggleFoldAct);
+    m_keyActions.append(foldAllAct);
+    m_keyActions.append(unfoldAllAct);
     m_keyActions.append(scrollDownAct);
     m_keyActions.append(scrollUpAct);
     m_keyActions.append(gotoLineAct);
@@ -10065,6 +10103,9 @@ void CsoundQt::connectActions()
     disconnect(duplicateLineAct, 0, 0, 0);
     disconnect(moveLineUpAct, 0, 0, 0);
     disconnect(moveLineDownAct, 0, 0, 0);
+    disconnect(toggleFoldAct, 0, 0, 0);
+    disconnect(foldAllAct, 0, 0, 0);
+    disconnect(unfoldAllAct, 0, 0, 0);
     disconnect(scrollDownAct, 0, 0, 0);
     disconnect(scrollUpAct, 0, 0, 0);
     disconnect(showOccurrencesAct, 0, 0, 0);
@@ -10077,6 +10118,9 @@ void CsoundQt::connectActions()
     connect(duplicateLineAct, &QAction::triggered, this, &CsoundQt::duplicateLine);
     connect(moveLineUpAct, &QAction::triggered, this, &CsoundQt::moveLineUp);
     connect(moveLineDownAct, &QAction::triggered, this, &CsoundQt::moveLineDown);
+    connect(toggleFoldAct, &QAction::triggered, this, &CsoundQt::toggleFold);
+    connect(foldAllAct, &QAction::triggered, this, &CsoundQt::foldAll);
+    connect(unfoldAllAct, &QAction::triggered, this, &CsoundQt::unfoldAll);
     connect(scrollDownAct, &QAction::triggered, this, &CsoundQt::scrollDown);
     connect(scrollUpAct, &QAction::triggered, this, &CsoundQt::scrollUp);
 
@@ -10096,6 +10140,7 @@ void CsoundQt::connectActions()
         commentAct, tabsToSpacesAct,
         killLineAct, killToEndAct, duplicateLineAct,
         moveLineUpAct, moveLineDownAct,
+        toggleFoldAct, foldAllAct, unfoldAllAct,
         scrollDownAct, scrollUpAct,
         autocompleteAct, insertOpcodeAct,
         inToGetAct, getToInAct,
@@ -10371,6 +10416,10 @@ void CsoundQt::createMenus()
     editMenu->addSeparator();
     editMenu->addAction(wrapLinesAct);
     editMenu->addAction(lineNumbersAct);
+    editMenu->addSeparator();
+    editMenu->addAction(toggleFoldAct);
+    editMenu->addAction(foldAllAct);
+    editMenu->addAction(unfoldAllAct);
     editMenu->addSeparator();
     auto *transformMenu = editMenu->addMenu(tr("Transform"));
     transformMenu->addAction(inToGetAct);
@@ -11065,6 +11114,7 @@ void CsoundQt::readSettings()
     m_options->consoleFontPointSize = settings.value("consolefontsize", 8).toDouble();
     m_options->showLineNumberArea = settings.value("showLineNumberArea", true).toBool();
     m_options->autoCloseBlocks = settings.value("autoCloseBlocks", true).toBool();
+    m_options->codeFoldingEnabled = settings.value("codeFoldingEnabled", true).toBool();
     m_options->lineNumberContrast = settings.value("lineNumberContrast", 50).toInt();
 
     //m_options->consoleFont = settings.value("consolefont", "Courier").toString();  // platform specific
@@ -11439,6 +11489,7 @@ void CsoundQt::writeSettings(QStringList openFiles, int lastIndex)
     settings.setValue("inspectorfontsize", m_options->inspectorFontPointSize);
     settings.setValue("showLineNumberArea", m_options->showLineNumberArea);
     settings.setValue("autoCloseBlocks", m_options->autoCloseBlocks);
+    settings.setValue("codeFoldingEnabled", m_options->codeFoldingEnabled);
     settings.setValue("lineNumberContrast", m_options->lineNumberContrast);
     settings.setValue("consolefont", m_options->consoleFont );
     settings.setValue("consolefontsize", m_options->consoleFontPointSize);

@@ -56,6 +56,8 @@ public:
 	// Insert the matching endin/endop/endif/endsw/od when Enter is pressed
 	// after an instr/opcode/if/switch line or a "for/while ... do" line.
 	bool autoCloseBlocks;
+	// Code folding in the editor (gutter chevrons + collapsed blocks).
+	bool codeFoldingEnabled;
 	bool antialiasScopes; // default for scope widgets without an override
 	// Plot widgets: scroll up pans the view down (like dragging the canvas)
 	// when true, which is the default.

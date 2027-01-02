@@ -794,14 +794,20 @@ bool DocumentView::childHasFocus()
 
 void DocumentView::print(QPagedPaintDevice *device)
 {
+    // Work on a copy: inserting the numbers (or unfolding) into the live
+    // document would modify the user's text and undo stack.
+    std::unique_ptr<QTextDocument> document(m_mainEditor->document()->clone());
+    // The clone keeps the collapsed blocks of a folded editor; unfold them so
+    // printing always contains the complete text.
+    for (QTextBlock block = document->begin(); block.isValid();
+         block = block.next()) {
+        if (!block.isVisible())
+            block.setVisible(true);
+    }
     if (!m_mainEditor->lineAreaVisble()) {
-        m_mainEditor->print(device);
+        document->print(device);
         return;
     }
-
-    // Work on a copy: inserting the numbers into the live document would
-    // modify the user's text and undo stack.
-    std::unique_ptr<QTextDocument> document(m_mainEditor->document()->clone());
     addLineNumbersToDocument(m_mainEditor->document(), document.get(),
                              getDefaultFormat());
     document->print(device);
@@ -4109,6 +4115,24 @@ void DocumentView::addEditorActions(const QList<QAction *> &actions)
 void DocumentView::moveLineDown()
 {
     moveLine(1);
+}
+
+void DocumentView::toggleFold()
+{
+    if (m_mainEditor != nullptr)
+        m_mainEditor->toggleFoldAtCursor();
+}
+
+void DocumentView::foldAll()
+{
+    if (m_mainEditor != nullptr)
+        m_mainEditor->foldAll();
+}
+
+void DocumentView::unfoldAll()
+{
+    if (m_mainEditor != nullptr)
+        m_mainEditor->unfoldAll();
 }
 
 void DocumentView::scrollLines(int lines)

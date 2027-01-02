@@ -313,6 +313,9 @@ public slots:
 	void duplicateLine();
 	void moveLineUp();
 	void moveLineDown();
+	void toggleFold();
+	void foldAll();
+	void unfoldAll();
 	// Swap the current line with its neighbour: offset -1 is the line above,
 	// +1 the line below.
 	void moveLine(int offset);

@@ -326,6 +326,9 @@ private slots:
 	void duplicateLine();
 	void moveLineUp();
 	void moveLineDown();
+	void toggleFold();
+	void foldAll();
+	void unfoldAll();
 	void scrollDown();
 	void scrollUp();
 	void showWordOccurrences();
@@ -880,6 +883,9 @@ private:
 	QAction *duplicateLineAct;
 	QAction *moveLineUpAct;
 	QAction *moveLineDownAct;
+	QAction *toggleFoldAct;
+	QAction *foldAllAct;
+	QAction *unfoldAllAct;
 	QAction *scrollDownAct;
 	QAction *scrollUpAct;
     QAction *gotoLineAct;

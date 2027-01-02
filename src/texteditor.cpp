@@ -23,10 +23,16 @@
 
 
 #include <QtWidgets>
+#include <QAbstractTextDocumentLayout>
 
 #include "texteditor.h"
 #include "widgetstyle.h"
 using namespace Qt::StringLiterals;
+
+namespace {
+// Width of the fold-toggle column in the left gutter.
+const int kFoldColumnWidth = 14;
+}
 
 
 TextEditor::TextEditor(QWidget *parent) :
@@ -197,6 +203,17 @@ TextEditLineNumbers::TextEditLineNumbers(QWidget *parent)
     setFrameShape(QFrame::NoFrame);
     this->setStyleSheet("QTextEdit { border: none !important; }");
     updateScrollBarStyle();
+
+    m_folding.setDocument(document());
+    m_folding.setEnabled(false); // enabled by BaseView::setFileType for Csound modes
+    connect(document(), &QTextDocument::contentsChange,
+            this, &TextEditLineNumbers::onContentsChange);
+    connect(this, &QTextEdit::cursorPositionChanged,
+            this, &TextEditLineNumbers::onCursorPositionChanged);
+    m_foldTimer.setSingleShot(true);
+    m_foldTimer.setInterval(80);
+    connect(&m_foldTimer, &QTimer::timeout,
+            this, &TextEditLineNumbers::updateFolds);
 }
 
 void TextEditLineNumbers::updateScrollBarStyle()
@@ -224,6 +241,354 @@ void TextEditLineNumbers::updateScrollBarStyle()
     }
     for (QScrollBar *bar : {verticalScrollBar(), horizontalScrollBar()})
         applyFlatScrollBarStyle(bar);
+}
+
+void TextEditLineNumbers::setFoldingEnabled(bool enabled)
+{
+    if (m_folding.isEnabled() == enabled)
+        return;
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        updateFolds();
+    }
+    applyFoldChange([this, enabled]() {
+        m_folding.setEnabled(enabled);
+        if (enabled)
+            m_folding.update();
+    });
+    updateMargins();
+}
+
+bool TextEditLineNumbers::hasFoldAtBlock(int blockNumber) const
+{
+    return m_folding.hasFoldAt(blockNumber);
+}
+
+bool TextEditLineNumbers::isFoldCollapsed(int blockNumber) const
+{
+    return m_folding.isCollapsed(blockNumber);
+}
+
+int TextEditLineNumbers::foldColumnWidth() const
+{
+    return kFoldColumnWidth;
+}
+
+int TextEditLineNumbers::foldableBlockAtY(int y) const
+{
+    if (!m_folding.isEnabled())
+        return -1;
+    const int docY = y + verticalScrollBar()->value();
+    const QAbstractTextDocumentLayout *layout = document()->documentLayout();
+    for (QTextBlock block = document()->begin(); block.isValid();
+         block = block.next()) {
+        if (!block.isVisible())
+            continue;
+        const QRectF rect = layout->blockBoundingRect(block);
+        if (rect.top() > docY)
+            break;
+        if (docY >= rect.top() && docY < rect.bottom()) {
+            const int blockNumber = block.blockNumber();
+            return m_folding.hasFoldAt(blockNumber) ? blockNumber : -1;
+        }
+    }
+    return -1;
+}
+
+void TextEditLineNumbers::toggleFoldAtBlock(int blockNumber)
+{
+    if (!m_folding.isEnabled() || blockNumber < 0)
+        return;
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        updateFolds();
+    }
+    if (!m_folding.hasFoldAt(blockNumber))
+        return;
+    // Toggling never moves the text cursor: it keeps its document position
+    // (line and column), even when its line becomes hidden by the fold.
+    applyFoldChange([this, blockNumber]() {
+        m_folding.toggle(blockNumber);
+    });
+}
+
+void TextEditLineNumbers::toggleFoldAtCursor()
+{
+    if (!m_folding.isEnabled())
+        return;
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        updateFolds();
+    }
+    const QTextBlock block = textCursor().block();
+    if (!block.isValid())
+        return;
+    const int blockNumber = block.blockNumber();
+    if (!block.isVisible()) {
+        // The cursor stayed on its line inside a folded region: toggling
+        // reveals the region instead of doing nothing.
+        applyFoldChange([this, blockNumber]() {
+            m_folding.unfoldContaining(blockNumber);
+        });
+        return;
+    }
+    if (m_folding.hasFoldAt(blockNumber))
+        toggleFoldAtBlock(blockNumber);
+}
+
+void TextEditLineNumbers::foldAll()
+{
+    if (!m_folding.isEnabled())
+        return;
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        updateFolds();
+    }
+    // Keep the cursor at its document position; folding must not change the
+    // cursor line.
+    applyFoldChange([this]() {
+        m_folding.foldAll();
+    });
+}
+
+void TextEditLineNumbers::unfoldAll()
+{
+    if (!m_folding.isEnabled())
+        return;
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        updateFolds();
+    }
+    applyFoldChange([this]() {
+        m_folding.unfoldAll();
+    });
+    ensureCursorVisible();
+}
+
+void TextEditLineNumbers::resetFoldingState()
+{
+    m_foldTimer.stop();
+    applyFoldChange([this]() {
+        m_folding.clearState();
+    });
+}
+
+void TextEditLineNumbers::applyFoldChange(const std::function<void()> &change)
+{
+    if (m_applyingFolds) {
+        change();
+        return;
+    }
+    m_applyingFolds = true;
+    QScrollBar *vertical = verticalScrollBar();
+    QScrollBar *horizontal = horizontalScrollBar();
+    const int verticalValue = vertical->value();
+    const int horizontalValue = horizontal->value();
+    change();
+    vertical->setValue(verticalValue);
+    horizontal->setValue(horizontalValue);
+    m_applyingFolds = false;
+    if (lineNumberArea != nullptr)
+        lineNumberArea->update();
+    viewport()->update();
+}
+
+void TextEditLineNumbers::updateFolds()
+{
+    if (!m_folding.isEnabled())
+        return;
+    applyFoldChange([this]() {
+        m_folding.update();
+    });
+    // Editing inside a collapsed region (for example Enter on a collapsed
+    // header line) must reveal the new line instead of hiding the cursor.
+    const QTextBlock block = textCursor().block();
+    if (block.isValid() && !block.isVisible()) {
+        const int blockNumber = block.blockNumber();
+        applyFoldChange([this, blockNumber]() {
+            m_folding.unfoldContaining(blockNumber);
+        });
+    }
+    ensureCursorVisible();
+    updateLineArea();
+}
+
+void TextEditLineNumbers::onContentsChange(int position, int charsRemoved,
+                                           int charsAdded)
+{
+    Q_UNUSED(position);
+    if (m_applyingFolds || !m_folding.isEnabled())
+        return;
+    if (charsRemoved == 0 && charsAdded == 0)
+        return;
+    m_foldTimer.start();
+}
+
+void TextEditLineNumbers::onCursorPositionChanged()
+{
+    if (m_applyingFolds || m_handlingKeyPress || !m_folding.isEnabled())
+        return;
+    const QTextBlock block = textCursor().block();
+    if (!block.isValid() || block.isVisible())
+        return;
+    // A programmatic jump (goto line, find, error line, ...) landed in a
+    // folded region: expand the regions hiding it so the cursor is visible.
+    const int blockNumber = block.blockNumber();
+    if (m_foldTimer.isActive()) {
+        m_foldTimer.stop();
+        applyFoldChange([this]() {
+            m_folding.update();
+        });
+    }
+    applyFoldChange([this, blockNumber]() {
+        m_folding.unfoldContaining(blockNumber);
+    });
+    ensureCursorVisible();
+}
+
+void TextEditLineNumbers::paintEvent(QPaintEvent *event)
+{
+    QTextEdit::paintEvent(event);
+    if (!m_folding.isEnabled())
+        return;
+    QPainter painter(viewport());
+    QColor color = palette().color(QPalette::Text);
+    color.setAlpha(150);
+    painter.setPen(color);
+    const QFont editorFont = font();
+    painter.setFont(editorFont);
+    const QFontMetrics metrics(editorFont);
+    const QRect viewportRect = viewport()->rect();
+    for (const FoldRegion &region : m_folding.regions()) {
+        if (!region.collapsed)
+            continue;
+        const QTextBlock block = document()->findBlockByNumber(region.openerBlock);
+        if (!block.isValid() || !block.isVisible())
+            continue;
+        QTextCursor endCursor(block);
+        endCursor.movePosition(QTextCursor::EndOfBlock);
+        const QRect endRect = cursorRect(endCursor);
+        if (!viewportRect.intersects(endRect))
+            continue;
+        painter.drawText(QPointF(endRect.left() + 2,
+                                 endRect.top() + metrics.ascent()),
+                         u" ..."_s);
+    }
+}
+
+bool TextEditLineNumbers::adjustCursorAfterKey(QKeyEvent *event, int originalColumn)
+{
+    const int key = event->key();
+    QTextCursor cursor = textCursor();
+    const QTextBlock block = cursor.block();
+    if (!block.isValid() || block.isVisible())
+        return false;
+
+    const bool forward = (key == Qt::Key_Down || key == Qt::Key_PageDown
+                          || key == Qt::Key_Right || key == Qt::Key_End);
+    const bool backward = (key == Qt::Key_Up || key == Qt::Key_PageUp
+                           || key == Qt::Key_Left || key == Qt::Key_Home);
+    if (!forward && !backward)
+        return false;
+    QTextBlock target = block;
+    if (forward) {
+        while (target.isValid() && !target.isVisible())
+            target = target.next();
+    } else {
+        while (target.isValid() && !target.isVisible())
+            target = target.previous();
+    }
+    if (!target.isValid()) {
+        // No visible block that way (a fold at the end/start of the document):
+        // fall back to the nearest visible block in the other direction.
+        target = block;
+        if (forward) {
+            target = target.previous();
+            while (target.isValid() && !target.isVisible())
+                target = target.previous();
+        } else {
+            target = target.next();
+            while (target.isValid() && !target.isVisible())
+                target = target.next();
+        }
+    }
+    if (!target.isValid())
+        return false;
+
+    const bool vertical = (key == Qt::Key_Up || key == Qt::Key_Down
+                           || key == Qt::Key_PageUp || key == Qt::Key_PageDown);
+    int newPosition;
+    if (vertical) {
+        const int column = qBound(0, originalColumn,
+                                  qMax(0, target.length() - 1));
+        newPosition = target.position() + column;
+    } else {
+        newPosition = forward ? target.position()
+                              : target.position() + qMax(0, target.length() - 1);
+    }
+    const bool hadSelection = cursor.hasSelection();
+    const int anchor = cursor.anchor();
+    cursor.setPosition(newPosition);
+    if (hadSelection)
+        cursor.setPosition(anchor, QTextCursor::KeepAnchor);
+    setTextCursor(cursor);
+    return true;
+}
+
+void TextEditLineNumbers::keyPressEvent(QKeyEvent *event)
+{
+    if (!m_folding.isEnabled()) {
+        TextEditor::keyPressEvent(event);
+        return;
+    }
+    const int key = event->key();
+    const bool navigationKey = (key == Qt::Key_Up || key == Qt::Key_Down
+            || key == Qt::Key_Left || key == Qt::Key_Right
+            || key == Qt::Key_PageUp || key == Qt::Key_PageDown
+            || key == Qt::Key_Home || key == Qt::Key_End);
+    const QTextCursor cursorBefore = textCursor();
+    const int originalColumn = cursorBefore.positionInBlock();
+    const bool hadSelection = cursorBefore.hasSelection();
+
+    // Editing that would delete into a hidden block (Backspace at the start of
+    // the line after a fold, Delete at the end of the line before one): unfold
+    // first so hidden text is not modified invisibly.
+    if (!isReadOnly() && !hadSelection) {
+        QTextBlock hiddenNeighbour;
+        if (key == Qt::Key_Backspace && cursorBefore.atBlockStart())
+            hiddenNeighbour = cursorBefore.block().previous();
+        else if (key == Qt::Key_Delete && cursorBefore.atBlockEnd())
+            hiddenNeighbour = cursorBefore.block().next();
+        if (hiddenNeighbour.isValid() && !hiddenNeighbour.isVisible()) {
+            if (m_foldTimer.isActive()) {
+                m_foldTimer.stop();
+                updateFolds();
+            }
+            const int hiddenNumber = hiddenNeighbour.blockNumber();
+            applyFoldChange([this, hiddenNumber]() {
+                m_folding.update();
+                m_folding.unfoldContaining(hiddenNumber);
+            });
+        }
+    }
+
+    m_handlingKeyPress = true;
+    TextEditor::keyPressEvent(event);
+    if (navigationKey)
+        adjustCursorAfterKey(event, originalColumn);
+    m_handlingKeyPress = false;
+
+    // Any other key that leaves the cursor on a hidden block (e.g. Enter on a
+    // collapsed header line) reveals the region containing it.
+    if (m_folding.isEnabled()) {
+        const QTextBlock block = textCursor().block();
+        if (block.isValid() && !block.isVisible()) {
+            const int blockNumber = block.blockNumber();
+            applyFoldChange([this, blockNumber]() {
+                m_folding.unfoldContaining(blockNumber);
+            });
+        }
+    }
 }
 
 void TextEditLineNumbers::changeEvent(QEvent *e)
@@ -254,7 +619,12 @@ int TextEditLineNumbers::getAreaWidth()
     // font metrics).
     QFontMetrics numberMetrics(lineNumberArea->lineNumberFont());
     int oneDigit = numberMetrics.horizontalAdvance('9'_L1);
-    return oneDigit * numDigits + left_padding + right_padding;
+    int width = 0;
+    if (m_folding.isEnabled())
+        width += kFoldColumnWidth;
+    if (m_lineAreaVisble)
+        width += oneDigit * numDigits + left_padding + right_padding;
+    return width;
 }
 
 void TextEditLineNumbers::resizeEvent(QResizeEvent *e)
@@ -324,10 +694,11 @@ void TextEditLineNumbers::setEditorBackground(const QColor &color)
 void TextEditLineNumbers::updateMargins()
 {
     const QRect cr = contentsRect();
-    const int gutterWidth = m_lineAreaVisble ? getAreaWidth() : 0;
+    const bool gutterVisible = m_lineAreaVisble || m_folding.isEnabled();
+    const int gutterWidth = gutterVisible ? getAreaWidth() : 0;
     setViewportMargins(gutterWidth + m_leftPadding, 0, 0, 0);
-    lineNumberArea->setVisible(m_lineAreaVisble);
-    if (m_lineAreaVisble)
+    lineNumberArea->setVisible(gutterVisible);
+    if (gutterVisible)
         lineNumberArea->setGeometry(cr.left(), cr.top(), gutterWidth, cr.height());
     paddingArea->setGeometry(cr.left() + gutterWidth, cr.top(),
                              m_leftPadding, cr.height());
@@ -352,8 +723,9 @@ QFont LineNumberArea::lineNumberFont() const
 
 void LineNumberArea::paintEvent(QPaintEvent *)
 {
-    if ( !codeEditor->lineAreaVisble() )
-		return;
+    if (!codeEditor->lineAreaVisble() && !codeEditor->foldingEnabled())
+        return;
+    const bool showNumbers = codeEditor->lineAreaVisble();
 	QPainter painter(this);
     painter.fillRect(rect(), m_background);
 	//code based partly on: http://john.nachtimwald.com/2009/08/15/qtextedit-with-line-numbers/
@@ -362,7 +734,6 @@ void LineNumberArea::paintEvent(QPaintEvent *)
 	int page_bottom = contents_y + codeEditor->viewport()->height();
 	QTextBlock current_block = codeEditor->document()->findBlock(codeEditor->textCursor().position());
 
-	int line_count = 0;
     // Blend the number colour towards the gutter background. 100 keeps the
     // full foreground colour, 0 makes the numbers disappear into the gutter.
     const qreal contrast = qBound(0, m_contrast, 100) / 100.0;
@@ -379,46 +750,79 @@ void LineNumberArea::paintEvent(QPaintEvent *)
     auto metrics = codeEditor->fontMetrics();
 
     while (block.isValid()) {
-		line_count += 1;
+        if (!block.isVisible()) {
+            block = block.next();
+            continue;
+        }
+		const int line_count = block.blockNumber() + 1;
 		QString number = QString::number(line_count);
-		QPointF position = codeEditor->document()->documentLayout()->blockBoundingRect(block).topLeft();
+		const QRectF blockRect = codeEditor->document()->documentLayout()->blockBoundingRect(block);
+		QPointF position = blockRect.topLeft();
 		if (position.y() > page_bottom)
 			break;
         int y = round(position.y()) - contents_y + metrics.ascent();
 		if (y>=0) { // the line is visible
-			if (block == current_block) {
-				bold = true;
-				font.setBold(true);
-				painter.setFont(font);
-			}
-            int x = width - painter.fontMetrics().horizontalAdvance(number) - m_padding;
-            painter.drawText(x, y, number);
-			if (bold) {
-				font.setBold(false);
-				painter.setFont(font);
-			}
-			if (m_debugLines.indexOf(line_count) >= 0) {
-				painter.setPen(QColor(Qt::red));
-				painter.setBrush(QColor(Qt::red));
-				int height = codeEditor->fontMetrics().ascent() ;
-				painter.drawEllipse(position.x(), y - height, height, height);
-				painter.setBrush(QBrush());
-				painter.setPen(QColor(Qt::darkGray).darker()); // not exactly black
-			}
-			if (m_currentDebugLine >= 0 && line_count == m_currentDebugLine) {
-				// Small play marker for the current debug line. It used to be a
-				// PNG from the old "boring" icon theme, which no longer exists.
-				const qreal height = metrics.ascent();
-				QPolygonF marker;
-				marker << QPointF(position.x() + 1, y - height)
-					   << QPointF(position.x() + 1 + height * 0.7, y - height / 2.0)
-					   << QPointF(position.x() + 1, y);
-				painter.save();
-				painter.setPen(Qt::NoPen);
-				painter.setBrush(QColor(Qt::red));
-				painter.drawPolygon(marker);
-				painter.restore();
-			}
+            if (codeEditor->foldingEnabled()
+                    && codeEditor->hasFoldAtBlock(line_count - 1)) {
+                const bool collapsed = codeEditor->isFoldCollapsed(line_count - 1);
+                const bool hovered = m_hoverBlock == line_count - 1;
+                painter.save();
+                painter.setRenderHint(QPainter::Antialiasing, true);
+                painter.setPen(Qt::NoPen);
+                QColor foldColor = hovered ? m_foreground : numberColor;
+                painter.setBrush(foldColor);
+                const qreal cx = kFoldColumnWidth / 2.0;
+                const qreal cy = blockRect.top() + blockRect.height() / 2.0 - contents_y;
+                const qreal size = qMax<qreal>(2.5, qMin<qreal>(4.5, blockRect.height() / 4.0));
+                QPolygonF triangle;
+                if (collapsed) {
+                    triangle << QPointF(cx - size * 0.55, cy - size)
+                             << QPointF(cx - size * 0.55, cy + size)
+                             << QPointF(cx + size * 0.75, cy);
+                } else {
+                    triangle << QPointF(cx - size, cy - size * 0.55)
+                             << QPointF(cx + size, cy - size * 0.55)
+                             << QPointF(cx, cy + size * 0.75);
+                }
+                painter.drawPolygon(triangle);
+                painter.restore();
+            }
+            if (showNumbers) {
+                painter.setPen(numberColor);
+                if (block == current_block) {
+                    bold = true;
+                    font.setBold(true);
+                    painter.setFont(font);
+                }
+                int x = width - painter.fontMetrics().horizontalAdvance(number) - m_padding;
+                painter.drawText(x, y, number);
+                if (bold) {
+                    font.setBold(false);
+                    painter.setFont(font);
+                }
+                if (m_debugLines.indexOf(line_count) >= 0) {
+                    painter.setPen(QColor(Qt::red));
+                    painter.setBrush(QColor(Qt::red));
+                    int height = codeEditor->fontMetrics().ascent() ;
+                    painter.drawEllipse(position.x(), y - height, height, height);
+                    painter.setBrush(QBrush());
+                    painter.setPen(QColor(Qt::darkGray).darker()); // not exactly black
+                }
+                if (m_currentDebugLine >= 0 && line_count == m_currentDebugLine) {
+                    // Small play marker for the current debug line. It used to be a
+                    // PNG from the old "boring" icon theme, which no longer exists.
+                    const qreal height = metrics.ascent();
+                    QPolygonF marker;
+                    marker << QPointF(position.x() + 1, y - height)
+                           << QPointF(position.x() + 1 + height * 0.7, y - height / 2.0)
+                           << QPointF(position.x() + 1, y);
+                    painter.save();
+                    painter.setPen(Qt::NoPen);
+                    painter.setBrush(QColor(Qt::red));
+                    painter.drawPolygon(marker);
+                    painter.restore();
+                }
+            }
 		}
 		block = block.next();
 	}
@@ -429,4 +833,76 @@ void LineNumberArea::paintEvent(QPaintEvent *)
     separator.setAlpha(60);
     painter.setPen(QPen(separator, 1));
     painter.drawLine(this->width() - 1, 0, this->width() - 1, this->height());
+}
+
+void LineNumberArea::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton
+            && codeEditor->foldingEnabled()
+            && event->position().x() <= codeEditor->foldColumnWidth()) {
+        const int blockNumber =
+                codeEditor->foldableBlockAtY(int(event->position().y()));
+        if (blockNumber >= 0) {
+            setHoverBlock(blockNumber);
+            codeEditor->toggleFoldAtBlock(blockNumber);
+            event->accept();
+            return;
+        }
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void LineNumberArea::mouseMoveEvent(QMouseEvent *event)
+{
+    const int blockNumber =
+            (codeEditor->foldingEnabled()
+             && event->position().x() <= codeEditor->foldColumnWidth())
+            ? codeEditor->foldableBlockAtY(int(event->position().y())) : -1;
+    setHoverBlock(blockNumber);
+    if (blockNumber >= 0)
+        setCursor(Qt::PointingHandCursor);
+    else
+        unsetCursor();
+    QWidget::mouseMoveEvent(event);
+}
+
+void LineNumberArea::leaveEvent(QEvent *event)
+{
+    setHoverBlock(-1);
+    unsetCursor();
+    QWidget::leaveEvent(event);
+}
+
+void LineNumberArea::wheelEvent(QWheelEvent *event)
+{
+    // Behave exactly as if the wheel event happened over the editor text:
+    // forward it to the editor's viewport (which handles scrolling and any
+    // modifier-based zoom the same way).
+    QWidget *viewport = codeEditor->viewport();
+    if (viewport == nullptr) {
+        QWidget::wheelEvent(event);
+        return;
+    }
+    const QPointF viewportPos =
+            viewport->mapFromGlobal(event->globalPosition().toPoint());
+    QWheelEvent forwarded(viewportPos,
+                          event->globalPosition(),
+                          event->pixelDelta(),
+                          event->angleDelta(),
+                          event->buttons(),
+                          event->modifiers(),
+                          event->phase(),
+                          event->inverted(),
+                          event->source(),
+                          event->pointingDevice());
+    QCoreApplication::sendEvent(viewport, &forwarded);
+    event->setAccepted(forwarded.isAccepted());
+}
+
+void LineNumberArea::setHoverBlock(int blockNumber)
+{
+    if (m_hoverBlock == blockNumber)
+        return;
+    m_hoverBlock = blockNumber;
+    update();
 }

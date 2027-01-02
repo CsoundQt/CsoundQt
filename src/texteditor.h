@@ -26,8 +26,13 @@
 #include <QTextEdit>
 #include <QAction>
 #include <QPointer>
+#include <QTimer>
 #include <QUrl>
 #include <QFontMetricsF>
+
+#include <functional>
+
+#include "codefolding.h"
 
 // The tab size is configured in spaces, as in most editors: it is both the
 // number of spaces the Tab key inserts and the number of columns a tab
@@ -127,6 +132,20 @@ public:
     // handle) to this editor's scrollbars. Other widget styles keep their
     // native ones. Called by BaseView when the settings are applied.
     void updateScrollBarStyle();
+    // Fold region queries and commands (used by the gutter and the editor
+    // actions). Block numbers are 0-based, as in QTextBlock::blockNumber().
+    void setFoldingEnabled(bool enabled);
+    bool foldingEnabled() const { return m_folding.isEnabled(); }
+    bool hasFoldAtBlock(int blockNumber) const;
+    bool isFoldCollapsed(int blockNumber) const;
+    int foldColumnWidth() const;
+    int foldableBlockAtY(int y) const;
+    void toggleFoldAtBlock(int blockNumber);
+    void toggleFoldAtCursor();
+    void foldAll();
+    void unfoldAll();
+    // Forget collapsed state (new document / reload / mode change).
+    void resetFoldingState();
 
 public slots:
 	void markDebugLine(int line);
@@ -136,6 +155,8 @@ public slots:
 protected:
 	void resizeEvent(QResizeEvent *e);
 	void changeEvent(QEvent *e) override;
+	void keyPressEvent(QKeyEvent *event) override;
+	void paintEvent(QPaintEvent *event) override;
 
 private:
 	LineNumberArea *lineNumberArea;
@@ -144,8 +165,18 @@ private:
     int m_leftPadding = 8;
 	QVector<int> m_debugLines;
 
+	CodeFolding m_folding;
+	QTimer m_foldTimer;
+	bool m_applyingFolds = false;
+	bool m_handlingKeyPress = false;
+
 private:
 	void updateMargins();
+	void updateFolds();
+	void applyFoldChange(const std::function<void()> &change);
+	void onContentsChange(int position, int charsRemoved, int charsAdded);
+	void onCursorPositionChanged();
+	bool adjustCursorAfterKey(QKeyEvent *event, int originalColumn);
 	// Fills the corner between the two scrollbars with the editor background
 	// (only used with Fusion; null when not installed).
 	QPointer<QWidget> m_scrollCorner;
@@ -182,7 +213,8 @@ public:
         m_padding = 8;
         m_background = QColor("#A0A0A0");
         m_foreground = QColor("#303030");
-
+        setMouseTracking(true);
+        setObjectName(QStringLiteral("lineNumberArea"));
 	}
 	void setDebugLines(QVector<int> debugLines) {m_debugLines = debugLines;}
 	void setCurrentDebugLine(int line) {m_currentDebugLine = line;}
@@ -201,9 +233,14 @@ public:
     }
 
 protected:
-	void paintEvent(QPaintEvent *event);
+	void paintEvent(QPaintEvent *event) override;
+	void mousePressEvent(QMouseEvent *event) override;
+	void mouseMoveEvent(QMouseEvent *event) override;
+	void leaveEvent(QEvent *event) override;
+	void wheelEvent(QWheelEvent *event) override;
 
 private:
+	void setHoverBlock(int blockNumber);
 	QVector<int> m_debugLines;
 	int m_currentDebugLine;
     int m_padding;
@@ -211,6 +248,7 @@ private:
     QColor m_background;
     QColor m_foreground;
     int m_contrast = 100;
+    int m_hoverBlock = -1;
     TextEditLineNumbers *codeEditor;
 };
 

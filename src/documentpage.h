@@ -63,6 +63,7 @@ public:
 	void showLineNumbers(bool show);
 	// Insert endin/endop/endif automatically after instr/opcode/if lines.
 	void setAutoCloseBlocks(bool enabled);
+	void setFoldingEnabled(bool enabled);
 	void setLineNumberContrast(int contrast);
 	void setEditorPadding(int padding);
 	void insertText(QString text, int section = -1);

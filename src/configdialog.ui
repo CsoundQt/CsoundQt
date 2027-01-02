@@ -2528,6 +2528,16 @@
                   </property>
                  </widget>
                 </item>
+                <item row="5" column="0">
+                 <widget class="QCheckBox" name="foldingCheckBox">
+                  <property name="toolTip">
+                   <string>Show fold markers in the gutter and allow folding instr/opcode blocks and long if blocks</string>
+                  </property>
+                  <property name="text">
+                   <string>Code Folding</string>
+                  </property>
+                 </widget>
+                </item>
                 <item row="6" column="0">
                  <widget class="QCheckBox" name="lineNumbersCheckBox">
                   <property name="minimumSize">

@@ -72,6 +72,7 @@ BaseView::BaseView(QWidget *parent, OpEntryParser *opcodeTree) :
 	m_mode = EDIT_CSOUND_MODE;
     m_highlighter.setOpcodeNameList(opcodeTree->opcodeNameList());
 	m_highlighter.setDocument(m_mainEditor->document());
+    m_mainEditor->setFoldingEnabled(m_codeFoldingEnabled && modeAllowsFolding());
 }
 
 BaseView::~BaseView()
@@ -91,6 +92,7 @@ void BaseView::setFullText(QString text, bool goToTop)
 	// Keep them out of the editable text and the scanner; getFullText() puts
 	// them back when the document is saved or played.
 	clearFileBText();
+	m_mainEditor->resetFoldingState();
     while (text.contains("<CsFileB ") && text.contains("</CsFileB>")) {
 		bool endsWithBreak = false;
 		if (text.indexOf("</CsFileB>") < text.indexOf("<CsFileB ")) {
@@ -126,10 +128,25 @@ void BaseView::setBasicText(QString text)
 	m_mainEditor->setTextCursor(cursor);
 }
 
+bool BaseView::modeAllowsFolding() const
+{
+	return m_mode == EDIT_CSOUND_MODE || m_mode == EDIT_ORC_MODE
+			|| m_mode == EDIT_INC_MODE;
+}
+
+void BaseView::setFoldingEnabled(bool enabled)
+{
+	m_codeFoldingEnabled = enabled;
+	if (m_mainEditor != nullptr)
+		m_mainEditor->setFoldingEnabled(m_codeFoldingEnabled && modeAllowsFolding());
+}
+
 void BaseView::setFileType(editor_mode_t mode)
 {
 	m_highlighter.setMode(mode);
 	m_mode = mode;
+	if (m_mainEditor != nullptr)
+		m_mainEditor->setFoldingEnabled(m_codeFoldingEnabled && modeAllowsFolding());
 }
 
 void BaseView::setFont(QFont font)

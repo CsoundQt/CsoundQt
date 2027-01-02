@@ -65,6 +65,9 @@ public:
 	void setReadOnly(bool readOnly);
 	bool isReadOnly() const;
 	void setAutoComplete(bool autoComplete);
+	// Enable/disable code folding (user option). Folding is only active in
+	// Csound/orchestra/include editor modes.
+	void setFoldingEnabled(bool enabled);
 	void setColorVariables(bool color);
 	void setBackgroundColor(QColor color);
     void setTextColor(QColor color);
@@ -139,6 +142,9 @@ public slots:
 
 protected:
 	editor_mode_t m_mode; //type of text: csound, orc, sco
+	bool modeAllowsFolding() const;
+	// User option from Settings/Editor; defaults to true.
+	bool m_codeFoldingEnabled = true;
 	Highlighter m_highlighter;
 	int m_lineNumberContrast = 50;
 	OpEntryParser *m_opcodeTree;

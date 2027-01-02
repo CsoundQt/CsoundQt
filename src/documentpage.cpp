@@ -405,6 +405,11 @@ void DocumentPage::setAutoCloseBlocks(bool enabled)
 	m_view->setAutoCloseBlocks(enabled);
 }
 
+void DocumentPage::setFoldingEnabled(bool enabled)
+{
+	m_view->setFoldingEnabled(enabled);
+}
+
 void DocumentPage::setLineNumberContrast(int contrast)
 {
 	m_view->setLineNumberContrast(contrast);

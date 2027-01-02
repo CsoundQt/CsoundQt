@@ -639,6 +639,7 @@ ConfigDialog::ConfigDialog(CsoundQt *parent, Options *options, ConfigLists *conf
 	inspectorFontSizeSpinBox->setValue(m_options->inspectorFontPointSize);
 	lineNumbersCheckBox->setChecked(m_options->showLineNumberArea);
 	autoCloseBlocksCheckBox->setChecked(m_options->autoCloseBlocks);
+	foldingCheckBox->setChecked(m_options->codeFoldingEnabled);
 	lineNumberContrastSpinBox->setValue(m_options->lineNumberContrast);
 
 	consoleFontComboBox->setCurrentIndex(consoleFontComboBox->findText(m_options->consoleFont) );
@@ -1599,6 +1600,7 @@ void ConfigDialog::apply()
 	m_options->inspectorFontPointSize = inspectorFontSizeSpinBox->value();
 	m_options->showLineNumberArea = lineNumbersCheckBox->isChecked();
 	m_options->autoCloseBlocks = autoCloseBlocksCheckBox->isChecked();
+	m_options->codeFoldingEnabled = foldingCheckBox->isChecked();
 	m_options->lineNumberContrast = lineNumberContrastSpinBox->value();
 	m_options->consoleFont = consoleFontComboBox->currentText();
 	m_options->consoleFontPointSize = consoleFontSizeSpinBox->value();

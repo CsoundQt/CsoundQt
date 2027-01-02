@@ -46,6 +46,7 @@ Options::Options(ConfigLists *configlists) :
     inspectorFontPointSize = 0;
     showLineNumberArea = true;
     autoCloseBlocks = true;
+    codeFoldingEnabled = true;
     antialiasScopes = true;
     invertVerticalScroll = true;
     // Focus indicator: corner brackets on the widget that has focus.
