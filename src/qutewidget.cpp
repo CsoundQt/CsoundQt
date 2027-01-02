@@ -1969,6 +1969,7 @@ void QuteWidget::createPropertiesDialog()
     descriptionLabel = label;
 
     descriptionLineEdit = new QTextEdit(widgetGroup);
+    descriptionLineEdit->setMinimumWidth(300);
     descriptionLineEdit->setFixedHeight(descriptionLineEdit->fontMetrics().lineSpacing() * 2
                                         + 2 * descriptionLineEdit->frameWidth() + 8);
     identityLayout->addWidget(descriptionLineEdit, 1, 1, 1, 4, Qt::AlignVCenter);

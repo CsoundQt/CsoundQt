@@ -617,6 +617,7 @@ void QuteKnob::createPropertiesDialog()
 	dialog->setWindowTitle("Knob");
 
     QLabel *label;
+    const int spinBoxWidth = 80;
 
     auto *valueGroup = new QGroupBox(tr("Value"), dialog);
     auto *valueLayout = new QGridLayout(valueGroup);
@@ -627,13 +628,13 @@ void QuteKnob::createPropertiesDialog()
     minSpinBox = new CompactDoubleSpinBox(valueGroup);
     minSpinBox->setDecimals(4);
 	minSpinBox->setRange(-99999.0, 99999.0);
-	minSpinBox->setMaximumWidth(100);
+	minSpinBox->setFixedWidth(spinBoxWidth);
 	minSpinBox->setValue(property("CSQT_minimum").toDouble());
 
     maxSpinBox = new CompactDoubleSpinBox(valueGroup);
     maxSpinBox->setDecimals(4);
 	maxSpinBox->setRange(-99999.0, 99999.0);
-	maxSpinBox->setMaximumWidth(100);
+	maxSpinBox->setFixedWidth(spinBoxWidth);
 	maxSpinBox->setValue(property("CSQT_maximum").toDouble());
 
     auto *rangeRow = new QHBoxLayout;
@@ -652,6 +653,7 @@ void QuteKnob::createPropertiesDialog()
     exponentSpinBox->setDecimals(3);
     exponentSpinBox->setRange(0.001, 100.0);
     exponentSpinBox->setSingleStep(0.1);
+    exponentSpinBox->setFixedWidth(spinBoxWidth);
     exponentSpinBox->setValue(property("CSQT_exponent").toDouble());
     exponentSpinBox->setToolTip("Skew of the value curve: 1 is linear, "
                                 "values > 1 give finer control near the minimum, "
@@ -664,7 +666,7 @@ void QuteKnob::createPropertiesDialog()
     stepSpinBox = new CompactDoubleSpinBox(valueGroup);
     stepSpinBox->setDecimals(4);
     stepSpinBox->setRange(0.0, 99999.0);
-    stepSpinBox->setMaximumWidth(100);
+    stepSpinBox->setFixedWidth(spinBoxWidth);
     stepSpinBox->setValue(property("CSQT_step").toDouble());
     stepSpinBox->setToolTip(tr("0 keeps the knob continuous; a value above 0 "
                                "snaps to steps and makes arrow keys move one step."));
@@ -726,6 +728,7 @@ void QuteKnob::createPropertiesDialog()
     label->setToolTip(paddingTip);
     appearanceLayout->addWidget(label, row, 1, Qt::AlignLeft|Qt::AlignVCenter);
     valuePaddingSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 40.0);
+    valuePaddingSpinBox->setFixedWidth(spinBoxWidth);
     valuePaddingSpinBox->setValue(property("CSQT_padding").toDouble());
     valuePaddingSpinBox->setToolTip(paddingTip);
     appearanceLayout->addWidget(valuePaddingSpinBox, row, 2,
@@ -775,6 +778,7 @@ void QuteKnob::createPropertiesDialog()
     label = new QLabel("Border", appearanceGroup);
     appearanceLayout->addWidget(label, row, 0, Qt::AlignLeft|Qt::AlignVCenter);
     borderWidthSpinBox = WidgetUi::createPointSpinBox(appearanceGroup, 0.0, 8.0);
+    borderWidthSpinBox->setFixedWidth(spinBoxWidth);
     borderWidthSpinBox->setValue(property("CSQT_border").toDouble());
     borderWidthSpinBox->setToolTip("Set to a value above 0 to draw a border around the knob in flat mode");
     appearanceLayout->addWidget(borderWidthSpinBox, row, 1,
